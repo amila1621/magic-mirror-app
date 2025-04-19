@@ -3,6 +3,24 @@ import axios from 'axios';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { API_CONFIG } from '../constants/config';
 import { handleError, isNetworkError } from '../utils/errorHandler';
+import { Platform } from 'react-native';
+
+// Create a mock API response for development/offline mode
+const createMockResponse = (endpoint) => {
+  console.log('Creating mock response for:', endpoint);
+  // Basic success response structure
+  return {
+    success: true,
+    message: 'Mock data (offline mode)',
+    // You can add more mock data here based on the endpoint
+  };
+};
+
+// Determine if we should use mock data (for development or when offline)
+const shouldUseMockData = () => {
+  // Use mock data in development or when specifically requested
+  return __DEV__ && API_CONFIG.USE_MOCK_DATA;
+};
 
 // Create an axios instance with default configuration
 const apiClient = axios.create({
@@ -29,6 +47,12 @@ const processPendingRequests = (token) => {
 apiClient.interceptors.request.use(
   async (config) => {
     try {
+      // If we should use mock data, short-circuit the request
+      if (shouldUseMockData()) {
+        console.log(`Using mock data for ${config.url}`);
+        // This won't actually stop the request, but we'll handle in the response interceptor
+      }
+      
       // Get token from storage for authenticated requests
       const token = await AsyncStorage.getItem('authToken');
       
@@ -37,8 +61,9 @@ apiClient.interceptors.request.use(
         config.headers.Authorization = `Bearer ${token}`;
       }
       
-      // Add app version to headers
+      // Add app version and platform to headers
       config.headers['X-App-Version'] = '1.0.0';
+      config.headers['X-Platform'] = Platform.OS;
       
       return config;
     } catch (error) {
@@ -60,6 +85,12 @@ apiClient.interceptors.response.use(
   },
   async (error) => {
     const originalRequest = error.config;
+    
+    // Check if we're in dev mode and should return mock data on error
+    if (shouldUseMockData()) {
+      console.warn('Network error in dev mode, returning mock data:', originalRequest.url);
+      return createMockResponse(originalRequest.url);
+    }
     
     // Handle network errors with a specific message
     if (isNetworkError(error)) {
@@ -137,6 +168,8 @@ apiClient.interceptors.response.use(
       } catch (refreshError) {
         // Refresh failed, clear tokens and reject
         isRefreshing = false;
+        
+        // Clear any stored auth data
         await AsyncStorage.multiRemove(['authToken', 'refreshToken', 'user']);
         
         return Promise.reject({
@@ -177,8 +210,14 @@ const apiService = {
   },
   
   // POST request with data
-  post: async (url, data, options = {}) => {
+  post: async (url, data = {}, options = {}) => {
     try {
+      // If we should use mock data, return mock instead of making actual request
+      if (shouldUseMockData()) {
+        console.log(`[MOCK] POST ${url}`, data);
+        return createMockResponse(url);
+      }
+      
       return await apiClient.post(url, data, options);
     } catch (error) {
       handleError(error, `API POST ${url}`);
@@ -186,22 +225,12 @@ const apiService = {
     }
   },
   
-  // PUT request to update data
-  put: async (url, data, options = {}) => {
+  // PUT request with data
+  put: async (url, data = {}, options = {}) => {
     try {
       return await apiClient.put(url, data, options);
     } catch (error) {
       handleError(error, `API PUT ${url}`);
-      throw error;
-    }
-  },
-  
-  // PATCH request for partial updates
-  patch: async (url, data, options = {}) => {
-    try {
-      return await apiClient.patch(url, data, options);
-    } catch (error) {
-      handleError(error, `API PATCH ${url}`);
       throw error;
     }
   },
@@ -216,39 +245,24 @@ const apiService = {
     }
   },
   
-  // Special method for image uploads with multipart/form-data
-  uploadImage: async (url, imageUri, additionalFields = {}) => {
+  // File upload with form data
+  upload: async (url, formData, options = {}) => {
     try {
-      // Create form data
-      const formData = new FormData();
-      
-      // Add image to form data
-      // Get filename from URI
-      const uriParts = imageUri.split('/');
-      const fileName = uriParts[uriParts.length - 1];
-      
-      formData.append('image', {
-        uri: imageUri,
-        type: 'image/jpeg', // Assuming JPEG format
-        name: fileName || 'outfit.jpg',
-      });
-      
-      // Add any additional fields
-      Object.keys(additionalFields).forEach(key => {
-        formData.append(key, additionalFields[key]);
-      });
-      
-      // Make the request with multipart/form-data content type
       return await apiClient.post(url, formData, {
         headers: {
           'Content-Type': 'multipart/form-data',
         },
+        ...options,
       });
     } catch (error) {
       handleError(error, `API Upload ${url}`);
       throw error;
     }
   },
+  
+  // Expose the helper functions so they can be used elsewhere
+  shouldUseMockData,
+  createMockResponse
 };
 
 export default apiService;

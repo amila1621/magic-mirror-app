@@ -1,49 +1,35 @@
-// src/navigation/AuthNavigator.js
+// Authentication Navigator for Fashion Insight App
 import React from 'react';
 import { createStackNavigator } from '@react-navigation/stack';
+import { useSelector } from 'react-redux';
+
+// Import auth screens
 import LoginScreen from '../screens/auth/LoginScreen';
 import RegisterScreen from '../screens/auth/RegisterScreen';
 import OnboardingScreen from '../screens/auth/OnboardingScreen';
-import { colors } from '../constants/colors';
 
+// Create stack navigator
 const Stack = createStackNavigator();
 
+/**
+ * Authentication navigator for handling login, registration, and onboarding flows
+ * Used when the user is not authenticated
+ */
 const AuthNavigator = () => {
+  // Check if user has completed onboarding
+  const { hasSeenOnboarding } = useSelector(state => state.ui);
+  
   return (
     <Stack.Navigator
+      initialRouteName={hasSeenOnboarding ? 'Login' : 'Onboarding'}
       screenOptions={{
-        headerStyle: {
-          backgroundColor: colors.white,
-          elevation: 0, // Remove shadow on Android
-          shadowOpacity: 0, // Remove shadow on iOS
-          borderBottomWidth: 0,
-        },
-        headerTintColor: colors.primary,
-        headerTitleStyle: {
-          fontWeight: '600',
-        },
-        headerBackTitleVisible: false,
-        cardStyle: { backgroundColor: colors.background },
+        headerShown: false,
+        cardStyle: { backgroundColor: 'white' },
       }}
     >
-      <Stack.Screen 
-        name="Onboarding" 
-        component={OnboardingScreen} 
-        options={{ headerShown: false }}
-      />
-      <Stack.Screen 
-        name="Login" 
-        component={LoginScreen} 
-        options={{
-          title: 'Sign In',
-          animationTypeForReplace: 'pop',
-        }}
-      />
-      <Stack.Screen 
-        name="Register" 
-        component={RegisterScreen} 
-        options={{ title: 'Create Account' }}
-      />
+      <Stack.Screen name="Onboarding" component={OnboardingScreen} />
+      <Stack.Screen name="Login" component={LoginScreen} />
+      <Stack.Screen name="Register" component={RegisterScreen} />
     </Stack.Navigator>
   );
 };

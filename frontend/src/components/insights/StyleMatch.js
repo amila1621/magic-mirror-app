@@ -1,235 +1,257 @@
-// src/components/insights/StyleMatch.js
+// StyleMatch component for Fashion Insight App
 import React from 'react';
-import { View, Text, StyleSheet, FlatList } from 'react-native';
-import { Ionicons } from '@expo/vector-icons';
-import { colors } from '../../constants/colors';
-import { typography } from '../../constants/typography';
+import { 
+  StyleSheet, 
+  View, 
+  Text, 
+  ScrollView 
+} from 'react-native';
+import { NEUTRAL, PRIMARY } from '../../constants/colors';
+import { TEXT_STYLE } from '../../constants/typography';
+import Card from '../common/Card';
+import { formatPercentage } from '../../utils/formatters';
 
-const StyleMatch = ({ styleData, trendsData = [] }) => {
-  if (!styleData) return null;
+/**
+ * Component for displaying style match information for an outfit
+ * 
+ * @param {object} props - Component props
+ * @param {object} props.styleData - Style analysis data
+ * @param {boolean} props.isPremium - Whether user has premium access
+ * @param {object} props.style - Additional styles
+ */
+const StyleMatch = ({
+  styleData,
+  isPremium = false,
+  style
+}) => {
+  // If no style data, show placeholder
+  if (!styleData) {
+    return (
+      <Card 
+        title="Style Analysis" 
+        style={[styles.container, style]}
+      >
+        <Text style={styles.placeholderText}>
+          Style analysis not available
+        </Text>
+      </Card>
+    );
+  }
   
-  const { category, match, elements = [] } = styleData;
+  const { 
+    category, 
+    match = 0, 
+    elements = [], 
+    alternativeStyles = [] 
+  } = styleData;
   
-  // Format match score as percentage
-  const matchPercentage = match ? Math.round(match * 100) : null;
-  
-  // Determine match quality text and color
-  const getMatchQuality = (percentage) => {
-    if (percentage >= 90) return { text: 'Excellent Match', color: colors.success };
-    if (percentage >= 75) return { text: 'Good Match', color: colors.primary };
-    if (percentage >= 60) return { text: 'Fair Match', color: colors.warning };
-    return { text: 'Needs Improvement', color: colors.error };
-  };
-  
-  const matchQuality = matchPercentage ? getMatchQuality(matchPercentage) : null;
-  
-  // Format category name for display
-  const formatCategory = (category) => {
-    return category
-      .split('-')
-      .map(word => word.charAt(0).toUpperCase() + word.slice(1))
-      .join(' ');
-  };
-
-  return (
-    <View style={styles.container}>
-      <Text style={styles.title}>Style Analysis</Text>
-      
-      {/* Style Category */}
-      <View style={styles.section}>
-        <Text style={styles.sectionTitle}>Style Category</Text>
-        <View style={styles.categoryContainer}>
-          <Text style={styles.categoryText}>
-            {formatCategory(category)}
+  // Render match meter
+  const renderMatchMeter = () => {
+    const matchValue = Math.min(Math.max(match, 0), 1);
+    
+    return (
+      <View style={styles.matchContainer}>
+        <View style={styles.matchLabelContainer}>
+          <Text style={styles.matchLabel}>Style Match</Text>
+          <Text style={styles.matchValue}>
+            {formatPercentage(matchValue, 0)}
           </Text>
         </View>
-      </View>
-      
-      {/* Match Score */}
-      {matchPercentage && (
-        <View style={styles.section}>
-          <Text style={styles.sectionTitle}>Style Match</Text>
-          <View style={styles.matchContainer}>
-            <View style={styles.matchBarContainer}>
-              <View 
-                style={[
-                  styles.matchBar, 
-                  { width: `${matchPercentage}%`, backgroundColor: matchQuality.color }
-                ]}
-              />
-            </View>
-            <Text style={styles.matchPercentage}>{matchPercentage}%</Text>
-          </View>
-          <Text style={[styles.matchQuality, { color: matchQuality.color }]}>
-            {matchQuality.text}
-          </Text>
-        </View>
-      )}
-      
-      {/* Style Elements */}
-      {elements.length > 0 && (
-        <View style={styles.section}>
-          <Text style={styles.sectionTitle}>Key Elements</Text>
-          <View style={styles.elementsContainer}>
-            {elements.map((element, index) => (
-              <View key={`${element}-${index}`} style={styles.elementItem}>
-                <Ionicons name="checkmark-circle" size={18} color={colors.primary} />
-                <Text style={styles.elementText}>
-                  {element.charAt(0).toUpperCase() + element.slice(1)}
-                </Text>
-              </View>
-            ))}
-          </View>
-        </View>
-      )}
-      
-      {/* Trend Matches */}
-      {trendsData.length > 0 && (
-        <View style={styles.section}>
-          <Text style={styles.sectionTitle}>Trend Matches</Text>
-          <FlatList
-            data={trendsData}
-            keyExtractor={(item, index) => `trend-${index}`}
-            renderItem={({ item }) => (
-              <View style={styles.trendItem}>
-                <View style={styles.trendHeader}>
-                  <Text style={styles.trendName}>{item.name}</Text>
-                  <Text style={styles.trendMatch}>
-                    {Math.round(item.match * 100)}% match
-                  </Text>
-                </View>
-                
-                {item.seasonality && (
-                  <View style={styles.trendSeasonality}>
-                    <Text style={styles.seasonalityText}>
-                      {item.seasonality === 'current' 
-                        ? 'Current Season' 
-                        : item.seasonality === 'upcoming' 
-                          ? 'Upcoming Trend' 
-                          : 'Classic Style'}
-                    </Text>
-                  </View>
-                )}
-              </View>
-            )}
-            scrollEnabled={false}
-            ItemSeparatorComponent={() => <View style={styles.separator} />}
+        
+        <View style={styles.matchMeter}>
+          <View 
+            style={[
+              styles.matchFill,
+              { width: `${matchValue * 100}%` }
+            ]} 
           />
         </View>
+      </View>
+    );
+  };
+  
+  // Render style elements
+  const renderElements = () => {
+    if (!elements || elements.length === 0) {
+      return null;
+    }
+    
+    return (
+      <View style={styles.section}>
+        <Text style={styles.sectionTitle}>Key Elements</Text>
+        <View style={styles.elementsContainer}>
+          {elements.map((element, index) => (
+            <View key={index} style={styles.elementItem}>
+              <Text style={styles.elementText}>{element}</Text>
+            </View>
+          ))}
+        </View>
+      </View>
+    );
+  };
+  
+  // Render alternative styles (premium feature)
+  const renderAlternativeStyles = () => {
+    if (!isPremium || !alternativeStyles || alternativeStyles.length === 0) {
+      return null;
+    }
+    
+    return (
+      <View style={styles.section}>
+        <Text style={styles.sectionTitle}>Alternative Styles</Text>
+        <ScrollView 
+          horizontal 
+          showsHorizontalScrollIndicator={false}
+          contentContainerStyle={styles.alternativesContainer}
+        >
+          {alternativeStyles.map((altStyle, index) => (
+            <View key={index} style={styles.alternativeItem}>
+              <Text style={styles.alternativeTitle}>{altStyle.name}</Text>
+              <Text style={styles.alternativeMatch}>
+                {formatPercentage(altStyle.match || 0, 0)} match
+              </Text>
+            </View>
+          ))}
+        </ScrollView>
+      </View>
+    );
+  };
+  
+  return (
+    <Card 
+      title="Style Analysis" 
+      style={[styles.container, style]}
+    >
+      {/* Style category */}
+      <View style={styles.section}>
+        <Text style={styles.categoryTitle}>{category}</Text>
+        {renderMatchMeter()}
+      </View>
+      
+      {/* Style elements */}
+      {renderElements()}
+      
+      {/* Alternative styles (premium only) */}
+      {renderAlternativeStyles()}
+      
+      {/* Premium upsell */}
+      {!isPremium && (
+        <View style={styles.premiumUpsell}>
+          <Text style={styles.premiumText}>
+            Upgrade to Premium for detailed style recommendations and alternatives
+          </Text>
+        </View>
       )}
-    </View>
+    </Card>
   );
 };
 
 const styles = StyleSheet.create({
   container: {
-    padding: 16,
-    backgroundColor: colors.white,
-    borderRadius: 12,
-    marginBottom: 16,
-    shadowColor: '#000',
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.1,
-    shadowRadius: 4,
-    elevation: 2,
+    marginVertical: 8,
   },
-  title: {
-    ...typography.h2,
-    color: colors.text,
-    marginBottom: 16,
+  placeholderText: {
+    ...TEXT_STYLE.BODY,
+    color: NEUTRAL.DARK,
+    textAlign: 'center',
+    padding: 16,
   },
   section: {
-    marginBottom: 20,
+    marginBottom: 16,
   },
   sectionTitle: {
-    ...typography.h3,
-    color: colors.text,
-    marginBottom: 12,
+    ...TEXT_STYLE.SUBTITLE,
+    fontSize: 16,
+    marginBottom: 8,
+    color: NEUTRAL.DARKEST,
   },
-  categoryContainer: {
-    backgroundColor: colors.lightGray,
-    borderRadius: 8,
-    padding: 12,
-  },
-  categoryText: {
-    ...typography.body,
-    fontWeight: '600',
-    color: colors.text,
+  categoryTitle: {
+    ...TEXT_STYLE.TITLE,
+    fontSize: 20,
+    color: NEUTRAL.DARKEST,
+    marginBottom: 8,
+    textTransform: 'capitalize',
   },
   matchContainer: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    marginBottom: 8,
+    marginVertical: 8,
   },
-  matchBarContainer: {
-    flex: 1,
-    height: 12,
-    backgroundColor: colors.lightGray,
-    borderRadius: 6,
-    overflow: 'hidden',
-    marginRight: 12,
-  },
-  matchBar: {
-    height: '100%',
-    borderRadius: 6,
-  },
-  matchPercentage: {
-    ...typography.body,
-    fontWeight: '600',
-    width: 50,
-    textAlign: 'right',
-  },
-  matchQuality: {
-    ...typography.caption,
-    fontWeight: '500',
-  },
-  elementsContainer: {
-    marginTop: 4,
-  },
-  elementItem: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    marginBottom: 8,
-  },
-  elementText: {
-    ...typography.body,
-    marginLeft: 8,
-    color: colors.text,
-  },
-  trendItem: {
-    backgroundColor: colors.lightGray,
-    borderRadius: 8,
-    padding: 12,
-  },
-  trendHeader: {
+  matchLabelContainer: {
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'center',
-    marginBottom: 6,
+    marginBottom: 4,
   },
-  trendName: {
-    ...typography.h4,
-    color: colors.text,
+  matchLabel: {
+    ...TEXT_STYLE.BODY_BOLD,
+    color: NEUTRAL.DARKER,
   },
-  trendMatch: {
-    ...typography.caption,
-    color: colors.primary,
-    fontWeight: '600',
+  matchValue: {
+    ...TEXT_STYLE.BODY,
+    color: PRIMARY.MAIN,
+    fontWeight: 'bold',
   },
-  trendSeasonality: {
-    backgroundColor: colors.primary + '20', // 20% opacity
-    paddingVertical: 4,
-    paddingHorizontal: 8,
+  matchMeter: {
+    height: 8,
+    backgroundColor: NEUTRAL.LIGHTER,
     borderRadius: 4,
-    alignSelf: 'flex-start',
+    overflow: 'hidden',
   },
-  seasonalityText: {
-    ...typography.caption,
-    color: colors.primary,
-    fontWeight: '500',
+  matchFill: {
+    height: '100%',
+    backgroundColor: PRIMARY.MAIN,
+    borderRadius: 4,
   },
-  separator: {
-    height: 12,
+  elementsContainer: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    marginTop: 4,
+  },
+  elementItem: {
+    backgroundColor: NEUTRAL.LIGHTER,
+    paddingHorizontal: 12,
+    paddingVertical: 6,
+    borderRadius: 16,
+    marginRight: 8,
+    marginBottom: 8,
+  },
+  elementText: {
+    ...TEXT_STYLE.BODY,
+    fontSize: 14,
+    color: NEUTRAL.DARKER,
+  },
+  alternativesContainer: {
+    flexDirection: 'row',
+    paddingVertical: 4,
+  },
+  alternativeItem: {
+    backgroundColor: NEUTRAL.LIGHTER,
+    paddingHorizontal: 16,
+    paddingVertical: 8,
+    borderRadius: 8,
+    marginRight: 12,
+    minWidth: 120,
+  },
+  alternativeTitle: {
+    ...TEXT_STYLE.BODY_BOLD,
+    fontSize: 14,
+    color: NEUTRAL.DARKEST,
+    marginBottom: 4,
+  },
+  alternativeMatch: {
+    ...TEXT_STYLE.CAPTION,
+    color: PRIMARY.MAIN,
+  },
+  premiumUpsell: {
+    borderTopWidth: 1,
+    borderTopColor: NEUTRAL.LIGHTER,
+    paddingTop: 12,
+    marginTop: 8,
+  },
+  premiumText: {
+    ...TEXT_STYLE.CAPTION,
+    color: PRIMARY.MAIN,
+    textAlign: 'center',
+    fontStyle: 'italic',
   },
 });
 

@@ -22,3 +22,7 @@ A mobile application that provides AI-powered fashion insights based on user's o
 
 See individual README files in frontend and backend directories for setup instructions.
 >>>>>>> e2f8d8b (Initial commit: Fashion Insight App structure)
+
+
+
+npx expo install --fix

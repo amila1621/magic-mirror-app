@@ -19,15 +19,13 @@ const store = configureStore({
       ignoredPaths: ['outfit.currentImage'],
     },
   }),
-  // Enable Redux DevTools in development
-  devTools: __DEV__,
+  // Enable Redux DevTools in development, safely handle __DEV__ for web
+  devTools: typeof __DEV__ !== 'undefined' ? __DEV__ : process.env.NODE_ENV !== 'production',
 });
 
 // Export the store
 export default store;
 
-// Export a type for the complete RootState
-export type RootState = ReturnType<typeof store.getState>;
-
-// Export a type for the AppDispatch
-export type AppDispatch = typeof store.dispatch;
+// Export commented types to avoid JS errors
+// export type RootState = ReturnType<typeof store.getState>;
+// export type AppDispatch = typeof store.dispatch;

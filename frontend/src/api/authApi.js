@@ -62,6 +62,37 @@ const authApi = {
    */
   login: async (credentials) => {
     try {
+      console.log('Attempting login...');
+      // In dev mode with mock data, create a mock response
+      if (apiService.shouldUseMockData && apiService.shouldUseMockData()) {
+        console.log('Using mock login data');
+        return {
+          success: true,
+          message: 'Mock login successful',
+          token: 'mock-auth-token',
+          refreshToken: 'mock-refresh-token',
+          user: {
+            id: 'mock-user-id',
+            name: 'Mock User',
+            email: credentials.email || 'mock@example.com',
+            createdAt: new Date().toISOString(),
+            settings: { 
+              notifications: true,
+              darkMode: false 
+            },
+            subscription: { 
+              tier: 'FREE',
+              expiresAt: null 
+            },
+            usageStats: {
+              analysesUsed: 0,
+              analysesLimit: 1,
+              hasReachedDailyLimit: false
+            }
+          }
+        };
+      }
+
       const response = await apiService.post(AUTH_ENDPOINTS.LOGIN, credentials);
       
       // Store tokens in AsyncStorage if login successful
@@ -80,6 +111,7 @@ const authApi = {
       
       return response;
     } catch (error) {
+      console.error('Login error:', error);
       // Let the error propagate to be handled by the component
       throw error;
     }
@@ -94,16 +126,29 @@ const authApi = {
    */
   logout: async () => {
     try {
-      // Call the logout endpoint to invalidate the token on the server
       await apiService.post(AUTH_ENDPOINTS.LOGOUT);
       
       // Clean up local storage
       await AsyncStorage.multiRemove(['authToken', 'refreshToken', 'user']);
       
+      // For web compatibility, also clear localStorage
+      if (typeof localStorage !== 'undefined') {
+        localStorage.removeItem('authToken');
+        localStorage.removeItem('refreshToken');
+        localStorage.removeItem('user');
+      }
+      
       return { success: true };
     } catch (error) {
       // Even if server logout fails, still clear local state
       await AsyncStorage.multiRemove(['authToken', 'refreshToken', 'user']);
+      
+      // For web compatibility, also clear localStorage
+      if (typeof localStorage !== 'undefined') {
+        localStorage.removeItem('authToken');
+        localStorage.removeItem('refreshToken');
+        localStorage.removeItem('user');
+      }
       
       // Only throw error if it wasn't a network/server error
       if (error.code !== 'network-error' && error.code !== 'server-error') {
@@ -154,10 +199,13 @@ const authApi = {
    */
   checkAuth: async () => {
     try {
+      console.log('Checking authentication state...');
       const [token, userJson] = await AsyncStorage.multiGet(['authToken', 'user']);
       
       const hasToken = !!token[1];
       const userData = userJson[1] ? JSON.parse(userJson[1]) : null;
+      
+      console.log('Token exists:', hasToken, 'User data exists:', !!userData);
       
       return {
         isLoggedIn: hasToken,

@@ -1,5 +1,6 @@
 // Error handling utilities for the Fashion Insight App
 import { Alert } from 'react-native';
+import { API_CONFIG } from '../constants/config';
 
 /**
  * Maps API error codes to user-friendly messages
@@ -23,131 +24,108 @@ const ERROR_MESSAGES = {
   'server-error': 'Something went wrong on our end. Please try again later.',
   
   // Subscription errors
-  'subscription/limit-reached': 'You\'ve reached your daily limit. Upgrade to Premium for unlimited analyses.',
-  'subscription/payment-failed': 'Your payment could not be processed. Please check your payment method.',
+  'subscription/payment-failed': 'There was an issue processing your payment.',
+  'subscription/already-exists': 'You already have an active subscription.',
   
-  // Camera errors
-  'camera/permission-denied': 'Camera permission is required to analyze outfits.',
-  'camera/not-available': 'Camera is not available on this device.',
+  // Upload errors
+  'upload/file-too-large': 'The file is too large. Maximum size is 5MB.',
+  'upload/invalid-type': 'The file type is not supported.',
   
-  // Image errors
-  'image/too-large': 'The image is too large. Please choose a smaller image.',
-  'image/invalid-format': 'Invalid image format. Please use JPEG or PNG.',
-  'image/processing-failed': 'Failed to process the image. Please try again.',
-  
-  // Analysis errors
-  'analysis/no-outfit-detected': 'No outfit detected in the image. Please try a different photo.',
-  'analysis/failed': 'Failed to analyze the outfit. Please try again.',
-  
-  // Default error
-  'default': 'Something went wrong. Please try again.'
+  // Generic errors
+  'permission-denied': 'You do not have permission to perform this action.',
+  'not-found': 'The requested resource was not found.',
+  'invalid-request': 'The request was invalid. Please try again.',
 };
 
 /**
- * Gets a user-friendly error message from an error object
- * @param {Error|Object|string} error - The error object, code or message
- * @return {string} - User-friendly error message
+ * Check if an error is a network error
+ * @param {Error} error - The error to check
+ * @returns {boolean} - Whether the error is a network error
  */
-export const getErrorMessage = (error) => {
-  // Handle different error formats
-  let errorCode = 'default';
-  
-  if (typeof error === 'string') {
-    errorCode = error;
-  } else if (error && error.code) {
-    errorCode = error.code;
-  } else if (error && error.message) {
-    return error.message; // Use the error message directly if available
+export const isNetworkError = (error) => {
+  return !error.response && !error.request?.status && error.code !== 'ECONNABORTED';
+};
+
+/**
+ * Format API error for display
+ * @param {Error} error - The error to format
+ * @returns {string} - User-friendly error message
+ */
+export const formatApiError = (error) => {
+  // Handle standard error objects with code
+  if (error.code && ERROR_MESSAGES[error.code]) {
+    return ERROR_MESSAGES[error.code];
   }
   
-  // Look up the error message or use a default
-  return ERROR_MESSAGES[errorCode] || ERROR_MESSAGES.default;
+  // Handle error objects with message
+  if (error.message) {
+    return error.message;
+  }
+  
+  // Default error message
+  return 'An unexpected error occurred. Please try again.';
 };
 
 /**
- * Handles an error by logging it and optionally showing an alert
- * @param {Error|Object|string} error - The error object
- * @param {string} context - The context where the error occurred
- * @param {boolean} showAlert - Whether to show an alert to the user
- * @param {Function} callback - Optional callback to run after handling the error
+ * Handle error, log it, and optionally show an alert
+ * @param {Error} error - The error to handle
+ * @param {string} context - Where the error occurred
+ * @param {boolean} [showAlert=false] - Whether to show an alert dialog
+ * @returns {string} - Formatted error message
  */
-export const handleError = (error, context = 'App', showAlert = true, callback) => {
-  // Get the error message
-  const errorMessage = getErrorMessage(error);
+export const handleError = (error, context = 'App', showAlert = false) => {
+  // Format error for display
+  const errorMessage = formatApiError(error);
   
-  // Log the error for debugging
-  console.error(`[${context}] Error:`, error);
+  // Log the error (with more details in development)
+  if (__DEV__) {
+    console.error(`[${context} Error]`, error);
+  } else {
+    // In production, log less detailed error for privacy
+    console.error(`[${context} Error]: ${errorMessage}`);
+    
+    // Here you would also log to a remote error tracking service
+    // like Sentry, Firebase Crashlytics, etc.
+  }
   
-  // Show an alert if requested
+  // Show alert if requested
   if (showAlert) {
     Alert.alert(
       'Error',
       errorMessage,
-      [{ text: 'OK', onPress: callback }]
+      [{ text: 'OK' }]
     );
-  } else if (callback) {
-    callback();
   }
   
-  // Return the error message for potential additional handling
   return errorMessage;
 };
 
 /**
- * Wraps async functions with error handling
- * @param {Function} fn - The async function to wrap
- * @param {Object} options - Options for error handling
- * @return {Function} - Wrapped function with error handling
+ * Utility function to safely handle errors in async functions
+ * @param {Function} fn - Async function to execute
+ * @param {Object} errorConfig - Error handling configuration
+ * @param {string} errorConfig.context - Context for error messages
+ * @param {boolean} errorConfig.showAlert - Whether to show an alert on error
+ * @param {Function} errorConfig.onError - Callback on error
+ * @returns {Promise} - Promise resolving to function result or null on error
  */
-export const withErrorHandling = (fn, options = {}) => {
-  const { context, showAlert = true, callback } = options;
-  
-  return async (...args) => {
-    try {
-      return await fn(...args);
-    } catch (error) {
-      handleError(error, context, showAlert, callback);
-      return null;
+export const withErrorHandling = async (fn, { context = 'App', showAlert = false, onError = null } = {}) => {
+  try {
+    return await fn();
+  } catch (error) {
+    const errorMessage = handleError(error, context, showAlert);
+    
+    if (onError && typeof onError === 'function') {
+      onError(error, errorMessage);
     }
-  };
-};
-
-/**
- * Checks if an error is related to network connectivity
- * @param {Error|Object} error - The error to check
- * @return {boolean} - Whether the error is a network error
- */
-export const isNetworkError = (error) => {
-  if (!error) return false;
-  
-  // Check common network error patterns
-  const errorString = String(error).toLowerCase();
-  const networkErrorPatterns = [
-    'network error',
-    'network request failed',
-    'internet connection',
-    'timeout',
-    'cannot connect to host',
-    'offline'
-  ];
-  
-  return networkErrorPatterns.some(pattern => errorString.includes(pattern));
-};
-
-/**
- * Checks if an error indicates a user needs to upgrade their subscription
- * @param {Error|Object} error - The error to check
- * @return {boolean} - Whether the error is subscription-related
- */
-export const isSubscriptionLimitError = (error) => {
-  const code = error && error.code ? error.code : '';
-  return code === 'subscription/limit-reached';
+    
+    return null;
+  }
 };
 
 export default {
-  getErrorMessage,
   handleError,
-  withErrorHandling,
   isNetworkError,
-  isSubscriptionLimitError
+  formatApiError,
+  withErrorHandling
 };

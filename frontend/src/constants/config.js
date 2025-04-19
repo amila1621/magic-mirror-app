@@ -6,6 +6,7 @@ export const API_CONFIG = {
     TIMEOUT: 15000, // Request timeout in milliseconds (15 seconds)
     VERSION: 'v1',
     RETRY_ATTEMPTS: 3, // Number of retry attempts for failed requests
+    USE_MOCK_DATA: true, // Enable mock data when backend is unavailable (in development)
   };
   
   // Feature limits based on subscription tier
@@ -75,7 +76,7 @@ export const API_CONFIG = {
   
   // Feature flags for development/testing
   export const FEATURES = {
-    ENABLE_OFFLINE_MODE: false, // Support offline functionality
+    ENABLE_OFFLINE_MODE: true, // Support offline functionality
     ENABLE_DEBUG_TOOLS: __DEV__, // Only enable in development
     MOCK_SUBSCRIPTION: __DEV__, // Use mock subscription data in development
     ENABLE_CRASH_REPORTING: !__DEV__, // Only in production

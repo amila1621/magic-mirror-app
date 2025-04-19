@@ -17,19 +17,35 @@ export const initializeAuth = createAsyncThunk(
   'auth/initialize',
   async (_, { rejectWithValue }) => {
     try {
-      // Check if user is already logged in
-      const { isLoggedIn, user } = await authApi.checkAuth();
+      console.log('Initializing authentication...');
       
+      // Check if user is already logged in from local storage
+      const { isLoggedIn, user } = await authApi.checkAuth();
+      console.log('Auth check complete, logged in:', isLoggedIn);
+      
+      // If we have a local user, use it for now and try to refresh from backend
       if (isLoggedIn && user) {
-        // Get fresh user data from the server
-        const { user: freshUser } = await userApi.getProfile();
-        return freshUser || user;
+        try {
+          // Get fresh user data from the server
+          console.log('Getting fresh user data...');
+          const { user: freshUser } = await userApi.getProfile();
+          console.log('Fresh user data received');
+          return freshUser || user;
+        } catch (error) {
+          console.warn('Failed to get fresh user profile, using cached data:', error);
+          // Continue with local user data
+          return user;
+        }
       }
       
+      // No logged-in user
+      console.log('No logged-in user, continuing with auth flow');
       return null;
     } catch (error) {
-      handleError(error, 'Auth Initialization', false);
-      return rejectWithValue(error.message || 'Failed to initialize authentication');
+      console.error('Auth initialization error:', error);
+      // Instead of failing, we'll initialize with no user
+      // This allows the app to continue to the login screen
+      return null;
     }
   }
 );
@@ -241,6 +257,16 @@ const authSlice = createSlice({
 
 // Export actions
 export const { clearError, updateUsageStats } = authSlice.actions;
+
+// Selector to check if user is premium
+export const selectIsPremium = (state) => {
+  return state.auth.user?.subscription?.tier === 'PREMIUM';
+};
+
+// Selector to check if user is logged in
+export const selectIsLoggedIn = (state) => {
+  return !!state.auth.user;
+};
 
 // Export reducer
 export default authSlice.reducer;

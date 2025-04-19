@@ -1,129 +1,171 @@
-// src/components/outfit/OutfitHistory.js
-import React, { useState, useEffect } from 'react';
+// OutfitHistory component for Fashion Insight App
+import React, { useEffect } from 'react';
 import { 
+  StyleSheet, 
   View, 
   Text, 
-  StyleSheet, 
-  FlatList, 
-  TouchableOpacity,
-  ActivityIndicator
+  FlatList,
+  ActivityIndicator,
+  RefreshControl,
+  TouchableOpacity
 } from 'react-native';
-import { Ionicons } from '@expo/vector-icons';
-import { useNavigation } from '@react-navigation/native';
-import { colors } from '../../constants/colors';
-import { typography } from '../../constants/typography';
+import { useSelector, useDispatch } from 'react-redux';
+import { NEUTRAL, PRIMARY } from '../../constants/colors';
+import { TEXT_STYLE } from '../../constants/typography';
+import { fetchOutfitHistory, resetPagination } from '../../store/slices/outfitSlice';
 import OutfitCard from './OutfitCard';
-import { useOutfits } from '../../hooks/useOutfits';
+import Button from '../common/Button';
+import Loading from '../common/Loading';
 
-const OutfitHistory = ({ limit, showTitle = true, showViewAll = true }) => {
-  const navigation = useNavigation();
-  const { outfits, loading, error, fetchOutfits } = useOutfits();
-  const [displayedOutfits, setDisplayedOutfits] = useState([]);
+/**
+ * Component for displaying the history of outfit analyses
+ * 
+ * @param {object} props - Component props
+ * @param {function} props.onOutfitPress - Function called when an outfit is pressed
+ * @param {function} props.onDeleteOutfit - Function to delete an outfit
+ * @param {function} props.onNewAnalysis - Function to start a new analysis
+ * @param {object} props.style - Additional styles
+ */
+const OutfitHistory = ({
+  onOutfitPress,
+  onDeleteOutfit,
+  onNewAnalysis,
+  style
+}) => {
+  const dispatch = useDispatch();
   
-  useEffect(() => {
-    fetchOutfits();
-  }, [fetchOutfits]);
+  // Get outfits data from Redux store
+  const { 
+    analysisList: outfits, 
+    isLoading, 
+    pagination,
+    error
+  } = useSelector(state => state.outfit);
   
+  // Get user data for premium status
+  const { user } = useSelector(state => state.auth);
+  const isPremium = user?.subscription?.tier === 'PREMIUM';
+  
+  // Load outfit history on mount
   useEffect(() => {
-    if (outfits) {
-      if (limit && limit > 0) {
-        setDisplayedOutfits(outfits.slice(0, limit));
-      } else {
-        setDisplayedOutfits(outfits);
-      }
+    loadOutfits(1);
+  }, []);
+  
+  // Load outfits with pagination
+  const loadOutfits = (page = 1) => {
+    dispatch(fetchOutfitHistory({ page, limit: 10 }));
+  };
+  
+  // Refresh outfits
+  const handleRefresh = () => {
+    dispatch(resetPagination());
+    loadOutfits(1);
+  };
+  
+  // Load more outfits when reaching the end of the list
+  const handleLoadMore = () => {
+    if (!isLoading && pagination.hasMore) {
+      loadOutfits(pagination.page + 1);
     }
-  }, [outfits, limit]);
-  
-  const handleOutfitPress = (outfit) => {
-    navigation.navigate('InsightDetails', { outfitId: outfit.id });
   };
   
-  const handleViewAllPress = () => {
-    navigation.navigate('Insights');
+  // Render an outfit card
+  const renderOutfitItem = ({ item }) => {
+    return (
+      <OutfitCard
+        outfit={item}
+        onPress={onOutfitPress}
+        onDelete={onDeleteOutfit}
+        compact
+      />
+    );
   };
   
-  if (loading && !displayedOutfits.length) {
-    return (
-      <View style={styles.loadingContainer}>
-        <ActivityIndicator size="large" color={colors.primary} />
-        <Text style={styles.loadingText}>Loading your outfits...</Text>
-      </View>
-    );
-  }
-  
-  if (error && !displayedOutfits.length) {
-    return (
-      <View style={styles.errorContainer}>
-        <Ionicons name="alert-circle-outline" size={36} color={colors.error} />
-        <Text style={styles.errorText}>
-          {error.message || 'Failed to load outfits'}
-        </Text>
-        <TouchableOpacity style={styles.retryButton} onPress={fetchOutfits}>
-          <Text style={styles.retryText}>Try Again</Text>
-        </TouchableOpacity>
-      </View>
-    );
-  }
-  
-  if (!displayedOutfits.length) {
+  // Render the empty state
+  const renderEmptyState = () => {
+    if (isLoading) {
+      return (
+        <View style={styles.emptyContainer}>
+          <Loading size="large" />
+        </View>
+      );
+    }
+    
     return (
       <View style={styles.emptyContainer}>
-        <Ionicons name="shirt-outline" size={50} color={colors.primary} />
-        <Text style={styles.emptyTitle}>No Outfits Yet</Text>
+        <Text style={styles.emptyTitle}>No Outfit History</Text>
         <Text style={styles.emptyText}>
-          Take a photo of your outfit to get personalized fashion insights
+          Take a photo of your outfit to get AI-powered fashion insights
         </Text>
-        <TouchableOpacity 
-          style={styles.captureButton}
-          onPress={() => navigation.navigate('Camera')}
-        >
-          <Text style={styles.captureButtonText}>Capture Outfit</Text>
-        </TouchableOpacity>
+        
+        <Button
+          text="Analyze an Outfit"
+          variant="primary"
+          onPress={onNewAnalysis}
+          style={styles.emptyButton}
+        />
       </View>
     );
-  }
-
-  return (
-    <View style={styles.container}>
-      {showTitle && (
-        <View style={styles.header}>
-          <Text style={styles.title}>Your Outfit History</Text>
-          
-          {showViewAll && displayedOutfits.length > 0 && outfits.length > limit && (
-            <TouchableOpacity onPress={handleViewAllPress}>
-              <Text style={styles.viewAllText}>View All</Text>
-            </TouchableOpacity>
-          )}
+  };
+  
+  // Render a footer with loading indicator or load more button
+  const renderFooter = () => {
+    if (isLoading && pagination.page > 1) {
+      return (
+        <View style={styles.footerContainer}>
+          <ActivityIndicator color={PRIMARY.MAIN} size="small" />
         </View>
-      )}
-      
-      <FlatList
-        data={displayedOutfits}
-        keyExtractor={(item) => item.id.toString()}
-        renderItem={({ item }) => (
-          <OutfitCard 
-            outfit={item} 
-            onPress={handleOutfitPress}
+      );
+    }
+    
+    if (pagination.hasMore) {
+      return (
+        <View style={styles.footerContainer}>
+          <Button
+            text="Load More"
+            variant="outline"
+            onPress={handleLoadMore}
+            style={styles.loadMoreButton}
           />
-        )}
-        horizontal={limit !== undefined}
-        showsHorizontalScrollIndicator={false}
-        contentContainerStyle={
-          limit !== undefined 
-            ? styles.horizontalListContent 
-            : styles.verticalListContent
-        }
-        ItemSeparatorComponent={() => (
-          <View style={limit !== undefined ? styles.horizontalSeparator : styles.verticalSeparator} />
-        )}
-      />
-      
-      {loading && displayedOutfits.length > 0 && (
-        <View style={styles.loadingMoreContainer}>
-          <ActivityIndicator size="small" color={colors.primary} />
-          <Text style={styles.loadingMoreText}>Loading more...</Text>
         </View>
-      )}
+      );
+    }
+    
+    if (outfits.length > 0) {
+      return (
+        <View style={styles.footerContainer}>
+          <Text style={styles.footerText}>
+            {isPremium 
+              ? 'You\'ve reached the end of your outfit history' 
+              : 'Free users can view up to 10 past outfits'}
+          </Text>
+        </View>
+      );
+    }
+    
+    return null;
+  };
+  
+  return (
+    <View style={[styles.container, style]}>
+      <FlatList
+        data={outfits}
+        renderItem={renderOutfitItem}
+        keyExtractor={item => `outfit-${item.id}`}
+        contentContainerStyle={styles.listContent}
+        ListEmptyComponent={renderEmptyState}
+        ListFooterComponent={renderFooter}
+        refreshControl={
+          <RefreshControl
+            refreshing={isLoading && pagination.page === 1}
+            onRefresh={handleRefresh}
+            colors={[PRIMARY.MAIN]}
+            tintColor={PRIMARY.MAIN}
+          />
+        }
+        onEndReached={handleLoadMore}
+        onEndReachedThreshold={0.2}
+      />
     </View>
   );
 };
@@ -131,111 +173,45 @@ const OutfitHistory = ({ limit, showTitle = true, showViewAll = true }) => {
 const styles = StyleSheet.create({
   container: {
     flex: 1,
+    backgroundColor: NEUTRAL.LIGHTEST,
   },
-  header: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'center',
-    marginBottom: 16,
-    paddingHorizontal: 16,
-  },
-  title: {
-    ...typography.h2,
-    color: colors.text,
-  },
-  viewAllText: {
-    ...typography.body,
-    color: colors.primary,
-    fontWeight: '600',
-  },
-  horizontalListContent: {
-    paddingLeft: 16,
-    paddingRight: 6, // Accounting for the card's margin
-    paddingVertical: 8,
-  },
-  verticalListContent: {
+  listContent: {
     padding: 16,
-  },
-  horizontalSeparator: {
-    width: 16, // Space between cards
-  },
-  verticalSeparator: {
-    height: 24, // Space between cards
-  },
-  loadingContainer: {
-    flex: 1,
-    justifyContent: 'center',
-    alignItems: 'center',
-    padding: 32,
-  },
-  loadingText: {
-    ...typography.body,
-    color: colors.text,
-    marginTop: 16,
-  },
-  errorContainer: {
-    flex: 1,
-    justifyContent: 'center',
-    alignItems: 'center',
-    padding: 32,
-  },
-  errorText: {
-    ...typography.body,
-    color: colors.text,
-    textAlign: 'center',
-    marginTop: 16,
-    marginBottom: 24,
-  },
-  retryButton: {
-    paddingHorizontal: 24,
-    paddingVertical: 10,
-    backgroundColor: colors.primary,
-    borderRadius: 8,
-  },
-  retryText: {
-    ...typography.body,
-    color: colors.white,
-    fontWeight: '600',
+    minHeight: '100%',
   },
   emptyContainer: {
     flex: 1,
     justifyContent: 'center',
     alignItems: 'center',
-    padding: 32,
+    paddingVertical: 40,
+    paddingHorizontal: 24,
   },
   emptyTitle: {
-    ...typography.h2,
-    color: colors.text,
-    marginTop: 16,
+    ...TEXT_STYLE.TITLE,
+    color: NEUTRAL.DARKER,
     marginBottom: 8,
   },
   emptyText: {
-    ...typography.body,
-    color: colors.lightText,
+    ...TEXT_STYLE.BODY,
+    color: NEUTRAL.DARK,
     textAlign: 'center',
     marginBottom: 24,
   },
-  captureButton: {
-    paddingHorizontal: 24,
-    paddingVertical: 12,
-    backgroundColor: colors.primary,
-    borderRadius: 8,
+  emptyButton: {
+    width: 200,
+    marginTop: 16,
   },
-  captureButtonText: {
-    ...typography.body,
-    color: colors.white,
-    fontWeight: '600',
-  },
-  loadingMoreContainer: {
-    flexDirection: 'row',
-    justifyContent: 'center',
-    alignItems: 'center',
+  footerContainer: {
     paddingVertical: 16,
+    alignItems: 'center',
   },
-  loadingMoreText: {
-    ...typography.caption,
-    color: colors.lightText,
-    marginLeft: 8,
+  loadMoreButton: {
+    width: 150,
+  },
+  footerText: {
+    ...TEXT_STYLE.CAPTION,
+    color: NEUTRAL.DARK,
+    textAlign: 'center',
   },
 });
 

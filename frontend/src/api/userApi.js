@@ -1,12 +1,40 @@
 // User API service for the Fashion Insight App
 import apiService from './apiClient';
 import AsyncStorage from '@react-native-async-storage/async-storage';
+import { API_CONFIG } from '../constants/config';
 
 // User endpoints
 const USER_ENDPOINTS = {
   PROFILE: '/user/profile',
   PREFERENCES: '/user/preferences',
   SUBSCRIPTION: '/user/subscription',
+};
+
+// Mock data for development/offline mode
+const MOCK_USER_DATA = {
+  success: true,
+  message: 'Mock user data retrieved successfully',
+  user: {
+    id: 'mock-user-123',
+    name: 'Test User',
+    email: 'test@example.com',
+    createdAt: new Date().toISOString(),
+    profileImage: null,
+    settings: {
+      notifications: true,
+      darkMode: false,
+      language: 'en'
+    },
+    subscription: {
+      tier: 'FREE',
+      expiresAt: null
+    },
+    usageStats: {
+      analysesUsed: 0,
+      analysesLimit: 1,
+      resetDate: new Date(new Date().setDate(new Date().getDate() + 1)).toISOString()
+    }
+  }
 };
 
 // User service functions
@@ -19,14 +47,29 @@ const userApi = {
    * @returns {Promise<Object>} - User profile data
    */
   getProfile: async () => {
-    const response = await apiService.get(USER_ENDPOINTS.PROFILE);
-    
-    // Update stored user data if successful
-    if (response.success && response.user) {
-      await AsyncStorage.setItem('user', JSON.stringify(response.user));
+    try {
+      // Check if we should use mock data in development
+      if (__DEV__ && API_CONFIG.USE_MOCK_DATA) {
+        console.log('Using mock user profile data');
+        return MOCK_USER_DATA;
+      }
+      
+      const response = await apiService.get(USER_ENDPOINTS.PROFILE);
+      
+      // Update stored user data if successful
+      if (response.success && response.user) {
+        await AsyncStorage.setItem('user', JSON.stringify(response.user));
+      }
+      
+      return response;
+    } catch (error) {
+      // In development, return mock data on error
+      if (__DEV__ && API_CONFIG.USE_MOCK_DATA) {
+        console.warn('Error fetching profile, using mock data:', error);
+        return MOCK_USER_DATA;
+      }
+      throw error;
     }
-    
-    return response;
   },
   
   /**
