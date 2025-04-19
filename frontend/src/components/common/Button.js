@@ -101,7 +101,7 @@ const Button = ({
   // Render the button content
   const renderContent = () => {
     if (loading) {
-      return <ActivityIndicator color={getLoaderColor()} size="small" />;
+      return <ActivityIndicator color={getLoaderColor()} size="small" testID="loading-indicator" />;
     }
     
     return (

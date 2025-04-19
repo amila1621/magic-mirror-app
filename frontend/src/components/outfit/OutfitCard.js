@@ -1,215 +1,275 @@
-// src/components/outfit/OutfitCard.js
+// OutfitCard component for Fashion Insight App
 import React from 'react';
 import { 
+  StyleSheet, 
   View, 
   Text, 
-  StyleSheet, 
   Image, 
-  TouchableOpacity, 
-  Dimensions 
+  TouchableOpacity 
 } from 'react-native';
-import { Ionicons } from '@expo/vector-icons';
-import { colors } from '../../constants/colors';
-import { typography } from '../../constants/typography';
-import { formatDate } from '../../utils/formatters';
+import { NEUTRAL, PRIMARY, withOpacity } from '../../constants/colors';
+import { TEXT_STYLE } from '../../constants/typography';
+import Card from '../common/Card';
+import { formatRelativeTime, formatPercentage } from '../../utils/formatters';
 
-const { width } = Dimensions.get('window');
-const CARD_WIDTH = width * 0.8;
-const CARD_HEIGHT = CARD_WIDTH * 1.2; // 5:6 aspect ratio
+// Error color for semantic UI
+const SEMANTIC = {
+  ERROR: '#D32F2F'
+};
 
-const OutfitCard = ({ outfit, onPress }) => {
-  if (!outfit) return null;
+/**
+ * Component for displaying an outfit card in the history list
+ * 
+ * @param {object} props - Component props
+ * @param {object} props.outfit - Outfit data
+ * @param {function} props.onPress - Function called when card is pressed
+ * @param {function} props.onDelete - Function called when delete button is pressed
+ * @param {boolean} props.compact - Whether to show a compact version
+ * @param {object} props.style - Additional styles
+ */
+const OutfitCard = ({
+  outfit,
+  onPress,
+  onDelete,
+  compact = false,
+  style,
+}) => {
+  if (!outfit) {
+    return null;
+  }
   
+  // Extract outfit data with fallbacks for missing properties
   const { 
     id, 
     imageUrl, 
     createdAt, 
-    occasion, 
-    insights 
+    occasion,
+    style: outfitStyle = {},
+    colors = {},
+    insights = {}
   } = outfit;
   
-  // Extract key insights for preview
-  const styleCategory = insights?.style?.category || 'Unknown';
-  const colorPalette = insights?.colors?.palette;
-  const harmonyScore = insights?.colors?.harmony;
-  const styleMatch = insights?.style?.match;
-  
-  // Format date
-  const date = formatDate(createdAt);
-  
-  // Format the occasion name for display
-  const formatOccasion = (occasion) => {
-    return occasion?.charAt(0).toUpperCase() + occasion?.slice(1) || 'General';
+  // Create subtitle from occasion and date
+  const getSubtitle = () => {
+    const parts = [];
+    
+    if (occasion) {
+      parts.push(occasion);
+    }
+    
+    if (createdAt) {
+      const timeLabel = formatRelativeTime(createdAt);
+      parts.push(timeLabel);
+    }
+    
+    if (parts.length === 0) {
+      return 'No additional details';
+    }
+    
+    return parts.join(' • ');
   };
   
-  // Format style category for display
-  const formatStyleCategory = (category) => {
-    return category
-      .split(/[-_]/)
-      .map(word => word.charAt(0).toUpperCase() + word.slice(1))
-      .join(' ');
+  // Create right content with style match
+  const renderRightContent = () => {
+    if (!outfitStyle || !outfitStyle.match) {
+      return null;
+    }
+    
+    return (
+      <View style={styles.matchContainer}>
+        <Text style={styles.matchValue}>
+          {formatPercentage(outfitStyle.match, 0)}
+        </Text>
+        <Text style={styles.matchLabel}>Match</Text>
+      </View>
+    );
   };
-
-  return (
-    <TouchableOpacity 
-      style={styles.container}
-      onPress={() => onPress && onPress(outfit)}
-      activeOpacity={0.9}
-    >
-      {/* Image */}
-      <Image 
-        source={{ uri: imageUrl }} 
-        style={styles.image}
-        resizeMode="cover"
-      />
-      
-      {/* Overlay with insights */}
-      <View style={styles.overlay}>
-        <View style={styles.header}>
-          <View style={styles.dateContainer}>
-            <Text style={styles.date}>{date}</Text>
-          </View>
+  
+  // Handle missing image URLs safely
+  const safeImageUrl = imageUrl || 'https://via.placeholder.com/100x100?text=No+Image';
+  
+  // Compact version of the card for history lists
+  if (compact) {
+    return (
+      <TouchableOpacity 
+        onPress={() => onPress && onPress(outfit)}
+        activeOpacity={0.7}
+      >
+        <View style={[styles.compactContainer, style]}>
+          {/* Outfit image thumbnail */}
+          <Image 
+            source={{ uri: safeImageUrl }} 
+            style={styles.compactImage}
+            // Removed defaultSource that was causing the error
+          />
           
-          <View style={styles.occasionContainer}>
-            <Text style={styles.occasion}>{formatOccasion(occasion)}</Text>
-          </View>
-        </View>
-        
-        <View style={styles.contentContainer}>
-          {/* Style category */}
-          <View style={styles.insightItem}>
-            <Ionicons name="shirt-outline" size={18} color={colors.white} />
-            <Text style={styles.insightText}>
-              {formatStyleCategory(styleCategory)}
+          {/* Outfit info */}
+          <View style={styles.compactContent}>
+            <Text style={styles.compactTitle} numberOfLines={1}>
+              {outfitStyle.category || 'Outfit'}
+            </Text>
+            <Text style={styles.compactSubtitle} numberOfLines={1}>
+              {getSubtitle()}
             </Text>
           </View>
           
-          {/* Color palette if available */}
-          {colorPalette && (
-            <View style={styles.insightItem}>
-              <Ionicons name="color-palette-outline" size={18} color={colors.white} />
-              <Text style={styles.insightText}>
-                {colorPalette.charAt(0).toUpperCase() + colorPalette.slice(1)}
-              </Text>
-            </View>
-          )}
-          
-          {/* Harmony score if available */}
-          {harmonyScore !== undefined && (
-            <View style={styles.insightItem}>
-              <Ionicons name="sparkles-outline" size={18} color={colors.white} />
-              <Text style={styles.insightText}>
-                Harmony: {Math.round(harmonyScore * 100)}%
-              </Text>
-            </View>
-          )}
-          
-          {/* Style match if available */}
-          {styleMatch !== undefined && (
-            <View style={styles.insightItem}>
-              <Ionicons name="checkmark-circle-outline" size={18} color={colors.white} />
-              <Text style={styles.insightText}>
-                Match: {Math.round(styleMatch * 100)}%
+          {/* Match indicator */}
+          {outfitStyle && outfitStyle.match && (
+            <View style={styles.compactMatch}>
+              <Text style={styles.compactMatchText}>
+                {formatPercentage(outfitStyle.match, 0)}
               </Text>
             </View>
           )}
         </View>
+      </TouchableOpacity>
+    );
+  }
+  
+  // Regular card version with more details
+  return (
+    <Card
+      title={outfitStyle.category || 'Outfit Analysis'}
+      subtitle={getSubtitle()}
+      image={safeImageUrl}
+      onPress={() => onPress && onPress(outfit)}
+      rightContent={renderRightContent()}
+      style={[styles.container, style]}
+    >
+      <View style={styles.cardContent}>
+        {/* Colors preview */}
+        {colors && colors.primary && (
+          <View style={styles.colorsPreview}>
+            <View 
+              style={[
+                styles.colorSwatch,
+                { backgroundColor: colors.primary }
+              ]} 
+            />
+            {colors.secondary && Array.isArray(colors.secondary) && 
+              colors.secondary.slice(0, 2).map((color, index) => (
+                <View 
+                  key={index}
+                  style={[
+                    styles.colorSwatch,
+                    { backgroundColor: color }
+                  ]} 
+                />
+              ))
+            }
+          </View>
+        )}
         
-        {/* View Details Button */}
-        <View style={styles.viewDetailsContainer}>
-          <Text style={styles.viewDetailsText}>View Details</Text>
-          <Ionicons 
-            name="chevron-forward" 
-            size={16} 
-            color={colors.white} 
-          />
-        </View>
+        {/* Key insights */}
+        {insights && insights.summary && (
+          <Text style={styles.insightText} numberOfLines={2}>
+            {insights.summary}
+          </Text>
+        )}
+        
+        {/* Delete button */}
+        {onDelete && (
+          <TouchableOpacity 
+            style={styles.deleteButton}
+            onPress={() => onDelete(outfit)}
+            hitSlop={{ top: 10, right: 10, bottom: 10, left: 10 }}
+          >
+            <Text style={styles.deleteText}>Delete</Text>
+          </TouchableOpacity>
+        )}
       </View>
-    </TouchableOpacity>
+    </Card>
   );
 };
 
 const styles = StyleSheet.create({
   container: {
-    width: CARD_WIDTH,
-    height: CARD_HEIGHT,
-    borderRadius: 16,
-    overflow: 'hidden',
-    marginHorizontal: 10,
-    backgroundColor: colors.white,
-    shadowColor: '#000',
-    shadowOffset: { width: 0, height: 4 },
-    shadowOpacity: 0.2,
-    shadowRadius: 8,
-    elevation: 5,
+    marginVertical: 8,
   },
-  image: {
-    width: '100%',
-    height: '100%',
+  cardContent: {
+    minHeight: 40,
   },
-  overlay: {
-    ...StyleSheet.absoluteFillObject,
-    backgroundColor: 'rgba(0, 0, 0, 0.35)',
-    justifyContent: 'space-between',
-    padding: 16,
-  },
-  header: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-  },
-  dateContainer: {
-    backgroundColor: 'rgba(0, 0, 0, 0.6)',
-    paddingVertical: 4,
-    paddingHorizontal: 8,
-    borderRadius: 4,
-  },
-  date: {
-    ...typography.caption,
-    color: colors.white,
-  },
-  occasionContainer: {
-    backgroundColor: colors.primary + 'CC', // 80% opacity
-    paddingVertical: 4,
-    paddingHorizontal: 8,
-    borderRadius: 4,
-  },
-  occasion: {
-    ...typography.caption,
-    color: colors.white,
-    fontWeight: '600',
-  },
-  contentContainer: {
-    marginBottom: 16,
-  },
-  insightItem: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    backgroundColor: 'rgba(0, 0, 0, 0.6)',
-    paddingVertical: 6,
-    paddingHorizontal: 10,
-    borderRadius: 6,
-    marginBottom: 8,
-  },
-  insightText: {
-    ...typography.caption,
-    color: colors.white,
-    marginLeft: 8,
-    fontWeight: '500',
-  },
-  viewDetailsContainer: {
-    flexDirection: 'row',
+  matchContainer: {
     alignItems: 'center',
     justifyContent: 'center',
-    backgroundColor: colors.primary,
-    paddingVertical: 8,
-    paddingHorizontal: 16,
-    borderRadius: 8,
+    padding: 4,
   },
-  viewDetailsText: {
-    ...typography.body,
-    color: colors.white,
-    fontWeight: '600',
-    marginRight: 4,
+  matchValue: {
+    ...TEXT_STYLE.SUBTITLE,
+    color: PRIMARY.MAIN,
+    fontSize: 16,
+  },
+  matchLabel: {
+    ...TEXT_STYLE.CAPTION,
+    color: NEUTRAL.DARK,
+    fontSize: 10,
+  },
+  colorsPreview: {
+    flexDirection: 'row',
+    marginBottom: 8,
+  },
+  colorSwatch: {
+    width: 24,
+    height: 24,
+    borderRadius: 12,
+    marginRight: 8,
+    borderWidth: 1,
+    borderColor: NEUTRAL.LIGHT,
+  },
+  insightText: {
+    ...TEXT_STYLE.BODY,
+    color: NEUTRAL.DARK,
+  },
+  deleteButton: {
+    position: 'absolute',
+    right: 0,
+    bottom: 0,
+    padding: 4,
+  },
+  deleteText: {
+    ...TEXT_STYLE.CAPTION,
+    color: SEMANTIC.ERROR,
+  },
+  
+  // Compact styles
+  compactContainer: {
+    flexDirection: 'row',
+    backgroundColor: NEUTRAL.LIGHTEST,
+    borderRadius: 8,
+    overflow: 'hidden',
+    marginVertical: 4,
+    borderWidth: 1,
+    borderColor: NEUTRAL.LIGHTER,
+  },
+  compactImage: {
+    width: 60,
+    height: 60,
+  },
+  compactContent: {
+    flex: 1,
+    padding: 8,
+    justifyContent: 'center',
+  },
+  compactTitle: {
+    ...TEXT_STYLE.BODY_BOLD,
+    color: NEUTRAL.DARKEST,
+  },
+  compactSubtitle: {
+    ...TEXT_STYLE.CAPTION,
+    color: NEUTRAL.DARK,
+    marginTop: 2,
+  },
+  compactMatch: {
+    backgroundColor: withOpacity(PRIMARY.MAIN, 0.1),
+    paddingHorizontal: 8,
+    justifyContent: 'center',
+    alignItems: 'center',
+    width: 50,
+  },
+  compactMatchText: {
+    ...TEXT_STYLE.BODY_BOLD,
+    color: PRIMARY.MAIN,
+    fontSize: 14,
   },
 });
 

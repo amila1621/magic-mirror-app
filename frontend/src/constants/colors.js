@@ -49,15 +49,34 @@ export const PRIMARY = {
     },
   };
   
-  // Utility function to add opacity to a hex color
+  /**
+   * Helper function to add opacity to a color
+   * 
+   * @param {string} color - The hex color code
+   * @param {number} opacity - Opacity value between 0 and 1
+   * @returns {string} - Color with opacity in rgba format
+   */
   export const withOpacity = (color, opacity) => {
-    // Convert hex to rgba
-    if (color.startsWith('#')) {
+    // Default to fully opaque if no opacity provided
+    if (opacity === undefined) opacity = 1;
+    
+    // Handle colors in #RGB format
+    if (color.length === 4) {
+      const r = parseInt(color[1] + color[1], 16);
+      const g = parseInt(color[2] + color[2], 16);
+      const b = parseInt(color[3] + color[3], 16);
+      return `rgba(${r}, ${g}, ${b}, ${opacity})`;
+    }
+    
+    // Handle colors in #RRGGBB format
+    if (color.length === 7) {
       const r = parseInt(color.slice(1, 3), 16);
       const g = parseInt(color.slice(3, 5), 16);
       const b = parseInt(color.slice(5, 7), 16);
       return `rgba(${r}, ${g}, ${b}, ${opacity})`;
     }
+    
+    // If the color is already in rgba format or not a valid hex, return as is
     return color;
   };
   

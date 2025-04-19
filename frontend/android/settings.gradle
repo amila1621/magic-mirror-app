@@ -1,0 +1,5 @@
+rootProject.name = 'Fashion Insight'
+
+// Don't include complex React Native integrations directly in settings.gradle
+// Include only the app project
+include ':app'

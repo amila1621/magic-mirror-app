@@ -1,102 +1,232 @@
-// src/components/camera/PhotoPreview.js
+// Photo preview component for Fashion Insight App
 import React, { useState } from 'react';
 import { 
+  StyleSheet, 
   View, 
   Image, 
-  StyleSheet, 
+  Text, 
   TouchableOpacity, 
-  Text,
-  ActivityIndicator,
-  Dimensions
+  ScrollView,
+  ActivityIndicator 
 } from 'react-native';
-import { Ionicons } from '@expo/vector-icons';
-import { colors } from '../../constants/colors';
-import { typography } from '../../constants/typography';
+import * as ImageManipulator from 'expo-image-manipulator';
+import { NEUTRAL, PRIMARY, SEMANTIC } from '../../constants/colors';
+import { TEXT_STYLE } from '../../constants/typography';
+import { APP_SETTINGS } from '../../constants/config';
 import Button from '../common/Button';
-import { imageService } from '../../services/imageService';
+import TextInput from '../common/TextInput';
 
-const { width } = Dimensions.get('window');
-
-const PhotoPreview = ({ photo, onConfirm, onRetake, onCancel }) => {
-  const [occasion, setOccasion] = useState('casual');
+/**
+ * Component for previewing and confirming a captured outfit photo
+ * Allows adding context like occasion before proceeding to analysis
+ * 
+ * @param {object} props - Component props
+ * @param {object} props.photo - The captured photo object from Camera
+ * @param {function} props.onConfirm - Function called with the processed photo and metadata
+ * @param {function} props.onRetake - Function called when user wants to retake the photo
+ * @param {function} props.onCancel - Function called when user cancels
+ * @param {boolean} props.processing - Whether the photo is being processed
+ */
+const PhotoPreview = ({
+  photo,
+  onConfirm,
+  onRetake,
+  onCancel,
+  processing = false,
+}) => {
+  // State for metadata
+  const [occasion, setOccasion] = useState('');
+  const [season, setSeason] = useState('');
+  const [notes, setNotes] = useState('');
   const [isProcessing, setIsProcessing] = useState(false);
-  const occasions = ['casual', 'formal', 'business', 'party', 'sport'];
-
+  
+  // Process and confirm photo
   const handleConfirm = async () => {
+    if (!photo || isProcessing) return;
+    
     setIsProcessing(true);
+    
     try {
-      // Optimize image before sending it to the backend
-      const optimizedPhoto = await imageService.optimizeImage(photo.uri);
+      // Process the image to optimize for upload
+      const processedImage = await ImageManipulator.manipulateAsync(
+        photo.uri,
+        [
+          { resize: { width: 1080 } }, // Resize to reasonable dimensions
+        ],
+        {
+          compress: APP_SETTINGS.IMAGE_QUALITY, // Compress to reduce file size
+          format: ImageManipulator.SaveFormat.JPEG,
+        }
+      );
       
-      // Pass optimized photo and selected occasion to parent component
-      onConfirm({
-        uri: optimizedPhoto,
-        occasion
-      });
+      // Prepare metadata
+      const metadata = {
+        occasion: occasion.trim() || null,
+        season: season.trim() || null,
+        notes: notes.trim() || null,
+        originalWidth: photo.width,
+        originalHeight: photo.height,
+        timestamp: new Date().toISOString(),
+      };
+      
+      // Call the confirm handler with processed image and metadata
+      if (onConfirm) {
+        onConfirm(processedImage, metadata);
+      }
     } catch (error) {
       console.error('Error processing image:', error);
+      // Continue anyway with the original photo
+      if (onConfirm) {
+        onConfirm(photo, {
+          occasion: occasion.trim() || null,
+          season: season.trim() || null,
+          notes: notes.trim() || null,
+          timestamp: new Date().toISOString(),
+        });
+      }
+    } finally {
       setIsProcessing(false);
     }
   };
-
+  
+  // Predefined occasion options
+  const occasionOptions = [
+    'Casual', 'Work', 'Formal', 'Workout', 'Date', 'Party'
+  ];
+  
+  // Predefined season options
+  const seasonOptions = [
+    'Spring', 'Summer', 'Fall', 'Winter'
+  ];
+  
+  // Render occasion selection chips
+  const renderOccasionChips = () => {
+    return (
+      <ScrollView 
+        horizontal 
+        showsHorizontalScrollIndicator={false}
+        contentContainerStyle={styles.chipsContainer}
+      >
+        {occasionOptions.map((item) => (
+          <TouchableOpacity
+            key={item}
+            style={[
+              styles.chip,
+              occasion === item && styles.selectedChip
+            ]}
+            onPress={() => setOccasion(item)}
+          >
+            <Text 
+              style={[
+                styles.chipText,
+                occasion === item && styles.selectedChipText
+              ]}
+            >
+              {item}
+            </Text>
+          </TouchableOpacity>
+        ))}
+      </ScrollView>
+    );
+  };
+  
+  // Render season selection chips
+  const renderSeasonChips = () => {
+    return (
+      <ScrollView 
+        horizontal 
+        showsHorizontalScrollIndicator={false}
+        contentContainerStyle={styles.chipsContainer}
+      >
+        {seasonOptions.map((item) => (
+          <TouchableOpacity
+            key={item}
+            style={[
+              styles.chip,
+              season === item && styles.selectedChip
+            ]}
+            onPress={() => setSeason(item)}
+          >
+            <Text 
+              style={[
+                styles.chipText,
+                season === item && styles.selectedChipText
+              ]}
+            >
+              {item}
+            </Text>
+          </TouchableOpacity>
+        ))}
+      </ScrollView>
+    );
+  };
+  
   return (
     <View style={styles.container}>
-      <View style={styles.header}>
-        <TouchableOpacity style={styles.headerButton} onPress={onCancel}>
-          <Ionicons name="close" size={28} color={colors.text} />
-        </TouchableOpacity>
-        <Text style={styles.title}>Preview</Text>
-        <View style={styles.spacer} />
+      {/* Photo preview */}
+      <View style={styles.photoContainer}>
+        {photo ? (
+          <Image source={{ uri: photo.uri }} style={styles.photo} />
+        ) : (
+          <View style={styles.photoPlaceholder}>
+            <Text style={styles.photoPlaceholderText}>No Photo</Text>
+          </View>
+        )}
       </View>
-
-      <Image source={{ uri: photo.uri }} style={styles.preview} />
-
-      <View style={styles.occasionContainer}>
-        <Text style={styles.occasionTitle}>What's the occasion?</Text>
-        <View style={styles.occasionOptions}>
-          {occasions.map((item) => (
-            <TouchableOpacity
-              key={item}
-              style={[
-                styles.occasionTag,
-                occasion === item && styles.occasionTagSelected
-              ]}
-              onPress={() => setOccasion(item)}
-            >
-              <Text 
-                style={[
-                  styles.occasionText,
-                  occasion === item && styles.occasionTextSelected
-                ]}
-              >
-                {item.charAt(0).toUpperCase() + item.slice(1)}
-              </Text>
-            </TouchableOpacity>
-          ))}
+      
+      <ScrollView style={styles.formContainer}>
+        {/* Occasion selection */}
+        <View style={styles.formSection}>
+          <Text style={styles.sectionTitle}>Occasion (Optional)</Text>
+          {renderOccasionChips()}
+          
+          <TextInput
+            placeholder="Or enter custom occasion..."
+            value={occasion}
+            onChangeText={setOccasion}
+          />
         </View>
-      </View>
-
-      <View style={styles.buttonContainer}>
-        <Button 
-          title="Retake" 
-          onPress={onRetake} 
-          type="secondary"
-          containerStyle={styles.button}
+        
+        {/* Season selection */}
+        <View style={styles.formSection}>
+          <Text style={styles.sectionTitle}>Season (Optional)</Text>
+          {renderSeasonChips()}
+        </View>
+        
+        {/* Notes */}
+        <View style={styles.formSection}>
+          <Text style={styles.sectionTitle}>Additional Notes (Optional)</Text>
+          <TextInput
+            placeholder="Add any additional context about your outfit..."
+            value={notes}
+            onChangeText={setNotes}
+            multiline
+            style={styles.notesInput}
+          />
+        </View>
+        
+        {/* Spacer for scroll */}
+        <View style={styles.spacer} />
+      </ScrollView>
+      
+      {/* Action buttons */}
+      <View style={styles.actionsContainer}>
+        <Button
+          text="Retake"
+          variant="outline"
+          onPress={onRetake}
+          style={styles.actionButton}
+          disabled={processing || isProcessing}
         />
-        <Button 
-          title="Analyze Outfit" 
-          onPress={handleConfirm} 
-          containerStyle={styles.button}
-          disabled={isProcessing}
-        >
-          {isProcessing && (
-            <ActivityIndicator 
-              size="small" 
-              color={colors.white} 
-              style={styles.loader} 
-            />
-          )}
-        </Button>
+        
+        <Button
+          text="Analyze Outfit"
+          variant="primary"
+          onPress={handleConfirm}
+          style={styles.actionButton}
+          disabled={processing || isProcessing}
+          loading={processing || isProcessing}
+        />
       </View>
     </View>
   );
@@ -105,74 +235,84 @@ const PhotoPreview = ({ photo, onConfirm, onRetake, onCancel }) => {
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: colors.background,
+    backgroundColor: NEUTRAL.LIGHTEST,
   },
-  header: {
-    flexDirection: 'row',
+  photoContainer: {
+    height: '40%',
+    width: '100%',
+    backgroundColor: NEUTRAL.DARKER,
+    justifyContent: 'center',
     alignItems: 'center',
-    justifyContent: 'space-between',
-    paddingHorizontal: 16,
-    paddingTop: 16,
-    paddingBottom: 8,
   },
-  headerButton: {
-    padding: 8,
-  },
-  title: {
-    ...typography.h2,
-    color: colors.text,
-  },
-  spacer: {
-    width: 44, // Match the width of the close button for proper centering
-  },
-  preview: {
-    width: width,
-    height: width * 4/3, // Maintain the 4:3 aspect ratio
+  photo: {
+    width: '100%',
+    height: '100%',
     resizeMode: 'contain',
   },
-  occasionContainer: {
+  photoPlaceholder: {
+    width: '100%',
+    height: '100%',
+    justifyContent: 'center',
+    alignItems: 'center',
+    backgroundColor: NEUTRAL.DARK,
+  },
+  photoPlaceholderText: {
+    ...TEXT_STYLE.BODY,
+    color: NEUTRAL.LIGHTEST,
+  },
+  formContainer: {
+    flex: 1,
     padding: 16,
   },
-  occasionTitle: {
-    ...typography.h3,
+  formSection: {
+    marginBottom: 20,
+  },
+  sectionTitle: {
+    ...TEXT_STYLE.SUBTITLE,
+    fontSize: 16,
     marginBottom: 12,
-    color: colors.text,
+    color: NEUTRAL.DARKEST,
   },
-  occasionOptions: {
+  chipsContainer: {
     flexDirection: 'row',
-    flexWrap: 'wrap',
-    marginTop: 8,
+    paddingBottom: 12,
   },
-  occasionTag: {
+  chip: {
     paddingHorizontal: 16,
     paddingVertical: 8,
+    backgroundColor: NEUTRAL.LIGHTER,
     borderRadius: 20,
-    backgroundColor: colors.lightGray,
     marginRight: 8,
-    marginBottom: 8,
+    borderWidth: 1,
+    borderColor: NEUTRAL.LIGHT,
   },
-  occasionTagSelected: {
-    backgroundColor: colors.primary,
+  selectedChip: {
+    backgroundColor: PRIMARY.MAIN,
+    borderColor: PRIMARY.MAIN,
   },
-  occasionText: {
-    ...typography.body,
-    color: colors.text,
+  chipText: {
+    ...TEXT_STYLE.BODY,
+    color: NEUTRAL.DARKEST,
   },
-  occasionTextSelected: {
-    color: colors.white,
+  selectedChipText: {
+    color: PRIMARY.CONTRAST,
   },
-  buttonContainer: {
+  notesInput: {
+    height: 100,
+  },
+  spacer: {
+    height: 40,
+  },
+  actionsContainer: {
     flexDirection: 'row',
-    justifyContent: 'space-between',
     padding: 16,
-    marginBottom: 16,
+    borderTopWidth: 1,
+    borderTopColor: NEUTRAL.LIGHTER,
+    backgroundColor: NEUTRAL.LIGHTEST,
   },
-  button: {
+  actionButton: {
     flex: 1,
     marginHorizontal: 8,
-  },
-  loader: {
-    marginLeft: 8,
   },
 });
 
