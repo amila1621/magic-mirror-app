@@ -1,348 +1,525 @@
-// Profile Screen for Fashion Insight App
-import React, { useState } from 'react';
-import { 
-  StyleSheet, 
-  View, 
-  Text, 
-  ScrollView, 
+import React, { useState, useEffect } from 'react';
+import {
+  View,
+  Text,
+  StyleSheet,
+  ScrollView,
   TouchableOpacity,
-  Alert,
   Image,
-  Switch
+  Switch,
+  SafeAreaView,
+  Alert
 } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
-import { useDispatch, useSelector } from 'react-redux';
-import { NEUTRAL, PRIMARY, SECONDARY } from '../../constants/colors';
-import { TEXT_STYLE } from '../../constants/typography';
-import { logoutUser, updateProfile } from '../../store/slices/authSlice';
-import Button from '../../components/common/Button';
-import TextInput from '../../components/common/TextInput';
-import Card from '../../components/common/Card';
+import { COLORS } from '../../constants/colors';
+import { SCREENS } from '../../constants/routes';
+import { useAuthStore } from '../../store/zustand';
 
-/**
- * Profile screen component
- * Displays user profile information and account settings
- */
 const ProfileScreen = ({ navigation }) => {
-  // Redux
-  const dispatch = useDispatch();
-  const { user, isLoading } = useSelector(state => state.auth);
+  const { user: authUser, logout, updateUser } = useAuthStore();
   
-  // Check if user is premium
-  const isPremium = user?.subscription?.tier === 'PREMIUM';
-  
-  // Local state for edit mode
-  const [isEditing, setIsEditing] = useState(false);
-  const [name, setName] = useState(user?.name || '');
-  const [email, setEmail] = useState(user?.email || '');
-  
-  // Toggle notification preferences
-  const [notificationsEnabled, setNotificationsEnabled] = useState(
-    user?.settings?.notifications || false
-  );
-  
-  // Handle edit profile
-  const handleEditToggle = () => {
-    if (isEditing) {
-      // Save changes
-      if (name.trim() !== user.name || email.trim() !== user.email) {
-        dispatch(updateProfile({
-          name: name.trim(),
-          email: email.trim(),
-          settings: {
-            ...user.settings,
-            notifications: notificationsEnabled
-          }
-        }));
-      }
+  // Initialize local state with auth user data or fallback to default values
+  const [user, setUser] = useState({
+    name: authUser?.name || 'Alex Johnson',
+    email: authUser?.email || 'alex.johnson@example.com',
+    profileImage: authUser?.profileImage || null,
+    subscription: authUser?.subscription || 'free',
+    stylePreferences: authUser?.stylePreferences || {
+      casual: true,
+      formal: false,
+      business: true,
+      athletic: false,
+      vintage: true
+    },
+    notifications: authUser?.notifications !== undefined ? authUser.notifications : true,
+    darkMode: authUser?.darkMode !== undefined ? authUser.darkMode : false
+  });
+
+  // Update local state when auth user changes
+  useEffect(() => {
+    if (authUser) {
+      setUser(prevState => ({
+        ...prevState,
+        name: authUser.name || prevState.name,
+        email: authUser.email || prevState.email,
+        profileImage: authUser.profileImage || prevState.profileImage,
+        subscription: authUser.subscription || prevState.subscription,
+      }));
     }
-    setIsEditing(!isEditing);
+  }, [authUser]);
+
+  // Number of previous analyses
+  const outfitAnalysisCount = 8;
+  
+  // Number of saved outfits
+  const savedOutfitsCount = 5;
+
+  // Toggle switch handler
+  const toggleSwitch = (setting) => {
+    const newUserData = {
+      ...user,
+      [setting]: !user[setting]
+    };
+    
+    setUser(newUserData);
+    
+    // Update in Zustand store
+    updateUser({ [setting]: !user[setting] });
+  };
+
+  // Toggle style preference
+  const toggleStylePreference = (style) => {
+    const newStylePreferences = {
+      ...user.stylePreferences,
+      [style]: !user.stylePreferences[style]
+    };
+    
+    setUser(prevUser => ({
+      ...prevUser,
+      stylePreferences: newStylePreferences
+    }));
+    
+    // Update in Zustand store
+    updateUser({ stylePreferences: newStylePreferences });
   };
   
-  // Handle logout with confirmation
+  // Handle logout
   const handleLogout = () => {
     Alert.alert(
-      'Logout',
-      'Are you sure you want to logout?',
+      "Logout",
+      "Are you sure you want to logout?",
       [
-        { text: 'Cancel', style: 'cancel' },
-        { 
-          text: 'Logout', 
-          style: 'destructive',
-          onPress: () => dispatch(logoutUser())
+        {
+          text: "Cancel",
+          style: "cancel"
+        },
+        {
+          text: "Logout",
+          onPress: () => {
+            logout();
+            navigation.reset({
+              index: 0,
+              routes: [{ name: 'Auth' }],
+            });
+          }
         }
       ]
     );
   };
-  
-  // Navigate to subscription screen
-  const navigateToSubscription = () => {
-    navigation.navigate('Subscription');
-  };
-  
-  // Navigate to settings screen
-  const navigateToSettings = () => {
-    navigation.navigate('Settings');
-  };
-  
-  // Render subscription section
-  const renderSubscriptionSection = () => {
-    return (
-      <Card style={styles.subscriptionCard}>
-        <View style={styles.subscriptionHeader}>
-          <Text style={styles.subscriptionTitle}>
-            {isPremium ? 'Premium Subscription' : 'Free Plan'}
-          </Text>
-          <View style={[
-            styles.subscriptionBadge, 
-            isPremium ? styles.premiumBadge : styles.freeBadge
-          ]}>
-            <Text style={styles.subscriptionBadgeText}>
-              {isPremium ? 'PREMIUM' : 'FREE'}
-            </Text>
-          </View>
-        </View>
-        
-        <Text style={styles.subscriptionDescription}>
-          {isPremium 
-            ? 'Unlimited analyses, advanced insights, and ad-free experience.'
-            : 'Limited to 1 analysis per day with basic insights.'}
-        </Text>
-        
-        <Button
-          text={isPremium ? 'Manage Subscription' : 'Upgrade to Premium'}
-          variant={isPremium ? 'outline' : 'premium'}
-          onPress={navigateToSubscription}
-          style={styles.subscriptionButton}
-        />
-      </Card>
-    );
-  };
-  
+
   return (
-    <SafeAreaView style={styles.safeArea} edges={['top']}>
-      <ScrollView style={styles.container}>
-        {/* Profile header */}
+    <SafeAreaView style={styles.container}>
+      <View style={styles.header}>
+        <TouchableOpacity 
+          style={styles.backButton}
+          onPress={() => navigation.goBack()}
+        >
+          <Text style={styles.backButtonText}>←</Text>
+        </TouchableOpacity>
+        <Text style={styles.headerTitle}>Profile</Text>
+        <View style={{ width: 30 }} />
+      </View>
+
+      <ScrollView contentContainerStyle={styles.content}>
+        {/* Profile Header */}
         <View style={styles.profileHeader}>
           <View style={styles.profileImageContainer}>
-            <Text style={styles.profileImagePlaceholder}>
-              {user?.name ? user.name.charAt(0).toUpperCase() : 'U'}
+            {user.profileImage ? (
+              <Image source={{ uri: user.profileImage }} style={styles.profileImage} />
+            ) : (
+              <View style={styles.profileImagePlaceholder}>
+                <Text style={styles.profileInitials}>
+                  {user.name.split(' ').map(n => n[0]).join('')}
+                </Text>
+              </View>
+            )}
+            <TouchableOpacity style={styles.editImageButton}>
+              <Text style={styles.editImageButtonText}>Edit</Text>
+            </TouchableOpacity>
+          </View>
+          
+          <Text style={styles.userName}>{user.name}</Text>
+          <Text style={styles.userEmail}>{user.email}</Text>
+          
+          <View style={[
+            styles.subscriptionBadge, 
+            { backgroundColor: user.subscription === 'premium' ? '#FFD700' : COLORS.lightGray }
+          ]}>
+            <Text style={[
+              styles.subscriptionText,
+              { color: user.subscription === 'premium' ? '#000' : COLORS.text.secondary }
+            ]}>
+              {user.subscription === 'premium' ? 'Premium User' : 'Free User'}
             </Text>
           </View>
           
-          <View style={styles.profileInfo}>
-            {isEditing ? (
-              <TextInput
-                value={name}
-                onChangeText={setName}
-                placeholder="Your name"
-                style={styles.editInput}
-              />
-            ) : (
-              <Text style={styles.profileName}>{user?.name}</Text>
-            )}
-            
-            {isEditing ? (
-              <TextInput
-                value={email}
-                onChangeText={setEmail}
-                placeholder="Your email"
-                keyboardType="email-address"
-                style={styles.editInput}
-              />
-            ) : (
-              <Text style={styles.profileEmail}>{user?.email}</Text>
-            )}
-          </View>
-          
-          <TouchableOpacity 
-            style={styles.editButton}
-            onPress={handleEditToggle}
-          >
-            <Text style={styles.editButtonText}>
-              {isEditing ? 'Save' : 'Edit'}
-            </Text>
-          </TouchableOpacity>
+          {user.subscription !== 'premium' && (
+            <TouchableOpacity 
+              style={styles.upgradeButton}
+              onPress={() => navigation.navigate(SCREENS.SUBSCRIPTION)}
+            >
+              <Text style={styles.upgradeButtonText}>Upgrade to Premium</Text>
+            </TouchableOpacity>
+          )}
         </View>
         
-        {/* Subscription section */}
-        {renderSubscriptionSection()}
-        
-        {/* Preferences section */}
-        <Card style={styles.preferencesCard}>
-          <Text style={styles.sectionTitle}>Preferences</Text>
+        {/* Usage Stats Section */}
+        <View style={styles.section}>
+          <Text style={styles.sectionTitle}>Your Fashion Activity</Text>
           
-          <View style={styles.preferenceItem}>
-            <Text style={styles.preferenceLabel}>
-              Push Notifications
-            </Text>
+          <View style={styles.statsContainer}>
+            <View style={styles.statItem}>
+              <Text style={styles.statNumber}>{outfitAnalysisCount}</Text>
+              <Text style={styles.statLabel}>Analyzed Outfits</Text>
+            </View>
+            
+            <View style={styles.statDivider} />
+            
+            <View style={styles.statItem}>
+              <Text style={styles.statNumber}>{savedOutfitsCount}</Text>
+              <Text style={styles.statLabel}>Saved Looks</Text>
+            </View>
+          </View>
+          
+          <View style={styles.buttonRow}>
+            <TouchableOpacity 
+              style={styles.historyButton}
+              onPress={() => navigation.navigate(SCREENS.HISTORY)}
+            >
+              <Text style={styles.historyButtonText}>View History</Text>
+            </TouchableOpacity>
+            
+            <TouchableOpacity 
+              style={styles.lookbookButton}
+              onPress={() => navigation.navigate(SCREENS.LOOKBOOK)}
+            >
+              <Text style={styles.lookbookButtonText}>My Lookbook</Text>
+            </TouchableOpacity>
+          </View>
+        </View>
+        
+        {/* Style Preferences Section */}
+        <View style={styles.section}>
+          <Text style={styles.sectionTitle}>Style Preferences</Text>
+          <Text style={styles.sectionSubtitle}>
+            Select the styles you prefer to improve your recommendations
+          </Text>
+          
+          <View style={styles.stylePreferences}>
+            {Object.entries(user.stylePreferences).map(([style, isSelected]) => (
+              <TouchableOpacity
+                key={style}
+                style={[
+                  styles.stylePreferenceButton,
+                  isSelected && styles.stylePreferenceSelected
+                ]}
+                onPress={() => toggleStylePreference(style)}
+              >
+                <Text
+                  style={[
+                    styles.stylePreferenceText,
+                    isSelected && styles.stylePreferenceTextSelected
+                  ]}
+                >
+                  {style.charAt(0).toUpperCase() + style.slice(1)}
+                </Text>
+              </TouchableOpacity>
+            ))}
+          </View>
+        </View>
+        
+        {/* Settings Section */}
+        <View style={styles.section}>
+          <Text style={styles.sectionTitle}>Settings</Text>
+          
+          <View style={styles.settingItem}>
+            <Text style={styles.settingLabel}>Push Notifications</Text>
             <Switch
-              value={notificationsEnabled}
-              onValueChange={setNotificationsEnabled}
-              trackColor={{ false: NEUTRAL.LIGHT, true: PRIMARY.LIGHT }}
-              thumbColor={notificationsEnabled ? PRIMARY.MAIN : NEUTRAL.MEDIUM}
+              trackColor={{ false: COLORS.lightGray, true: COLORS.primary }}
+              thumbColor={COLORS.white}
+              ios_backgroundColor={COLORS.lightGray}
+              onValueChange={() => toggleSwitch('notifications')}
+              value={user.notifications}
             />
           </View>
           
-          <TouchableOpacity
-            style={styles.settingsButton}
-            onPress={navigateToSettings}
-          >
-            <Text style={styles.settingsButtonText}>
-              More Settings
-            </Text>
+          <View style={styles.settingItem}>
+            <Text style={styles.settingLabel}>Dark Mode</Text>
+            <Switch
+              trackColor={{ false: COLORS.lightGray, true: COLORS.primary }}
+              thumbColor={COLORS.white}
+              ios_backgroundColor={COLORS.lightGray}
+              onValueChange={() => toggleSwitch('darkMode')}
+              value={user.darkMode}
+            />
+          </View>
+          
+          <TouchableOpacity style={styles.settingButton}>
+            <Text style={styles.settingButtonText}>Change Password</Text>
           </TouchableOpacity>
-        </Card>
-        
-        {/* Account actions */}
-        <View style={styles.actionsContainer}>
-          <Button
-            text="Logout"
-            variant="outline"
-            onPress={handleLogout}
-            style={styles.logoutButton}
-          />
+          
+          <TouchableOpacity style={styles.settingButton}>
+            <Text style={styles.settingButtonText}>Privacy Policy</Text>
+          </TouchableOpacity>
+          
+          <TouchableOpacity style={styles.settingButton}>
+            <Text style={styles.settingButtonText}>Terms of Service</Text>
+          </TouchableOpacity>
         </View>
         
-        {/* App info */}
-        <View style={styles.appInfoContainer}>
-          <Text style={styles.appInfoText}>
-            Fashion Insight App v1.0.0
-          </Text>
-        </View>
+        {/* Logout Button */}
+        <TouchableOpacity 
+          style={styles.logoutButton}
+          onPress={handleLogout}
+        >
+          <Text style={styles.logoutButtonText}>Log Out</Text>
+        </TouchableOpacity>
       </ScrollView>
     </SafeAreaView>
   );
 };
 
 const styles = StyleSheet.create({
-  safeArea: {
-    flex: 1,
-    backgroundColor: NEUTRAL.LIGHTEST,
-  },
   container: {
     flex: 1,
+    backgroundColor: COLORS.background,
   },
-  profileHeader: {
+  header: {
     flexDirection: 'row',
     alignItems: 'center',
-    padding: 16,
-    borderBottomWidth: 1,
-    borderBottomColor: NEUTRAL.LIGHTER,
-  },
-  profileImageContainer: {
-    width: 80,
-    height: 80,
-    borderRadius: 40,
-    backgroundColor: PRIMARY.MAIN,
-    justifyContent: 'center',
-    alignItems: 'center',
-    marginRight: 16,
-  },
-  profileImagePlaceholder: {
-    ...TEXT_STYLE.HEADLINE,
-    color: PRIMARY.CONTRAST,
-  },
-  profileInfo: {
-    flex: 1,
-  },
-  profileName: {
-    ...TEXT_STYLE.TITLE,
-    color: NEUTRAL.DARKEST,
-    marginBottom: 4,
-  },
-  profileEmail: {
-    ...TEXT_STYLE.BODY,
-    color: NEUTRAL.DARK,
-  },
-  editButton: {
-    padding: 8,
-  },
-  editButtonText: {
-    ...TEXT_STYLE.BUTTON,
-    color: PRIMARY.MAIN,
-  },
-  editInput: {
-    marginBottom: 8,
-  },
-  subscriptionCard: {
-    margin: 16,
-    marginBottom: 8,
-  },
-  subscriptionHeader: {
-    flexDirection: 'row',
     justifyContent: 'space-between',
-    alignItems: 'center',
-    marginBottom: 8,
+    backgroundColor: COLORS.primary,
+    paddingTop: 50,
+    paddingBottom: 20,
+    paddingHorizontal: 20,
   },
-  subscriptionTitle: {
-    ...TEXT_STYLE.SUBTITLE,
-    color: NEUTRAL.DARKEST,
+  backButton: {
+    width: 30,
   },
-  subscriptionBadge: {
-    paddingHorizontal: 8,
-    paddingVertical: 2,
-    borderRadius: 4,
-  },
-  premiumBadge: {
-    backgroundColor: PRIMARY.MAIN,
-  },
-  freeBadge: {
-    backgroundColor: NEUTRAL.DARK,
-  },
-  subscriptionBadgeText: {
-    ...TEXT_STYLE.CAPTION,
-    color: NEUTRAL.LIGHTEST,
+  backButtonText: {
+    fontSize: 24,
+    color: COLORS.white,
     fontWeight: 'bold',
   },
-  subscriptionDescription: {
-    ...TEXT_STYLE.BODY,
-    color: NEUTRAL.DARK,
+  headerTitle: {
+    fontSize: 18,
+    fontWeight: 'bold',
+    color: COLORS.white,
+  },
+  content: {
+    padding: 20,
+  },
+  profileHeader: {
+    alignItems: 'center',
+    marginBottom: 24,
+  },
+  profileImageContainer: {
+    position: 'relative',
     marginBottom: 16,
   },
-  subscriptionButton: {
-    alignSelf: 'flex-start',
+  profileImage: {
+    width: 100,
+    height: 100,
+    borderRadius: 50,
   },
-  preferencesCard: {
-    margin: 16,
-    marginTop: 8,
+  profileImagePlaceholder: {
+    width: 100,
+    height: 100,
+    borderRadius: 50,
+    backgroundColor: COLORS.primary,
+    justifyContent: 'center',
+    alignItems: 'center',
+  },
+  profileInitials: {
+    fontSize: 36,
+    fontWeight: 'bold',
+    color: COLORS.white,
+  },
+  editImageButton: {
+    position: 'absolute',
+    bottom: 0,
+    right: 0,
+    backgroundColor: COLORS.white,
+    width: 32,
+    height: 32,
+    borderRadius: 16,
+    borderWidth: 1,
+    borderColor: COLORS.lightGray,
+    justifyContent: 'center',
+    alignItems: 'center',
+    boxShadow: '0px 2px 2px rgba(0, 0, 0, 0.1)',
+    elevation: 2,
+  },
+  editImageButtonText: {
+    fontSize: 12,
+    fontWeight: '500',
+    color: COLORS.text.primary,
+  },
+  userName: {
+    fontSize: 24,
+    fontWeight: 'bold',
+    color: COLORS.text.primary,
+    marginBottom: 4,
+  },
+  userEmail: {
+    fontSize: 14,
+    color: COLORS.text.secondary,
+    marginBottom: 12,
+  },
+  subscriptionBadge: {
+    paddingHorizontal: 12,
+    paddingVertical: 6,
+    borderRadius: 12,
+    marginBottom: 16,
+  },
+  subscriptionText: {
+    fontSize: 14,
+    fontWeight: '600',
+  },
+  upgradeButton: {
+    paddingHorizontal: 20,
+    paddingVertical: 10,
+    backgroundColor: COLORS.primary,
+    borderRadius: 8,
+  },
+  upgradeButtonText: {
+    fontSize: 14,
+    fontWeight: '600',
+    color: COLORS.white,
+  },
+  section: {
+    backgroundColor: COLORS.white,
+    borderRadius: 12,
+    padding: 16,
+    marginBottom: 20,
+    boxShadow: '0px 2px 4px rgba(0, 0, 0, 0.1)',
+    elevation: 2,
   },
   sectionTitle: {
-    ...TEXT_STYLE.SUBTITLE,
-    color: NEUTRAL.DARKEST,
+    fontSize: 18,
+    fontWeight: '600',
+    color: COLORS.text.primary,
+    marginBottom: 12,
+  },
+  sectionSubtitle: {
+    fontSize: 14,
+    color: COLORS.text.secondary,
     marginBottom: 16,
   },
-  preferenceItem: {
+  statsContainer: {
+    flexDirection: 'row',
+    justifyContent: 'space-around',
+    marginBottom: 20,
+  },
+  statItem: {
+    alignItems: 'center',
+  },
+  statNumber: {
+    fontSize: 32,
+    fontWeight: 'bold',
+    color: COLORS.primary,
+    marginBottom: 4,
+  },
+  statLabel: {
+    fontSize: 14,
+    color: COLORS.text.secondary,
+  },
+  statDivider: {
+    width: 1,
+    backgroundColor: COLORS.lightGray,
+  },
+  buttonRow: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+  },
+  historyButton: {
+    flex: 1,
+    paddingVertical: 12,
+    backgroundColor: COLORS.white,
+    borderRadius: 8,
+    alignItems: 'center',
+    marginRight: 8,
+    borderWidth: 1,
+    borderColor: COLORS.primary,
+  },
+  historyButtonText: {
+    fontSize: 14,
+    fontWeight: '600',
+    color: COLORS.primary,
+  },
+  lookbookButton: {
+    flex: 1,
+    paddingVertical: 12,
+    backgroundColor: COLORS.white,
+    borderRadius: 8,
+    alignItems: 'center',
+    marginLeft: 8,
+    borderWidth: 1,
+    borderColor: COLORS.primary,
+  },
+  lookbookButtonText: {
+    fontSize: 14,
+    fontWeight: '600',
+    color: COLORS.primary,
+  },
+  stylePreferences: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    marginHorizontal: -4,
+  },
+  stylePreferenceButton: {
+    paddingHorizontal: 16,
+    paddingVertical: 10,
+    borderRadius: 8,
+    margin: 4,
+    backgroundColor: COLORS.white,
+    borderWidth: 1,
+    borderColor: COLORS.lightGray,
+  },
+  stylePreferenceSelected: {
+    backgroundColor: COLORS.primary,
+    borderColor: COLORS.primary,
+  },
+  stylePreferenceText: {
+    fontSize: 14,
+    fontWeight: '500',
+    color: COLORS.text.primary,
+  },
+  stylePreferenceTextSelected: {
+    color: COLORS.white,
+  },
+  settingItem: {
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'center',
-    marginBottom: 16,
+    paddingVertical: 12,
+    borderBottomWidth: 1,
+    borderBottomColor: COLORS.lightGray,
   },
-  preferenceLabel: {
-    ...TEXT_STYLE.BODY,
-    color: NEUTRAL.DARKER,
+  settingLabel: {
+    fontSize: 16,
+    color: COLORS.text.primary,
   },
-  settingsButton: {
-    alignSelf: 'flex-start',
-    marginTop: 8,
+  settingButton: {
+    paddingVertical: 12,
+    borderBottomWidth: 1,
+    borderBottomColor: COLORS.lightGray,
   },
-  settingsButtonText: {
-    ...TEXT_STYLE.BUTTON,
-    color: PRIMARY.MAIN,
-  },
-  actionsContainer: {
-    padding: 16,
+  settingButtonText: {
+    fontSize: 16,
+    color: COLORS.text.primary,
   },
   logoutButton: {
-    marginBottom: 16,
-  },
-  appInfoContainer: {
-    padding: 16,
+    marginTop: 12,
+    marginBottom: 32,
+    paddingVertical: 16,
+    backgroundColor: '#FF3B30',
+    borderRadius: 8,
     alignItems: 'center',
   },
-  appInfoText: {
-    ...TEXT_STYLE.CAPTION,
-    color: NEUTRAL.MEDIUM,
+  logoutButtonText: {
+    fontSize: 16,
+    fontWeight: '600',
+    color: COLORS.white,
   },
 });
 

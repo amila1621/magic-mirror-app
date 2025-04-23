@@ -1,0 +1,29 @@
+export const SCREENS = {
+    // Auth screens
+    LOGIN: 'Login',
+    REGISTER: 'Register',
+    FORGOT_PASSWORD: 'ForgotPassword',
+    
+    // Main navigation flow screens
+    MAIN_STACK: 'MainStack',
+    HOME: 'Home',
+    CAMERA: 'Camera',
+    INSIGHTS: 'Insights',
+    PROFILE: 'Profile',
+    
+    // Camera flow screens
+    PHOTO_PREVIEW: 'PhotoPreview',
+    
+    // Profile screens
+    SETTINGS: 'Settings',
+    EDIT_PROFILE: 'EditProfile',
+    SUBSCRIPTION: 'Subscription',
+    
+    // Insight screens
+    INSIGHT_DETAILS: 'InsightDetails',
+    TREND_REPORTS: 'TrendReports',
+    
+    // Saved outfits and history
+    LOOKBOOK: 'Lookbook',
+    HISTORY: 'History',
+};

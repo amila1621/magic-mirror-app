@@ -4,12 +4,11 @@ const { getDefaultConfig } = require('expo/metro-config');
 /** @type {import('expo/metro-config').MetroConfig} */
 const config = getDefaultConfig(__dirname);
 
-// Fix for web bundling
-config.resolver.sourceExts = process.env.RN_SRC_EXT
-  ? [...process.env.RN_SRC_EXT.split(',').concat(config.resolver.sourceExts), 'mjs']
-  : [...config.resolver.sourceExts, 'mjs'];
+// Add additional file extensions to be handled by Metro
+config.resolver.sourceExts = ['jsx', 'js', 'ts', 'tsx', 'json'];
 
-// Ensure web-specific files are used for web platform
-config.resolver.resolverMainFields = ['browser', 'main'];
+// Ensure Metro processes all files in node_modules
+config.resolver.blockList = [/\/node_modules\/(?!react-native-reanimated)[^\/]+\/node_modules\/.*$/];
 
+// Export the config
 module.exports = config;
