@@ -1,16 +1,125 @@
-// App.js - Root entry point for Fashion Insight App
-import { Platform } from 'react-native';
+import React from 'react';
+import { StatusBar } from 'expo-status-bar';
+import { SafeAreaProvider } from 'react-native-safe-area-context';
+import { Text } from 'react-native';
+import { NavigationContainer } from '@react-navigation/native';
+import { createNativeStackNavigator } from '@react-navigation/native-stack';
+import { createBottomTabNavigator } from '@react-navigation/bottom-tabs';
+import { COLORS } from './src/constants/colors';
+import { SCREENS } from './src/constants/routes';
 
-// Import DevTools setup early
-import './src/utils/devToolsSetup';
+// Import screens
+import LoginScreen from './src/screens/auth/LoginScreen';
+import RegisterScreen from './src/screens/auth/RegisterScreen';
+import HomeScreen from './src/screens/HomeScreen';
+import CameraScreen from './src/screens/camera/CameraScreen';
+import PhotoPreviewScreen from './src/screens/camera/PhotoPreviewScreen';
+import InsightsScreen from './src/screens/insights/InsightsScreen';
+import ProfileScreen from './src/screens/profile/ProfileScreen';
+import ZustandTestScreen from './src/screens/ZustandTestScreen';
 
-// Only import gesture handler on native platforms, not on web
-if (Platform.OS !== 'web') {
-  require('react-native-gesture-handler');
+// Create navigators
+const Stack = createNativeStackNavigator();
+const Tab = createBottomTabNavigator();
+const CameraStack = createNativeStackNavigator();
+
+// Camera Stack Navigator
+const CameraStackNavigator = () => {
+  return (
+    <CameraStack.Navigator
+      screenOptions={{
+        headerShown: false,
+      }}
+    >
+      <CameraStack.Screen name="CameraCapture" component={CameraScreen} />
+      <CameraStack.Screen name="PhotoPreview" component={PhotoPreviewScreen} />
+    </CameraStack.Navigator>
+  );
+};
+
+// Bottom Tab Navigator
+const MainTabNavigator = () => {
+  return (
+    <Tab.Navigator
+      screenOptions={{
+        tabBarActiveTintColor: COLORS.primary,
+        tabBarInactiveTintColor: COLORS.text.secondary,
+        tabBarLabelStyle: {
+          fontSize: 12,
+          fontWeight: '500',
+        },
+        tabBarStyle: {
+          backgroundColor: COLORS.white,
+          borderTopWidth: 1,
+          borderTopColor: COLORS.lightGray,
+          paddingTop: 5,
+          height: 60,
+        },
+        headerShown: false,
+      }}
+    >
+      <Tab.Screen 
+        name={SCREENS.HOME} 
+        component={HomeScreen} 
+        options={{
+          tabBarLabel: 'Home',
+          tabBarIcon: ({ color }) => (
+            <Text style={{ color, fontSize: 20 }}>🏠</Text>
+          ),
+        }}
+      />
+      <Tab.Screen 
+        name={SCREENS.CAMERA} 
+        component={CameraStackNavigator}
+        options={{
+          tabBarLabel: 'Camera',
+          tabBarIcon: ({ color }) => (
+            <Text style={{ color, fontSize: 20 }}>📷</Text>
+          ),
+        }} 
+      />
+      <Tab.Screen 
+        name={SCREENS.INSIGHTS} 
+        component={InsightsScreen}
+        options={{
+          tabBarLabel: 'Insights',
+          tabBarIcon: ({ color }) => (
+            <Text style={{ color, fontSize: 20 }}>📊</Text>
+          ),
+        }} 
+      />
+      <Tab.Screen 
+        name={SCREENS.PROFILE} 
+        component={ProfileScreen}
+        options={{
+          tabBarLabel: 'Profile',
+          tabBarIcon: ({ color }) => (
+            <Text style={{ color, fontSize: 20 }}>👤</Text>
+          ),
+        }}  
+      />
+    </Tab.Navigator>
+  );
+};
+
+export default function App() {
+  return (
+    <SafeAreaProvider>
+      <StatusBar style="auto" />
+      <NavigationContainer>
+        <Stack.Navigator 
+          // Change back to normal login flow
+          initialRouteName={SCREENS.LOGIN}
+          screenOptions={{
+            headerShown: false,
+          }}
+        >
+          <Stack.Screen name="ZustandTest" component={ZustandTestScreen} />
+          <Stack.Screen name={SCREENS.LOGIN} component={LoginScreen} />
+          <Stack.Screen name={SCREENS.REGISTER} component={RegisterScreen} />
+          <Stack.Screen name={SCREENS.MAIN_STACK} component={MainTabNavigator} />
+        </Stack.Navigator>
+      </NavigationContainer>
+    </SafeAreaProvider>
+  );
 }
-
-import { registerRootComponent } from 'expo';
-import App from './src/App';
-
-// Register the app component
-registerRootComponent(App);

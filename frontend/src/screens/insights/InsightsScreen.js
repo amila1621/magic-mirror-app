@@ -1,136 +1,338 @@
-// Insights Screen for Fashion Insight App
-import React, { useEffect, useState } from 'react';
-import { 
-  StyleSheet, 
-  View, 
-  Text, 
-  TouchableOpacity,
-  Alert
-} from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
-import { useDispatch, useSelector } from 'react-redux';
-import { NEUTRAL, PRIMARY } from '../../constants/colors';
-import { TEXT_STYLE } from '../../constants/typography';
-import { 
-  fetchOutfitHistory, 
-  deleteOutfitAnalysis 
-} from '../../store/slices/outfitSlice';
-import OutfitHistory from '../../components/outfit/OutfitHistory';
-import AdBanner from '../../components/common/AdBanner';
+import React from 'react';
+import { View, Text, StyleSheet, ScrollView, TouchableOpacity } from 'react-native';
+import { COLORS } from '../../constants/colors';
 
-/**
- * Insights screen component
- * Displays the history of outfit analyses
- */
-const InsightsScreen = ({ navigation }) => {
-  // Redux
-  const dispatch = useDispatch();
-  const { user } = useSelector(state => state.auth);
-  const isPremium = user?.subscription?.tier === 'PREMIUM';
-  
-  // Handle outfit press - navigate to details
-  const handleOutfitPress = (outfit) => {
-    navigation.navigate('InsightDetails', { outfitId: outfit.id });
+const InsightsScreen = ({ route, navigation }) => {
+  // Get the analysis results from navigation params
+  const { analysisResults } = route.params || {
+    // Default mock data if no params are provided
+    analysisResults: {
+      colors: {
+        primary: 'Navy Blue',
+        secondary: ['White', 'Gray'],
+        harmony: 0.85
+      },
+      style: 'Business Casual',
+      suggestions: [
+        'Add a contrasting accessory',
+        'Consider a lighter colored jacket'
+      ],
+      occasion: 'business'
+    }
   };
-  
-  // Handle outfit deletion with confirmation
-  const handleDeleteOutfit = (outfit) => {
-    Alert.alert(
-      'Delete Outfit',
-      'Are you sure you want to delete this outfit analysis? This action cannot be undone.',
-      [
-        { text: 'Cancel', style: 'cancel' },
-        { 
-          text: 'Delete', 
-          style: 'destructive',
-          onPress: () => {
-            dispatch(deleteOutfitAnalysis(outfit.id));
-          }
-        }
-      ]
+
+  // Helper function to render harmony score
+  const renderHarmonyScore = (score) => {
+    const percentage = score * 100;
+    return (
+      <View style={styles.scoreContainer}>
+        <View style={styles.scoreBarContainer}>
+          <View style={[styles.scoreBar, { width: `${percentage}%` }]} />
+        </View>
+        <Text style={styles.scoreText}>{Math.round(percentage)}%</Text>
+      </View>
     );
   };
-  
-  // Navigate to camera for new analysis
-  const handleNewAnalysis = () => {
-    navigation.navigate('Camera');
+
+  // Helper function to render color chips
+  const renderColorChip = (color, index) => {
+    return (
+      <View key={index} style={styles.colorChipContainer}>
+        <View 
+          style={[
+            styles.colorChip, 
+            { backgroundColor: color.toLowerCase() }
+          ]} 
+        />
+        <Text style={styles.colorChipText}>{color}</Text>
+      </View>
+    );
   };
-  
-  // Navigate to subscription screen
-  const handleUpgrade = () => {
-    navigation.navigate('Profile', {
-      screen: 'Subscription'
-    });
-  };
-  
+
   return (
-    <SafeAreaView style={styles.safeArea} edges={['top']}>
-      <View style={styles.container}>
-        {/* Header actions */}
-        <View style={styles.headerActions}>
+    <View style={styles.container}>
+      <View style={styles.header}>
+        <Text style={styles.headerTitle}>Outfit Analysis</Text>
+      </View>
+      
+      <ScrollView contentContainerStyle={styles.content}>
+        {/* Style Category Section */}
+        <View style={styles.section}>
+          <Text style={styles.sectionTitle}>Style Category</Text>
+          <View style={styles.styleContainer}>
+            <Text style={styles.styleText}>{analysisResults.style}</Text>
+          </View>
+          <Text style={styles.sectionSubtitle}>
+            This outfit best represents a {analysisResults.style.toLowerCase()} style, 
+            which is appropriate for {analysisResults.occasion} settings.
+          </Text>
+        </View>
+        
+        {/* Color Analysis Section */}
+        <View style={styles.section}>
+          <Text style={styles.sectionTitle}>Color Analysis</Text>
+          
+          <View style={styles.colorSection}>
+            <Text style={styles.colorSectionTitle}>Primary Color</Text>
+            {renderColorChip(analysisResults.colors.primary, 'primary')}
+          </View>
+          
+          <View style={styles.colorSection}>
+            <Text style={styles.colorSectionTitle}>Secondary Colors</Text>
+            <View style={styles.colorChipsRow}>
+              {analysisResults.colors.secondary.map((color, index) => 
+                renderColorChip(color, index)
+              )}
+            </View>
+          </View>
+          
+          <View style={styles.harmonySection}>
+            <Text style={styles.colorSectionTitle}>Color Harmony</Text>
+            {renderHarmonyScore(analysisResults.colors.harmony)}
+          </View>
+        </View>
+        
+        {/* Suggestions Section */}
+        <View style={styles.section}>
+          <Text style={styles.sectionTitle}>Style Suggestions</Text>
+          
+          {analysisResults.suggestions.map((suggestion, index) => (
+            <View key={index} style={styles.suggestionItem}>
+              <Text style={styles.suggestionBullet}>•</Text>
+              <Text style={styles.suggestionText}>{suggestion}</Text>
+            </View>
+          ))}
+        </View>
+        
+        {/* Trend Match - Placeholder for now */}
+        <View style={styles.section}>
+          <Text style={styles.sectionTitle}>Trend Match</Text>
           <TouchableOpacity 
-            style={styles.newButton}
-            onPress={handleNewAnalysis}
+            style={styles.trendButton}
+            onPress={() => navigation.navigate('TrendReports')}
           >
-            <Text style={styles.newButtonText}>+ New Analysis</Text>
+            <Text style={styles.trendButtonText}>
+              View Related Trends
+            </Text>
           </TouchableOpacity>
         </View>
         
-        {/* Premium promotion for free users */}
-        {!isPremium && (
-          <AdBanner
-            type="premium-promo"
-            title="Unlock Unlimited Analyses"
-            description="Upgrade to Premium for unlimited outfit analyses and advanced insights."
-            ctaText="Upgrade Now"
-            onPress={handleUpgrade}
-            closeable
-            style={styles.premiumBanner}
-          />
-        )}
+        {/* Save & Share Buttons */}
+        <View style={styles.actionButtons}>
+          <TouchableOpacity style={styles.saveButton}>
+            <Text style={styles.saveButtonText}>Save to Lookbook</Text>
+          </TouchableOpacity>
+          
+          <TouchableOpacity style={styles.shareButton}>
+            <Text style={styles.shareButtonText}>Share Results</Text>
+          </TouchableOpacity>
+        </View>
         
-        {/* Outfit history list */}
-        <OutfitHistory
-          onOutfitPress={handleOutfitPress}
-          onDeleteOutfit={handleDeleteOutfit}
-          onNewAnalysis={handleNewAnalysis}
-          style={styles.historyList}
-        />
-      </View>
-    </SafeAreaView>
+        {/* Premium Promotion */}
+        <TouchableOpacity 
+          style={styles.premiumBox}
+          onPress={() => navigation.navigate('Subscription')}
+        >
+          <Text style={styles.premiumTitle}>
+            Want More Detailed Analysis?
+          </Text>
+          <Text style={styles.premiumText}>
+            Upgrade to Premium for in-depth style recommendations and unlimited outfit analysis.
+          </Text>
+        </TouchableOpacity>
+      </ScrollView>
+    </View>
   );
 };
 
 const styles = StyleSheet.create({
-  safeArea: {
-    flex: 1,
-    backgroundColor: NEUTRAL.LIGHTEST,
-  },
   container: {
     flex: 1,
+    backgroundColor: COLORS.background,
   },
-  headerActions: {
+  header: {
+    backgroundColor: COLORS.primary,
+    paddingTop: 60,
+    paddingBottom: 20,
+    paddingHorizontal: 20,
+    alignItems: 'center',
+  },
+  headerTitle: {
+    fontSize: 20,
+    fontWeight: 'bold',
+    color: COLORS.white,
+  },
+  content: {
+    padding: 20,
+    paddingBottom: 40,
+  },
+  section: {
+    marginBottom: 24,
+    backgroundColor: COLORS.white,
+    borderRadius: 12,
+    padding: 16,
+    shadowColor: COLORS.black,
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.1,
+    shadowRadius: 4,
+    elevation: 2,
+  },
+  sectionTitle: {
+    fontSize: 18,
+    fontWeight: '600',
+    color: COLORS.text.primary,
+    marginBottom: 12,
+  },
+  sectionSubtitle: {
+    fontSize: 14,
+    color: COLORS.text.secondary,
+    marginTop: 8,
+  },
+  styleContainer: {
+    backgroundColor: COLORS.primary,
+    paddingVertical: 12,
+    paddingHorizontal: 20,
+    borderRadius: 8,
+    alignSelf: 'flex-start',
+  },
+  styleText: {
+    color: COLORS.white,
+    fontSize: 16,
+    fontWeight: '600',
+  },
+  colorSection: {
+    marginBottom: 16,
+  },
+  colorSectionTitle: {
+    fontSize: 16,
+    color: COLORS.text.secondary,
+    marginBottom: 8,
+  },
+  colorChipsRow: {
     flexDirection: 'row',
-    justifyContent: 'flex-end',
-    paddingHorizontal: 16,
-    paddingVertical: 8,
-    borderBottomWidth: 1,
-    borderBottomColor: NEUTRAL.LIGHTER,
+    flexWrap: 'wrap',
   },
-  newButton: {
-    paddingVertical: 8,
-    paddingHorizontal: 16,
+  colorChipContainer: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    marginRight: 12,
+    marginBottom: 8,
   },
-  newButtonText: {
-    ...TEXT_STYLE.BUTTON,
-    color: PRIMARY.MAIN,
+  colorChip: {
+    width: 24,
+    height: 24,
+    borderRadius: 12,
+    marginRight: 8,
+    borderWidth: 1,
+    borderColor: COLORS.lightGray,
   },
-  premiumBanner: {
-    margin: 16,
-    marginBottom: 0,
+  colorChipText: {
+    fontSize: 14,
+    color: COLORS.text.primary,
   },
-  historyList: {
+  harmonySection: {
+    marginTop: 4,
+  },
+  scoreContainer: {
+    flexDirection: 'row',
+    alignItems: 'center',
+  },
+  scoreBarContainer: {
     flex: 1,
+    height: 12,
+    backgroundColor: COLORS.lightGray,
+    borderRadius: 6,
+    overflow: 'hidden',
+    marginRight: 12,
+  },
+  scoreBar: {
+    height: '100%',
+    backgroundColor: COLORS.primary,
+  },
+  scoreText: {
+    fontSize: 16,
+    fontWeight: '600',
+    color: COLORS.text.primary,
+    width: 50,
+    textAlign: 'right',
+  },
+  suggestionItem: {
+    flexDirection: 'row',
+    marginBottom: 10,
+  },
+  suggestionBullet: {
+    fontSize: 18,
+    color: COLORS.primary,
+    marginRight: 8,
+  },
+  suggestionText: {
+    flex: 1,
+    fontSize: 14,
+    color: COLORS.text.primary,
+    lineHeight: 20,
+  },
+  trendButton: {
+    backgroundColor: COLORS.secondary,
+    paddingVertical: 12,
+    paddingHorizontal: 16,
+    borderRadius: 8,
+    alignSelf: 'flex-start',
+    borderWidth: 1,
+    borderColor: COLORS.primary,
+  },
+  trendButtonText: {
+    fontSize: 14,
+    color: COLORS.primary,
+    fontWeight: '500',
+  },
+  actionButtons: {
+    flexDirection: 'row',
+    marginBottom: 24,
+  },
+  saveButton: {
+    flex: 1,
+    backgroundColor: COLORS.primary,
+    paddingVertical: 14,
+    borderRadius: 8,
+    alignItems: 'center',
+    marginRight: 8,
+  },
+  saveButtonText: {
+    color: COLORS.white,
+    fontSize: 14,
+    fontWeight: '600',
+  },
+  shareButton: {
+    flex: 1,
+    backgroundColor: COLORS.white,
+    paddingVertical: 14,
+    borderRadius: 8,
+    alignItems: 'center',
+    marginLeft: 8,
+    borderWidth: 1,
+    borderColor: COLORS.lightGray,
+  },
+  shareButtonText: {
+    color: COLORS.text.primary,
+    fontSize: 14,
+    fontWeight: '600',
+  },
+  premiumBox: {
+    backgroundColor: '#F0E5FF', // Light purple
+    borderRadius: 12,
+    padding: 16,
+    marginBottom: 16,
+  },
+  premiumTitle: {
+    fontSize: 16,
+    fontWeight: '600',
+    color: '#5E35B1', // Deeper purple
+    marginBottom: 8,
+  },
+  premiumText: {
+    fontSize: 14,
+    color: COLORS.text.primary,
+    lineHeight: 20,
   },
 });
 

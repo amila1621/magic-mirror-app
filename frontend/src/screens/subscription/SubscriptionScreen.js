@@ -1,327 +1,370 @@
-// Subscription Screen for Fashion Insight App
 import React, { useState } from 'react';
-import { 
-  StyleSheet, 
-  View, 
-  Text, 
-  ScrollView, 
+import {
+  View,
+  Text,
+  StyleSheet,
+  SafeAreaView,
   TouchableOpacity,
-  Alert
+  ScrollView,
+  Image
 } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
-import { useDispatch, useSelector } from 'react-redux';
-import { NEUTRAL, PRIMARY, SECONDARY } from '../../constants/colors';
-import { TEXT_STYLE } from '../../constants/typography';
-import { SUBSCRIPTION_PLANS } from '../../constants/config';
-import { updateSubscription } from '../../store/slices/authSlice';
-import { formatCurrency } from '../../utils/formatters';
-import Button from '../../components/common/Button';
-import Card from '../../components/common/Card';
+import { COLORS } from '../../constants/colors';
 
-/**
- * Subscription screen component
- * Displays subscription options and allows users to upgrade
- */
 const SubscriptionScreen = ({ navigation }) => {
-  // Redux
-  const dispatch = useDispatch();
-  const { user, isLoading } = useSelector(state => state.auth);
-  
-  // Check if user is premium
-  const isPremium = user?.subscription?.tier === 'PREMIUM';
-  
-  // Navigate to payment screen for premium upgrade
-  const handleUpgrade = () => {
-    navigation.navigate('Payment');
+  const [selectedPlan, setSelectedPlan] = useState('monthly');
+
+  const plans = {
+    monthly: {
+      price: '$4.99',
+      period: 'month',
+      discount: null,
+      billingCycle: 'monthly'
+    },
+    yearly: {
+      price: '$49.99',
+      period: 'year',
+      discount: '16%',
+      billingCycle: 'annually'
+    }
   };
-  
-  // Handle subscription cancellation
-  const handleCancelSubscription = () => {
-    Alert.alert(
-      'Cancel Subscription',
-      'Are you sure you want to cancel your Premium subscription? You will lose access to premium features at the end of your current billing period.',
-      [
-        { text: 'Keep Premium', style: 'cancel' },
-        { 
-          text: 'Cancel Subscription', 
-          style: 'destructive',
-          onPress: () => {
-            dispatch(updateSubscription({
-              tier: 'FREE',
-              status: 'canceled',
-              expiresAt: user.subscription.expiresAt
-            }));
-            
-            Alert.alert(
-              'Subscription Canceled',
-              'Your Premium subscription has been canceled. You will have access to Premium features until the end of your current billing period.'
-            );
-          }
-        }
-      ]
-    );
-  };
-  
-  // Render feature list for a plan
-  const renderFeatures = (features) => {
-    return features.map((feature, index) => (
-      <View key={index} style={styles.featureItem}>
-        <Text style={styles.featureIcon}>✓</Text>
-        <Text style={styles.featureText}>{feature}</Text>
-      </View>
-    ));
-  };
-  
+
+  // Premium features
+  const features = [
+    {
+      title: 'Unlimited outfit analyses',
+      description: 'Analyze as many outfits as you want with no daily limits'
+    },
+    {
+      title: 'Advanced color harmony',
+      description: 'Get detailed color theory analysis for perfect matching'
+    },
+    {
+      title: 'Personalized style recommendations',
+      description: 'Receive recommendations tailored to your preferences'
+    },
+    {
+      title: 'Seasonal trend reports',
+      description: 'Stay ahead with exclusive trend forecasting'
+    },
+    {
+      title: 'Ad-free experience',
+      description: 'Enjoy the app without any advertisements'
+    }
+  ];
+
   return (
-    <SafeAreaView style={styles.safeArea} edges={['top']}>
-      <ScrollView style={styles.container}>
-        {/* Header */}
-        <View style={styles.header}>
-          <Text style={styles.title}>
-            {isPremium ? 'Your Subscription' : 'Upgrade to Premium'}
-          </Text>
-          <Text style={styles.subtitle}>
-            {isPremium 
-              ? 'You are currently on the Premium plan'
-              : 'Get unlimited analyses and exclusive features'}
-          </Text>
+    <SafeAreaView style={styles.container}>
+      <View style={styles.header}>
+        <TouchableOpacity 
+          style={styles.backButton}
+          onPress={() => navigation.goBack()}
+        >
+          <Text style={styles.backButtonText}>←</Text>
+        </TouchableOpacity>
+        <Text style={styles.headerTitle}>Premium Subscription</Text>
+        <View style={{ width: 30 }} />
+      </View>
+
+      <ScrollView contentContainerStyle={styles.content}>
+        <View style={styles.premiumBadge}>
+          <Image 
+            source={require('../../assets/images/premium-badge.png')} 
+            style={styles.premiumIcon}
+          />
+          <Text style={styles.premiumTitle}>Fashion Insight Premium</Text>
         </View>
-        
-        {/* Free plan card */}
-        <Card style={[
-          styles.planCard, 
-          isPremium ? styles.inactivePlanCard : styles.activePlanCard
-        ]}>
-          <View style={styles.planHeader}>
-            <Text style={styles.planName}>{SUBSCRIPTION_PLANS.FREE.name}</Text>
-            <Text style={styles.planPrice}>
-              {formatCurrency(SUBSCRIPTION_PLANS.FREE.price)}
+
+        <Text style={styles.tagline}>
+          Unlock your full fashion potential
+        </Text>
+
+        {/* Plan Selection */}
+        <View style={styles.planSelectionContainer}>
+          <TouchableOpacity
+            style={[
+              styles.planOption,
+              selectedPlan === 'monthly' && styles.selectedPlan
+            ]}
+            onPress={() => setSelectedPlan('monthly')}
+          >
+            <Text style={[
+              styles.planTitle,
+              selectedPlan === 'monthly' && styles.selectedPlanText
+            ]}>
+              Monthly
             </Text>
-          </View>
-          
-          <View style={styles.planFeatures}>
-            {renderFeatures(SUBSCRIPTION_PLANS.FREE.features)}
-          </View>
-          
-          {isPremium && (
-            <Button
-              text="Downgrade to Free"
-              variant="outline"
-              onPress={handleCancelSubscription}
-              style={styles.planButton}
-            />
-          )}
-        </Card>
-        
-        {/* Premium plan card */}
-        <Card style={[
-          styles.planCard, 
-          styles.premiumCard,
-          isPremium ? styles.activePlanCard : null
-        ]}>
-          <View style={styles.planHeader}>
-            <View style={styles.premiumNameContainer}>
-              <Text style={styles.planName}>{SUBSCRIPTION_PLANS.PREMIUM.name}</Text>
-              {isPremium && (
-                <View style={styles.currentBadge}>
-                  <Text style={styles.currentBadgeText}>CURRENT PLAN</Text>
+            <Text style={[
+              styles.planPrice,
+              selectedPlan === 'monthly' && styles.selectedPlanText
+            ]}>
+              {plans.monthly.price}/{plans.monthly.period}
+            </Text>
+          </TouchableOpacity>
+
+          <TouchableOpacity
+            style={[
+              styles.planOption,
+              selectedPlan === 'yearly' && styles.selectedPlan
+            ]}
+            onPress={() => setSelectedPlan('yearly')}
+          >
+            <View style={styles.planTitleContainer}>
+              <Text style={[
+                styles.planTitle,
+                selectedPlan === 'yearly' && styles.selectedPlanText
+              ]}>
+                Yearly
+              </Text>
+              {plans.yearly.discount && (
+                <View style={styles.discountBadge}>
+                  <Text style={styles.discountText}>Save {plans.yearly.discount}</Text>
                 </View>
               )}
             </View>
-            <View>
-              <Text style={styles.planPrice}>
-                {formatCurrency(SUBSCRIPTION_PLANS.PREMIUM.price)}
-              </Text>
-              <Text style={styles.planPeriod}>per month</Text>
-            </View>
-          </View>
-          
-          <View style={styles.planFeatures}>
-            {renderFeatures(SUBSCRIPTION_PLANS.PREMIUM.features)}
-          </View>
-          
-          {!isPremium ? (
-            <Button
-              text="Get Premium"
-              variant="premium"
-              onPress={handleUpgrade}
-              style={styles.planButton}
-            />
-          ) : (
-            <Button
-              text="Manage Subscription"
-              variant="outline"
-              onPress={handleCancelSubscription}
-              style={styles.planButton}
-            />
-          )}
-        </Card>
-        
-        {/* Subscription details for premium users */}
-        {isPremium && (
-          <View style={styles.subscriptionDetails}>
-            <Text style={styles.detailsTitle}>Subscription Details</Text>
-            
-            <View style={styles.detailItem}>
-              <Text style={styles.detailLabel}>Status</Text>
-              <Text style={styles.detailValue}>
-                {user.subscription.status === 'active' ? 'Active' : 'Canceled'}
-              </Text>
-            </View>
-            
-            <View style={styles.detailItem}>
-              <Text style={styles.detailLabel}>Billing Cycle</Text>
-              <Text style={styles.detailValue}>Monthly</Text>
-            </View>
-            
-            <View style={styles.detailItem}>
-              <Text style={styles.detailLabel}>Next Billing Date</Text>
-              <Text style={styles.detailValue}>
-                {user.subscription.expiresAt ? new Date(user.subscription.expiresAt).toLocaleDateString() : 'N/A'}
-              </Text>
-            </View>
-          </View>
-        )}
-        
-        {/* Terms and conditions */}
-        <View style={styles.termsContainer}>
-          <Text style={styles.termsText}>
-            By upgrading to Premium, you agree to our Terms of Service and Privacy Policy. Subscriptions will automatically renew unless canceled at least 24 hours before the end of the current period.
-          </Text>
+            <Text style={[
+              styles.planPrice,
+              selectedPlan === 'yearly' && styles.selectedPlanText
+            ]}>
+              {plans.yearly.price}/{plans.yearly.period}
+            </Text>
+          </TouchableOpacity>
         </View>
+
+        <Text style={styles.billingInfo}>
+          You'll be billed {plans[selectedPlan].billingCycle}. Cancel anytime.
+        </Text>
+
+        {/* Features List */}
+        <View style={styles.featuresContainer}>
+          <Text style={styles.featuresTitle}>Premium Features</Text>
+
+          {features.map((feature, index) => (
+            <View key={index} style={styles.featureItem}>
+              <View style={styles.featureIconContainer}>
+                <Text style={styles.featureIcon}>✓</Text>
+              </View>
+              <View style={styles.featureTextContainer}>
+                <Text style={styles.featureTitle}>{feature.title}</Text>
+                <Text style={styles.featureDescription}>{feature.description}</Text>
+              </View>
+            </View>
+          ))}
+        </View>
+
+        {/* Subscribe Button */}
+        <TouchableOpacity style={styles.subscribeButton}>
+          <Text style={styles.subscribeButtonText}>Subscribe Now</Text>
+        </TouchableOpacity>
+
+        {/* Terms and Conditions */}
+        <Text style={styles.termsText}>
+          By subscribing, you agree to our Terms of Service and Privacy Policy. 
+          Your subscription will automatically renew unless canceled at least 24 hours 
+          before the end of the current period.
+        </Text>
+
+        {/* Restore Purchases */}
+        <TouchableOpacity style={styles.restoreButton}>
+          <Text style={styles.restoreButtonText}>Restore Purchases</Text>
+        </TouchableOpacity>
       </ScrollView>
     </SafeAreaView>
   );
 };
 
 const styles = StyleSheet.create({
-  safeArea: {
-    flex: 1,
-    backgroundColor: NEUTRAL.LIGHTEST,
-  },
   container: {
     flex: 1,
+    backgroundColor: COLORS.background,
   },
   header: {
-    padding: 16,
-    paddingBottom: 24,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    backgroundColor: COLORS.primary,
+    paddingTop: 50,
+    paddingBottom: 20,
+    paddingHorizontal: 20,
   },
-  title: {
-    ...TEXT_STYLE.TITLE,
-    color: NEUTRAL.DARKEST,
-    marginBottom: 8,
+  backButton: {
+    width: 30,
   },
-  subtitle: {
-    ...TEXT_STYLE.BODY,
-    color: NEUTRAL.DARK,
+  backButtonText: {
+    fontSize: 24,
+    color: COLORS.white,
+    fontWeight: 'bold',
   },
-  planCard: {
-    marginHorizontal: 16,
-    marginBottom: 16,
-    borderWidth: 2,
-    borderColor: 'transparent',
+  headerTitle: {
+    fontSize: 18,
+    fontWeight: 'bold',
+    color: COLORS.white,
   },
-  activePlanCard: {
-    borderColor: PRIMARY.MAIN,
+  content: {
+    padding: 20,
+    alignItems: 'center',
   },
-  inactivePlanCard: {
-    opacity: 0.8,
+  premiumBadge: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    marginBottom: 12,
   },
-  premiumCard: {
-    backgroundColor: withOpacity(PRIMARY.LIGHT, 0.1),
+  premiumIcon: {
+    width: 28,
+    height: 28,
+    marginRight: 8,
   },
-  planHeader: {
+  premiumTitle: {
+    fontSize: 24,
+    fontWeight: 'bold',
+    color: COLORS.text.primary,
+  },
+  tagline: {
+    fontSize: 16,
+    color: COLORS.text.secondary,
+    marginBottom: 24,
+    textAlign: 'center',
+  },
+  planSelectionContainer: {
     flexDirection: 'row',
     justifyContent: 'space-between',
-    alignItems: 'flex-start',
-    marginBottom: 16,
+    width: '100%',
+    marginBottom: 8,
   },
-  premiumNameContainer: {
-    flexDirection: 'column',
+  planOption: {
+    flex: 1,
+    backgroundColor: COLORS.white,
+    borderRadius: 12,
+    padding: 16,
+    marginHorizontal: 6,
+    alignItems: 'center',
+    borderWidth: 2,
+    borderColor: COLORS.lightGray,
+    shadowColor: COLORS.black,
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.1,
+    shadowRadius: 4,
+    elevation: 2,
   },
-  planName: {
-    ...TEXT_STYLE.TITLE,
-    fontSize: 20,
-    color: NEUTRAL.DARKEST,
+  selectedPlan: {
+    borderColor: COLORS.primary,
+    backgroundColor: COLORS.primary,
   },
-  currentBadge: {
-    backgroundColor: PRIMARY.MAIN,
-    paddingHorizontal: 8,
-    paddingVertical: 2,
-    borderRadius: 4,
-    marginTop: 4,
-    alignSelf: 'flex-start',
+  planTitleContainer: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    marginBottom: 8,
   },
-  currentBadgeText: {
-    ...TEXT_STYLE.CAPTION,
-    color: PRIMARY.CONTRAST,
-    fontWeight: 'bold',
-    fontSize: 10,
+  planTitle: {
+    fontSize: 16,
+    fontWeight: '600',
+    color: COLORS.text.primary,
+  },
+  selectedPlanText: {
+    color: COLORS.white,
   },
   planPrice: {
-    ...TEXT_STYLE.TITLE,
-    color: NEUTRAL.DARKEST,
+    fontSize: 20,
+    fontWeight: 'bold',
+    color: COLORS.text.primary,
   },
-  planPeriod: {
-    ...TEXT_STYLE.CAPTION,
-    color: NEUTRAL.DARK,
-    textAlign: 'right',
+  discountBadge: {
+    backgroundColor: '#FFD700',
+    paddingHorizontal: 8,
+    paddingVertical: 4,
+    borderRadius: 12,
+    marginLeft: 8,
   },
-  planFeatures: {
+  discountText: {
+    fontSize: 12,
+    fontWeight: 'bold',
+    color: '#000',
+  },
+  billingInfo: {
+    fontSize: 14,
+    color: COLORS.text.secondary,
+    marginBottom: 24,
+    textAlign: 'center',
+  },
+  featuresContainer: {
+    backgroundColor: COLORS.white,
+    borderRadius: 12,
+    padding: 16,
+    width: '100%',
+    marginBottom: 24,
+    shadowColor: COLORS.black,
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.1,
+    shadowRadius: 4,
+    elevation: 2,
+  },
+  featuresTitle: {
+    fontSize: 18,
+    fontWeight: '600',
+    color: COLORS.text.primary,
     marginBottom: 16,
   },
   featureItem: {
     flexDirection: 'row',
+    marginBottom: 16,
+    alignItems: 'flex-start',
+  },
+  featureIconContainer: {
+    width: 24,
+    height: 24,
+    borderRadius: 12,
+    backgroundColor: COLORS.primary,
+    justifyContent: 'center',
     alignItems: 'center',
-    marginBottom: 8,
+    marginRight: 12,
+    marginTop: 2,
   },
   featureIcon: {
-    ...TEXT_STYLE.BODY,
-    color: PRIMARY.MAIN,
-    marginRight: 8,
+    color: COLORS.white,
     fontWeight: 'bold',
   },
-  featureText: {
-    ...TEXT_STYLE.BODY,
-    color: NEUTRAL.DARKER,
+  featureTextContainer: {
+    flex: 1,
   },
-  planButton: {
-    alignSelf: 'flex-start',
-  },
-  subscriptionDetails: {
-    margin: 16,
-    padding: 16,
-    backgroundColor: NEUTRAL.LIGHTER,
-    borderRadius: 8,
-  },
-  detailsTitle: {
-    ...TEXT_STYLE.SUBTITLE,
+  featureTitle: {
     fontSize: 16,
-    color: NEUTRAL.DARKEST,
-    marginBottom: 12,
+    fontWeight: '500',
+    color: COLORS.text.primary,
+    marginBottom: 4,
   },
-  detailItem: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
+  featureDescription: {
+    fontSize: 14,
+    color: COLORS.text.secondary,
+    lineHeight: 20,
+  },
+  subscribeButton: {
+    backgroundColor: COLORS.primary,
+    borderRadius: 12,
+    paddingVertical: 16,
+    width: '100%',
     alignItems: 'center',
-    marginBottom: 8,
+    marginBottom: 16,
   },
-  detailLabel: {
-    ...TEXT_STYLE.BODY,
-    color: NEUTRAL.DARK,
-  },
-  detailValue: {
-    ...TEXT_STYLE.BODY_BOLD,
-    color: NEUTRAL.DARKEST,
-  },
-  termsContainer: {
-    padding: 16,
-    marginBottom: 32,
+  subscribeButtonText: {
+    fontSize: 16,
+    fontWeight: 'bold',
+    color: COLORS.white,
   },
   termsText: {
-    ...TEXT_STYLE.CAPTION,
-    color: NEUTRAL.DARK,
+    fontSize: 12,
+    color: COLORS.text.secondary,
     textAlign: 'center',
+    marginHorizontal: 20,
+    marginBottom: 16,
+    lineHeight: 18,
+  },
+  restoreButton: {
+    paddingVertical: 8,
+    marginBottom: 24,
+  },
+  restoreButtonText: {
+    fontSize: 14,
+    color: COLORS.primary,
+    fontWeight: '500',
   },
 });
 

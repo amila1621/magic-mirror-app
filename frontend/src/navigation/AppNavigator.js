@@ -1,122 +1,187 @@
-// Main App Navigator for Fashion Insight App
-import React, { useEffect, useState } from 'react';
+import React from 'react';
+import { Text, View, StyleSheet } from 'react-native';
 import { NavigationContainer } from '@react-navigation/native';
-import { useSelector, useDispatch } from 'react-redux';
-import { View, Text, StyleSheet, Button } from 'react-native';
-import { initializeAuth } from '../store/slices/authSlice';
-import AuthNavigator from './AuthNavigator';
-import MainNavigator from './MainNavigator';
-import Loading from '../components/common/Loading';
-import { NEUTRAL, PRIMARY } from '../constants/colors';
+import { createNativeStackNavigator } from '@react-navigation/native-stack';
+import { createBottomTabNavigator } from '@react-navigation/bottom-tabs';
+import { SCREENS } from '../constants/routes';
+import { COLORS } from '../constants/colors';
+import { useAuthStore } from '../store/zustand';
 
-/**
- * Root navigator that handles authentication state and initial loading
- * Switches between auth flow and main app flow based on login status
- */
+// Import screens
+import LoginScreen from '../screens/auth/LoginScreen';
+import RegisterScreen from '../screens/auth/RegisterScreen';
+import HomeScreen from '../screens/HomeScreen';
+import CameraScreen from '../screens/camera/CameraScreen';
+import PhotoPreviewScreen from '../screens/camera/PhotoPreviewScreen';
+import InsightsScreen from '../screens/insights/InsightsScreen';
+
+// Create navigators
+const Stack = createNativeStackNavigator();
+const Tab = createBottomTabNavigator();
+
+// Main tab navigator (bottom tabs)
+const MainTabNavigator = () => {
+  return (
+    <Tab.Navigator
+      screenOptions={{
+        headerShown: false,
+        tabBarActiveTintColor: COLORS.primary,
+        tabBarInactiveTintColor: COLORS.text.tertiary,
+        tabBarStyle: {
+          backgroundColor: COLORS.white,
+          borderTopWidth: 1,
+          borderTopColor: COLORS.lightGray,
+          paddingBottom: 5,
+          paddingTop: 5,
+          height: 60,
+        },
+        tabBarLabelStyle: {
+          fontSize: 12,
+          fontWeight: '500',
+        }
+      }}
+    >
+      <Tab.Screen 
+        name={SCREENS.HOME} 
+        component={HomeScreen}
+        options={{
+          tabBarLabel: 'Home',
+          tabBarIcon: ({ color, size }) => (
+            // Using simple emoji as placeholders for icons
+            <Text style={{ fontSize: size, color }}>🏠</Text>
+          ),
+        }}
+      />
+      <Tab.Screen 
+        name={SCREENS.CAMERA} 
+        component={CameraScreen}
+        options={{
+          tabBarLabel: 'Camera',
+          tabBarIcon: ({ color, size }) => (
+            <Text style={{ fontSize: size, color }}>📷</Text>
+          ),
+        }}
+      />
+      <Tab.Screen 
+        name={SCREENS.INSIGHTS} 
+        component={InsightsScreen}
+        options={{
+          tabBarLabel: 'Insights',
+          tabBarIcon: ({ color, size }) => (
+            <Text style={{ fontSize: size, color }}>📊</Text>
+          ),
+        }}
+      />
+      <Tab.Screen 
+        name={SCREENS.PROFILE} 
+        component={ProfilePlaceholder}
+        options={{
+          tabBarLabel: 'Profile',
+          tabBarIcon: ({ color, size }) => (
+            <Text style={{ fontSize: size, color }}>👤</Text>
+          ),
+        }}
+      />
+    </Tab.Navigator>
+  );
+};
+
+// Placeholder for Profile screen
+const ProfilePlaceholder = () => (
+  <View style={{ flex: 1, justifyContent: 'center', alignItems: 'center' }}>
+    <Text style={{ fontSize: 18, fontWeight: 'bold' }}>Profile Screen</Text>
+    <Text style={{ marginTop: 10 }}>Coming soon!</Text>
+  </View>
+);
+
+// Placeholder for ForgotPassword screen
+const ForgotPasswordPlaceholder = () => (
+  <View style={{ flex: 1, justifyContent: 'center', alignItems: 'center' }}>
+    <Text style={{ fontSize: 18, fontWeight: 'bold' }}>Forgot Password</Text>
+    <Text style={{ marginTop: 10 }}>Coming soon!</Text>
+  </View>
+);
+
+// Auth Stack Navigator
+const AuthStackNavigator = () => {
+  return (
+    <Stack.Navigator
+      screenOptions={{
+        headerShown: false,
+      }}
+    >
+      <Stack.Screen name={SCREENS.LOGIN} component={LoginScreen} />
+      <Stack.Screen name={SCREENS.REGISTER} component={RegisterScreen} />
+      <Stack.Screen name={SCREENS.FORGOT_PASSWORD} component={ForgotPasswordPlaceholder} />
+    </Stack.Navigator>
+  );
+};
+
+// Camera Stack Navigator
+const CameraStackNavigator = () => {
+  return (
+    <Stack.Navigator
+      screenOptions={{
+        headerShown: false,
+      }}
+    >
+      <Stack.Screen name={SCREENS.CAMERA} component={CameraScreen} />
+      <Stack.Screen name={SCREENS.PHOTO_PREVIEW} component={PhotoPreviewScreen} />
+    </Stack.Navigator>
+  );
+};
+
+// Main App Navigator
 const AppNavigator = () => {
-  const dispatch = useDispatch();
-  const [navError, setNavError] = useState(null);
-  const [initializationTimeout, setInitializationTimeout] = useState(false);
+  // This would normally check if user is logged in from Zustand state
+  // For testing, we'll set it to true to see the main app flow
+  const isLoggedIn = useAuthStore((state) => state.token !== null);
   
-  // Get auth state from Redux
-  const { user, isInitialized, isLoading } = useSelector(state => state.auth);
-  
-  // Initialize authentication on app start
-  useEffect(() => {
-    console.log('AppNavigator - Starting auth initialization');
-    
-    const initAuth = async () => {
-      try {
-        await dispatch(initializeAuth()).unwrap();
-        console.log('Auth initialization completed successfully');
-      } catch (error) {
-        console.error('Auth initialization error:', error);
-        // Continue anyway to show the auth screens
-        setInitializationTimeout(true);
-      }
-    };
-    
-    initAuth();
-    
-    // Set a timeout to force proceed after 3 seconds if initialization is stuck
-    const timer = setTimeout(() => {
-      console.log('Auth initialization timeout reached');
-      setInitializationTimeout(true);
-    }, 3000);
-    
-    return () => clearTimeout(timer);
-  }, [dispatch]);
-  
-  // Show loading screen while initializing, unless timeout reached
-  if (!isInitialized && !initializationTimeout) {
-    console.log('AppNavigator - Showing loading screen during initialization');
-    return <Loading overlay text="Starting up..." />;
-  }
-  
-  // If there was a navigation error, show error screen with retry button
-  if (navError) {
-    console.log('AppNavigator - Navigation error screen shown');
-    return (
-      <View style={styles.errorContainer}>
-        <Text style={styles.errorTitle}>Navigation Error</Text>
-        <Text style={styles.errorMessage}>{navError.toString()}</Text>
-        <Button 
-          title="Retry" 
-          onPress={() => setNavError(null)}
-          color={PRIMARY.MAIN}
-        />
-      </View>
-    );
-  }
-  
-  // Wrap navigation in error boundary
-  try {
-    console.log('AppNavigator - Rendering navigation container with', user ? 'MainNavigator' : 'AuthNavigator');
-    return (
-      <NavigationContainer
-        onStateChange={() => {/* Intentionally empty to reduce logging */}}
-        fallback={<Loading overlay text="Loading navigation..." />}
-        onError={(error) => {
-          console.error('Navigation error:', error);
-          setNavError(error);
+  return (
+    <NavigationContainer>
+      <Stack.Navigator
+        screenOptions={{
+          headerShown: false,
         }}
       >
-        {user ? <MainNavigator /> : <AuthNavigator />}
-      </NavigationContainer>
-    );
-  } catch (error) {
-    console.error('Failed to render navigation:', error);
-    return (
-      <View style={styles.errorContainer}>
-        <Text style={styles.errorTitle}>Navigation Error</Text>
-        <Text style={styles.errorMessage}>{error.toString()}</Text>
-        <Button 
-          title="Retry" 
-          onPress={() => setNavError(null)}
-          color={PRIMARY.MAIN}
-        />
-      </View>
-    );
-  }
+        {!isLoggedIn ? (
+          // Auth flow
+          <Stack.Screen 
+            name="Auth" 
+            component={AuthStackNavigator} 
+            options={{ animationTypeForReplace: 'pop' }}
+          />
+        ) : (
+          // Main app flow
+          <>
+            <Stack.Screen name={SCREENS.MAIN_STACK} component={MainTabNavigator} />
+            <Stack.Screen name={SCREENS.PHOTO_PREVIEW} component={PhotoPreviewScreen} />
+            <Stack.Screen name={SCREENS.INSIGHTS} component={InsightsScreen} />
+          </>
+        )}
+      </Stack.Navigator>
+    </NavigationContainer>
+  );
 };
 
 const styles = StyleSheet.create({
-  errorContainer: {
+  container: {
     flex: 1,
     justifyContent: 'center',
     alignItems: 'center',
+    backgroundColor: COLORS.background,
     padding: 20,
-    backgroundColor: NEUTRAL.LIGHTEST,
   },
-  errorTitle: {
-    fontSize: 20,
+  text: {
+    fontSize: 22,
     fontWeight: 'bold',
-    color: PRIMARY.DARK,
+    color: COLORS.primary,
     marginBottom: 10,
+    textAlign: 'center',
   },
-  errorMessage: {
-    fontSize: 14,
-    color: NEUTRAL.DARKER,
+  subText: {
+    fontSize: 16,
+    color: COLORS.text.secondary,
     textAlign: 'center',
   },
 });

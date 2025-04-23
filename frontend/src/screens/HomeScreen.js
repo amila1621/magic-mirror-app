@@ -1,322 +1,392 @@
-// Home Screen for Fashion Insight App
-import React, { useEffect } from 'react';
-import { 
-  StyleSheet, 
-  View, 
-  Text, 
-  ScrollView, 
+import React, { useState, useEffect } from 'react';
+import {
+  View,
+  Text,
+  StyleSheet,
+  ScrollView,
   TouchableOpacity,
   Image,
-  RefreshControl
+  SafeAreaView,
+  FlatList
 } from 'react-native';
-import { useSelector, useDispatch } from 'react-redux';
-import { SafeAreaView } from 'react-native-safe-area-context';
-import { NEUTRAL, PRIMARY, SECONDARY, withOpacity } from '../constants/colors';
-import { TEXT_STYLE } from '../constants/typography';
-import { fetchOutfitHistory } from '../store/slices/outfitSlice';
-import Button from '../components/common/Button';
-import Card from '../components/common/Card';
-import AdBanner from '../components/common/AdBanner';
-import OutfitCard from '../components/outfit/OutfitCard';
+import { COLORS } from '../constants/colors';
+import { SCREENS } from '../constants/routes';
 
-/**
- * Home screen component
- * The main landing screen users see after logging in
- */
-const HomeScreen = ({ navigation }) => {
-  // Redux
-  const dispatch = useDispatch();
-  const { user } = useSelector(state => state.auth);
-  const { analysisList, isLoading } = useSelector(state => state.outfit);
-  
-  // Check if user is premium
-  const isPremium = user?.subscription?.tier === 'PREMIUM';
-  
-  // Load recent outfits on mount
-  useEffect(() => {
-    loadRecentOutfits();
-  }, []);
-  
-  // Load recent outfits
-  const loadRecentOutfits = () => {
-    try {
-      dispatch(fetchOutfitHistory({ page: 1, limit: 3 }));
-    } catch (error) {
-      console.error('Failed to load outfits:', error);
-      // Continue without outfits if fetching fails
-    }
-  };
-  
-  // Navigate to camera screen
-  const navigateToCamera = () => {
-    navigation.navigate('Camera');
-  };
-  
-  // Navigate to outfit details
-  const navigateToOutfitDetails = (outfit) => {
-    if (!outfit || !outfit.id) {
-      console.warn('Invalid outfit data for navigation');
-      return;
-    }
-    navigation.navigate('Insights', {
-      screen: 'InsightDetails',
-      params: { outfitId: outfit.id }
-    });
-  };
-  
-  // Navigate to all outfits
-  const navigateToAllOutfits = () => {
-    navigation.navigate('Insights');
-  };
-  
-  // Navigate to subscription screen
-  const navigateToSubscription = () => {
-    navigation.navigate('Profile', {
-      screen: 'Subscription'
-    });
-  };
-  
-  // Render the welcome section
-  const renderWelcomeSection = () => {
-    const firstName = user?.name ? user.name.split(' ')[0] : 'there';
-    
-    return (
-      <View style={styles.welcomeSection}>
-        <View style={styles.welcomeTextContainer}>
-          <Text style={styles.welcomeText}>
-            Hello, {firstName}
-          </Text>
-          <Text style={styles.welcomeSubtext}>
-            What outfit would you like to analyze today?
-          </Text>
-        </View>
-        
-        <Button
-          text="Take Photo"
-          variant="primary"
-          onPress={navigateToCamera}
-          style={styles.cameraButton}
-        />
+// Mock data for outfit recommendations
+const OUTFIT_RECOMMENDATIONS = [
+  {
+    id: '1',
+    title: 'Spring Casual',
+    description: 'Light layers perfect for spring weather',
+    imageUrl: require('../assets/images/outfit-placeholder.png'),
+    matchScore: 92,
+  },
+  {
+    id: '2',
+    title: 'Office Chic',
+    description: 'Professional yet stylish for the workplace',
+    imageUrl: require('../assets/images/outfit-placeholder.png'),
+    matchScore: 88,
+  },
+  {
+    id: '3',
+    title: 'Weekend Getaway',
+    description: 'Comfortable and versatile for your travels',
+    imageUrl: require('../assets/images/outfit-placeholder.png'),
+    matchScore: 85,
+  },
+];
+
+// Mock data for fashion insights
+const FASHION_INSIGHTS = [
+  {
+    id: '1',
+    title: 'Color Theory',
+    description: 'How to pair colors effectively in your outfits',
+    imageUrl: require('../assets/images/insight-placeholder.png'),
+  },
+  {
+    id: '2',
+    title: 'Sustainable Fashion',
+    description: 'Eco-friendly brands and practices',
+    imageUrl: require('../assets/images/insight-placeholder.png'),
+  },
+  {
+    id: '3',
+    title: 'Seasonal Trends',
+    description: 'What\'s hot this season',
+    imageUrl: require('../assets/images/insight-placeholder.png'),
+  },
+];
+
+const OutfitCard = ({ item, onPress }) => (
+  <TouchableOpacity style={styles.outfitCard} onPress={onPress}>
+    <Image 
+      source={item.imageUrl} 
+      style={styles.outfitImage} 
+      resizeMode="cover"
+    />
+    <View style={styles.outfitDetails}>
+      <Text style={styles.outfitTitle}>{item.title}</Text>
+      <Text style={styles.outfitDescription}>{item.description}</Text>
+      <View style={styles.matchScoreContainer}>
+        <Text style={styles.matchScoreText}>{item.matchScore}% Match</Text>
       </View>
-    );
+    </View>
+  </TouchableOpacity>
+);
+
+const InsightCard = ({ item, onPress }) => (
+  <TouchableOpacity style={styles.insightCard} onPress={onPress}>
+    <Image 
+      source={item.imageUrl} 
+      style={styles.insightImage} 
+      resizeMode="cover"
+    />
+    <View style={styles.insightDetails}>
+      <Text style={styles.insightTitle}>{item.title}</Text>
+      <Text style={styles.insightDescription}>{item.description}</Text>
+    </View>
+  </TouchableOpacity>
+);
+
+const HomeScreen = ({ navigation }) => {
+  const [userName, setUserName] = useState('User');
+  const [weatherInfo, setWeatherInfo] = useState({
+    temp: '72°F',
+    condition: 'Sunny',
+    location: 'San Francisco'
+  });
+
+  const handleOutfitPress = (outfit) => {
+    navigation.navigate(SCREENS.OUTFIT_DETAILS, { outfit });
   };
-  
-  // Render recent outfits section
-  const renderRecentOutfits = () => {
-    if (!analysisList || analysisList.length === 0) {
-      return (
-        <View style={styles.emptyOutfitsContainer}>
-          <Text style={styles.emptyOutfitsText}>
-            You haven't analyzed any outfits yet.
-          </Text>
-          <Button
-            text="Analyze Your First Outfit"
-            variant="primary"
-            onPress={navigateToCamera}
-            style={styles.emptyActionButton}
-          />
-        </View>
-      );
-    }
-    
-    return (
-      <View style={styles.recentOutfitsContainer}>
-        <View style={styles.sectionHeader}>
-          <Text style={styles.sectionTitle}>Recent Outfits</Text>
-          <TouchableOpacity onPress={navigateToAllOutfits}>
-            <Text style={styles.sectionLink}>See All</Text>
+
+  const handleInsightPress = (insight) => {
+    navigation.navigate(SCREENS.INSIGHT_DETAILS, { insight });
+  };
+
+  const handleScanWardrobe = () => {
+    navigation.navigate(SCREENS.CAMERA);
+  };
+
+  const renderOutfitItem = ({ item }) => (
+    <OutfitCard item={item} onPress={() => handleOutfitPress(item)} />
+  );
+
+  const renderInsightItem = ({ item }) => (
+    <InsightCard item={item} onPress={() => handleInsightPress(item)} />
+  );
+
+  return (
+    <SafeAreaView style={styles.container}>
+      <ScrollView style={styles.scrollView}>
+        {/* Header section */}
+        <View style={styles.header}>
+          <View>
+            <Text style={styles.greeting}>Hello, {userName}!</Text>
+            <View style={styles.weatherInfo}>
+              <Text style={styles.weatherText}>
+                {weatherInfo.temp} • {weatherInfo.condition} • {weatherInfo.location}
+              </Text>
+            </View>
+          </View>
+          <TouchableOpacity 
+            style={styles.profileButton}
+            onPress={() => navigation.navigate(SCREENS.PROFILE)}
+          >
+            <Image 
+              source={require('../assets/images/profile-placeholder.png')} 
+              style={styles.profileIcon} 
+            />
           </TouchableOpacity>
         </View>
-        
-        {analysisList.slice(0, 3).map((outfit) => (
-          <OutfitCard
-            key={outfit.id || `outfit-${Math.random()}`}
-            outfit={outfit}
-            onPress={() => navigateToOutfitDetails(outfit)}
+
+        {/* Scan Wardrobe Button */}
+        <TouchableOpacity 
+          style={styles.scanButton}
+          onPress={handleScanWardrobe}
+        >
+          <Image 
+            source={require('../assets/icons/camera-icon.png')} 
+            style={styles.cameraIcon} 
           />
-        ))}
-      </View>
-    );
-  };
-  
-  // Render subscription promo for free users
-  const renderSubscriptionPromo = () => {
-    if (isPremium) return null;
-    
-    return (
-      <Card style={styles.subscriptionCard}>
-        <View style={styles.subscriptionContent}>
-          <View style={styles.subscriptionTextContainer}>
-            <Text style={styles.subscriptionTitle}>
-              Upgrade to Premium
-            </Text>
-            <Text style={styles.subscriptionDescription}>
-              Get unlimited outfit analyses, advanced style recommendations, and remove ads.
-            </Text>
+          <Text style={styles.scanButtonText}>Scan Your Wardrobe</Text>
+        </TouchableOpacity>
+
+        {/* Today's Outfit Recommendations */}
+        <View style={styles.sectionContainer}>
+          <View style={styles.sectionHeader}>
+            <Text style={styles.sectionTitle}>Today's Outfit Recommendations</Text>
+            <TouchableOpacity onPress={() => navigation.navigate(SCREENS.ALL_OUTFITS)}>
+              <Text style={styles.seeAllText}>See All</Text>
+            </TouchableOpacity>
           </View>
-          
-          <Button
-            text="Upgrade"
-            variant="premium"
-            size="small"
-            onPress={navigateToSubscription}
+          <FlatList
+            data={OUTFIT_RECOMMENDATIONS}
+            renderItem={renderOutfitItem}
+            keyExtractor={item => item.id}
+            horizontal
+            showsHorizontalScrollIndicator={false}
+            contentContainerStyle={styles.outfitList}
           />
         </View>
-      </Card>
-    );
-  };
-  
-  // Render ad banner for free users
-  const renderAdBanner = () => {
-    if (isPremium) return null;
-    
-    return (
-      <AdBanner
-        type="standard"
-        title="Improve Your Style"
-        description="Discover the latest fashion trends for this season."
-        ctaText="Learn More"
-        closeable
-      />
-    );
-  };
-  
-  return (
-    <SafeAreaView style={styles.safeArea} edges={['top']}>
-      <ScrollView
-        style={styles.container}
-        contentContainerStyle={styles.contentContainer}
-        refreshControl={
-          <RefreshControl
-            refreshing={isLoading}
-            onRefresh={loadRecentOutfits}
-            colors={[PRIMARY.MAIN]}
-            tintColor={PRIMARY.MAIN}
+
+        {/* Fashion Insights */}
+        <View style={styles.sectionContainer}>
+          <View style={styles.sectionHeader}>
+            <Text style={styles.sectionTitle}>Fashion Insights</Text>
+            <TouchableOpacity onPress={() => navigation.navigate(SCREENS.ALL_INSIGHTS)}>
+              <Text style={styles.seeAllText}>See All</Text>
+            </TouchableOpacity>
+          </View>
+          <FlatList
+            data={FASHION_INSIGHTS}
+            renderItem={renderInsightItem}
+            keyExtractor={item => item.id}
+            horizontal
+            showsHorizontalScrollIndicator={false}
+            contentContainerStyle={styles.insightList}
           />
-        }
-      >
-        {/* Welcome section */}
-        {renderWelcomeSection()}
-        
-        {/* Ad banner (free users only) */}
-        {renderAdBanner()}
-        
-        {/* Recent outfits */}
-        {renderRecentOutfits()}
-        
-        {/* Subscription promo (free users only) */}
-        {renderSubscriptionPromo()}
-        
-        {/* Tips section */}
-        <Card 
-          title="Style Tip" 
-          style={styles.tipCard}
-        >
-          <Text style={styles.tipText}>
-            Consider the "rule of thirds" when choosing an outfit - divide your body into thirds and vary colors/textures across these sections for a balanced look.
+        </View>
+
+        {/* Subscription Promotion */}
+        <View style={styles.subscriptionContainer}>
+          <Text style={styles.subscriptionTitle}>Unlock Premium Features</Text>
+          <Text style={styles.subscriptionDescription}>
+            Get unlimited outfit recommendations, advanced style analysis, and more!
           </Text>
-        </Card>
+          <TouchableOpacity 
+            style={styles.subscribeButton}
+            onPress={() => navigation.navigate(SCREENS.SUBSCRIPTION)}
+          >
+            <Text style={styles.subscribeButtonText}>Upgrade to Premium</Text>
+          </TouchableOpacity>
+        </View>
       </ScrollView>
     </SafeAreaView>
   );
 };
 
 const styles = StyleSheet.create({
-  safeArea: {
-    flex: 1,
-    backgroundColor: NEUTRAL.LIGHTEST,
-  },
   container: {
     flex: 1,
+    backgroundColor: COLORS.background,
   },
-  contentContainer: {
-    padding: 16,
-    paddingBottom: 32,
+  scrollView: {
+    flex: 1,
   },
-  welcomeSection: {
+  header: {
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'center',
-    marginBottom: 24,
+    paddingHorizontal: 20,
+    paddingVertical: 16,
   },
-  welcomeTextContainer: {
-    flex: 1,
+  greeting: {
+    fontSize: 24,
+    fontWeight: 'bold',
+    color: COLORS.text.primary,
+    marginBottom: 4,
   },
-  welcomeText: {
-    ...TEXT_STYLE.TITLE,
-    color: NEUTRAL.DARKEST,
+  weatherInfo: {
+    flexDirection: 'row',
+    alignItems: 'center',
   },
-  welcomeSubtext: {
-    ...TEXT_STYLE.BODY,
-    color: NEUTRAL.DARK,
-    marginTop: 4,
+  weatherText: {
+    fontSize: 14,
+    color: COLORS.text.secondary,
   },
-  cameraButton: {
-    marginLeft: 16,
+  profileButton: {
+    width: 40,
+    height: 40,
+    borderRadius: 20,
+    overflow: 'hidden',
+  },
+  profileIcon: {
+    width: '100%',
+    height: '100%',
+  },
+  scanButton: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    backgroundColor: COLORS.primary,
+    borderRadius: 12,
+    marginHorizontal: 20,
+    marginVertical: 16,
+    paddingVertical: 14,
+  },
+  cameraIcon: {
+    width: 24,
+    height: 24,
+    marginRight: 10,
+  },
+  scanButtonText: {
+    color: COLORS.white,
+    fontSize: 16,
+    fontWeight: 'bold',
+  },
+  sectionContainer: {
+    marginTop: 24,
+    paddingHorizontal: 20,
   },
   sectionHeader: {
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'center',
-    marginBottom: 8,
-  },
-  sectionTitle: {
-    ...TEXT_STYLE.SUBTITLE,
-    color: NEUTRAL.DARKEST,
-  },
-  sectionLink: {
-    ...TEXT_STYLE.BUTTON,
-    color: PRIMARY.MAIN,
-    fontSize: 14,
-  },
-  recentOutfitsContainer: {
-    marginBottom: 24,
-  },
-  emptyOutfitsContainer: {
-    alignItems: 'center',
-    backgroundColor: NEUTRAL.LIGHTER,
-    borderRadius: 8,
-    padding: 24,
-    marginBottom: 24,
-  },
-  emptyOutfitsText: {
-    ...TEXT_STYLE.BODY,
-    color: NEUTRAL.DARK,
-    textAlign: 'center',
     marginBottom: 16,
   },
-  emptyActionButton: {
-    minWidth: 200,
+  sectionTitle: {
+    fontSize: 18,
+    fontWeight: 'bold',
+    color: COLORS.text.primary,
   },
-  subscriptionCard: {
-    marginBottom: 24,
-    backgroundColor: withOpacity(PRIMARY.LIGHT, 0.2),
-    borderColor: PRIMARY.LIGHT,
-    borderWidth: 1,
+  seeAllText: {
+    fontSize: 14,
+    color: COLORS.primary,
+    fontWeight: '600',
   },
-  subscriptionContent: {
-    flexDirection: 'row',
-    alignItems: 'center',
+  outfitList: {
+    paddingRight: 20,
   },
-  subscriptionTextContainer: {
-    flex: 1,
+  outfitCard: {
+    width: 280,
+    borderRadius: 12,
+    backgroundColor: COLORS.white,
     marginRight: 16,
+    overflow: 'hidden',
+    boxShadow: '0px 2px 4px rgba(0, 0, 0, 0.1)',
+    elevation: 3,
   },
-  subscriptionTitle: {
-    ...TEXT_STYLE.SUBTITLE,
-    color: PRIMARY.DARK,
+  outfitImage: {
+    width: '100%',
+    height: 180,
+  },
+  outfitDetails: {
+    padding: 12,
+  },
+  outfitTitle: {
+    fontSize: 16,
+    fontWeight: 'bold',
+    color: COLORS.text.primary,
     marginBottom: 4,
   },
+  outfitDescription: {
+    fontSize: 14,
+    color: COLORS.text.secondary,
+    marginBottom: 8,
+  },
+  matchScoreContainer: {
+    backgroundColor: COLORS.primary + '20', // 20% opacity
+    alignSelf: 'flex-start',
+    paddingHorizontal: 8,
+    paddingVertical: 4,
+    borderRadius: 8,
+  },
+  matchScoreText: {
+    fontSize: 12,
+    fontWeight: 'bold',
+    color: COLORS.primary,
+  },
+  insightList: {
+    paddingRight: 20,
+  },
+  insightCard: {
+    width: 220,
+    borderRadius: 12,
+    backgroundColor: COLORS.white,
+    marginRight: 16,
+    overflow: 'hidden',
+    boxShadow: '0px 2px 4px rgba(0, 0, 0, 0.1)',
+    elevation: 3,
+  },
+  insightImage: {
+    width: '100%',
+    height: 120,
+  },
+  insightDetails: {
+    padding: 12,
+  },
+  insightTitle: {
+    fontSize: 16,
+    fontWeight: 'bold',
+    color: COLORS.text.primary,
+    marginBottom: 4,
+  },
+  insightDescription: {
+    fontSize: 14,
+    color: COLORS.text.secondary,
+  },
+  subscriptionContainer: {
+    margin: 20,
+    padding: 20,
+    backgroundColor: COLORS.primary + '10', // 10% opacity
+    borderRadius: 16,
+    borderWidth: 1,
+    borderColor: COLORS.primary + '30', // 30% opacity
+  },
+  subscriptionTitle: {
+    fontSize: 18,
+    fontWeight: 'bold',
+    color: COLORS.text.primary,
+    marginBottom: 8,
+  },
   subscriptionDescription: {
-    ...TEXT_STYLE.BODY,
-    color: NEUTRAL.DARKER,
+    fontSize: 14,
+    color: COLORS.text.secondary,
+    marginBottom: 16,
   },
-  tipCard: {
-    marginBottom: 24,
+  subscribeButton: {
+    backgroundColor: COLORS.primary,
+    borderRadius: 8,
+    paddingVertical: 12,
+    alignItems: 'center',
   },
-  tipText: {
-    ...TEXT_STYLE.BODY,
-    color: NEUTRAL.DARKER,
+  subscribeButtonText: {
+    color: COLORS.white,
+    fontSize: 14,
+    fontWeight: 'bold',
   },
 });
 
