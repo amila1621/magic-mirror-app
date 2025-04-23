@@ -6,202 +6,269 @@ import {
   ScrollView,
   TouchableOpacity,
   Image,
+  FlatList,
   SafeAreaView,
-  FlatList
+  StatusBar,
+  ActivityIndicator
 } from 'react-native';
 import { COLORS } from '../constants/colors';
 import { SCREENS } from '../constants/routes';
+import { useAuthStore } from '../store/zustand';
 
-// Mock data for outfit recommendations
-const OUTFIT_RECOMMENDATIONS = [
+// Mock data - would come from API in a real app
+const FEATURED_OUTFITS = [
   {
     id: '1',
-    title: 'Spring Casual',
-    description: 'Light layers perfect for spring weather',
-    imageUrl: require('../assets/images/outfit-placeholder.png'),
-    matchScore: 92,
+    title: 'Summer Casual',
+    description: 'Perfect for weekend brunch',
+    image: require('../assets/images/outfit-placeholder.png'),
+    matchScore: 87
   },
   {
     id: '2',
     title: 'Office Chic',
-    description: 'Professional yet stylish for the workplace',
-    imageUrl: require('../assets/images/outfit-placeholder.png'),
-    matchScore: 88,
+    description: 'Professional and stylish',
+    image: require('../assets/images/outfit-placeholder.png'),
+    matchScore: 92
   },
   {
     id: '3',
-    title: 'Weekend Getaway',
-    description: 'Comfortable and versatile for your travels',
-    imageUrl: require('../assets/images/outfit-placeholder.png'),
-    matchScore: 85,
-  },
+    title: 'Evening Elegance',
+    description: 'For special occasions',
+    image: require('../assets/images/outfit-placeholder.png'),
+    matchScore: 79
+  }
 ];
 
-// Mock data for fashion insights
-const FASHION_INSIGHTS = [
+const STYLE_INSPIRATION = [
   {
     id: '1',
-    title: 'Color Theory',
-    description: 'How to pair colors effectively in your outfits',
-    imageUrl: require('../assets/images/insight-placeholder.png'),
+    title: 'Minimalist',
+    image: require('../assets/images/outfit-placeholder.png'),
   },
   {
     id: '2',
-    title: 'Sustainable Fashion',
-    description: 'Eco-friendly brands and practices',
-    imageUrl: require('../assets/images/insight-placeholder.png'),
+    title: 'Bohemian',
+    image: require('../assets/images/outfit-placeholder.png'),
   },
   {
     id: '3',
-    title: 'Seasonal Trends',
-    description: 'What\'s hot this season',
-    imageUrl: require('../assets/images/insight-placeholder.png'),
+    title: 'Streetwear',
+    image: require('../assets/images/outfit-placeholder.png'),
   },
+  {
+    id: '4',
+    title: 'Classic',
+    image: require('../assets/images/outfit-placeholder.png'),
+  }
 ];
 
-const OutfitCard = ({ item, onPress }) => (
-  <TouchableOpacity style={styles.outfitCard} onPress={onPress}>
-    <Image 
-      source={item.imageUrl} 
-      style={styles.outfitImage} 
-      resizeMode="cover"
-    />
-    <View style={styles.outfitDetails}>
-      <Text style={styles.outfitTitle}>{item.title}</Text>
-      <Text style={styles.outfitDescription}>{item.description}</Text>
-      <View style={styles.matchScoreContainer}>
-        <Text style={styles.matchScoreText}>{item.matchScore}% Match</Text>
-      </View>
-    </View>
-  </TouchableOpacity>
-);
-
-const InsightCard = ({ item, onPress }) => (
-  <TouchableOpacity style={styles.insightCard} onPress={onPress}>
-    <Image 
-      source={item.imageUrl} 
-      style={styles.insightImage} 
-      resizeMode="cover"
-    />
-    <View style={styles.insightDetails}>
-      <Text style={styles.insightTitle}>{item.title}</Text>
-      <Text style={styles.insightDescription}>{item.description}</Text>
-    </View>
-  </TouchableOpacity>
-);
+const COLOR_TRENDS = [
+  { id: '1', name: 'Coral', color: COLORS.primary },
+  { id: '2', name: 'Mint', color: COLORS.mint },
+  { id: '3', name: 'Periwinkle', color: COLORS.periwinkle },
+  { id: '4', name: 'Mulberry', color: COLORS.accent },
+  { id: '5', name: 'Deep Teal', color: COLORS.deepTeal }
+];
 
 const HomeScreen = ({ navigation }) => {
-  const [userName, setUserName] = useState('User');
-  const [weatherInfo, setWeatherInfo] = useState({
-    temp: '72°F',
-    condition: 'Sunny',
-    location: 'San Francisco'
-  });
+  const [isLoading, setIsLoading] = useState(true);
+  const { user: profile } = useAuthStore();
 
-  const handleOutfitPress = (outfit) => {
-    navigation.navigate(SCREENS.OUTFIT_DETAILS, { outfit });
-  };
+  useEffect(() => {
+    // Simulate API loading
+    const timer = setTimeout(() => {
+      setIsLoading(false);
+    }, 1500);
 
-  const handleInsightPress = (insight) => {
-    navigation.navigate(SCREENS.INSIGHT_DETAILS, { insight });
-  };
+    return () => clearTimeout(timer);
+  }, []);
 
-  const handleScanWardrobe = () => {
-    navigation.navigate(SCREENS.CAMERA);
-  };
-
-  const renderOutfitItem = ({ item }) => (
-    <OutfitCard item={item} onPress={() => handleOutfitPress(item)} />
+  const renderOutfitCard = ({ item }) => (
+    <TouchableOpacity 
+      style={styles.outfitCard}
+      onPress={() => navigation.navigate(SCREENS.OUTFIT_DETAILS, { outfitId: item.id })}
+    >
+      <Image source={item.image} style={styles.outfitImage} resizeMode="cover" />
+      <View style={styles.outfitDetails}>
+        <Text style={styles.outfitTitle}>{item.title}</Text>
+        <Text style={styles.outfitDescription}>{item.description}</Text>
+        <View style={styles.matchScoreContainer}>
+          <Text style={styles.matchScoreText}>{item.matchScore}% Match</Text>
+        </View>
+      </View>
+    </TouchableOpacity>
   );
 
-  const renderInsightItem = ({ item }) => (
-    <InsightCard item={item} onPress={() => handleInsightPress(item)} />
+  const renderStyleCard = ({ item }) => (
+    <TouchableOpacity 
+      style={styles.styleCard}
+      onPress={() => navigation.navigate(SCREENS.STYLE_INSPIRATION, { styleId: item.id })}
+    >
+      <Image source={item.image} style={styles.styleImage} resizeMode="cover" />
+      <View style={styles.styleGradient}>
+        <Text style={styles.styleTitle}>{item.title}</Text>
+      </View>
+    </TouchableOpacity>
   );
+
+  const renderColorTrend = ({ item }) => (
+    <TouchableOpacity 
+      style={[styles.colorTrendPill, { backgroundColor: item.color }]}
+      onPress={() => navigation.navigate(SCREENS.COLOR_TRENDS, { colorId: item.id })}
+    >
+      <Text style={styles.colorTrendText}>{item.name}</Text>
+    </TouchableOpacity>
+  );
+
+  if (isLoading) {
+    return (
+      <View style={styles.loadingContainer}>
+        <ActivityIndicator size="large" color={COLORS.primary} />
+        <Text style={styles.loadingText}>Loading your personalized dashboard...</Text>
+      </View>
+    );
+  }
 
   return (
     <SafeAreaView style={styles.container}>
-      <ScrollView style={styles.scrollView}>
-        {/* Header section */}
+      <StatusBar barStyle="dark-content" backgroundColor={COLORS.background} />
+      
+      <ScrollView showsVerticalScrollIndicator={false}>
+        {/* Header Section */}
         <View style={styles.header}>
           <View>
-            <Text style={styles.greeting}>Hello, {userName}!</Text>
-            <View style={styles.weatherInfo}>
-              <Text style={styles.weatherText}>
-                {weatherInfo.temp} • {weatherInfo.condition} • {weatherInfo.location}
-              </Text>
-            </View>
+            <Text style={styles.greeting}>Hello, {profile?.name || 'Fashion Lover'}!</Text>
+            <Text style={styles.subGreeting}>Let's explore your style today</Text>
           </View>
           <TouchableOpacity 
             style={styles.profileButton}
             onPress={() => navigation.navigate(SCREENS.PROFILE)}
           >
-            <Image 
-              source={require('../assets/images/profile-placeholder.png')} 
-              style={styles.profileIcon} 
-            />
+            <View style={styles.avatar}>
+              <Text style={styles.avatarText}>{profile?.name?.charAt(0) || 'U'}</Text>
+            </View>
           </TouchableOpacity>
         </View>
-
-        {/* Scan Wardrobe Button */}
+        
+        {/* Banner - Premium Promotion */}
         <TouchableOpacity 
-          style={styles.scanButton}
-          onPress={handleScanWardrobe}
+          style={styles.premiumBanner}
+          onPress={() => navigation.navigate(SCREENS.SUBSCRIPTION)}
         >
-          <Image 
-            source={require('../assets/icons/camera-icon.png')} 
-            style={styles.cameraIcon} 
-          />
-          <Text style={styles.scanButtonText}>Scan Your Wardrobe</Text>
+          <View style={styles.premiumContent}>
+            <Text style={styles.premiumTitle}>Upgrade to Premium</Text>
+            <Text style={styles.premiumDescription}>Get unlimited outfit analyses and personalized style tips</Text>
+          </View>
+          <TouchableOpacity 
+            style={styles.premiumButton}
+            onPress={() => navigation.navigate(SCREENS.SUBSCRIPTION)}
+          >
+            <Text style={styles.premiumButtonText}>Upgrade</Text>
+          </TouchableOpacity>
         </TouchableOpacity>
-
-        {/* Today's Outfit Recommendations */}
-        <View style={styles.sectionContainer}>
+        
+        {/* Quick Actions */}
+        <View style={styles.quickActions}>
+          <TouchableOpacity 
+            style={[styles.actionButton, styles.mainAction]}
+            onPress={() => navigation.navigate(SCREENS.CAMERA)}
+          >
+            <View style={styles.actionIcon}>
+              <Text style={styles.actionIconText}>📸</Text>
+            </View>
+            <Text style={styles.actionText}>Analyze Outfit</Text>
+          </TouchableOpacity>
+          
+          <View style={styles.minorActionsRow}>
+            <TouchableOpacity 
+              style={styles.actionButton}
+              onPress={() => navigation.navigate(SCREENS.LOOKBOOK)}
+            >
+              <View style={[styles.actionIcon, styles.secondaryActionIcon]}>
+                <Text style={styles.actionIconText}>👚</Text>
+              </View>
+              <Text style={styles.actionText}>My Lookbook</Text>
+            </TouchableOpacity>
+            
+            <TouchableOpacity 
+              style={styles.actionButton}
+              onPress={() => navigation.navigate(SCREENS.INSIGHTS)}
+            >
+              <View style={[styles.actionIcon, styles.secondaryActionIcon]}>
+                <Text style={styles.actionIconText}>✨</Text>
+              </View>
+              <Text style={styles.actionText}>Style Insights</Text>
+            </TouchableOpacity>
+          </View>
+        </View>
+        
+        {/* Your Outfits Section */}
+        <View style={styles.section}>
           <View style={styles.sectionHeader}>
-            <Text style={styles.sectionTitle}>Today's Outfit Recommendations</Text>
-            <TouchableOpacity onPress={() => navigation.navigate(SCREENS.ALL_OUTFITS)}>
+            <Text style={styles.sectionTitle}>Your Recent Outfits</Text>
+            <TouchableOpacity onPress={() => navigation.navigate(SCREENS.LOOKBOOK)}>
               <Text style={styles.seeAllText}>See All</Text>
             </TouchableOpacity>
           </View>
+          
           <FlatList
-            data={OUTFIT_RECOMMENDATIONS}
-            renderItem={renderOutfitItem}
-            keyExtractor={item => item.id}
+            data={FEATURED_OUTFITS}
+            keyExtractor={(item) => item.id}
+            renderItem={renderOutfitCard}
             horizontal
             showsHorizontalScrollIndicator={false}
             contentContainerStyle={styles.outfitList}
+            ListEmptyComponent={
+              <View style={styles.emptyListContainer}>
+                <Text style={styles.emptyListText}>No outfits yet. Add your first one!</Text>
+                <TouchableOpacity 
+                  style={styles.emptyListButton}
+                  onPress={() => navigation.navigate(SCREENS.CAMERA)}
+                >
+                  <Text style={styles.emptyListButtonText}>Add Outfit</Text>
+                </TouchableOpacity>
+              </View>
+            }
           />
         </View>
-
-        {/* Fashion Insights */}
-        <View style={styles.sectionContainer}>
+        
+        {/* Style Inspiration Section */}
+        <View style={styles.section}>
           <View style={styles.sectionHeader}>
-            <Text style={styles.sectionTitle}>Fashion Insights</Text>
-            <TouchableOpacity onPress={() => navigation.navigate(SCREENS.ALL_INSIGHTS)}>
+            <Text style={styles.sectionTitle}>Style Inspiration</Text>
+            <TouchableOpacity onPress={() => navigation.navigate(SCREENS.STYLE_INSPIRATION)}>
+              <Text style={styles.seeAllText}>Explore</Text>
+            </TouchableOpacity>
+          </View>
+          
+          <FlatList
+            data={STYLE_INSPIRATION}
+            keyExtractor={(item) => item.id}
+            renderItem={renderStyleCard}
+            horizontal
+            showsHorizontalScrollIndicator={false}
+            contentContainerStyle={styles.styleList}
+          />
+        </View>
+        
+        {/* Color Trends Section */}
+        <View style={[styles.section, styles.lastSection]}>
+          <View style={styles.sectionHeader}>
+            <Text style={styles.sectionTitle}>Trending Colors</Text>
+            <TouchableOpacity onPress={() => navigation.navigate(SCREENS.COLOR_TRENDS)}>
               <Text style={styles.seeAllText}>See All</Text>
             </TouchableOpacity>
           </View>
+          
           <FlatList
-            data={FASHION_INSIGHTS}
-            renderItem={renderInsightItem}
-            keyExtractor={item => item.id}
+            data={COLOR_TRENDS}
+            keyExtractor={(item) => item.id}
+            renderItem={renderColorTrend}
             horizontal
             showsHorizontalScrollIndicator={false}
-            contentContainerStyle={styles.insightList}
+            contentContainerStyle={styles.colorTrendsList}
           />
-        </View>
-
-        {/* Subscription Promotion */}
-        <View style={styles.subscriptionContainer}>
-          <Text style={styles.subscriptionTitle}>Unlock Premium Features</Text>
-          <Text style={styles.subscriptionDescription}>
-            Get unlimited outfit recommendations, advanced style analysis, and more!
-          </Text>
-          <TouchableOpacity 
-            style={styles.subscribeButton}
-            onPress={() => navigation.navigate(SCREENS.SUBSCRIPTION)}
-          >
-            <Text style={styles.subscribeButtonText}>Upgrade to Premium</Text>
-          </TouchableOpacity>
         </View>
       </ScrollView>
     </SafeAreaView>
@@ -213,15 +280,24 @@ const styles = StyleSheet.create({
     flex: 1,
     backgroundColor: COLORS.background,
   },
-  scrollView: {
+  loadingContainer: {
     flex: 1,
+    justifyContent: 'center',
+    alignItems: 'center',
+    backgroundColor: COLORS.background,
+  },
+  loadingText: {
+    marginTop: 16,
+    fontSize: 16,
+    color: COLORS.text.secondary,
   },
   header: {
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'center',
     paddingHorizontal: 20,
-    paddingVertical: 16,
+    paddingTop: 20,
+    paddingBottom: 16,
   },
   greeting: {
     fontSize: 24,
@@ -229,66 +305,143 @@ const styles = StyleSheet.create({
     color: COLORS.text.primary,
     marginBottom: 4,
   },
-  weatherInfo: {
-    flexDirection: 'row',
-    alignItems: 'center',
-  },
-  weatherText: {
-    fontSize: 14,
+  subGreeting: {
+    fontSize: 16,
     color: COLORS.text.secondary,
   },
   profileButton: {
-    width: 40,
-    height: 40,
-    borderRadius: 20,
+    height: 44,
+    width: 44,
+    borderRadius: 22,
     overflow: 'hidden',
   },
-  profileIcon: {
-    width: '100%',
-    height: '100%',
-  },
-  scanButton: {
-    flexDirection: 'row',
-    alignItems: 'center',
+  avatar: {
+    height: 44,
+    width: 44,
+    borderRadius: 22,
+    backgroundColor: COLORS.mint,
     justifyContent: 'center',
-    backgroundColor: COLORS.primary,
-    borderRadius: 12,
+    alignItems: 'center',
+  },
+  avatarText: {
+    fontSize: 18,
+    fontWeight: 'bold',
+    color: COLORS.deepTeal,
+  },
+  premiumBanner: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    backgroundColor: COLORS.deepTeal,
     marginHorizontal: 20,
     marginVertical: 16,
-    paddingVertical: 14,
+    borderRadius: 12,
+    padding: 16,
+    elevation: 2,
   },
-  cameraIcon: {
-    width: 24,
-    height: 24,
-    marginRight: 10,
+  premiumContent: {
+    flex: 1,
+    marginRight: 16,
   },
-  scanButtonText: {
-    color: COLORS.white,
-    fontSize: 16,
+  premiumTitle: {
+    fontSize: 18,
     fontWeight: 'bold',
+    color: COLORS.white,
+    marginBottom: 4,
   },
-  sectionContainer: {
-    marginTop: 24,
-    paddingHorizontal: 20,
+  premiumDescription: {
+    fontSize: 14,
+    color: COLORS.white,
+    opacity: 0.8,
+  },
+  premiumButton: {
+    backgroundColor: COLORS.white,
+    paddingHorizontal: 16,
+    paddingVertical: 8,
+    borderRadius: 8,
+  },
+  premiumButtonText: {
+    fontSize: 14,
+    fontWeight: 'bold',
+    color: COLORS.deepTeal,
+  },
+  quickActions: {
+    marginHorizontal: 20,
+    marginBottom: 24,
+  },
+  mainAction: {
+    backgroundColor: COLORS.primary,
+    paddingVertical: 16,
+    borderRadius: 12,
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginBottom: 12,
+    elevation: 2,
+    flexDirection: 'row',
+  },
+  actionButton: {
+    alignItems: 'center',
+    justifyContent: 'center',
+    flex: 1,
+  },
+  actionIcon: {
+    height: 48,
+    width: 48,
+    borderRadius: 24,
+    backgroundColor: 'rgba(255, 255, 255, 0.3)',
+    justifyContent: 'center',
+    alignItems: 'center',
+    marginBottom: 8,
+  },
+  secondaryActionIcon: {
+    backgroundColor: COLORS.mint + '40', // 40% opacity
+  },
+  actionIconText: {
+    fontSize: 24,
+  },
+  actionText: {
+    fontSize: 14,
+    fontWeight: '600',
+    color: COLORS.text.primary,
+  },
+  minorActionsRow: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+  },
+  section: {
+    marginBottom: 24,
+  },
+  lastSection: {
+    marginBottom: 32,
   },
   sectionHeader: {
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'center',
+    paddingHorizontal: 20,
     marginBottom: 16,
   },
   sectionTitle: {
-    fontSize: 18,
+    fontSize: 20,
     fontWeight: 'bold',
     color: COLORS.text.primary,
   },
   seeAllText: {
     fontSize: 14,
-    color: COLORS.primary,
     fontWeight: '600',
+    color: COLORS.primary,
   },
   outfitList: {
-    paddingRight: 20,
+    paddingLeft: 20,
+    paddingRight: 4,
+  },
+  styleList: {
+    paddingLeft: 20,
+    paddingRight: 4,
+  },
+  colorTrendsList: {
+    paddingLeft: 20,
+    paddingRight: 4,
   },
   outfitCard: {
     width: 280,
@@ -296,12 +449,19 @@ const styles = StyleSheet.create({
     backgroundColor: COLORS.white,
     marginRight: 16,
     overflow: 'hidden',
-    boxShadow: '0px 2px 4px rgba(0, 0, 0, 0.1)',
     elevation: 3,
+    shadowColor: '#000',
+    shadowOffset: {
+      width: 0,
+      height: 1,
+    },
+    shadowOpacity: 0.22,
+    shadowRadius: 2.22,
   },
   outfitImage: {
     width: '100%',
     height: 180,
+    backgroundColor: COLORS.secondary, // Placeholder color
   },
   outfitDetails: {
     padding: 12,
@@ -318,75 +478,84 @@ const styles = StyleSheet.create({
     marginBottom: 8,
   },
   matchScoreContainer: {
-    backgroundColor: COLORS.primary + '20', // 20% opacity
+    backgroundColor: COLORS.mint + '30', // 30% opacity
     alignSelf: 'flex-start',
     paddingHorizontal: 8,
     paddingVertical: 4,
-    borderRadius: 8,
+    borderRadius: 12,
   },
   matchScoreText: {
     fontSize: 12,
-    fontWeight: 'bold',
-    color: COLORS.primary,
+    fontWeight: '600',
+    color: COLORS.deepTeal,
   },
-  insightList: {
-    paddingRight: 20,
-  },
-  insightCard: {
-    width: 220,
+  styleCard: {
+    width: 160,
+    height: 200,
     borderRadius: 12,
-    backgroundColor: COLORS.white,
-    marginRight: 16,
     overflow: 'hidden',
-    boxShadow: '0px 2px 4px rgba(0, 0, 0, 0.1)',
-    elevation: 3,
+    marginRight: 16,
+    position: 'relative',
   },
-  insightImage: {
+  styleImage: {
     width: '100%',
-    height: 120,
+    height: '100%',
+    backgroundColor: COLORS.secondary, // Placeholder color
   },
-  insightDetails: {
-    padding: 12,
+  styleGradient: {
+    position: 'absolute',
+    bottom: 0,
+    left: 0,
+    right: 0,
+    padding: 16,
+    backgroundColor: 'rgba(0,0,0,0.4)',
   },
-  insightTitle: {
+  styleTitle: {
     fontSize: 16,
     fontWeight: 'bold',
-    color: COLORS.text.primary,
-    marginBottom: 4,
+    color: COLORS.white,
   },
-  insightDescription: {
+  colorTrendPill: {
+    height: 40,
+    paddingHorizontal: 20,
+    borderRadius: 20,
+    justifyContent: 'center',
+    alignItems: 'center',
+    marginRight: 12,
+  },
+  colorTrendText: {
     fontSize: 14,
-    color: COLORS.text.secondary,
+    fontWeight: '600',
+    color: COLORS.white,
+    textShadowColor: 'rgba(0, 0, 0, 0.25)',
+    textShadowOffset: { width: 0, height: 1 },
+    textShadowRadius: 2,
   },
-  subscriptionContainer: {
-    margin: 20,
-    padding: 20,
-    backgroundColor: COLORS.primary + '10', // 10% opacity
-    borderRadius: 16,
-    borderWidth: 1,
-    borderColor: COLORS.primary + '30', // 30% opacity
+  emptyListContainer: {
+    width: 280,
+    height: 180,
+    justifyContent: 'center',
+    alignItems: 'center',
+    backgroundColor: COLORS.secondary,
+    borderRadius: 12,
+    paddingHorizontal: 20,
   },
-  subscriptionTitle: {
-    fontSize: 18,
-    fontWeight: 'bold',
-    color: COLORS.text.primary,
-    marginBottom: 8,
-  },
-  subscriptionDescription: {
-    fontSize: 14,
+  emptyListText: {
+    fontSize: 16,
+    textAlign: 'center',
     color: COLORS.text.secondary,
     marginBottom: 16,
   },
-  subscribeButton: {
+  emptyListButton: {
     backgroundColor: COLORS.primary,
+    paddingHorizontal: 20,
+    paddingVertical: 10,
     borderRadius: 8,
-    paddingVertical: 12,
-    alignItems: 'center',
   },
-  subscribeButtonText: {
-    color: COLORS.white,
+  emptyListButtonText: {
     fontSize: 14,
-    fontWeight: 'bold',
+    fontWeight: '600',
+    color: COLORS.white,
   },
 });
 
