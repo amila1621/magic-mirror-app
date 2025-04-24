@@ -200,7 +200,6 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     borderBottomLeftRadius: 30,
     borderBottomRightRadius: 30,
-    boxShadow: '0px 2px 4px rgba(0, 0, 0, 0.1)',
     elevation: 3,
   },
   appName: {
@@ -231,12 +230,12 @@ const styles = StyleSheet.create({
     marginBottom: 24,
   },
   errorContainer: {
-    backgroundColor: '#FFEBEE',
+    backgroundColor: COLORS.error + '20', // 20% opacity
     borderRadius: 8,
     padding: 12,
     marginBottom: 16,
     borderWidth: 1,
-    borderColor: '#FFCDD2',
+    borderColor: COLORS.error,
   },
   errorText: {
     color: COLORS.error,
@@ -255,7 +254,7 @@ const styles = StyleSheet.create({
     height: 50,
     backgroundColor: COLORS.white,
     borderWidth: 1,
-    borderColor: COLORS.lightGray,
+    borderColor: COLORS.periwinkle,
     borderRadius: 8,
     paddingHorizontal: 16,
     fontSize: 16,
@@ -266,7 +265,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     backgroundColor: COLORS.white,
     borderWidth: 1,
-    borderColor: COLORS.lightGray,
+    borderColor: COLORS.periwinkle,
     borderRadius: 8,
     height: 50,
   },
@@ -289,20 +288,19 @@ const styles = StyleSheet.create({
   },
   forgotPasswordText: {
     fontSize: 14,
-    color: COLORS.primary,
+    color: COLORS.deepTeal,
+    fontWeight: '500',
   },
   loginButton: {
     height: 54,
-    backgroundColor: COLORS.primary,
+    backgroundColor: COLORS.deepTeal,
     borderRadius: 12,
     justifyContent: 'center',
     alignItems: 'center',
-    boxShadow: '0px 2px 4px rgba(0, 0, 0, 0.1)',
     elevation: 2,
   },
   disabledButton: {
     backgroundColor: COLORS.gray,
-    boxShadow: 'none',
     elevation: 0,
   },
   loginButtonText: {
@@ -327,17 +325,17 @@ const styles = StyleSheet.create({
   },
   socialButton: {
     height: 54,
-    backgroundColor: COLORS.white,
+    backgroundColor: COLORS.mint + '30', // 30% opacity
     borderRadius: 12,
     justifyContent: 'center',
     alignItems: 'center',
     borderWidth: 1,
-    borderColor: COLORS.lightGray,
+    borderColor: COLORS.mint,
     marginBottom: 24,
   },
   socialButtonText: {
     fontSize: 16,
-    color: COLORS.text.primary,
+    color: COLORS.deepTeal,
     fontWeight: '500',
   },
   registerContainer: {
@@ -351,7 +349,7 @@ const styles = StyleSheet.create({
   },
   registerLink: {
     fontSize: 14,
-    color: COLORS.primary,
+    color: COLORS.accent,
     fontWeight: '600',
   },
 });
