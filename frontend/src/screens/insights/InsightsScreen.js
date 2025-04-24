@@ -1,6 +1,13 @@
 import React from 'react';
 import { View, Text, StyleSheet, ScrollView, TouchableOpacity } from 'react-native';
 import { COLORS } from '../../constants/colors';
+import { 
+  BackIcon, 
+  HeartIcon, 
+  ShareIcon,
+  StarIcon,
+  CheckIcon
+} from '../../utils/Icons';
 
 const InsightsScreen = ({ route, navigation }) => {
   // Get the analysis results from navigation params
@@ -52,7 +59,14 @@ const InsightsScreen = ({ route, navigation }) => {
   return (
     <View style={styles.container}>
       <View style={styles.header}>
+        <TouchableOpacity 
+          style={styles.backButton}
+          onPress={() => navigation.goBack()}
+        >
+          <BackIcon size={24} color={COLORS.white} />
+        </TouchableOpacity>
         <Text style={styles.headerTitle}>Outfit Analysis</Text>
+        <View style={{ width: 30 }} />
       </View>
       
       <ScrollView contentContainerStyle={styles.content}>
@@ -98,7 +112,7 @@ const InsightsScreen = ({ route, navigation }) => {
           
           {analysisResults.suggestions.map((suggestion, index) => (
             <View key={index} style={styles.suggestionItem}>
-              <Text style={styles.suggestionBullet}>•</Text>
+              <CheckIcon size={18} color={COLORS.primary} style={styles.suggestionIcon} />
               <Text style={styles.suggestionText}>{suggestion}</Text>
             </View>
           ))}
@@ -120,10 +134,12 @@ const InsightsScreen = ({ route, navigation }) => {
         {/* Save & Share Buttons */}
         <View style={styles.actionButtons}>
           <TouchableOpacity style={styles.saveButton}>
+            <HeartIcon size={18} color={COLORS.white} style={styles.actionButtonIcon} />
             <Text style={styles.saveButtonText}>Save to Lookbook</Text>
           </TouchableOpacity>
           
           <TouchableOpacity style={styles.shareButton}>
+            <ShareIcon size={18} color={COLORS.text.primary} style={styles.actionButtonIcon} />
             <Text style={styles.shareButtonText}>Share Results</Text>
           </TouchableOpacity>
         </View>
@@ -260,11 +276,6 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     marginBottom: 10,
   },
-  suggestionBullet: {
-    fontSize: 18,
-    color: COLORS.primary,
-    marginRight: 8,
-  },
   suggestionText: {
     flex: 1,
     fontSize: 14,
@@ -296,11 +307,11 @@ const styles = StyleSheet.create({
     borderRadius: 8,
     alignItems: 'center',
     marginRight: 8,
+    flexDirection: 'row',
+    justifyContent: 'center',
   },
-  saveButtonText: {
-    color: COLORS.white,
-    fontSize: 14,
-    fontWeight: '600',
+  actionButtonIcon: {
+    marginRight: 8,
   },
   shareButton: {
     flex: 1,
@@ -311,6 +322,8 @@ const styles = StyleSheet.create({
     marginLeft: 8,
     borderWidth: 1,
     borderColor: COLORS.lightGray,
+    flexDirection: 'row',
+    justifyContent: 'center',
   },
   shareButtonText: {
     color: COLORS.text.primary,

@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { View, Text, StyleSheet, TouchableOpacity, Image, ActivityIndicator, ScrollView } from 'react-native';
 import { COLORS } from '../../constants/colors';
 import { SCREENS } from '../../constants/routes';
+import { BackIcon, CheckIcon } from '../../utils/Icons';
 
 const PhotoPreviewScreen = ({ route, navigation }) => {
   const { photoUri, timestamp } = route.params || {};
@@ -46,7 +47,7 @@ const PhotoPreviewScreen = ({ route, navigation }) => {
           style={styles.backButton}
           onPress={() => navigation.goBack()}
         >
-          <Text style={styles.backButtonText}>←</Text>
+          <BackIcon size={24} color={COLORS.white} />
         </TouchableOpacity>
         <Text style={styles.headerTitle}>Preview</Text>
         <View style={{ width: 30 }} />
@@ -147,10 +148,7 @@ const styles = StyleSheet.create({
     marginBottom: 24,
     borderRadius: 16,
     overflow: 'hidden',
-    shadowColor: COLORS.black,
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.1,
-    shadowRadius: 4,
+    // boxShadow: '0px 2px 4px rgba(0, 0, 0, 0.1)',
     elevation: 3,
   },
   imagePlaceholder: {
@@ -215,10 +213,7 @@ const styles = StyleSheet.create({
     borderRadius: 12,
     justifyContent: 'center',
     alignItems: 'center',
-    shadowColor: COLORS.black,
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.1,
-    shadowRadius: 4,
+    // boxShadow: '0px 2px 4px rgba(0, 0, 0, 0.1)',
     elevation: 2,
     marginBottom: 16,
   },

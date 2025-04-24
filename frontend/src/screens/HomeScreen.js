@@ -14,6 +14,12 @@ import {
 import { COLORS } from '../constants/colors';
 import { SCREENS } from '../constants/routes';
 import { useAuthStore } from '../store/zustand';
+import { 
+  CameraIcon, 
+  LookbookIcon, 
+  StyleIcon,
+  ArrowRightIcon
+} from '../utils/Icons';
 
 // Mock data - would come from API in a real app
 const FEATURED_OUTFITS = [
@@ -175,7 +181,7 @@ const HomeScreen = ({ navigation }) => {
             onPress={() => navigation.navigate(SCREENS.CAMERA)}
           >
             <View style={styles.actionIcon}>
-              <Text style={styles.actionIconText}>📸</Text>
+              <CameraIcon />
             </View>
             <Text style={styles.actionText}>Analyze Outfit</Text>
           </TouchableOpacity>
@@ -186,7 +192,7 @@ const HomeScreen = ({ navigation }) => {
               onPress={() => navigation.navigate(SCREENS.LOOKBOOK)}
             >
               <View style={[styles.actionIcon, styles.secondaryActionIcon]}>
-                <Text style={styles.actionIconText}>👚</Text>
+                <LookbookIcon />
               </View>
               <Text style={styles.actionText}>My Lookbook</Text>
             </TouchableOpacity>
@@ -196,7 +202,7 @@ const HomeScreen = ({ navigation }) => {
               onPress={() => navigation.navigate(SCREENS.INSIGHTS)}
             >
               <View style={[styles.actionIcon, styles.secondaryActionIcon]}>
-                <Text style={styles.actionIconText}>✨</Text>
+                <StyleIcon />
               </View>
               <Text style={styles.actionText}>Style Insights</Text>
             </TouchableOpacity>
@@ -207,8 +213,12 @@ const HomeScreen = ({ navigation }) => {
         <View style={styles.section}>
           <View style={styles.sectionHeader}>
             <Text style={styles.sectionTitle}>Your Recent Outfits</Text>
-            <TouchableOpacity onPress={() => navigation.navigate(SCREENS.LOOKBOOK)}>
+            <TouchableOpacity 
+              style={styles.seeAllButton}
+              onPress={() => navigation.navigate(SCREENS.LOOKBOOK)}
+            >
               <Text style={styles.seeAllText}>See All</Text>
+              <ArrowRightIcon size={16} color={COLORS.primary} />
             </TouchableOpacity>
           </View>
           
@@ -237,8 +247,12 @@ const HomeScreen = ({ navigation }) => {
         <View style={styles.section}>
           <View style={styles.sectionHeader}>
             <Text style={styles.sectionTitle}>Style Inspiration</Text>
-            <TouchableOpacity onPress={() => navigation.navigate(SCREENS.STYLE_INSPIRATION)}>
+            <TouchableOpacity 
+              style={styles.seeAllButton}
+              onPress={() => navigation.navigate(SCREENS.STYLE_INSPIRATION)}
+            >
               <Text style={styles.seeAllText}>Explore</Text>
+              <ArrowRightIcon size={16} color={COLORS.primary} />
             </TouchableOpacity>
           </View>
           
@@ -256,8 +270,12 @@ const HomeScreen = ({ navigation }) => {
         <View style={[styles.section, styles.lastSection]}>
           <View style={styles.sectionHeader}>
             <Text style={styles.sectionTitle}>Trending Colors</Text>
-            <TouchableOpacity onPress={() => navigation.navigate(SCREENS.COLOR_TRENDS)}>
+            <TouchableOpacity 
+              style={styles.seeAllButton}
+              onPress={() => navigation.navigate(SCREENS.COLOR_TRENDS)}
+            >
               <Text style={styles.seeAllText}>See All</Text>
+              <ArrowRightIcon size={16} color={COLORS.primary} />
             </TouchableOpacity>
           </View>
           
@@ -426,10 +444,15 @@ const styles = StyleSheet.create({
     fontWeight: 'bold',
     color: COLORS.text.primary,
   },
+  seeAllButton: {
+    flexDirection: 'row',
+    alignItems: 'center',
+  },
   seeAllText: {
     fontSize: 14,
     fontWeight: '600',
     color: COLORS.primary,
+    marginRight: 4,
   },
   outfitList: {
     paddingLeft: 20,
@@ -450,13 +473,7 @@ const styles = StyleSheet.create({
     marginRight: 16,
     overflow: 'hidden',
     elevation: 3,
-    shadowColor: '#000',
-    shadowOffset: {
-      width: 0,
-      height: 1,
-    },
-    shadowOpacity: 0.22,
-    shadowRadius: 2.22,
+    boxShadow: '0px 1px 2.22px rgba(0, 0, 0, 0.22)',
   },
   outfitImage: {
     width: '100%',
@@ -527,9 +544,7 @@ const styles = StyleSheet.create({
     fontSize: 14,
     fontWeight: '600',
     color: COLORS.white,
-    textShadowColor: 'rgba(0, 0, 0, 0.25)',
-    textShadowOffset: { width: 0, height: 1 },
-    textShadowRadius: 2,
+    textShadow: '0px 1px 2px rgba(0, 0, 0, 0.25)',
   },
   emptyListContainer: {
     width: 280,
