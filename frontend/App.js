@@ -1,12 +1,12 @@
 import React from 'react';
 import { StatusBar } from 'expo-status-bar';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
-import { Text } from 'react-native';
 import { NavigationContainer } from '@react-navigation/native';
 import { createNativeStackNavigator } from '@react-navigation/native-stack';
 import { createBottomTabNavigator } from '@react-navigation/bottom-tabs';
 import { COLORS } from './src/constants/colors';
 import { SCREENS } from './src/constants/routes';
+import IconProvider from './src/utils/IconProvider';
 
 // Import screens
 import LoginScreen from './src/screens/auth/LoginScreen';
@@ -17,6 +17,9 @@ import PhotoPreviewScreen from './src/screens/camera/PhotoPreviewScreen';
 import InsightsScreen from './src/screens/insights/InsightsScreen';
 import ProfileScreen from './src/screens/profile/ProfileScreen';
 import ZustandTestScreen from './src/screens/ZustandTestScreen';
+
+// Import Icons
+import { HomeIcon, CameraIcon, InsightsIcon, ProfileIcon } from './src/utils/Icons';
 
 // Create navigators
 const Stack = createNativeStackNavigator();
@@ -63,8 +66,8 @@ const MainTabNavigator = () => {
         component={HomeScreen} 
         options={{
           tabBarLabel: 'Home',
-          tabBarIcon: ({ color }) => (
-            <Text style={{ color, fontSize: 20 }}>🏠</Text>
+          tabBarIcon: ({ color, size }) => (
+            <HomeIcon size={size} color={color} />
           ),
         }}
       />
@@ -73,8 +76,8 @@ const MainTabNavigator = () => {
         component={CameraStackNavigator}
         options={{
           tabBarLabel: 'Camera',
-          tabBarIcon: ({ color }) => (
-            <Text style={{ color, fontSize: 20 }}>📷</Text>
+          tabBarIcon: ({ color, size }) => (
+            <CameraIcon size={size} color={color} />
           ),
         }} 
       />
@@ -83,8 +86,8 @@ const MainTabNavigator = () => {
         component={InsightsScreen}
         options={{
           tabBarLabel: 'Insights',
-          tabBarIcon: ({ color }) => (
-            <Text style={{ color, fontSize: 20 }}>📊</Text>
+          tabBarIcon: ({ color, size }) => (
+            <InsightsIcon size={size} color={color} />
           ),
         }} 
       />
@@ -93,8 +96,8 @@ const MainTabNavigator = () => {
         component={ProfileScreen}
         options={{
           tabBarLabel: 'Profile',
-          tabBarIcon: ({ color }) => (
-            <Text style={{ color, fontSize: 20 }}>👤</Text>
+          tabBarIcon: ({ color, size }) => (
+            <ProfileIcon size={size} color={color} />
           ),
         }}  
       />
@@ -104,22 +107,24 @@ const MainTabNavigator = () => {
 
 export default function App() {
   return (
-    <SafeAreaProvider>
-      <StatusBar style="auto" />
-      <NavigationContainer>
-        <Stack.Navigator 
-          // Change back to normal login flow
-          initialRouteName={SCREENS.LOGIN}
-          screenOptions={{
-            headerShown: false,
-          }}
-        >
-          <Stack.Screen name="ZustandTest" component={ZustandTestScreen} />
-          <Stack.Screen name={SCREENS.LOGIN} component={LoginScreen} />
-          <Stack.Screen name={SCREENS.REGISTER} component={RegisterScreen} />
-          <Stack.Screen name={SCREENS.MAIN_STACK} component={MainTabNavigator} />
-        </Stack.Navigator>
-      </NavigationContainer>
-    </SafeAreaProvider>
+    <IconProvider>
+      <SafeAreaProvider>
+        <StatusBar style="auto" />
+        <NavigationContainer>
+          <Stack.Navigator 
+            // Change back to normal login flow
+            initialRouteName={SCREENS.LOGIN}
+            screenOptions={{
+              headerShown: false,
+            }}
+          >
+            <Stack.Screen name="ZustandTest" component={ZustandTestScreen} />
+            <Stack.Screen name={SCREENS.LOGIN} component={LoginScreen} />
+            <Stack.Screen name={SCREENS.REGISTER} component={RegisterScreen} />
+            <Stack.Screen name={SCREENS.MAIN_STACK} component={MainTabNavigator} />
+          </Stack.Navigator>
+        </NavigationContainer>
+      </SafeAreaProvider>
+    </IconProvider>
   );
 }

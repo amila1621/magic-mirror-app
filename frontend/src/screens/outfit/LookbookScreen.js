@@ -12,6 +12,7 @@ import {
 import { useNavigation } from '@react-navigation/native';
 import { COLORS } from '../../constants/colors';
 import { SCREENS } from '../../constants/routes';
+import { AddIcon, ShoppingBag } from 'phosphor-react-native';
 
 // Dummy data for saved outfits - would be replaced with API calls in production
 const DUMMY_OUTFITS = [
@@ -94,7 +95,8 @@ const LookbookScreen = () => {
       <View style={styles.header}>
         <Text style={styles.headerTitle}>My Lookbook</Text>
         <TouchableOpacity style={styles.addButton}>
-          <Text style={styles.addButtonText}>+ New</Text>
+          <AddIcon size={16} color={COLORS.white} style={styles.buttonIcon} />
+          <Text style={styles.addButtonText}>New</Text>
         </TouchableOpacity>
       </View>
 
@@ -149,6 +151,11 @@ const styles = StyleSheet.create({
     paddingHorizontal: 12,
     paddingVertical: 6,
     borderRadius: 20,
+    flexDirection: 'row',
+    alignItems: 'center',
+  },
+  buttonIcon: {
+    marginRight: 4,
   },
   addButtonText: {
     color: COLORS.white,

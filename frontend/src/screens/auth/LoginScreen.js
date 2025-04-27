@@ -14,6 +14,7 @@ import {
 import { COLORS } from '../../constants/colors';
 import { SCREENS } from '../../constants/routes';
 import { useAuthStore } from '../../store/zustand';
+import { EyeIcon, EyeSlashIcon } from '../../utils/Icons';
 
 const LoginScreen = ({ navigation }) => {
   const [email, setEmail] = useState('');
@@ -122,20 +123,19 @@ const LoginScreen = ({ navigation }) => {
                 autoCorrect={false}
               />
               <TouchableOpacity
-                style={[
-                  styles.eyeButton, 
-                  { pointerEvents: 'auto' }
-                ]}
+                style={styles.eyeButton}
                 onPress={() => setShowPassword(!showPassword)}
+                pointerEvents="auto"
               >
-                <Text>{showPassword ? '👁️' : '👁️‍🗨️'}</Text>
+                {showPassword ? <EyeIcon /> : <EyeSlashIcon />}
               </TouchableOpacity>
             </View>
           </View>
           
           <TouchableOpacity
-            style={[styles.forgotPasswordButton, { pointerEvents: 'auto' }]}
+            style={styles.forgotPasswordButton}
             onPress={() => navigation.navigate(SCREENS.FORGOT_PASSWORD)}
+            pointerEvents="auto"
           >
             <Text style={styles.forgotPasswordText}>Forgot Password?</Text>
           </TouchableOpacity>
@@ -143,11 +143,11 @@ const LoginScreen = ({ navigation }) => {
           <TouchableOpacity
             style={[
               styles.loginButton, 
-              (isLoading || !email || !password) && styles.disabledButton,
-              { pointerEvents: isLoading || !email || !password ? 'none' : 'auto' }
+              (isLoading || !email || !password) && styles.disabledButton
             ]}
             onPress={handleLogin}
             disabled={isLoading || !email || !password}
+            pointerEvents={isLoading || !email || !password ? 'none' : 'auto'}
           >
             {isLoading ? (
               <ActivityIndicator color={COLORS.white} size="small" />
@@ -163,8 +163,9 @@ const LoginScreen = ({ navigation }) => {
           </View>
           
           <TouchableOpacity
-            style={[styles.socialButton, { pointerEvents: 'auto' }]}
+            style={styles.socialButton}
             onPress={() => Alert.alert('Coming Soon', 'Google Sign In will be available soon!')}
+            pointerEvents="auto"
           >
             <Text style={styles.socialButtonText}>Continue with Google</Text>
           </TouchableOpacity>
@@ -172,8 +173,8 @@ const LoginScreen = ({ navigation }) => {
           <View style={styles.registerContainer}>
             <Text style={styles.registerText}>Don't have an account? </Text>
             <TouchableOpacity
-              style={{ pointerEvents: 'auto' }}
               onPress={() => navigation.navigate(SCREENS.REGISTER)}
+              pointerEvents="auto"
             >
               <Text style={styles.registerLink}>Sign Up</Text>
             </TouchableOpacity>

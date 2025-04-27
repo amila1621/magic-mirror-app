@@ -9,6 +9,7 @@ import {
   Image
 } from 'react-native';
 import { COLORS } from '../../constants/colors';
+import { BackIcon, CheckIcon } from '../../utils/Icons';
 
 const SubscriptionScreen = ({ navigation }) => {
   const [selectedPlan, setSelectedPlan] = useState('monthly');
@@ -59,7 +60,7 @@ const SubscriptionScreen = ({ navigation }) => {
           style={styles.backButton}
           onPress={() => navigation.goBack()}
         >
-          <Text style={styles.backButtonText}>←</Text>
+          <BackIcon size={24} color={COLORS.white} />
         </TouchableOpacity>
         <Text style={styles.headerTitle}>Premium Subscription</Text>
         <View style={{ width: 30 }} />
@@ -141,7 +142,7 @@ const SubscriptionScreen = ({ navigation }) => {
           {features.map((feature, index) => (
             <View key={index} style={styles.featureItem}>
               <View style={styles.featureIconContainer}>
-                <Text style={styles.featureIcon}>✓</Text>
+                <CheckIcon size={16} color={COLORS.white} />
               </View>
               <View style={styles.featureTextContainer}>
                 <Text style={styles.featureTitle}>{feature.title}</Text>

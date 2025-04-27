@@ -13,6 +13,14 @@ import {
 import { COLORS } from '../../constants/colors';
 import { SCREENS } from '../../constants/routes';
 import { useAuthStore } from '../../store/zustand';
+import { 
+  BackIcon, 
+  LogoutIcon,
+  HistoryIcon,
+  LookbookIcon,
+  SettingsIcon,
+  IDIcon
+} from '../../utils/Icons';
 
 const ProfileScreen = ({ navigation }) => {
   const { user: authUser, logout, updateUser } = useAuthStore();
@@ -113,7 +121,7 @@ const ProfileScreen = ({ navigation }) => {
           style={styles.backButton}
           onPress={() => navigation.goBack()}
         >
-          <Text style={styles.backButtonText}>←</Text>
+          <BackIcon size={24} color={COLORS.white} />
         </TouchableOpacity>
         <Text style={styles.headerTitle}>Profile</Text>
         <View style={{ width: 30 }} />
@@ -185,6 +193,7 @@ const ProfileScreen = ({ navigation }) => {
               style={styles.historyButton}
               onPress={() => navigation.navigate(SCREENS.HISTORY)}
             >
+              <HistoryIcon size={18} color={COLORS.primary} style={styles.buttonIcon} />
               <Text style={styles.historyButtonText}>View History</Text>
             </TouchableOpacity>
             
@@ -192,6 +201,7 @@ const ProfileScreen = ({ navigation }) => {
               style={styles.lookbookButton}
               onPress={() => navigation.navigate(SCREENS.LOOKBOOK)}
             >
+              <LookbookIcon size={18} color={COLORS.primary} style={styles.buttonIcon} />
               <Text style={styles.lookbookButtonText}>My Lookbook</Text>
             </TouchableOpacity>
           </View>
@@ -271,6 +281,7 @@ const ProfileScreen = ({ navigation }) => {
           style={styles.logoutButton}
           onPress={handleLogout}
         >
+          <LogoutIcon size={20} color={COLORS.white} style={styles.logoutIcon} />
           <Text style={styles.logoutButtonText}>Log Out</Text>
         </TouchableOpacity>
       </ScrollView>
@@ -515,6 +526,11 @@ const styles = StyleSheet.create({
     backgroundColor: '#FF3B30',
     borderRadius: 8,
     alignItems: 'center',
+    flexDirection: 'row',
+    justifyContent: 'center',
+  },
+  logoutIcon: {
+    marginRight: 8,
   },
   logoutButtonText: {
     fontSize: 16,
