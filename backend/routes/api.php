@@ -1,0 +1,54 @@
+<?php
+
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Route;
+use App\Http\Controllers\API\AuthController;
+use App\Http\Controllers\API\OutfitController;
+use App\Http\Controllers\API\SubscriptionController;
+use App\Http\Controllers\API\UserController;
+
+/*
+|--------------------------------------------------------------------------
+| API Routes
+|--------------------------------------------------------------------------
+|
+| Here is where you can register API routes for your application. These
+| routes are loaded by the RouteServiceProvider and all of them will
+| be assigned to the "api" middleware group. Make something great!
+|
+*/
+
+// Public routes
+Route::post('/auth/register', [AuthController::class, 'register']);
+Route::post('/auth/login', [AuthController::class, 'login']);
+
+// Protected routes
+Route::middleware('auth:sanctum')->group(function () {
+    // Auth routes
+    Route::post('/auth/logout', [AuthController::class, 'logout']);
+    
+    // User profile routes
+    Route::get('/user/profile', [UserController::class, 'profile']);
+    Route::put('/user/profile', [UserController::class, 'updateProfile']);
+    
+    // Style preferences routes
+    Route::get('/user/style-preferences', [UserController::class, 'getStylePreferences']);
+    Route::put('/user/style-preferences', [UserController::class, 'updateStylePreferences']);
+    
+    // Routes with subscription limits - temporarily disabled middleware for testing
+    // Route::middleware('subscription-limit')->group(function () {
+        // Outfit analysis route (limited to 1/day for free users)
+        Route::post('/outfits/analyze', [OutfitController::class, 'analyze']);
+    // });
+    
+    // Other outfit routes (no limits)
+    Route::get('/outfits', [OutfitController::class, 'index']);
+    Route::get('/outfits/{id}', [OutfitController::class, 'show']);
+    Route::put('/outfits/{id}', [OutfitController::class, 'update']);
+    Route::delete('/outfits/{id}', [OutfitController::class, 'destroy']);
+    
+    // Subscription routes
+    Route::get('/user/subscription', [SubscriptionController::class, 'status']);
+    Route::post('/user/subscription', [SubscriptionController::class, 'subscribe']);
+    Route::delete('/user/subscription', [SubscriptionController::class, 'cancel']);
+});

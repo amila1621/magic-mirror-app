@@ -1,0 +1,150 @@
+<?php
+
+namespace App\Http\Controllers\API;
+
+use App\Http\Controllers\Controller;
+use App\Models\StylePreference;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Validator;
+
+class UserController extends Controller
+{
+    /**
+     * Get the authenticated user's profile.
+     *
+     * @param  \Illuminate\Http\Request  $request
+     * @return \Illuminate\Http\Response
+     */
+    public function profile(Request $request)
+    {
+        $user = $request->user()->load('stylePreference');
+        
+        return response()->json([
+            'success' => true,
+            'data' => $user
+        ]);
+    }
+
+    /**
+     * Update the authenticated user's profile.
+     *
+     * @param  \Illuminate\Http\Request  $request
+     * @return \Illuminate\Http\Response
+     */
+    public function updateProfile(Request $request)
+    {
+        $validator = Validator::make($request->all(), [
+            'name' => 'nullable|string|max:255',
+            'email' => 'nullable|string|email|max:255|unique:users,email,' . $request->user()->id,
+        ]);
+
+        if ($validator->fails()) {
+            return response()->json([
+                'success' => false,
+                'message' => 'Validation error',
+                'errors' => $validator->errors()
+            ], 422);
+        }
+
+        $user = $request->user();
+        
+        if ($request->has('name')) {
+            $user->name = $request->name;
+        }
+        
+        if ($request->has('email')) {
+            $user->email = $request->email;
+        }
+        
+        $user->save();
+
+        return response()->json([
+            'success' => true,
+            'message' => 'Profile updated successfully',
+            'data' => $user
+        ]);
+    }
+
+    /**
+     * Get the authenticated user's style preferences.
+     *
+     * @param  \Illuminate\Http\Request  $request
+     * @return \Illuminate\Http\Response
+     */
+    public function getStylePreferences(Request $request)
+    {
+        $stylePreference = $request->user()->stylePreference;
+        
+        if (!$stylePreference) {
+            // Create default empty preferences if they don't exist
+            $stylePreference = StylePreference::create([
+                'user_id' => $request->user()->id,
+            ]);
+        }
+
+        return response()->json([
+            'success' => true,
+            'data' => $stylePreference
+        ]);
+    }
+
+    /**
+     * Update the authenticated user's style preferences.
+     *
+     * @param  \Illuminate\Http\Request  $request
+     * @return \Illuminate\Http\Response
+     */
+    public function updateStylePreferences(Request $request)
+    {
+        $validator = Validator::make($request->all(), [
+            'preferred_styles' => 'nullable|array',
+            'preferred_colors' => 'nullable|array',
+            'disliked_styles' => 'nullable|array',
+            'disliked_colors' => 'nullable|array',
+            'occasions' => 'nullable|array',
+        ]);
+
+        if ($validator->fails()) {
+            return response()->json([
+                'success' => false,
+                'message' => 'Validation error',
+                'errors' => $validator->errors()
+            ], 422);
+        }
+
+        $stylePreference = $request->user()->stylePreference;
+        
+        if (!$stylePreference) {
+            $stylePreference = new StylePreference();
+            $stylePreference->user_id = $request->user()->id;
+        }
+        
+        if ($request->has('preferred_styles')) {
+            $stylePreference->preferred_styles = $request->preferred_styles;
+        }
+        
+        if ($request->has('preferred_colors')) {
+            $stylePreference->preferred_colors = $request->preferred_colors;
+        }
+        
+        if ($request->has('disliked_styles')) {
+            $stylePreference->disliked_styles = $request->disliked_styles;
+        }
+        
+        if ($request->has('disliked_colors')) {
+            $stylePreference->disliked_colors = $request->disliked_colors;
+        }
+        
+        if ($request->has('occasions')) {
+            $stylePreference->occasions = $request->occasions;
+        }
+        
+        $stylePreference->save();
+
+        return response()->json([
+            'success' => true,
+            'message' => 'Style preferences updated successfully',
+            'data' => $stylePreference
+        ]);
+    }
+}
