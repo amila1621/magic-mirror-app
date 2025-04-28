@@ -1,0 +1,317 @@
+<?php
+
+namespace App\Http\Controllers\API;
+
+use App\Http\Controllers\Controller;
+use App\Models\Outfit;
+use App\Models\Tag;
+use App\Services\AIAnalysisService;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Facades\Validator;
+use Illuminate\Support\Facades\Log;
+
+class OutfitController extends Controller
+{
+    /**
+     * The AI analysis service instance.
+     *
+     * @var \App\Services\AIAnalysisService
+     */
+    protected $aiAnalysisService;
+
+    /**
+     * Create a new controller instance.
+     *
+     * @param  \App\Services\AIAnalysisService  $aiAnalysisService
+     * @return void
+     */
+    public function __construct(AIAnalysisService $aiAnalysisService)
+    {
+        $this->aiAnalysisService = $aiAnalysisService;
+    }
+
+    /**
+     * Analyze a new outfit image.
+     *
+     * @param  \Illuminate\Http\Request  $request
+     * @return \Illuminate\Http\Response
+     */
+    public function analyze(Request $request)
+    {
+        try {
+            $validator = Validator::make($request->all(), [
+                'image' => 'required|image|mimes:jpeg,png,jpg|max:5120', // 5MB max
+                'occasion' => 'nullable|string|max:255',
+            ]);
+
+            if ($validator->fails()) {
+                return response()->json([
+                    'success' => false,
+                    'message' => 'Validation error',
+                    'errors' => $validator->errors()
+                ], 422);
+            }
+
+            // Check if user has reached their daily analysis limit (for free tier)
+            $user = $request->user();
+            if ($user->hasReachedDailyLimit()) {
+                return response()->json([
+                    'success' => false,
+                    'message' => 'Daily analysis limit reached for free tier. Please upgrade to premium for unlimited analyses.',
+                ], 403);
+            }
+
+            // Check if image file exists in request
+            if (!$request->hasFile('image')) {
+                return response()->json([
+                    'success' => false,
+                    'message' => 'No image file provided'
+                ], 400);
+            }
+
+            // Check if image file is valid
+            $image = $request->file('image');
+            if (!$image->isValid()) {
+                return response()->json([
+                    'success' => false,
+                    'message' => 'Invalid image file'
+                ], 400);
+            }
+
+            // Process and analyze the outfit image
+            $analysisResult = $this->aiAnalysisService->analyzeOutfit($image);
+            
+            // Increment the user's analysis count
+            $user->incrementAnalysisCount();
+
+            // Create outfit record - using manual instantiation to control JSON encoding
+            $outfit = new Outfit();
+            $outfit->user_id = $user->id;
+            $outfit->image_path = $analysisResult['image_path'];
+            $outfit->occasion = $request->occasion;
+            
+            // Ensure proper JSON encoding of nested structures
+            $outfit->insights = json_encode($analysisResult['insights']);
+            $outfit->suggestions = json_encode($analysisResult['suggestions']);
+            
+            $outfit->save();
+
+            // For the response, we need the decoded objects
+            $insights = json_decode($outfit->insights);
+            $suggestions = json_decode($outfit->suggestions);
+
+            // Add tags based on analysis
+            $this->addTagsFromAnalysis($outfit, [
+                'insights' => $analysisResult['insights'],
+                'suggestions' => $analysisResult['suggestions']
+            ]);
+
+            return response()->json([
+                'success' => true,
+                'data' => [
+                    'id' => $outfit->id,
+                    'image_url' => $outfit->image_path,
+                    'insights' => $insights,
+                    'suggestions' => $suggestions,
+                ]
+            ]);
+
+        } catch (\Exception $e) {
+            Log::error('Outfit Analysis Error: ' . $e->getMessage(), [
+                'file' => $e->getFile(),
+                'line' => $e->getLine(),
+                'user_id' => $request->user()->id ?? 'unknown',
+                'trace' => $e->getTraceAsString()
+            ]);
+            
+            return response()->json([
+                'success' => false,
+                'message' => 'Error analyzing outfit: ' . $e->getMessage()
+            ], 500);
+        }
+    }
+
+    /**
+     * Get all outfits for the authenticated user.
+     *
+     * @param  \Illuminate\Http\Request  $request
+     * @return \Illuminate\Http\Response
+     */
+    public function index(Request $request)
+    {
+        $perPage = $request->query('per_page', 10);
+        $outfits = $request->user()->outfits()
+            ->with('tags')
+            ->orderBy('created_at', 'desc')
+            ->paginate($perPage);
+
+        // Process each outfit to properly decode JSON fields
+        $outfits->through(function ($outfit) {
+            if (is_string($outfit->insights)) {
+                $outfit->insights = json_decode($outfit->insights);
+            }
+            if (is_string($outfit->suggestions)) {
+                $outfit->suggestions = json_decode($outfit->suggestions);
+            }
+            return $outfit;
+        });
+
+        return response()->json([
+            'success' => true,
+            'data' => $outfits
+        ]);
+    }
+
+    /**
+     * Get a specific outfit by ID.
+     *
+     * @param  int  $id
+     * @param  \Illuminate\Http\Request  $request
+     * @return \Illuminate\Http\Response
+     */
+    public function show($id, Request $request)
+    {
+        $outfit = $request->user()->outfits()->with('tags')->findOrFail($id);
+        
+        // Properly decode JSON fields
+        if (is_string($outfit->insights)) {
+            $outfit->insights = json_decode($outfit->insights);
+        }
+        if (is_string($outfit->suggestions)) {
+            $outfit->suggestions = json_decode($outfit->suggestions);
+        }
+
+        return response()->json([
+            'success' => true,
+            'data' => $outfit
+        ]);
+    }
+
+    /**
+     * Update an outfit (mark as favorite, add tags).
+     *
+     * @param  int  $id
+     * @param  \Illuminate\Http\Request  $request
+     * @return \Illuminate\Http\Response
+     */
+    public function update($id, Request $request)
+    {
+        $validator = Validator::make($request->all(), [
+            'is_favorite' => 'nullable|boolean',
+            'tags' => 'nullable|array',
+            'tags.*' => 'string|max:255',
+        ]);
+
+        if ($validator->fails()) {
+            return response()->json([
+                'success' => false,
+                'message' => 'Validation error',
+                'errors' => $validator->errors()
+            ], 422);
+        }
+
+        $outfit = $request->user()->outfits()->findOrFail($id);
+
+        // Update is_favorite if provided
+        if ($request->has('is_favorite')) {
+            $outfit->is_favorite = $request->is_favorite;
+            $outfit->save();
+        }
+
+        // Update tags if provided
+        if ($request->has('tags') && is_array($request->tags)) {
+            $tagIds = [];
+            
+            foreach ($request->tags as $tagName) {
+                // Find or create the tag
+                $tag = Tag::firstOrCreate(['name' => $tagName]);
+                $tagIds[] = $tag->id;
+            }
+            
+            // Sync tags with the outfit
+            $outfit->tags()->sync($tagIds);
+        }
+
+        // Load outfit with tags and properly decode JSON fields
+        $outfit = $outfit->load('tags');
+        
+        // Properly decode JSON fields
+        if (is_string($outfit->insights)) {
+            $outfit->insights = json_decode($outfit->insights);
+        }
+        if (is_string($outfit->suggestions)) {
+            $outfit->suggestions = json_decode($outfit->suggestions);
+        }
+
+        return response()->json([
+            'success' => true,
+            'data' => $outfit
+        ]);
+    }
+
+    /**
+     * Delete an outfit.
+     *
+     * @param  int  $id
+     * @param  \Illuminate\Http\Request  $request
+     * @return \Illuminate\Http\Response
+     */
+    public function destroy($id, Request $request)
+    {
+        $outfit = $request->user()->outfits()->findOrFail($id);
+        
+        // Delete the image file
+        $imagePath = str_replace(Storage::disk('public')->url(''), '', $outfit->image_path);
+        Storage::disk('public')->delete($imagePath);
+        
+        // Delete the outfit record
+        $outfit->delete();
+
+        return response()->json([
+            'success' => true,
+            'message' => 'Outfit deleted successfully'
+        ]);
+    }
+
+    /**
+     * Add tags based on analysis data.
+     *
+     * @param  \App\Models\Outfit  $outfit
+     * @param  array  $analysis
+     * @return void
+     */
+    private function addTagsFromAnalysis($outfit, $analysis)
+    {
+        $tagNames = [];
+        
+        // Add color tags
+        $tagNames[] = $analysis['insights']['colors']['primary'];
+        foreach ($analysis['insights']['colors']['secondary'] as $color) {
+            $tagNames[] = $color;
+        }
+        
+        // Add style category tag
+        $tagNames[] = $analysis['insights']['style']['category'];
+        
+        // Add style element tags
+        foreach ($analysis['insights']['style']['elements'] as $element) {
+            $tagNames[] = $element;
+        }
+        
+        // Add trend tags
+        foreach ($analysis['insights']['trends'] as $trend) {
+            $tagNames[] = $trend['name'];
+        }
+        
+        // Create tags and attach to outfit
+        foreach ($tagNames as $tagName) {
+            $tag = Tag::firstOrCreate([
+                'name' => strtolower($tagName),
+                'type' => 'auto-generated'
+            ]);
+            
+            $outfit->tags()->attach($tag->id);
+        }
+    }
+}
