@@ -1,0 +1,23 @@
+{
+  "name": "fashion-insight-app",
+  "version": "1.0.0",
+  "description": "Fashion Insight App with React Native frontend and Express/MongoDB backend",
+  "main": "index.js",
+  "scripts": {
+    "start:backend": "cd backend && npm run dev",
+    "start:frontend": "cd frontend && npm start",
+    "test": "node test-runner.js",
+    "test:backend": "node test-runner.js backend",
+    "test:frontend": "node test-runner.js frontend", 
+    "install:all": "npm install && cd backend && npm install && cd ../frontend && npm install"
+  },
+  "keywords": [
+    "fashion",
+    "insights",
+    "react-native",
+    "express",
+    "mongodb"
+  ],
+  "author": "",
+  "license": "ISC"
+}

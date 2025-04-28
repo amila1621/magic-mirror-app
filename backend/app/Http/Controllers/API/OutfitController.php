@@ -82,6 +82,16 @@ class OutfitController extends Controller
             // Process and analyze the outfit image
             $analysisResult = $this->aiAnalysisService->analyzeOutfit($image);
             
+            // Check if the analysis was successful
+            if (!$analysisResult['success']) {
+                // If the analysis indicated no outfit was detected or other error
+                return response()->json([
+                    'success' => false,
+                    'message' => $analysisResult['message'] ?? 'No outfit detected in the image',
+                    'error' => $analysisResult['error'] ?? 'analysis_failed'
+                ], 400);
+            }
+            
             // Increment the user's analysis count
             $user->incrementAnalysisCount();
 
