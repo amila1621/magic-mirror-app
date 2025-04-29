@@ -106,7 +106,7 @@ const ProfileScreen = ({ navigation }) => {
             logout();
             navigation.reset({
               index: 0,
-              routes: [{ name: 'Auth' }],
+              routes: [{ name: SCREENS.LOGIN }],
             });
           }
         }

@@ -5,7 +5,7 @@
 
 // Base API URL configuration - points to the backend server
 export const API_CONFIG = {
-  BASE_URL: 'http://10.10.19.169:8000/api',
+  BASE_URL: 'http://10.0.2.2:8000/api', // Special IP for Android emulator to reach host's localhost
   TIMEOUT: 30000, // 30 seconds timeout
 };
 
@@ -72,6 +72,9 @@ export const apiRequest = async (endpoint, options = {}) => {
  * API Service object with methods for each endpoint group
  */
 const ApiService = {
+  // Test connection with ping endpoint
+  ping: () => apiRequest('/ping'),
+  
   auth: {
     register: (userData) => apiRequest('/auth/register', {
       method: 'POST',

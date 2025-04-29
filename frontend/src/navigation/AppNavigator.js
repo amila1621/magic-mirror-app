@@ -15,6 +15,10 @@ import CameraScreen from '../screens/camera/CameraScreen';
 import PhotoPreviewScreen from '../screens/camera/PhotoPreviewScreen';
 import InsightsScreen from '../screens/insights/InsightsScreen';
 
+// Import test screens
+import ConnectionTestScreen from '../screens/ConnectionTestScreen';
+import ApiTestScreen from '../screens/test/ApiTestScreen';
+
 // Create navigators
 const Stack = createNativeStackNavigator();
 const Tab = createBottomTabNavigator();
@@ -157,6 +161,8 @@ const AppNavigator = () => {
             <Stack.Screen name={SCREENS.MAIN_STACK} component={MainTabNavigator} />
             <Stack.Screen name={SCREENS.PHOTO_PREVIEW} component={PhotoPreviewScreen} />
             <Stack.Screen name={SCREENS.INSIGHTS} component={InsightsScreen} />
+            <Stack.Screen name={SCREENS.CONNECTION_TEST} component={ConnectionTestScreen} />
+            <Stack.Screen name={SCREENS.API_TEST} component={ApiTestScreen} />
           </>
         )}
       </Stack.Navigator>

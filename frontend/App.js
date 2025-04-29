@@ -7,6 +7,8 @@ import { createBottomTabNavigator } from '@react-navigation/bottom-tabs';
 import { COLORS } from './src/constants/colors';
 import { SCREENS } from './src/constants/routes';
 import IconProvider from './src/utils/IconProvider';
+import AuthProvider from './src/utils/AuthProvider';
+import useAuthStore from './src/store/zustand/authStore';
 
 // Import screens
 import LoginScreen from './src/screens/auth/LoginScreen';
@@ -17,6 +19,8 @@ import PhotoPreviewScreen from './src/screens/camera/PhotoPreviewScreen';
 import InsightsScreen from './src/screens/insights/InsightsScreen';
 import ProfileScreen from './src/screens/profile/ProfileScreen';
 import ZustandTestScreen from './src/screens/ZustandTestScreen';
+import ConnectionTestScreen from './src/screens/ConnectionTestScreen';
+import ApiTestScreen from './src/screens/test/ApiTestScreen';
 
 // Import Icons
 import { HomeIcon, CameraIcon, InsightsIcon, ProfileIcon } from './src/utils/Icons';
@@ -106,24 +110,41 @@ const MainTabNavigator = () => {
 };
 
 export default function App() {
+  // Get authentication state from Zustand store
+  const isLoggedIn = useAuthStore(state => state.isLoggedIn);
+  
   return (
     <IconProvider>
       <SafeAreaProvider>
         <StatusBar style="auto" />
-        <NavigationContainer>
-          <Stack.Navigator 
-            // Change back to normal login flow
-            initialRouteName={SCREENS.LOGIN}
-            screenOptions={{
-              headerShown: false,
-            }}
-          >
-            <Stack.Screen name="ZustandTest" component={ZustandTestScreen} />
-            <Stack.Screen name={SCREENS.LOGIN} component={LoginScreen} />
-            <Stack.Screen name={SCREENS.REGISTER} component={RegisterScreen} />
-            <Stack.Screen name={SCREENS.MAIN_STACK} component={MainTabNavigator} />
-          </Stack.Navigator>
-        </NavigationContainer>
+        <AuthProvider>
+          <NavigationContainer>
+            <Stack.Navigator 
+              initialRouteName={isLoggedIn ? SCREENS.MAIN_STACK : SCREENS.LOGIN}
+              screenOptions={{
+                headerShown: false,
+              }}
+            >
+              {!isLoggedIn ? (
+                // Auth screens - only shown when not logged in
+                <>
+                  <Stack.Screen name={SCREENS.LOGIN} component={LoginScreen} />
+                  <Stack.Screen name={SCREENS.REGISTER} component={RegisterScreen} />
+                </>
+              ) : (
+                // Main app screens - only shown when logged in
+                <>
+                  <Stack.Screen name={SCREENS.MAIN_STACK} component={MainTabNavigator} />
+                </>
+              )}
+              
+              {/* These screens are always available */}
+              <Stack.Screen name="ZustandTest" component={ZustandTestScreen} />
+              <Stack.Screen name={SCREENS.CONNECTION_TEST} component={ConnectionTestScreen} />
+              <Stack.Screen name={SCREENS.API_TEST} component={ApiTestScreen} />
+            </Stack.Navigator>
+          </NavigationContainer>
+        </AuthProvider>
       </SafeAreaProvider>
     </IconProvider>
   );

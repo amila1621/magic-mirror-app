@@ -1,21 +1,36 @@
 import apiClient from './apiClient';
 import AsyncStorage from '@react-native-async-storage/async-storage';
+import useAuthStore from '../store/zustand/authStore';
 
 // Authentication API service
 const authApi = {
   // Register a new user
   register: async (userData) => {
     try {
+      // Get Zustand store actions outside React components
+      const registerSuccess = useAuthStore.getState().registerSuccess;
+      const registerFailure = useAuthStore.getState().registerFailure;
+      
+      // Call the API
       const response = await apiClient.post('/auth/register', userData);
       
-      if (response.success && response.token) {
+      // If successful, update auth state
+      if (response && response.token) {
         // Store the auth token and user data
         await AsyncStorage.setItem('auth_token', response.token);
         await AsyncStorage.setItem('user_data', JSON.stringify(response.user));
+        
+        // Update Zustand store
+        registerSuccess({
+          user: response.user,
+          token: response.token
+        });
       }
       
       return response;
     } catch (error) {
+      // Update Zustand store with error
+      useAuthStore.getState().registerFailure(error.message || 'Registration failed');
       console.error('Registration error:', error);
       throw error;
     }
@@ -24,16 +39,30 @@ const authApi = {
   // Login an existing user
   login: async (credentials) => {
     try {
+      // Get Zustand store actions outside React components
+      const loginSuccess = useAuthStore.getState().loginSuccess;
+      const loginFailure = useAuthStore.getState().loginFailure;
+      
+      // Call the API
       const response = await apiClient.post('/auth/login', credentials);
       
-      if (response.success && response.token) {
+      // If successful, update auth state
+      if (response && response.token) {
         // Store the auth token and user data
         await AsyncStorage.setItem('auth_token', response.token);
         await AsyncStorage.setItem('user_data', JSON.stringify(response.user));
+        
+        // Update Zustand store
+        loginSuccess({
+          user: response.user,
+          token: response.token
+        });
       }
       
       return response;
     } catch (error) {
+      // Update Zustand store with error
+      useAuthStore.getState().loginFailure(error.message || 'Login failed');
       console.error('Login error:', error);
       throw error;
     }
@@ -42,6 +71,9 @@ const authApi = {
   // Logout the current user
   logout: async () => {
     try {
+      // Get Zustand store logout action
+      const logoutAction = useAuthStore.getState().logout;
+      
       // Call the logout endpoint
       const response = await apiClient.post('/auth/logout');
       
@@ -49,13 +81,17 @@ const authApi = {
       await AsyncStorage.removeItem('auth_token');
       await AsyncStorage.removeItem('user_data');
       
+      // Update Zustand store
+      logoutAction();
+      
       return response;
     } catch (error) {
       console.error('Logout error:', error);
       
-      // Even if the API call fails, still clear local storage
+      // Even if the API call fails, still clear local storage and update store
       await AsyncStorage.removeItem('auth_token');
       await AsyncStorage.removeItem('user_data');
+      useAuthStore.getState().logout();
       
       throw error;
     }

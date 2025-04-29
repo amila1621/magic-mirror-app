@@ -288,6 +288,31 @@ const HomeScreen = ({ navigation }) => {
             contentContainerStyle={styles.colorTrendsList}
           />
         </View>
+        
+        {/* Developer Test Section - Only visible in development */}
+        {__DEV__ && (
+          <View style={[styles.section, styles.lastSection, styles.devSection]}>
+            <View style={styles.sectionHeader}>
+              <Text style={styles.sectionTitle}>Developer Tests</Text>
+            </View>
+            
+            <View style={styles.devButtonContainer}>
+              <TouchableOpacity 
+                style={styles.devButton}
+                onPress={() => navigation.navigate(SCREENS.CONNECTION_TEST)}
+              >
+                <Text style={styles.devButtonText}>Connection Test</Text>
+              </TouchableOpacity>
+              
+              <TouchableOpacity 
+                style={styles.devButton}
+                onPress={() => navigation.navigate(SCREENS.API_TEST)}
+              >
+                <Text style={styles.devButtonText}>API Test</Text>
+              </TouchableOpacity>
+            </View>
+          </View>
+        )}
       </ScrollView>
     </SafeAreaView>
   );
@@ -571,6 +596,34 @@ const styles = StyleSheet.create({
     fontSize: 14,
     fontWeight: '600',
     color: COLORS.white,
+  },
+  // Developer test section styles
+  devSection: {
+    backgroundColor: '#f8f9fa',
+    marginHorizontal: 20,
+    borderRadius: 12,
+    borderWidth: 1,
+    borderColor: '#e9ecef',
+    padding: 16,
+  },
+  devButtonContainer: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    paddingHorizontal: 4,
+  },
+  devButton: {
+    backgroundColor: COLORS.primary,
+    paddingVertical: 10,
+    paddingHorizontal: 16,
+    borderRadius: 8,
+    marginHorizontal: 8,
+    flex: 1,
+    alignItems: 'center',
+  },
+  devButtonText: {
+    color: COLORS.white,
+    fontWeight: '600',
+    fontSize: 14,
   },
 });
 

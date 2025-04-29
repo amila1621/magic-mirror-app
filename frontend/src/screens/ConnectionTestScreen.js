@@ -9,9 +9,10 @@ const ConnectionTestScreen = () => {
   // Test endpoints to check
   const endpoints = [
     { name: 'Base API', url: API_CONFIG.BASE_URL.replace('/api', '') },
-    { name: 'Auth API', url: `${API_CONFIG.BASE_URL}/auth` },
-    { name: 'Outfits API', url: `${API_CONFIG.BASE_URL}/outfits` },
-    { name: 'Insights API', url: `${API_CONFIG.BASE_URL}/insights` }
+    { name: 'API Ping', url: `${API_CONFIG.BASE_URL}/ping` },
+    { name: 'Auth Login API', url: `${API_CONFIG.BASE_URL}/auth/login` },
+    { name: 'Auth Register API', url: `${API_CONFIG.BASE_URL}/auth/register` },
+    { name: 'Outfits API', url: `${API_CONFIG.BASE_URL}/outfits` }
   ];
 
   const runConnectionTests = async () => {
