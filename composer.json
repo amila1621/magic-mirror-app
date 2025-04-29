@@ -1,0 +1,33 @@
+{
+    "$schema": "https://getcomposer.org/schema.json",
+    "name": "fashioninsight/app",
+    "type": "project",
+    "description": "Fashion Insight Application with Laravel backend and React Native frontend",
+    "keywords": ["fashion", "insight", "laravel", "react-native"],
+    "license": "MIT",
+    "scripts": {
+        "post-root-package-install": [
+            "cd backend && composer install",
+            "cd frontend && npm install"
+        ],
+        "backend-install": "cd backend && composer install",
+        "frontend-install": "cd frontend && npm install",
+        "backend-dev": "cd backend && php artisan serve",
+        "backend-artisan": "cd backend && php artisan",
+        "frontend-dev": "cd frontend && npm run start",
+        "dev": "concurrently \"composer run backend-dev\" \"composer run frontend-dev\""
+    },
+    "require": {
+        "php": "^8.2"
+    },
+    "require-dev": {
+        "fakerphp/faker": "^1.23"
+    },
+    "config": {
+        "optimize-autoloader": true,
+        "preferred-install": "dist",
+        "sort-packages": true
+    },
+    "minimum-stability": "stable",
+    "prefer-stable": true
+}

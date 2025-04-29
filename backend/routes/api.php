@@ -21,6 +21,31 @@ use App\Http\Controllers\API\UserController;
 // Public routes
 Route::post('/auth/register', [AuthController::class, 'register']);
 Route::post('/auth/login', [AuthController::class, 'login']);
+Route::get('/ping', function() {
+    return response()->json(['message' => 'pong', 'time' => now()]);
+});
+
+// Debug route to show all registered routes
+Route::get('/debug/routes', function() {
+    $routes = collect(\Route::getRoutes())->map(function ($route) {
+        return [
+            'methods' => $route->methods(),
+            'uri' => $route->uri(),
+            'name' => $route->getName(),
+            'action' => $route->getActionName(),
+        ];
+    });
+
+    $apiRoutes = $routes->filter(function ($route) {
+        return strpos($route['uri'], 'api/') === 0;
+    });
+
+    return response()->json([
+        'message' => 'Available API routes',
+        'total_api_routes' => $apiRoutes->count(),
+        'routes' => $apiRoutes->values()->all(),
+    ]);
+});
 
 // Protected routes
 Route::middleware('auth:sanctum')->group(function () {

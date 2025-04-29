@@ -26,4 +26,8 @@ export const SCREENS = {
     // Saved outfits and history
     LOOKBOOK: 'Lookbook',
     HISTORY: 'History',
+    
+    // Test screens
+    CONNECTION_TEST: 'ConnectionTest',
+    API_TEST: 'ApiTest',
 };
