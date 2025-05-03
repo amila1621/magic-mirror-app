@@ -139,6 +139,35 @@ If frontend can't connect to backend:
 2. Verify API URL in frontend configuration
 3. Check for any network restrictions or firewall settings
 
+## UI Components
+
+### Icon System
+
+The app uses the MaterialIcons set from `react-native-vector-icons` package for a consistent UI experience.
+
+#### Icon Usage
+
+Icons are implemented through a centralized utility file:
+```javascript
+// Import in components
+import { HomeIcon, CameraIcon, AddIcon } from '../utils/MaterialIcons';
+
+// Use in JSX
+<HomeIcon size={24} color={COLORS.primary} />
+```
+
+#### Available Icons
+
+Common icons available in the app include:
+
+- Navigation: `HomeIcon`, `CameraIcon`, `InsightsIcon`, `ProfileIcon`
+- Actions: `AddIcon`, `BackIcon`, `CheckIcon`, `ArrowRightIcon`
+- Media: `LookbookIcon`, `ShareIcon`, `HeartIcon`
+- Form: `EyeIcon`, `EyeSlashIcon`
+- Others: `LogoutIcon`, `SettingsIcon`, `ColorLensIcon`
+
+To add new icons, extend the `src/utils/MaterialIcons.js` file.
+
 ## Additional Resources
 
 - [Laravel Documentation](https://laravel.com/docs)

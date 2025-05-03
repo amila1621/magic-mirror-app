@@ -29,7 +29,7 @@ import StyleInspirationScreen from './src/screens/style/StyleInspirationScreen';
 import ColorTrendsScreen from './src/screens/style/ColorTrendsScreen';
 
 // Import Icons
-import { HomeIcon, CameraIcon, InsightsIcon, ProfileIcon } from './src/utils/Icons';
+import { HomeIcon, CameraIcon, InsightsIcon, ProfileIcon } from './src/utils/MaterialIcons';
 
 // Create navigators
 const Stack = createNativeStackNavigator();

@@ -12,7 +12,7 @@ import {
 import { useNavigation } from '@react-navigation/native';
 import { COLORS } from '../../constants/colors';
 import { SCREENS } from '../../constants/routes';
-import { AddIcon, ShoppingBag } from 'phosphor-react-native';
+import { AddIcon, LookbookIcon } from '../../utils/MaterialIcons';
 
 // Dummy data for saved outfits - would be replaced with API calls in production
 const DUMMY_OUTFITS = [

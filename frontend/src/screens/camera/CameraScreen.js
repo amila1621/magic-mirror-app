@@ -2,7 +2,7 @@ import React, { useState, useEffect, useRef } from 'react';
 import { View, Text, StyleSheet, TouchableOpacity, Alert } from 'react-native';
 import { COLORS } from '../../constants/colors';
 import { SCREENS } from '../../constants/routes';
-import { CameraIcon, BackIcon } from '../../utils/Icons';
+import { BackIcon, CameraIcon, FlipCameraIcon } from '../../utils/MaterialIcons';
 
 // This is a placeholder camera screen - in a real app, you'd import the Camera component from expo-camera
 const CameraScreen = ({ navigation }) => {

@@ -18,8 +18,12 @@ import {
   CameraIcon, 
   LookbookIcon, 
   StyleIcon,
-  ArrowRightIcon
-} from '../utils/Icons';
+  ArrowRightIcon,
+  HomeIcon,
+  AddIcon,
+  ColorLensIcon,
+  TrendingUpIcon
+} from '../utils/MaterialIcons';
 
 // Mock data - would come from API in a real app
 const FEATURED_OUTFITS = [

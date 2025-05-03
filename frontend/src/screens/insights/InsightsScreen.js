@@ -7,7 +7,7 @@ import {
   ShareIcon,
   StarIcon,
   CheckIcon
-} from '../../utils/Icons';
+} from '../../utils/MaterialIcons';
 
 const InsightsScreen = ({ route, navigation }) => {
   // Get the analysis results from navigation params

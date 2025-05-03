@@ -14,7 +14,7 @@ import {
 import { COLORS } from '../../constants/colors';
 import { SCREENS } from '../../constants/routes';
 import { useAuthStore } from '../../store/zustand';
-import { EyeIcon, EyeSlashIcon } from '../../utils/Icons';
+import { EyeIcon, EyeSlashIcon } from '../../utils/MaterialIcons';
 import { authApi } from '../../api';
 
 const LoginScreen = ({ navigation }) => {
