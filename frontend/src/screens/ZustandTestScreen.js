@@ -1,4 +1,4 @@
- // Test script to verify Zustand store functionality
+// Test script to verify Zustand store functionality
 import React from 'react';
 import { View, Text, Button, StyleSheet, ScrollView, SafeAreaView } from 'react-native';
 import { useAuthStore, useOutfitStore, useInsightsStore } from '../store/zustand';
@@ -29,12 +29,16 @@ const ZustandTestScreen = ({ navigation }) => {
 
   // Handle logout with navigation
   const handleLogout = () => {
+    // First update auth state
     logout();
-    // Navigate to login screen
-    navigation.reset({
-      index: 0,
-      routes: [{ name: SCREENS.LOGIN }],
-    });
+    
+    // Then navigate to login screen
+    setTimeout(() => {
+      navigation.reset({
+        index: 0,
+        routes: [{ name: SCREENS.LOGIN }],
+      });
+    }, 0);
   };
 
   // Test login functionality

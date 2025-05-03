@@ -24,7 +24,11 @@ const AuthTestScreen = ({ navigation }) => {
     try {
       // Call the API to logout
       await authApi.logout();
-      // Navigate to login screen
+      
+      // First update the auth state so the navigator renders the login screen
+      logout();
+      
+      // Then navigate - by this point the login screen should be available
       navigation.reset({
         index: 0,
         routes: [{ name: SCREENS.LOGIN }],

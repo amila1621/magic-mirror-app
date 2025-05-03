@@ -50,11 +50,13 @@ const LoginScreen = ({ navigation }) => {
       const response = await authApi.login({ email, password });
       
       // If we reach here, login was successful (authApi handles store updates)
-      // Navigate to main app
-      navigation.reset({
-        index: 0,
-        routes: [{ name: "Main" }],
-      });
+      // Navigate to main app after a very small delay to ensure state updates
+      setTimeout(() => {
+        navigation.reset({
+          index: 0,
+          routes: [{ name: "Main" }],
+        });
+      }, 0);
     } catch (error) {
       // Display error message
       let errorMessage = 'Login failed. Please check your credentials and try again.';

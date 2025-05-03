@@ -13,6 +13,7 @@ import {
 import { COLORS } from '../../constants/colors';
 import { SCREENS } from '../../constants/routes';
 import { useAuthStore } from '../../store/zustand';
+import { authApi } from '../../api';
 import { 
   BackIcon, 
   LogoutIcon,
@@ -102,12 +103,29 @@ const ProfileScreen = ({ navigation }) => {
         },
         {
           text: "Logout",
-          onPress: () => {
-            logout();
-            navigation.reset({
-              index: 0,
-              routes: [{ name: SCREENS.LOGIN }],
-            });
+          onPress: async () => {
+            try {
+              // First call the API to logout
+              const response = await authApi.logout();
+              
+              // Then update the auth state
+              logout();
+              
+              // Finally navigate to login screen
+              navigation.reset({
+                index: 0,
+                routes: [{ name: SCREENS.LOGIN }],
+              });
+            } catch (error) {
+              console.error('Logout error:', error);
+              
+              // Even if API call fails, still logout locally
+              logout();
+              navigation.reset({
+                index: 0,
+                routes: [{ name: SCREENS.LOGIN }],
+              });
+            }
           }
         }
       ]
