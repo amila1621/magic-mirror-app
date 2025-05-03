@@ -14,6 +14,7 @@ import {
 import { COLORS } from '../../constants/colors';
 import { SCREENS } from '../../constants/routes';
 import { useAuthStore } from '../../store/zustand';
+import { authApi } from '../../api';
 
 const RegisterScreen = ({ navigation }) => {
   const [name, setName] = useState('');
@@ -56,37 +57,54 @@ const RegisterScreen = ({ navigation }) => {
     return Object.keys(newErrors).length === 0;
   };
 
-  const handleRegister = () => {
+  const handleRegister = async () => {
     if (validate()) {
       // Start registration process
       registerStart();
       
-      // Mock API call
-      setTimeout(() => {
-        try {
-          // Simulate successful registration
-          const mockUser = {
-            id: Date.now().toString(),
-            name: name,
-            email: email,
-            subscription: 'free'
-          };
+      try {
+        // Call register API
+        await authApi.register({
+          name,
+          email,
+          password,
+          password_confirmation: confirmPassword
+        });
+        
+        // If we get here, registration was successful (authApi updates the store)
+        
+        // Navigate to main app
+        navigation.reset({
+          index: 0,
+          routes: [{ name: "Main" }],
+        });
+      } catch (error) {
+        // Handle registration errors
+        let errorMessage = 'Registration failed. Please try again.';
+        
+        if (error.responseData && error.responseData.errors) {
+          // Laravel validation errors come as an object with field names as keys
+          const validationErrors = error.responseData.errors;
+          const errorFields = Object.keys(validationErrors);
           
-          registerSuccess({
-            user: mockUser,
-            token: 'mock-jwt-token'
-          });
-          
-          // Navigate to main app
-          navigation.reset({
-            index: 0,
-            routes: [{ name: SCREENS.MAIN_STACK }],
-          });
-        } catch (error) {
-          registerFailure('Registration failed. Please try again.');
-          Alert.alert('Registration Failed', 'Please try again later.');
+          if (errorFields.length > 0) {
+            // Update form errors to show validation issues
+            const newErrors = {};
+            errorFields.forEach(field => {
+              newErrors[field] = validationErrors[field][0];
+            });
+            setErrors(newErrors);
+            
+            // Only show one error message in the alert
+            errorMessage = validationErrors[errorFields[0]][0];
+          }
+        } else if (error.responseData && error.responseData.message) {
+          errorMessage = error.responseData.message;
         }
-      }, 1500);
+        
+        registerFailure(errorMessage);
+        Alert.alert('Registration Failed', errorMessage);
+      }
     }
   };
 

@@ -15,6 +15,7 @@ import { COLORS } from '../../constants/colors';
 import { SCREENS } from '../../constants/routes';
 import { useAuthStore } from '../../store/zustand';
 import { EyeIcon, EyeSlashIcon } from '../../utils/Icons';
+import { authApi } from '../../api';
 
 const LoginScreen = ({ navigation }) => {
   const [email, setEmail] = useState('');
@@ -29,7 +30,7 @@ const LoginScreen = ({ navigation }) => {
     return emailRegex.test(email);
   };
 
-  const handleLogin = () => {
+  const handleLogin = async () => {
     // Validate inputs
     if (!email.trim() || !password.trim()) {
       Alert.alert('Error', 'Please enter both email and password');
@@ -41,35 +42,30 @@ const LoginScreen = ({ navigation }) => {
       return;
     }
 
-    // In a real app, you would make an API call here
+    // Start login process
     loginStart();
     
-    // For demonstration purposes, simulate an API call
-    setTimeout(() => {
-      try {
-        // Simulate successful login
-        const mockUser = {
-          id: '123',
-          name: 'Fashion User',
-          email: email,
-          subscription: 'free'
-        };
-        
-        loginSuccess({
-          user: mockUser,
-          token: 'mock-jwt-token'
-        });
-        
-        // Navigate to main app - updated to use "Main" instead of SCREENS.MAIN_STACK
-        navigation.reset({
-          index: 0,
-          routes: [{ name: "Main" }],
-        });
-      } catch (error) {
-        loginFailure('Invalid credentials. Please try again.');
-        Alert.alert('Login Failed', 'Invalid credentials. Please try again.');
+    try {
+      // Call the login API
+      const response = await authApi.login({ email, password });
+      
+      // If we reach here, login was successful (authApi handles store updates)
+      // Navigate to main app
+      navigation.reset({
+        index: 0,
+        routes: [{ name: "Main" }],
+      });
+    } catch (error) {
+      // Display error message
+      let errorMessage = 'Login failed. Please check your credentials and try again.';
+      
+      if (error.responseData && error.responseData.message) {
+        errorMessage = error.responseData.message;
       }
-    }, 1500);
+      
+      loginFailure(errorMessage);
+      Alert.alert('Login Failed', errorMessage);
+    }
   };
 
   return (

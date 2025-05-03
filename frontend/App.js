@@ -21,6 +21,7 @@ import ProfileScreen from './src/screens/profile/ProfileScreen';
 import ZustandTestScreen from './src/screens/ZustandTestScreen';
 import ConnectionTestScreen from './src/screens/ConnectionTestScreen';
 import ApiTestScreen from './src/screens/test/ApiTestScreen';
+import AuthTestScreen from './src/screens/test/AuthTestScreen';
 
 // Import new screens
 import OutfitDetailsScreen from './src/screens/outfit/OutfitDetailsScreen';
@@ -148,6 +149,7 @@ export default function App() {
               <Stack.Screen name="ZustandTest" component={ZustandTestScreen} />
               <Stack.Screen name={SCREENS.CONNECTION_TEST} component={ConnectionTestScreen} />
               <Stack.Screen name={SCREENS.API_TEST} component={ApiTestScreen} />
+              <Stack.Screen name={SCREENS.AUTH_TEST} component={AuthTestScreen} />
               
               {/* New Screens */}
               <Stack.Screen name={SCREENS.OUTFIT_DETAILS} component={OutfitDetailsScreen} />
