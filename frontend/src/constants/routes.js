@@ -27,7 +27,13 @@ export const SCREENS = {
     LOOKBOOK: 'Lookbook',
     HISTORY: 'History',
     
+    // Outfit and style screens
+    OUTFIT_DETAILS: 'OutfitDetails',
+    STYLE_INSPIRATION: 'StyleInspiration',
+    COLOR_TRENDS: 'ColorTrends',
+    
     // Test screens
     CONNECTION_TEST: 'ConnectionTest',
     API_TEST: 'ApiTest',
+    AUTH_TEST: 'AuthTest',
 };
