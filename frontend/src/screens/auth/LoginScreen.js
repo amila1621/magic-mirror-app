@@ -60,10 +60,10 @@ const LoginScreen = ({ navigation }) => {
           token: 'mock-jwt-token'
         });
         
-        // Navigate to main app
+        // Navigate to main app - updated to use "Main" instead of SCREENS.MAIN_STACK
         navigation.reset({
           index: 0,
-          routes: [{ name: SCREENS.MAIN_STACK }],
+          routes: [{ name: "Main" }],
         });
       } catch (error) {
         loginFailure('Invalid credentials. Please try again.');

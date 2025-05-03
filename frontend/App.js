@@ -22,6 +22,11 @@ import ZustandTestScreen from './src/screens/ZustandTestScreen';
 import ConnectionTestScreen from './src/screens/ConnectionTestScreen';
 import ApiTestScreen from './src/screens/test/ApiTestScreen';
 
+// Import new screens
+import OutfitDetailsScreen from './src/screens/outfit/OutfitDetailsScreen';
+import StyleInspirationScreen from './src/screens/style/StyleInspirationScreen';
+import ColorTrendsScreen from './src/screens/style/ColorTrendsScreen';
+
 // Import Icons
 import { HomeIcon, CameraIcon, InsightsIcon, ProfileIcon } from './src/utils/Icons';
 
@@ -120,7 +125,7 @@ export default function App() {
         <AuthProvider>
           <NavigationContainer>
             <Stack.Navigator 
-              initialRouteName={isLoggedIn ? SCREENS.MAIN_STACK : SCREENS.LOGIN}
+              initialRouteName={isLoggedIn ? "Main" : SCREENS.LOGIN}
               screenOptions={{
                 headerShown: false,
               }}
@@ -134,7 +139,8 @@ export default function App() {
               ) : (
                 // Main app screens - only shown when logged in
                 <>
-                  <Stack.Screen name={SCREENS.MAIN_STACK} component={MainTabNavigator} />
+                  <Stack.Screen name="Main" component={MainTabNavigator} />
+                  {/* Use this name for reset navigation in place of SCREENS.MAIN_STACK */}
                 </>
               )}
               
@@ -142,6 +148,11 @@ export default function App() {
               <Stack.Screen name="ZustandTest" component={ZustandTestScreen} />
               <Stack.Screen name={SCREENS.CONNECTION_TEST} component={ConnectionTestScreen} />
               <Stack.Screen name={SCREENS.API_TEST} component={ApiTestScreen} />
+              
+              {/* New Screens */}
+              <Stack.Screen name={SCREENS.OUTFIT_DETAILS} component={OutfitDetailsScreen} />
+              <Stack.Screen name={SCREENS.STYLE_INSPIRATION} component={StyleInspirationScreen} />
+              <Stack.Screen name={SCREENS.COLOR_TRENDS} component={ColorTrendsScreen} />
             </Stack.Navigator>
           </NavigationContainer>
         </AuthProvider>
