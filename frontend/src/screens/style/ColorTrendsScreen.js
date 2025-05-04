@@ -1,6 +1,7 @@
 import React from 'react';
 import { View, Text, StyleSheet, SafeAreaView, TouchableOpacity, FlatList } from 'react-native';
 import { COLORS } from '../../constants/colors';
+import { BackIcon, ColorLensIcon } from '../../utils/MaterialIcons';
 
 const ColorTrendsScreen = ({ route, navigation }) => {
   // Extract the colorId from navigation params
