@@ -3,11 +3,24 @@ import { View, Text, StyleSheet, TouchableOpacity, Image, ActivityIndicator, Scr
 import { COLORS } from '../../constants/colors';
 import { SCREENS } from '../../constants/routes';
 import { BackIcon, CheckIcon } from '../../utils/Icons';
+import { CommonActions } from '@react-navigation/native';
 
 const PhotoPreviewScreen = ({ route, navigation }) => {
   const { photoUri, timestamp } = route.params || {};
   const [isAnalyzing, setIsAnalyzing] = useState(false);
   const [occasion, setOccasion] = useState('casual');
+
+  // Handle going back to camera with proper reset
+  const handleRetakePhoto = () => {
+    // Use CommonActions.reset to completely reset the navigation state
+    // This ensures the camera screen is fully reinitialized
+    navigation.dispatch(
+      CommonActions.reset({
+        index: 0,
+        routes: [{ name: 'CameraCapture' }]
+      })
+    );
+  };
 
   const handleAnalyzeOutfit = () => {
     setIsAnalyzing(true);
@@ -45,7 +58,7 @@ const PhotoPreviewScreen = ({ route, navigation }) => {
       <View style={styles.header}>
         <TouchableOpacity 
           style={styles.backButton}
-          onPress={() => navigation.goBack()}
+          onPress={handleRetakePhoto}
         >
           <BackIcon size={24} color={COLORS.white} />
         </TouchableOpacity>
@@ -55,13 +68,20 @@ const PhotoPreviewScreen = ({ route, navigation }) => {
       
       <ScrollView contentContainerStyle={styles.content}>
         <View style={styles.imageContainer}>
-          {/* In a real app, this would display the actual photo */}
-          <View style={styles.imagePlaceholder}>
-            <Text style={styles.imagePlaceholderText}>Photo Preview</Text>
-            <Text style={styles.timestampText}>
-              {new Date(timestamp).toLocaleString()}
-            </Text>
-          </View>
+          {photoUri ? (
+            <Image 
+              source={{ uri: photoUri }} 
+              style={styles.photoImage}
+              resizeMode="cover"
+            />
+          ) : (
+            <View style={styles.imagePlaceholder}>
+              <Text style={styles.imagePlaceholderText}>No Photo Available</Text>
+            </View>
+          )}
+          <Text style={styles.timestampText}>
+            {new Date(timestamp).toLocaleString()}
+          </Text>
         </View>
         
         <View style={styles.occasionSection}>
@@ -105,7 +125,7 @@ const PhotoPreviewScreen = ({ route, navigation }) => {
         
         <TouchableOpacity
           style={styles.retakeButton}
-          onPress={() => navigation.goBack()}
+          onPress={handleRetakePhoto}
         >
           <Text style={styles.retakeButtonText}>Retake Photo</Text>
         </TouchableOpacity>
@@ -240,6 +260,11 @@ const styles = StyleSheet.create({
     fontSize: 16,
     color: COLORS.text.primary,
     fontWeight: '500',
+  },
+  photoImage: {
+    width: '100%',
+    height: 400,
+    backgroundColor: '#eee',
   },
 });
 

@@ -7,6 +7,19 @@ A mobile application that provides AI-powered fashion analysis and recommendatio
 - `frontend/` - React Native application built with Expo
 - `backend/` - Laravel API backend
 
+## Important Notes
+
+### Authentication Temporarily Disabled
+
+**Note:** Authentication has been temporarily disabled in the app for testing purposes. This allows you to access all app features without needing to log in. 
+
+To re-enable authentication:
+1. Open `frontend/App.js`
+2. Find the line `const isLoggedIn = true; // Temporarily set to true to bypass login`
+3. Replace it with `const isLoggedIn = useAuthStore(state => state.isLoggedIn);`
+
+This note is added for developers who may be wondering why they don't see a login screen when first launching the app.
+
 ## Prerequisites
 
 - Node.js 16+ and npm/yarn

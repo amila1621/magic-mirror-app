@@ -1,87 +1,136 @@
-import React, { useState, useEffect, useRef } from 'react';
+import React, { useState, useRef, useEffect } from 'react';
 import { View, Text, StyleSheet, TouchableOpacity, Alert } from 'react-native';
+import { CameraView, useCameraPermissions } from 'expo-camera';
 import { COLORS } from '../../constants/colors';
 import { SCREENS } from '../../constants/routes';
 import { CameraIcon, BackIcon } from '../../utils/Icons';
+import { useFocusEffect } from '@react-navigation/native';
 
-// This is a placeholder camera screen - in a real app, you'd import the Camera component from expo-camera
 const CameraScreen = ({ navigation }) => {
-  // For a mock app, we'll simulate taking a photo
-  const [hasPermission, setHasPermission] = useState(null);
-  const [type, setType] = useState('back');
+  const [permission, requestPermission] = useCameraPermissions();
+  const [facing, setFacing] = useState('back');
   const [isCapturing, setIsCapturing] = useState(false);
+  // Always initialize isCameraActive as false
+  const [isCameraActive, setIsCameraActive] = useState(false);
+  const cameraRef = useRef(null);
 
+  // Use useFocusEffect for handling camera initialization
+  useFocusEffect(
+    React.useCallback(() => {
+      let isActive = true;
+      
+      // Short delay to ensure component is fully mounted
+      // This helps solve issues with immediate camera activation
+      const timer = setTimeout(() => {
+        if (isActive) {
+          console.log('Activating camera...');
+          setIsCameraActive(true);
+        }
+      }, 300);
+      
+      return () => {
+        isActive = false;
+        clearTimeout(timer);
+        console.log('Deactivating camera...');
+        setIsCameraActive(false);
+      };
+    }, [])
+  );
+
+  // Additionally monitor navigation state to properly handle unmounting
   useEffect(() => {
-    // Simulate getting camera permissions
-    const getPermission = async () => {
-      // In a real app, you would request actual camera permissions here
-      setHasPermission(true);
-    };
-    
-    getPermission();
-  }, []);
+    const unsubscribe = navigation.addListener('beforeRemove', () => {
+      setIsCameraActive(false);
+    });
+
+    return unsubscribe;
+  }, [navigation]);
 
   const takePicture = async () => {
-    if (isCapturing) return;
+    if (isCapturing || !cameraRef.current) return;
     
     setIsCapturing(true);
     
     try {
-      // Simulate taking a picture
-      setTimeout(() => {
-        // Navigate to preview screen with mock photo data
-        navigation.navigate(SCREENS.PHOTO_PREVIEW, {
-          photoUri: 'https://example.com/mock-photo.jpg', // This would be the actual photo URI in a real app
-          timestamp: new Date().toISOString()
-        });
-        setIsCapturing(false);
-      }, 1000);
+      // Take an actual picture with the camera
+      const photo = await cameraRef.current.takePictureAsync({
+        quality: 0.8,
+      });
+      
+      // Navigate to preview screen with actual photo data
+      navigation.navigate(SCREENS.PHOTO_PREVIEW, {
+        photoUri: photo.uri,
+        timestamp: new Date().toISOString()
+      });
     } catch (error) {
       console.log('Error taking picture:', error);
       Alert.alert('Error', 'Failed to take picture');
+    } finally {
       setIsCapturing(false);
     }
   };
 
-  const toggleCameraType = () => {
-    setType(current => (current === 'back' ? 'front' : 'back'));
+  const toggleCameraFacing = () => {
+    setFacing(current => current === 'back' ? 'front' : 'back');
   };
 
-  if (hasPermission === null) {
-    return <View style={styles.container}><Text>Requesting camera permission...</Text></View>;
+  if (!permission) {
+    // Camera permissions are still loading
+    return (
+      <View style={styles.container}>
+        <Text style={styles.permissionText}>Requesting camera permission...</Text>
+      </View>
+    );
   }
   
-  if (hasPermission === false) {
-    return <View style={styles.container}><Text>No access to camera</Text></View>;
+  if (!permission.granted) {
+    // Camera permissions are not granted yet
+    return (
+      <View style={styles.container}>
+        <Text style={styles.permissionText}>Camera access is required to use this feature</Text>
+        <TouchableOpacity 
+          style={styles.permissionButton} 
+          onPress={requestPermission}
+        >
+          <Text style={styles.permissionButtonText}>Grant Permission</Text>
+        </TouchableOpacity>
+        <TouchableOpacity 
+          style={[styles.permissionButton, styles.cancelButton]} 
+          onPress={() => navigation.goBack()}
+        >
+          <Text style={styles.cancelButtonText}>Cancel</Text>
+        </TouchableOpacity>
+      </View>
+    );
   }
 
   return (
     <View style={styles.container}>
-      <View style={styles.cameraContainer}>
-        {/* This would be a real Camera component in a production app */}
-        <View style={styles.cameraMock}>
-          <Text style={styles.cameraText}>CAMERA PREVIEW</Text>
-          <Text style={styles.cameraSubtext}>Camera: {type === 'back' ? 'Rear' : 'Front'}</Text>
+      <CameraView 
+        ref={cameraRef}
+        style={styles.camera} 
+        facing={facing}
+        ratio="16:9"
+        active={isCameraActive} // Use the state variable to control camera activation
+      >
+        <View style={styles.controlsContainer}>
+          <TouchableOpacity style={styles.backButton} onPress={() => navigation.goBack()}>
+            <BackIcon size={24} color={COLORS.white} />
+          </TouchableOpacity>
+          
+          <TouchableOpacity 
+            style={[styles.captureButton, isCapturing && styles.disabledButton]} 
+            onPress={takePicture}
+            disabled={isCapturing}
+          >
+            <View style={styles.captureButtonInner} />
+          </TouchableOpacity>
+          
+          <TouchableOpacity style={styles.flipButton} onPress={toggleCameraFacing}>
+            <CameraIcon size={24} color={COLORS.white} />
+          </TouchableOpacity>
         </View>
-      </View>
-      
-      <View style={styles.controlsContainer}>
-        <TouchableOpacity style={styles.backButton} onPress={() => navigation.goBack()}>
-          <BackIcon size={24} color={COLORS.white} />
-        </TouchableOpacity>
-        
-        <TouchableOpacity 
-          style={[styles.captureButton, isCapturing && styles.disabledButton]} 
-          onPress={takePicture}
-          disabled={isCapturing}
-        >
-          <View style={styles.captureButtonInner} />
-        </TouchableOpacity>
-        
-        <TouchableOpacity style={styles.flipButton} onPress={toggleCameraType}>
-          <CameraIcon size={24} color={COLORS.white} />
-        </TouchableOpacity>
-      </View>
+      </CameraView>
     </View>
   );
 };
@@ -91,42 +140,29 @@ const styles = StyleSheet.create({
     flex: 1,
     backgroundColor: COLORS.black,
   },
-  cameraContainer: {
+  camera: {
     flex: 1,
-    justifyContent: 'center',
-    alignItems: 'center',
   },
-  cameraMock: {
-    width: '100%',
-    height: '100%',
-    backgroundColor: '#333',
-    justifyContent: 'center',
-    alignItems: 'center',
-  },
-  cameraText: {
-    color: COLORS.white,
-    fontSize: 22,
-    fontWeight: 'bold',
-  },
-  cameraSubtext: {
+  permissionText: {
     color: COLORS.white,
     fontSize: 16,
-    marginTop: 10,
+    textAlign: 'center',
+    marginTop: 50,
   },
   controlsContainer: {
     height: 100,
-    backgroundColor: COLORS.black,
+    backgroundColor: 'rgba(0,0,0,0.6)',
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'center',
     paddingHorizontal: 30,
+    position: 'absolute',
+    bottom: 0,
+    left: 0,
+    right: 0,
   },
   backButton: {
     padding: 10,
-  },
-  backButtonText: {
-    color: COLORS.white,
-    fontSize: 16,
   },
   captureButton: {
     width: 70,
@@ -148,9 +184,23 @@ const styles = StyleSheet.create({
   flipButton: {
     padding: 10,
   },
-  flipButtonText: {
+  permissionButton: {
+    marginTop: 20,
+    padding: 10,
+    backgroundColor: COLORS.primary,
+    borderRadius: 5,
+  },
+  permissionButtonText: {
     color: COLORS.white,
-    fontSize: 16,
+    textAlign: 'center',
+  },
+  cancelButton: {
+    marginTop: 10,
+    backgroundColor: COLORS.secondary,
+  },
+  cancelButtonText: {
+    color: COLORS.white,
+    textAlign: 'center',
   },
 });
 
