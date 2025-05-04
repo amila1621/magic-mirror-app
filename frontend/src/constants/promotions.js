@@ -5,45 +5,55 @@
 import { COLORS } from './colors';
 
 export const PREMIUM_BANNERS = {
-  // Standard premium promotion
-  default: {
-    id: 'default',
-    title: 'Upgrade to Premium',
-    description: 'Get unlimited outfit analyses and personalized style tips',
-    backgroundColor: COLORS.deepTeal,
-    buttonText: 'Upgrade',
-    active: true,
-  },
-  
-  // Summer promotion
-  summerSale: {
-    id: 'summerSale',
-    title: 'Summer Sale: 30% Off Premium',
-    description: 'Limited time offer until August 31',
-    backgroundColor: '#FF9500',
-    buttonText: 'Get Offer',
-    active: false,
-  },
-  
-  // New features promotion
-  newFeatures: {
-    id: 'newFeatures',
-    title: 'New Premium Features',
-    description: 'Try our advanced color matching technology',
-    backgroundColor: '#5856D6',
-    buttonText: 'Learn More',
-    active: false,
-  },
-  
-  // Holiday promotion
-  holidayOffer: {
-    id: 'holidayOffer',
-    title: 'Holiday Special: 40% Off',
-    description: 'Gift yourself premium style insights',
-    backgroundColor: '#E91E63',
-    buttonText: 'Claim Now',
-    active: false,
-  }
+    // Standard premium promotion
+    default: {
+        id: 'default',
+        title: 'Upgrade to Premium',
+        description: 'Get unlimited outfit analyses and personalized style tips',
+        backgroundColor: COLORS.deepTeal,
+        buttonText: 'Upgrade',
+        active: false,
+    },
+    
+    // Welcome message for new users
+    welcome: {
+        id: 'welcome',
+        title: 'Welcome to Fashion Insight!',
+        description: 'Discover your personal style and get outfit recommendations',
+        backgroundColor: COLORS.deepTeal,
+        buttonText: 'Get Started',
+        active: true,
+    },
+    
+    // Summer promotion
+    summerSale: {
+        id: 'summerSale',
+        title: 'Summer Sale: 30% Off Premium',
+        description: 'Limited time offer until August 31',
+        backgroundColor: '#FF9500',
+        buttonText: 'Get Offer',
+        active: false,
+    },
+    
+    // New features promotion
+    newFeatures: {
+        id: 'newFeatures',
+        title: 'New Premium Features',
+        description: 'Try our advanced color matching technology',
+        backgroundColor: '#5856D6',
+        buttonText: 'Learn More',
+        active: false,
+    },
+    
+    // Holiday promotion
+    holidayOffer: {
+        id: 'holidayOffer',
+        title: 'Holiday Special: 40% Off',
+        description: 'Gift yourself premium style insights',
+        backgroundColor: '#E91E63',
+        buttonText: 'Claim Now',
+        active: false,
+    }
 };
 
 /**
