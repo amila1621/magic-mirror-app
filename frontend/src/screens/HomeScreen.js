@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useCallback } from 'react';
 import {
   View,
   Text,
@@ -70,6 +70,36 @@ const STYLE_INSPIRATION = [
     id: '4',
     title: 'Classic',
     image: require('../assets/images/outfit-placeholder.png'),
+  },
+  {
+    id: '5',
+    title: 'Preppy',
+    image: require('../assets/images/outfit-placeholder.png'),
+  },
+  {
+    id: '6',
+    title: 'Vintage',
+    image: require('../assets/images/outfit-placeholder.png'),
+  },
+  {
+    id: '7',
+    title: 'Athleisure',
+    image: require('../assets/images/outfit-placeholder.png'),
+  },
+  {
+    id: '8',
+    title: 'Casual Chic',
+    image: require('../assets/images/outfit-placeholder.png'),
+  },
+  {
+    id: '9',
+    title: 'Glam',
+    image: require('../assets/images/outfit-placeholder.png'),
+  },
+  {
+    id: '10',
+    title: 'Edgy',
+    image: require('../assets/images/outfit-placeholder.png'),
   }
 ];
 
@@ -84,6 +114,11 @@ const COLOR_TRENDS = [
 const HomeScreen = ({ navigation }) => {
   const [isLoading, setIsLoading] = useState(true);
   const { user: profile } = useAuthStore();
+  const [styleInspirationData, setStyleInspirationData] = useState([]);
+  const [styleInspirationPage, setStyleInspirationPage] = useState(1);
+  const [loadingMoreStyles, setLoadingMoreStyles] = useState(false);
+  const [styleInspirationEndReached, setStyleInspirationEndReached] = useState(false);
+  const ITEMS_PER_PAGE = 4;
 
   useEffect(() => {
     // Simulate API loading
@@ -93,6 +128,60 @@ const HomeScreen = ({ navigation }) => {
 
     return () => clearTimeout(timer);
   }, []);
+
+  useEffect(() => {
+    // Load initial style inspiration data
+    loadStyleInspirationData(1);
+  }, []);
+
+  // Function to load more style inspiration data when reaching end of list
+  const loadMoreStylesOnScroll = () => {
+    if (!loadingMoreStyles && !styleInspirationEndReached) {
+      loadStyleInspirationData(styleInspirationPage + 1);
+    }
+  };
+
+  useEffect(() => {
+    // Add scroll event listener to the main ScrollView
+    const scrollViewRef = React.createRef();
+    // We'll use a different approach instead of event listeners
+  }, []);
+
+  const loadStyleInspirationData = useCallback((page) => {
+    // Simulate API call with delay
+    setLoadingMoreStyles(true);
+    
+    setTimeout(() => {
+      // Calculate start and end indices for pagination
+      const startIndex = (page - 1) * ITEMS_PER_PAGE;
+      const endIndex = startIndex + ITEMS_PER_PAGE;
+      
+      // Get items for the current page
+      const newItems = STYLE_INSPIRATION.slice(startIndex, endIndex);
+      
+      // If no new items or we've reached the end of the data
+      if (newItems.length === 0) {
+        setStyleInspirationEndReached(true);
+        setLoadingMoreStyles(false);
+        return;
+      }
+      
+      if (page === 1) {
+        setStyleInspirationData(newItems);
+      } else {
+        setStyleInspirationData(prevData => [...prevData, ...newItems]);
+      }
+      
+      setStyleInspirationPage(page);
+      setLoadingMoreStyles(false);
+    }, 1000); // Simulate network delay
+  }, []);
+
+  const handleLoadMoreStyles = useCallback(() => {
+    if (!loadingMoreStyles && !styleInspirationEndReached) {
+      loadStyleInspirationData(styleInspirationPage + 1);
+    }
+  }, [loadingMoreStyles, styleInspirationEndReached, styleInspirationPage, loadStyleInspirationData]);
 
   const renderOutfitCard = ({ item }) => (
     <TouchableOpacity 
@@ -112,12 +201,12 @@ const HomeScreen = ({ navigation }) => {
 
   const renderStyleCard = ({ item }) => (
     <TouchableOpacity 
-      style={styles.styleCard}
+      style={styles.styleCardVertical}
       onPress={() => navigation.navigate(SCREENS.STYLE_INSPIRATION, { styleId: item.id })}
     >
-      <Image source={item.image} style={styles.styleImage} resizeMode="cover" />
-      <View style={styles.styleGradient}>
-        <Text style={styles.styleTitle}>{item.title}</Text>
+      <Image source={item.image} style={styles.styleImageVertical} resizeMode="cover" />
+      <View style={styles.styleGradientVertical}>
+        <Text style={styles.styleTitleVertical}>{item.title}</Text>
       </View>
     </TouchableOpacity>
   );
@@ -130,6 +219,17 @@ const HomeScreen = ({ navigation }) => {
       <Text style={styles.colorTrendText}>{item.name}</Text>
     </TouchableOpacity>
   );
+
+  const renderStyleFooter = () => {
+    if (!loadingMoreStyles) return null;
+    
+    return (
+      <View style={styles.styleLoadingFooter}>
+        <ActivityIndicator size="small" color={COLORS.primary} />
+        <Text style={styles.loadingMoreText}>Loading more styles...</Text>
+      </View>
+    );
+  };
 
   if (isLoading) {
     return (
@@ -144,24 +244,35 @@ const HomeScreen = ({ navigation }) => {
     <SafeAreaView style={styles.container}>
       <StatusBar barStyle="dark-content" backgroundColor={COLORS.background} />
       
-      <ScrollView showsVerticalScrollIndicator={false}>
-        {/* Header Section */}
-        <View style={styles.header}>
-          <View>
-            <Text style={styles.greeting}>Hello, {profile?.name || 'Fashion Lover'}!</Text>
-            <Text style={styles.subGreeting}>Let's explore your style today</Text>
-          </View>
-          <TouchableOpacity 
-            style={styles.profileButton}
-            onPress={() => navigation.navigate(SCREENS.PROFILE)}
-          >
-            <View style={styles.avatar}>
-              <Text style={styles.avatarText}>{profile?.name?.charAt(0) || 'U'}</Text>
+      <ScrollView 
+        showsVerticalScrollIndicator={false}
+        onScroll={({ nativeEvent }) => {
+          // Check if we've scrolled near the bottom
+          const { layoutMeasurement, contentOffset, contentSize } = nativeEvent;
+          const paddingToBottom = 20;
+          if (layoutMeasurement.height + contentOffset.y >= contentSize.height - paddingToBottom) {
+            loadMoreStylesOnScroll();
+          }
+        }}
+        scrollEventThrottle={400} // Throttle the scroll event
+      >
+        {/* Header */}
+          <View style={[styles.header, { marginTop: 40 }]}>
+            <View>
+              <Text style={styles.greeting}>Hello, {profile?.name || 'Fashion Lover'}!</Text>
+              <Text style={styles.subGreeting}>Let's explore your style today</Text>
             </View>
-          </TouchableOpacity>
-        </View>
-        
-        {/* Banner - Premium Promotion */}
+            <TouchableOpacity 
+              style={styles.profileButton}
+              onPress={() => navigation.navigate(SCREENS.PROFILE)}
+            >
+              <View style={styles.avatar}>
+                <Text style={styles.avatarText}>{profile?.name?.charAt(0) || 'U'}</Text>
+              </View>
+            </TouchableOpacity>
+          </View>
+          
+          {/* Banner - Premium Promotion */}
         <TouchableOpacity 
           style={styles.premiumBanner}
           onPress={() => navigation.navigate(SCREENS.SUBSCRIPTION)}
@@ -178,42 +289,44 @@ const HomeScreen = ({ navigation }) => {
           </TouchableOpacity>
         </TouchableOpacity>
         
-        {/* Quick Actions */}
-        <View style={styles.quickActions}>
-          <TouchableOpacity 
-            style={[styles.actionButton, styles.mainAction]}
-            onPress={() => navigation.navigate(SCREENS.CAMERA)}
-          >
-            <View style={styles.actionIcon}>
-              <CameraIcon />
+       {/* Quick Actions */}
+          <View style={styles.quickActionsSection}>
+            <Text style={styles.quickActionsTitle}>Quick Actions</Text>
+            <View style={styles.quickActionsGrid}>
+              <TouchableOpacity 
+                style={[styles.actionCard, styles.primaryActionCard]}
+                onPress={() => navigation.navigate(SCREENS.CAMERA)}
+              >
+                <View style={[styles.actionIconContainer, styles.primaryAction]}>
+                  <CameraIcon size={28} color={COLORS.white} />
+                </View>
+                <Text style={[styles.actionCardText, styles.primaryActionText]}>Analyze Outfit</Text>
+               
+              </TouchableOpacity>
+              
+              <TouchableOpacity 
+                style={styles.actionCard}
+                onPress={() => navigation.navigate(SCREENS.LOOKBOOK)}
+              >
+                <View style={[styles.actionIconContainer, styles.secondaryAction]}>
+                  <LookbookIcon />
+                </View>
+                <Text style={styles.actionCardText}>My Lookbook</Text>
+              </TouchableOpacity>
+              
+              <TouchableOpacity 
+                style={styles.actionCard}
+                onPress={() => navigation.navigate(SCREENS.INSIGHTS)}
+              >
+                <View style={[styles.actionIconContainer, styles.tertiaryAction]}>
+                  <StyleIcon />
+                </View>
+                <Text style={styles.actionCardText}>Style Insights</Text>
+              </TouchableOpacity>
             </View>
-            <Text style={styles.actionText}>Analyze Outfit</Text>
-          </TouchableOpacity>
-          
-          <View style={styles.minorActionsRow}>
-            <TouchableOpacity 
-              style={styles.actionButton}
-              onPress={() => navigation.navigate(SCREENS.LOOKBOOK)}
-            >
-              <View style={[styles.actionIcon, styles.secondaryActionIcon]}>
-                <LookbookIcon />
-              </View>
-              <Text style={styles.actionText}>My Lookbook</Text>
-            </TouchableOpacity>
-            
-            <TouchableOpacity 
-              style={styles.actionButton}
-              onPress={() => navigation.navigate(SCREENS.INSIGHTS)}
-            >
-              <View style={[styles.actionIcon, styles.secondaryActionIcon]}>
-                <StyleIcon />
-              </View>
-              <Text style={styles.actionText}>Style Insights</Text>
-            </TouchableOpacity>
           </View>
-        </View>
-        
-        {/* Your Outfits Section */}
+          
+          {/* Your Outfits Section */}
         <View style={styles.section}>
           <View style={styles.sectionHeader}>
             <Text style={styles.sectionTitle}>Your Recent Outfits</Text>
@@ -260,18 +373,40 @@ const HomeScreen = ({ navigation }) => {
             </TouchableOpacity>
           </View>
           
-          <FlatList
-            data={STYLE_INSPIRATION}
-            keyExtractor={(item) => item.id}
-            renderItem={renderStyleCard}
-            horizontal
-            showsHorizontalScrollIndicator={false}
-            contentContainerStyle={styles.styleList}
-          />
+          <View style={styles.styleGridContainer}>
+            {/* Render the styles in a grid using regular Views instead of FlatList */}
+            <View style={styles.styleGridRow}>
+              {styleInspirationData.map((item, index) => (
+                <TouchableOpacity 
+                  key={item.id}
+                  style={styles.styleCardVertical}
+                  onPress={() => navigation.navigate(SCREENS.STYLE_INSPIRATION, { styleId: item.id })}
+                >
+                  <Image source={item.image} style={styles.styleImageVertical} resizeMode="cover" />
+                  <View style={styles.styleGradientVertical}>
+                    <Text style={styles.styleTitleVertical}>{item.title}</Text>
+                  </View>
+                </TouchableOpacity>
+              ))}
+            </View>
+            
+            {/* Loading indicator */}
+            {loadingMoreStyles && (
+              <View style={styles.styleLoadingFooter}>
+                <ActivityIndicator size="small" color={COLORS.primary} />
+                <Text style={styles.loadingMoreText}>Loading more styles...</Text>
+              </View>
+            )}
+            
+            {/* End of list message */}
+            {styleInspirationEndReached && styleInspirationData.length > 0 && (
+              <Text style={styles.endOfListText}>You've seen all available styles</Text>
+            )}
+          </View>
         </View>
         
         {/* Color Trends Section */}
-        <View style={[styles.section, styles.lastSection]}>
+        {/* <View style={[styles.section, styles.lastSection]}>
           <View style={styles.sectionHeader}>
             <Text style={styles.sectionTitle}>Trending Colors</Text>
             <TouchableOpacity 
@@ -291,7 +426,7 @@ const HomeScreen = ({ navigation }) => {
             showsHorizontalScrollIndicator={false}
             contentContainerStyle={styles.colorTrendsList}
           />
-        </View>
+        </View> */}
         
         {/* Developer Test Section - Only visible in development */}
         {__DEV__ && (
@@ -412,48 +547,88 @@ const styles = StyleSheet.create({
     fontWeight: 'bold',
     color: COLORS.deepTeal,
   },
-  quickActions: {
+  quickActionsSection: {
     marginHorizontal: 20,
-    marginBottom: 24,
+    marginBottom: 28,
   },
-  mainAction: {
-    backgroundColor: COLORS.primary,
-    paddingVertical: 16,
-    borderRadius: 12,
-    alignItems: 'center',
-    justifyContent: 'center',
-    marginBottom: 12,
-    elevation: 2,
+  quickActionsTitle: {
+    fontSize: 20,
+    fontWeight: 'bold',
+    color: COLORS.text.primary,
+    marginBottom: 16,
+  },
+  quickActionsGrid: {
     flexDirection: 'row',
+    justifyContent: 'space-between',
   },
-  actionButton: {
+  actionCard: {
+    width: '32%',
+    backgroundColor: COLORS.white,
+    borderRadius: 16,
+    padding: 16,
     alignItems: 'center',
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.1,
+    shadowRadius: 8,
+    elevation: 4,
+    height: 140,
     justifyContent: 'center',
-    flex: 1,
   },
-  actionIcon: {
-    height: 48,
-    width: 48,
-    borderRadius: 24,
-    backgroundColor: 'rgba(255, 255, 255, 0.3)',
+  primaryActionCard: {
+    backgroundColor: COLORS.primary,
+    shadowColor: COLORS.primary,
+    shadowOffset: { width: 0, height: 4 },
+    shadowOpacity: 0.3,
+    shadowRadius: 8,
+    elevation: 8,
+    position: 'relative',
+    borderRadius: 20,
+  },
+  actionIconContainer: {
+    height: 56,
+    width: 56,
+    borderRadius: 28,
     justifyContent: 'center',
     alignItems: 'center',
-    marginBottom: 8,
+    marginBottom: 12,
   },
-  secondaryActionIcon: {
-    backgroundColor: COLORS.mint + '40', // 40% opacity
+  primaryAction: {
+    backgroundColor: 'rgba(255, 255, 255, 0.2)',
+    borderColor: 'rgba(255, 255, 255, 0.4)',
+    borderWidth: 1,
   },
-  actionIconText: {
-    fontSize: 24,
+  secondaryAction: {
+    backgroundColor: COLORS.mint + '20',
+    borderColor: COLORS.mint + '30',
+    borderWidth: 1,
   },
-  actionText: {
+  tertiaryAction: {
+    backgroundColor: COLORS.periwinkle + '20',
+    borderColor: COLORS.periwinkle + '30',
+    borderWidth: 1,
+  },
+  actionCardText: {
     fontSize: 14,
     fontWeight: '600',
     color: COLORS.text.primary,
+    textAlign: 'center',
   },
-  minorActionsRow: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
+  primaryActionText: {
+    color: COLORS.white,
+    fontSize: 16,
+    fontWeight: 'bold',
+  },
+  actionArrow: {
+    position: 'absolute',
+    bottom: 12,
+    right: 12,
+    backgroundColor: 'rgba(255, 255, 255, 0.2)',
+    width: 24,
+    height: 24,
+    borderRadius: 12,
+    justifyContent: 'center',
+    alignItems: 'center',
   },
   section: {
     marginBottom: 24,
@@ -490,6 +665,9 @@ const styles = StyleSheet.create({
   styleList: {
     paddingLeft: 20,
     paddingRight: 4,
+  },
+  styleListVertical: {
+    paddingHorizontal: 20,
   },
   colorTrendsList: {
     paddingLeft: 20,
@@ -543,7 +721,20 @@ const styles = StyleSheet.create({
     marginRight: 16,
     position: 'relative',
   },
+  styleCardVertical: {
+    flex: 1,
+    height: 200,
+    borderRadius: 12,
+    overflow: 'hidden',
+    margin: 8,
+    position: 'relative',
+  },
   styleImage: {
+    width: '100%',
+    height: '100%',
+    backgroundColor: COLORS.secondary, // Placeholder color
+  },
+  styleImageVertical: {
     width: '100%',
     height: '100%',
     backgroundColor: COLORS.secondary, // Placeholder color
@@ -556,7 +747,20 @@ const styles = StyleSheet.create({
     padding: 16,
     backgroundColor: 'rgba(0,0,0,0.4)',
   },
+  styleGradientVertical: {
+    position: 'absolute',
+    bottom: 0,
+    left: 0,
+    right: 0,
+    padding: 16,
+    backgroundColor: 'rgba(0,0,0,0.4)',
+  },
   styleTitle: {
+    fontSize: 16,
+    fontWeight: 'bold',
+    color: COLORS.white,
+  },
+  styleTitleVertical: {
     fontSize: 16,
     fontWeight: 'bold',
     color: COLORS.white,
@@ -628,6 +832,47 @@ const styles = StyleSheet.create({
     color: COLORS.white,
     fontWeight: '600',
     fontSize: 14,
+  },
+  styleLoadingFooter: {
+    flexDirection: 'row',
+    justifyContent: 'center',
+    alignItems: 'center',
+    paddingVertical: 16,
+    width: '100%',
+  },
+  loadingMoreText: {
+    marginLeft: 8,
+    fontSize: 14,
+    color: COLORS.text.secondary,
+  },
+  styleGridContainer: {
+    paddingHorizontal: 12,
+  },
+  styleGridRow: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    justifyContent: 'space-between',
+  },
+  styleCardVertical: {
+    width: '48%', // Almost half width with a small gap
+    height: 200,
+    borderRadius: 12,
+    overflow: 'hidden',
+    marginBottom: 16,
+    position: 'relative',
+  },
+  endOfListText: {
+    textAlign: 'center',
+    color: COLORS.text.secondary,
+    marginVertical: 16,
+    fontSize: 14,
+  },
+  styleLoadingFooter: {
+    flexDirection: 'row',
+    justifyContent: 'center',
+    alignItems: 'center',
+    paddingVertical: 16,
+    width: '100%',
   },
 });
 

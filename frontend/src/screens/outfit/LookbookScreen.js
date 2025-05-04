@@ -12,7 +12,9 @@ import {
 import { useNavigation } from '@react-navigation/native';
 import { COLORS } from '../../constants/colors';
 import { SCREENS } from '../../constants/routes';
-import { AddIcon, LookbookIcon } from '../../utils/MaterialIcons';
+
+import { AddIcon, LookbookIcon } from '../../utils/Icons';
+
 
 // Dummy data for saved outfits - would be replaced with API calls in production
 const DUMMY_OUTFITS = [

@@ -1,36 +1,122 @@
 import React, { useState } from 'react';
-import { View, Text, StyleSheet, TouchableOpacity, Image, ActivityIndicator, ScrollView } from 'react-native';
+import { View, Text, StyleSheet, TouchableOpacity, Image, ActivityIndicator, ScrollView, Alert } from 'react-native';
 import { COLORS } from '../../constants/colors';
 import { SCREENS } from '../../constants/routes';
 import { BackIcon, CheckIcon } from '../../utils/Icons';
+import { CommonActions } from '@react-navigation/native';
+import outfitApi from '../../api/outfitApi';
+import useAuthStore from '../../store/zustand/authStore';
 
 const PhotoPreviewScreen = ({ route, navigation }) => {
   const { photoUri, timestamp } = route.params || {};
   const [isAnalyzing, setIsAnalyzing] = useState(false);
   const [occasion, setOccasion] = useState('casual');
 
-  const handleAnalyzeOutfit = () => {
+  // Handle going back to camera with proper reset
+  const handleRetakePhoto = () => {
+    // Use CommonActions.reset to completely reset the navigation state
+    // This ensures the camera screen is fully reinitialized
+    navigation.dispatch(
+      CommonActions.reset({
+        index: 0,
+        routes: [{ name: 'CameraCapture' }]
+      })
+    );
+  };
+
+  const handleAnalyzeOutfit = async () => {
+    if (!photoUri) {
+      Alert.alert('Error', 'No photo available to analyze');
+      return;
+    }
+    
+    // Check if user is authenticated
+    const token = useAuthStore.getState().token;
+    if (!token) {
+      Alert.alert(
+        'Authentication Required', 
+        'Please log in to analyze outfits.',
+        [
+          { text: 'Cancel', style: 'cancel' },
+          { text: 'Log In', onPress: () => navigation.navigate(SCREENS.LOGIN) }
+        ]
+      );
+      return;
+    }
+    
     setIsAnalyzing(true);
     
-    // Simulate API call for outfit analysis
-    setTimeout(() => {
+    try {
+      // Call the outfitApi to send the image for analysis
+      const response = await outfitApi.analyzeOutfit(photoUri, occasion);
+      
+      // Check if the analysis was successful
+      if (response && response.success) {
+        // Extract the analysis results
+        const analysisData = response.data;
+        
+        // Navigate to the insights screen with the results
+        navigation.navigate(SCREENS.INSIGHTS, { 
+          analysisResults: {
+            id: analysisData.id,
+            image_url: analysisData.image_url,
+            colors: analysisData.insights?.colors || {
+              primary: 'Unknown',
+              secondary: [],
+              harmony: 0
+            },
+            style: analysisData.insights?.style?.category || 'Unknown',
+            suggestions: Array.isArray(analysisData.suggestions) 
+              ? analysisData.suggestions.map(sugg => typeof sugg === 'object' ? sugg.text || String(sugg) : sugg)
+              : [],
+            occasion: occasion
+          }
+        });
+      } else {
+        // Handle analysis failure
+        Alert.alert(
+          'Analysis Failed', 
+          response?.message || 'Could not analyze the outfit. Please make sure your image contains visible clothing items and try again.'
+        );
+      }
+    } catch (error) {
+      console.error('Error analyzing outfit:', error);
+      
+      // Check for specific error types
+      if (error?.status === 403) {
+        // Get the specific error message from the response
+        const errorMessage = error?.responseData?.message || 'You do not have permission to analyze outfits. Please check your subscription status.';
+        
+        Alert.alert(
+          'Daily Limit Reached',
+          errorMessage,
+          [
+            { text: 'OK' },
+            { text: 'Upgrade', onPress: () => navigation.navigate(SCREENS.SUBSCRIPTION) }
+          ]
+        );
+      } else if (error?.status === 401) {
+        Alert.alert(
+          'Session Expired',
+          'Your session has expired. Please log in again.',
+          [
+            { text: 'Cancel', style: 'cancel' },
+            { text: 'Log In', onPress: () => {
+              // Clear authentication and navigate to login
+              useAuthStore.getState().logout();
+              navigation.navigate(SCREENS.LOGIN);
+            }}
+          ]
+        );
+      } else {
+        Alert.alert(
+          'Error',
+          'Failed to analyze the outfit. Please check your connection and try again.'
+        );
+      }
+    } finally {
       setIsAnalyzing(false);
-      navigation.navigate(SCREENS.INSIGHTS, { 
-        analysisResults: {
-          colors: {
-            primary: 'Navy Blue',
-            secondary: ['White', 'Brown'],
-            harmony: 0.87
-          },
-          style: 'Business Casual',
-          suggestions: [
-            'Try adding a light-colored accessory for contrast',
-            'A wrist watch would complement this outfit nicely'
-          ],
-          occasion: occasion
-        } 
-      });
-    }, 2000);
+    }
   };
 
   const occasionOptions = [
@@ -45,7 +131,7 @@ const PhotoPreviewScreen = ({ route, navigation }) => {
       <View style={styles.header}>
         <TouchableOpacity 
           style={styles.backButton}
-          onPress={() => navigation.goBack()}
+          onPress={handleRetakePhoto}
         >
           <BackIcon size={24} color={COLORS.white} />
         </TouchableOpacity>
@@ -55,13 +141,20 @@ const PhotoPreviewScreen = ({ route, navigation }) => {
       
       <ScrollView contentContainerStyle={styles.content}>
         <View style={styles.imageContainer}>
-          {/* In a real app, this would display the actual photo */}
-          <View style={styles.imagePlaceholder}>
-            <Text style={styles.imagePlaceholderText}>Photo Preview</Text>
-            <Text style={styles.timestampText}>
-              {new Date(timestamp).toLocaleString()}
-            </Text>
-          </View>
+          {photoUri ? (
+            <Image 
+              source={{ uri: photoUri }} 
+              style={styles.photoImage}
+              resizeMode="cover"
+            />
+          ) : (
+            <View style={styles.imagePlaceholder}>
+              <Text style={styles.imagePlaceholderText}>No Photo Available</Text>
+            </View>
+          )}
+          <Text style={styles.timestampText}>
+            {new Date(timestamp).toLocaleString()}
+          </Text>
         </View>
         
         <View style={styles.occasionSection}>
@@ -105,7 +198,7 @@ const PhotoPreviewScreen = ({ route, navigation }) => {
         
         <TouchableOpacity
           style={styles.retakeButton}
-          onPress={() => navigation.goBack()}
+          onPress={handleRetakePhoto}
         >
           <Text style={styles.retakeButtonText}>Retake Photo</Text>
         </TouchableOpacity>
@@ -240,6 +333,11 @@ const styles = StyleSheet.create({
     fontSize: 16,
     color: COLORS.text.primary,
     fontWeight: '500',
+  },
+  photoImage: {
+    width: '100%',
+    height: 400,
+    backgroundColor: '#eee',
   },
 });
 

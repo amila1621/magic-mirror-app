@@ -110,10 +110,12 @@ const InsightsScreen = ({ route, navigation }) => {
         <View style={styles.section}>
           <Text style={styles.sectionTitle}>Style Suggestions</Text>
           
-          {analysisResults.suggestions.map((suggestion, index) => (
+          {analysisResults.suggestions && analysisResults.suggestions.map((suggestion, index) => (
             <View key={index} style={styles.suggestionItem}>
               <CheckIcon size={18} color={COLORS.primary} style={styles.suggestionIcon} />
-              <Text style={styles.suggestionText}>{suggestion}</Text>
+              <Text style={styles.suggestionText}>
+                {typeof suggestion === 'object' ? suggestion.text || String(suggestion) : suggestion}
+              </Text>
             </View>
           ))}
         </View>

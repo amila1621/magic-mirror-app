@@ -1,4 +1,5 @@
 import apiClient from './apiClient';
+import useAuthStore from '../store/zustand/authStore';
 
 // Outfit API service for handling outfit analysis and management
 const outfitApi = {
@@ -24,10 +25,14 @@ const outfitApi = {
         formData.append('occasion', occasion);
       }
       
-      // Make the API request with form data
+      // Get auth token from Zustand store
+      const authToken = useAuthStore.getState().token;
+      
+      // Make the API request with form data and explicit authorization
       const response = await apiClient.post('/outfits/analyze', formData, {
         headers: {
           'Content-Type': 'multipart/form-data',
+          'Authorization': `Bearer ${authToken}`,
         },
       });
       
