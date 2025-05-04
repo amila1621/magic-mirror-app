@@ -4,8 +4,11 @@ import { CameraView, useCameraPermissions } from 'expo-camera';
 import * as ImagePicker from 'expo-image-picker';
 import { COLORS } from '../../constants/colors';
 import { SCREENS } from '../../constants/routes';
+
 import { CameraIcon, BackIcon, ImageIcon, ShieldIcon } from '../../utils/Icons';
 import { useFocusEffect } from '@react-navigation/native';
+
+
 
 const CameraScreen = ({ navigation }) => {
   const [permission, requestPermission] = useCameraPermissions();

@@ -22,6 +22,7 @@ import {
   ArrowRightIcon
 } from '../utils/Icons';
 import { fetchStyleInspiration } from '../services/unsplashService';
+import { PremiumBanner } from '../components/premium';
 
 // Mock data - would come from API in a real app
 const FEATURED_OUTFITS = [
@@ -316,23 +317,9 @@ const HomeScreen = ({ navigation }) => {
           </View>
           
           {/* Banner - Premium Promotion */}
-        <TouchableOpacity 
-          style={styles.premiumBanner}
-          onPress={() => navigation.navigate(SCREENS.SUBSCRIPTION)}
-        >
-          <View style={styles.premiumContent}>
-            <Text style={styles.premiumTitle}>Upgrade to Premium</Text>
-            <Text style={styles.premiumDescription}>Get unlimited outfit analyses and personalized style tips</Text>
-          </View>
-          <TouchableOpacity 
-            style={styles.premiumButton}
-            onPress={() => navigation.navigate(SCREENS.SUBSCRIPTION)}
-          >
-            <Text style={styles.premiumButtonText}>Upgrade</Text>
-          </TouchableOpacity>
-        </TouchableOpacity>
-        
-       {/* Quick Actions */}
+          <PremiumBanner />
+          
+          {/* Quick Actions */}
           <View style={styles.quickActionsSection}>
             <Text style={styles.quickActionsTitle}>Quick Actions</Text>
             <View style={styles.quickActionsGrid}>

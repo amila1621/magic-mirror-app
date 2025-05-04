@@ -21,7 +21,7 @@ import {
   LookbookIcon,
   SettingsIcon,
   IDIcon
-} from '../../utils/Icons';
+} from '../../utils/MaterialIcons';
 
 const ProfileScreen = ({ navigation }) => {
   const { user: authUser, logout, updateUser } = useAuthStore();
