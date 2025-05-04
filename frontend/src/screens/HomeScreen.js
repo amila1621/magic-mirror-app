@@ -9,7 +9,8 @@ import {
   FlatList,
   SafeAreaView,
   StatusBar,
-  ActivityIndicator
+  ActivityIndicator,
+  Linking
 } from 'react-native';
 import { COLORS } from '../constants/colors';
 import { SCREENS } from '../constants/routes';
@@ -20,6 +21,7 @@ import {
   StyleIcon,
   ArrowRightIcon
 } from '../utils/Icons';
+import { fetchStyleInspiration } from '../services/unsplashService';
 
 // Mock data - would come from API in a real app
 const FEATURED_OUTFITS = [
@@ -107,6 +109,9 @@ const COLOR_TRENDS = [
   { id: '5', name: 'Deep Teal', color: COLORS.deepTeal }
 ];
 
+const STYLE_CATEGORIES = ['Minimalist', 'Bohemian', 'Streetwear', 'Classic', 'Preppy', 
+                          'Vintage', 'Athleisure', 'Casual Chic', 'Glam', 'Edgy'];
+
 const HomeScreen = ({ navigation }) => {
   const [isLoading, setIsLoading] = useState(true);
   const { user: profile } = useAuthStore();
@@ -143,17 +148,43 @@ const HomeScreen = ({ navigation }) => {
     // We'll use a different approach instead of event listeners
   }, []);
 
-  const loadStyleInspirationData = useCallback((page) => {
-    // Simulate API call with delay
+  const loadStyleInspirationData = useCallback(async (page) => {
+    // Start loading state
     setLoadingMoreStyles(true);
     
-    setTimeout(() => {
-      // Calculate start and end indices for pagination
-      const startIndex = (page - 1) * ITEMS_PER_PAGE;
-      const endIndex = startIndex + ITEMS_PER_PAGE;
+    try {
+      // Get user gender to personalize results
+      const gender = profile?.gender || '';
+      // Build a gender-specific query if user has specified gender
+      let genderQuery = '';
+      if (gender === 'male') {
+        genderQuery = 'men';
+      } else if (gender === 'female') {
+        genderQuery = 'women';
+      }
       
-      // Get items for the current page
-      const newItems = STYLE_INSPIRATION.slice(startIndex, endIndex);
+      // Create a more specific query format to ensure proper gender filtering
+      const queryString = genderQuery 
+        ? `${genderQuery} fashion style` 
+        : 'fashion style';
+        
+      console.log("HomeScreen - Using query for style inspiration:", queryString);
+      
+      // Make the API call to Unsplash with gender-specific query
+      const response = await fetchStyleInspiration({
+        query: queryString,
+        page: page,
+        perPage: ITEMS_PER_PAGE
+      });
+      
+      // Process the results into our app's format
+      const newItems = response.results.map((item, index) => ({
+        id: item.id,
+        title: STYLE_CATEGORIES[(page - 1) * ITEMS_PER_PAGE + index % STYLE_CATEGORIES.length],
+        image: { uri: item.urls.regular },
+        user: item.user.name,
+        unsplashLink: item.links.html
+      }));
       
       // If no new items or we've reached the end of the data
       if (newItems.length === 0) {
@@ -162,6 +193,7 @@ const HomeScreen = ({ navigation }) => {
         return;
       }
       
+      // Update state with new items
       if (page === 1) {
         setStyleInspirationData(newItems);
       } else {
@@ -169,9 +201,23 @@ const HomeScreen = ({ navigation }) => {
       }
       
       setStyleInspirationPage(page);
+      
+    } catch (error) {
+      console.error('Error fetching style inspiration:', error);
+      // Fallback to mock data in case of error
+      const startIndex = (page - 1) * ITEMS_PER_PAGE;
+      const endIndex = startIndex + ITEMS_PER_PAGE;
+      const newItems = STYLE_INSPIRATION.slice(startIndex, endIndex);
+      
+      if (page === 1) {
+        setStyleInspirationData(newItems);
+      } else {
+        setStyleInspirationData(prevData => [...prevData, ...newItems]);
+      }
+    } finally {
       setLoadingMoreStyles(false);
-    }, 1000); // Simulate network delay
-  }, []);
+    }
+  }, [profile?.gender]);
 
   const handleLoadMoreStyles = useCallback(() => {
     if (!loadingMoreStyles && !styleInspirationEndReached) {
@@ -198,11 +244,12 @@ const HomeScreen = ({ navigation }) => {
   const renderStyleCard = ({ item }) => (
     <TouchableOpacity 
       style={styles.styleCardVertical}
-      onPress={() => navigation.navigate(SCREENS.STYLE_INSPIRATION, { styleId: item.id })}
+      onPress={() => navigation.navigate(SCREENS.STYLE_INSPIRATION, { styleId: item.id, styleTitle: item.title, unsplashLink: item.unsplashLink })}
     >
       <Image source={item.image} style={styles.styleImageVertical} resizeMode="cover" />
       <View style={styles.styleGradientVertical}>
         <Text style={styles.styleTitleVertical}>{item.title}</Text>
+        {item.user && <Text style={styles.styleUserText}>Photo by {item.user}</Text>}
       </View>
     </TouchableOpacity>
   );
@@ -362,7 +409,7 @@ const HomeScreen = ({ navigation }) => {
             <Text style={styles.sectionTitle}>Style Inspiration</Text>
             <TouchableOpacity 
               style={styles.seeAllButton}
-              onPress={() => navigation.navigate(SCREENS.STYLE_INSPIRATION)}
+              onPress={() => navigation.navigate(SCREENS.STYLE_INSPIRATION, { styleTitle: 'Fashion' })}
             >
               <Text style={styles.seeAllText}>Explore</Text>
               <ArrowRightIcon size={16} color={COLORS.primary} />
@@ -376,11 +423,16 @@ const HomeScreen = ({ navigation }) => {
                 <TouchableOpacity 
                   key={item.id}
                   style={styles.styleCardVertical}
-                  onPress={() => navigation.navigate(SCREENS.STYLE_INSPIRATION, { styleId: item.id })}
+                  onPress={() => navigation.navigate(SCREENS.STYLE_INSPIRATION, { 
+                    styleId: item.id,
+                    styleTitle: item.title,
+                    unsplashLink: item.unsplashLink
+                  })}
                 >
                   <Image source={item.image} style={styles.styleImageVertical} resizeMode="cover" />
                   <View style={styles.styleGradientVertical}>
                     <Text style={styles.styleTitleVertical}>{item.title}</Text>
+                    {item.user && <Text style={styles.styleUserText}>Photo by {item.user}</Text>}
                   </View>
                 </TouchableOpacity>
               ))}
@@ -760,6 +812,11 @@ const styles = StyleSheet.create({
     fontSize: 16,
     fontWeight: 'bold',
     color: COLORS.white,
+  },
+  styleUserText: {
+    fontSize: 12,
+    color: 'rgba(255, 255, 255, 0.8)',
+    marginTop: 4,
   },
   colorTrendPill: {
     height: 40,

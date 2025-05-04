@@ -21,6 +21,7 @@ class DatabaseSeeder extends Seeder
             'email' => 'free@example.com',
             'password' => Hash::make('password'),
             'subscription_type' => 'free',
+            'gender' => 'male', // Adding gender
         ]);
         
         // Create a premium tier test user
@@ -30,6 +31,7 @@ class DatabaseSeeder extends Seeder
             'password' => Hash::make('password'),
             'subscription_type' => 'premium',
             'subscription_ends_at' => now()->addMonth(),
+            'gender' => 'female', // Adding gender
         ]);
         
         // Create style preferences for both users

@@ -27,6 +27,7 @@ class User extends Authenticatable
         'last_analysis_date',
         'daily_analysis_count',
         'subscription_ends_at',
+        'gender',
     ];
 
     /**

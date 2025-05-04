@@ -36,6 +36,7 @@ class UserController extends Controller
         $validator = Validator::make($request->all(), [
             'name' => 'nullable|string|max:255',
             'email' => 'nullable|string|email|max:255|unique:users,email,' . $request->user()->id,
+            'gender' => 'nullable|string|in:male,female,other,prefer_not_to_say',
         ]);
 
         if ($validator->fails()) {
@@ -54,6 +55,10 @@ class UserController extends Controller
         
         if ($request->has('email')) {
             $user->email = $request->email;
+        }
+        
+        if ($request->has('gender')) {
+            $user->gender = $request->gender;
         }
         
         $user->save();
