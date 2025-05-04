@@ -8,7 +8,7 @@
     "start:frontend": "cd frontend && npm start",
     "test": "node test-runner.js",
     "test:backend": "node test-runner.js backend",
-    "test:frontend": "node test-runner.js frontend", 
+    "test:frontend": "node test-runner.js frontend",
     "install:all": "npm install && cd backend && npm install && cd ../frontend && npm install"
   },
   "keywords": [
@@ -19,5 +19,8 @@
     "mongodb"
   ],
   "author": "",
-  "license": "ISC"
+  "license": "ISC",
+  "dependencies": {
+    "expo-image-picker": "^16.1.4"
+  }
 }

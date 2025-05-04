@@ -39,6 +39,11 @@ export const MoreIcon = ({ size = DEFAULT_SIZE, color = DEFAULT_COLOR, ...props 
   <Ionicons name="ellipsis-horizontal" size={size} color={color} {...props} />
 );
 
+// Media Icons
+export const ImageIcon = ({ size = DEFAULT_SIZE, color = DEFAULT_COLOR, ...props }) => (
+  <Ionicons name="images" size={size} color={color} {...props} />
+);
+
 // Auth Icons
 export const EyeIcon = ({ size = DEFAULT_SIZE, color = DEFAULT_COLOR, ...props }) => (
   <Ionicons name="eye" size={size} color={color} {...props} />
@@ -97,4 +102,8 @@ export const HistoryIcon = ({ size = DEFAULT_SIZE, color = DEFAULT_COLOR, ...pro
 
 export const LogoutIcon = ({ size = DEFAULT_SIZE, color = DEFAULT_COLOR, ...props }) => (
   <Ionicons name="log-out" size={size} color={color} {...props} />
+);
+
+export const ShieldIcon = ({ size = DEFAULT_SIZE, color = DEFAULT_COLOR, ...props }) => (
+  <Ionicons name="shield-checkmark" size={size} color={color} {...props} />
 );

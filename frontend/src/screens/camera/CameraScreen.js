@@ -1,9 +1,10 @@
 import React, { useState, useRef, useEffect } from 'react';
-import { View, Text, StyleSheet, TouchableOpacity, Alert } from 'react-native';
+import { View, Text, StyleSheet, TouchableOpacity, Alert, ActivityIndicator, Animated } from 'react-native';
 import { CameraView, useCameraPermissions } from 'expo-camera';
+import * as ImagePicker from 'expo-image-picker';
 import { COLORS } from '../../constants/colors';
 import { SCREENS } from '../../constants/routes';
-import { CameraIcon, BackIcon } from '../../utils/Icons';
+import { CameraIcon, BackIcon, ImageIcon, ShieldIcon } from '../../utils/Icons';
 import { useFocusEffect } from '@react-navigation/native';
 
 const CameraScreen = ({ navigation }) => {
@@ -13,6 +14,7 @@ const CameraScreen = ({ navigation }) => {
   // Always initialize isCameraActive as false
   const [isCameraActive, setIsCameraActive] = useState(false);
   const cameraRef = useRef(null);
+  const fadeAnim = useRef(new Animated.Value(0)).current;
 
   // Use useFocusEffect for handling camera initialization
   useFocusEffect(
@@ -36,6 +38,15 @@ const CameraScreen = ({ navigation }) => {
       };
     }, [])
   );
+
+  // Fade in animation effect for permission screens
+  useEffect(() => {
+    Animated.timing(fadeAnim, {
+      toValue: 1,
+      duration: 600,
+      useNativeDriver: true,
+    }).start();
+  }, [fadeAnim]);
 
   // Additionally monitor navigation state to properly handle unmounting
   useEffect(() => {
@@ -69,6 +80,35 @@ const CameraScreen = ({ navigation }) => {
       setIsCapturing(false);
     }
   };
+  
+  const pickImageFromGallery = async () => {
+    try {
+      // Request permission if needed
+      const { status } = await ImagePicker.requestMediaLibraryPermissionsAsync();
+      if (status !== 'granted') {
+        Alert.alert('Permission Required', 'Please allow access to your photo library to select images');
+        return;
+      }
+      
+      // Launch image picker - using MediaType instead of deprecated MediaTypeOptions
+      const result = await ImagePicker.launchImageLibraryAsync({
+        mediaTypes: [ImagePicker.MediaType.IMAGE],
+        allowsEditing: false,
+        quality: 0.8,
+      });
+      
+      if (!result.canceled && result.assets && result.assets.length > 0) {
+        // Navigate to preview screen with selected image
+        navigation.navigate(SCREENS.PHOTO_PREVIEW, {
+          photoUri: result.assets[0].uri,
+          timestamp: new Date().toISOString()
+        });
+      }
+    } catch (error) {
+      console.log('Error picking image:', error);
+      Alert.alert('Error', 'Failed to select image from gallery');
+    }
+  };
 
   const toggleCameraFacing = () => {
     setFacing(current => current === 'back' ? 'front' : 'back');
@@ -77,60 +117,99 @@ const CameraScreen = ({ navigation }) => {
   if (!permission) {
     // Camera permissions are still loading
     return (
-      <View style={styles.container}>
-        <Text style={styles.permissionText}>Requesting camera permission...</Text>
-      </View>
+      <Animated.View 
+        style={[styles.permissionContainer, { opacity: fadeAnim }]}
+      >
+        <View style={styles.permissionIconContainer}>
+          <CameraIcon size={50} color={COLORS.primary} />
+          <ActivityIndicator 
+            style={styles.permissionLoading} 
+            size="large" 
+            color={COLORS.primary} 
+          />
+        </View>
+        <Text style={styles.permissionTitle}>Initializing Camera</Text>
+        <Text style={styles.permissionText}>
+          Please wait while we prepare the camera...
+        </Text>
+        <TouchableOpacity 
+          style={styles.cancelButton} 
+          onPress={() => navigation.goBack()}
+        >
+          <Text style={styles.cancelButtonText}>Cancel</Text>
+        </TouchableOpacity>
+      </Animated.View>
     );
   }
   
   if (!permission.granted) {
     // Camera permissions are not granted yet
     return (
-      <View style={styles.container}>
-        <Text style={styles.permissionText}>Camera access is required to use this feature</Text>
+      <Animated.View 
+        style={[styles.permissionContainer, { opacity: fadeAnim }]}
+      >
+        <View style={styles.permissionIconContainer}>
+          <ShieldIcon size={50} color={COLORS.primary} />
+        </View>
+        <Text style={styles.permissionTitle}>Camera Access Required</Text>
+        <Text style={styles.permissionText}>
+          Fashion Insight needs access to your camera to analyze your outfits and provide style recommendations.
+        </Text>
+        <Text style={styles.permissionSubText}>
+          Your photos remain private and will only be used for outfit analysis.
+        </Text>
         <TouchableOpacity 
           style={styles.permissionButton} 
           onPress={requestPermission}
         >
-          <Text style={styles.permissionButtonText}>Grant Permission</Text>
+          <Text style={styles.permissionButtonText}>Allow Camera Access</Text>
         </TouchableOpacity>
         <TouchableOpacity 
-          style={[styles.permissionButton, styles.cancelButton]} 
+          style={styles.cancelButton} 
           onPress={() => navigation.goBack()}
         >
-          <Text style={styles.cancelButtonText}>Cancel</Text>
+          <Text style={styles.cancelButtonText}>Not Now</Text>
         </TouchableOpacity>
-      </View>
+      </Animated.View>
     );
   }
 
   return (
     <View style={styles.container}>
+      {/* Camera view without any children */}
       <CameraView 
         ref={cameraRef}
         style={styles.camera} 
         facing={facing}
         ratio="16:9"
-        active={isCameraActive} // Use the state variable to control camera activation
+        active={isCameraActive}
+      />
+
+      {/* Controls as siblings to the CameraView, not children */}
+      <View style={styles.controlsContainer}>
+        <TouchableOpacity style={styles.backButton} onPress={() => navigation.goBack()}>
+          <BackIcon size={24} color={COLORS.white} />
+        </TouchableOpacity>
+        
+        <TouchableOpacity 
+          style={[styles.captureButton, isCapturing && styles.disabledButton]} 
+          onPress={takePicture}
+          disabled={isCapturing}
+        >
+          <View style={styles.captureButtonInner} />
+        </TouchableOpacity>
+        
+        <TouchableOpacity style={styles.galleryButton} onPress={pickImageFromGallery}>
+          <ImageIcon size={24} color={COLORS.white} />
+        </TouchableOpacity>
+      </View>
+      
+      <TouchableOpacity 
+        style={styles.flipButton} 
+        onPress={toggleCameraFacing}
       >
-        <View style={styles.controlsContainer}>
-          <TouchableOpacity style={styles.backButton} onPress={() => navigation.goBack()}>
-            <BackIcon size={24} color={COLORS.white} />
-          </TouchableOpacity>
-          
-          <TouchableOpacity 
-            style={[styles.captureButton, isCapturing && styles.disabledButton]} 
-            onPress={takePicture}
-            disabled={isCapturing}
-          >
-            <View style={styles.captureButtonInner} />
-          </TouchableOpacity>
-          
-          <TouchableOpacity style={styles.flipButton} onPress={toggleCameraFacing}>
-            <CameraIcon size={24} color={COLORS.white} />
-          </TouchableOpacity>
-        </View>
-      </CameraView>
+        <CameraIcon size={24} color={COLORS.white} />
+      </TouchableOpacity>
     </View>
   );
 };
@@ -141,13 +220,55 @@ const styles = StyleSheet.create({
     backgroundColor: COLORS.black,
   },
   camera: {
+    position: 'absolute',
+    top: 0,
+    left: 0,
+    right: 0,
+    bottom: 0,
+  },
+  permissionContainer: {
     flex: 1,
+    justifyContent: 'center',
+    alignItems: 'center',
+    backgroundColor: COLORS.black,
+    paddingHorizontal: 24,
+  },
+  permissionIconContainer: {
+    width: 100,
+    height: 100,
+    borderRadius: 50,
+    backgroundColor: 'rgba(255, 255, 255, 0.1)',
+    justifyContent: 'center',
+    alignItems: 'center',
+    marginBottom: 30,
+  },
+  permissionLoading: {
+    position: 'absolute',
+    top: 0,
+    left: 0,
+    right: 0,
+    bottom: 0,
+  },
+  permissionTitle: {
+    color: COLORS.white,
+    fontSize: 22,
+    fontWeight: 'bold',
+    textAlign: 'center',
+    marginBottom: 16,
   },
   permissionText: {
     color: COLORS.white,
     fontSize: 16,
     textAlign: 'center',
-    marginTop: 50,
+    marginBottom: 12,
+    lineHeight: 24,
+  },
+  permissionSubText: {
+    color: 'rgba(255, 255, 255, 0.7)',
+    fontSize: 14,
+    textAlign: 'center',
+    marginBottom: 30,
+    lineHeight: 20,
   },
   controlsContainer: {
     height: 100,
@@ -160,6 +281,7 @@ const styles = StyleSheet.create({
     bottom: 0,
     left: 0,
     right: 0,
+    zIndex: 10,
   },
   backButton: {
     padding: 10,
@@ -182,24 +304,49 @@ const styles = StyleSheet.create({
     opacity: 0.5,
   },
   flipButton: {
+    position: 'absolute',
+    top: 50,
+    right: 20,
+    backgroundColor: 'rgba(0,0,0,0.4)',
+    width: 45,
+    height: 45,
+    borderRadius: 23,
+    justifyContent: 'center',
+    alignItems: 'center',
+    zIndex: 10,
+  },
+  galleryButton: {
     padding: 10,
   },
   permissionButton: {
-    marginTop: 20,
-    padding: 10,
+    marginBottom: 16,
+    paddingVertical: 14,
+    paddingHorizontal: 20,
     backgroundColor: COLORS.primary,
-    borderRadius: 5,
+    borderRadius: 12,
+    width: '100%',
+    alignItems: 'center',
   },
   permissionButtonText: {
     color: COLORS.white,
+    fontSize: 16,
+    fontWeight: '600',
     textAlign: 'center',
   },
   cancelButton: {
-    marginTop: 10,
-    backgroundColor: COLORS.secondary,
+    paddingVertical: 14,
+    paddingHorizontal: 20,
+    borderWidth: 1,
+    borderColor: 'rgba(255, 255, 255, 0.3)',
+    borderRadius: 12,
+    backgroundColor: 'transparent',
+    width: '100%',
+    alignItems: 'center',
   },
   cancelButtonText: {
     color: COLORS.white,
+    fontSize: 16,
+    fontWeight: '500',
     textAlign: 'center',
   },
 });
