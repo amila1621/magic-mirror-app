@@ -117,9 +117,9 @@ const MainTabNavigator = () => {
 
 export default function App() {
   // Get authentication state from Zustand store
+  const isLoggedIn = useAuthStore(state => state.isLoggedIn);
   // TEMPORARILY forcing isLoggedIn to true to bypass authentication
-  // const isLoggedIn = useAuthStore(state => state.isLoggedIn);
-  const isLoggedIn = true; // Temporarily set to true to bypass login
+  // const isLoggedIn = true; // Temporarily set to true to bypass login
   
   return (
     <IconProvider>
