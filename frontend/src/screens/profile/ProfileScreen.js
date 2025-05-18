@@ -234,7 +234,7 @@ const ProfileScreen = ({ navigation }) => {
           <View style={styles.buttonRow}>
             <TouchableOpacity 
               style={styles.historyButton}
-              onPress={() => navigation.navigate('MainStack', { screen: 'History' })}
+              onPress={() => navigation.navigate(SCREENS.HISTORY)}
             >
               <HistoryIcon size={18} color={COLORS.primary} style={styles.buttonIcon} />
               <Text style={styles.historyButtonText}>View History</Text>

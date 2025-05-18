@@ -181,6 +181,115 @@ Common icons available in the app include:
 
 To add new icons, extend the `src/utils/MaterialIcons.js` file.
 
+## Navigation Structure
+
+The app uses React Navigation for managing screens and navigation flows. Below is the architecture of the navigation system:
+
+### Navigation Constants
+
+All screen names are centralized in `src/constants/routes.js` as the `SCREENS` object:
+
+```javascript
+export const SCREENS = {
+    // Auth screens
+    LOGIN: 'Login',
+    REGISTER: 'Register',
+    FORGOT_PASSWORD: 'ForgotPassword',
+    
+    // Main navigation flow screens
+    MAIN_STACK: 'MainStack',
+    HOME: 'Home',
+    CAMERA: 'Camera',
+    INSIGHTS: 'Insights',
+    PROFILE: 'Profile',
+    
+    // Camera flow screens
+    PHOTO_PREVIEW: 'PhotoPreview',
+    
+    // Profile screens
+    SETTINGS: 'Settings',
+    EDIT_PROFILE: 'EditProfile',
+    SUBSCRIPTION: 'Subscription',
+    
+    // Insight screens
+    INSIGHT_DETAILS: 'InsightDetails',
+    TREND_REPORTS: 'TrendReports',
+    
+    // Saved outfits and history
+    LOOKBOOK: 'Lookbook',
+    HISTORY: 'History',
+    
+    // Outfit and style screens
+    OUTFIT_DETAILS: 'OutfitDetails',
+    STYLE_INSPIRATION: 'StyleInspiration',
+    COLOR_TRENDS: 'ColorTrends',
+    
+    // Test screens
+    CONNECTION_TEST: 'ConnectionTest',
+    API_TEST: 'ApiTest',
+    AUTH_TEST: 'AuthTest',
+};
+```
+
+### Navigator Structure
+
+The app uses a combination of Stack and Tab navigators:
+
+1. **Root Stack Navigator**: The top-level navigator in `App.js` handling authentication state and main app flow
+   - Conditionally renders auth screens or main app based on `isLoggedIn` state
+   - Provides direct access to various standalone screens
+
+2. **Bottom Tab Navigator**: (`MainTabNavigator`) 
+   - Accessible as a screen named "Main" in the Root Stack
+   - Contains the primary app sections:
+     - Home
+     - Camera
+     - Insights
+     - Profile
+
+3. **Camera Stack Navigator**: A nested navigator inside the Tab navigator
+   - CameraCapture Screen
+   - PhotoPreview Screen
+
+### Navigation Patterns
+
+#### How to Navigate Between Screens
+
+1. **Within the same navigator:**
+```javascript
+navigation.navigate(SCREENS.SCREEN_NAME);
+```
+
+2. **To a screen in the Root Stack:**
+```javascript
+navigation.navigate(SCREENS.SCREEN_NAME);
+```
+
+3. **Navigation with parameters:**
+```javascript
+navigation.navigate(SCREENS.SCREEN_NAME, { paramName: value });
+```
+
+4. **Reset navigation stack (e.g., for logout):**
+```javascript
+navigation.reset({
+  index: 0,
+  routes: [{ name: SCREENS.LOGIN }],
+});
+```
+
+#### Important Navigation Notes
+
+- Always use the constants from `SCREENS` object rather than hardcoded strings
+- For screens directly in the Root Stack, navigate directly using the screen name
+- DO NOT use nested navigation pattern like `navigation.navigate('MainStack', { screen: 'History' })` as this structure doesn't exist in the app's navigation setup
+
+### Navigation File Structure
+
+- `App.js`: Contains the Root Stack Navigator and Tab Navigator setup
+- `src/constants/routes.js`: Contains screen name constants
+- Screen components are organized in folders under `src/screens/`
+
 ## Additional Resources
 
 - [Laravel Documentation](https://laravel.com/docs)

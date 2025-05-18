@@ -1,6 +1,14 @@
-import React from 'react';
-import { View, Text, StyleSheet, ScrollView, TouchableOpacity } from 'react-native';
+import React, { useState, useEffect } from 'react';
+import { 
+  View, 
+  Text, 
+  StyleSheet, 
+  ScrollView, 
+  TouchableOpacity,
+  ActivityIndicator
+} from 'react-native';
 import { COLORS } from '../../constants/colors';
+import { SCREENS } from '../../constants/routes';
 import { 
   BackIcon, 
   HeartIcon, 
@@ -8,23 +16,63 @@ import {
   StarIcon,
   CheckIcon
 } from '../../utils/MaterialIcons';
+import outfitApi from '../../api/outfitApi';
 
 const InsightsScreen = ({ route, navigation }) => {
-  // Get the analysis results from navigation params
-  const { analysisResults } = route.params || {
-    // Default mock data if no params are provided
-    analysisResults: {
-      colors: {
-        primary: 'Navy Blue',
-        secondary: ['White', 'Gray'],
-        harmony: 0.85
-      },
-      style: 'Business Casual',
-      suggestions: [
-        'Add a contrasting accessory',
-        'Consider a lighter colored jacket'
-      ],
-      occasion: 'business'
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState(null);
+  const [analysisResults, setAnalysisResults] = useState(null);
+  
+  // Get the analysis ID and/or results from navigation params
+  const { analysisId, initialResults } = route.params || {};
+  
+  useEffect(() => {
+    // If we have initial results from navigation params, use them
+    if (initialResults) {
+      setAnalysisResults(initialResults);
+      return;
+    }
+    
+    // If we have an analysis ID but no results, fetch them
+    if (analysisId) {
+      fetchAnalysisResults(analysisId);
+    }
+  }, [analysisId, initialResults]);
+  
+  const fetchAnalysisResults = async (id) => {
+    try {
+      setLoading(true);
+      setError(null);
+      
+      const response = await outfitApi.getOutfit(id);
+      
+      if (response && response.data && response.data.success) {
+        // Process insights from API response
+        const outfitData = response.data.data;
+        
+        // Extract insights and suggestions from outfit data
+        // Format may vary based on your API, adjust as needed
+        const insights = outfitData.insights || {};
+        const suggestions = outfitData.suggestions || {};
+        
+        setAnalysisResults({
+          colors: insights.colors || { 
+            primary: 'Unknown', 
+            secondary: [], 
+            harmony: 0.5 
+          },
+          style: insights.style?.category || 'Casual',
+          suggestions: suggestions.improvements || [],
+          occasion: outfitData.occasion || 'casual'
+        });
+      } else {
+        setError('Failed to load analysis results');
+      }
+    } catch (err) {
+      console.error('Error fetching analysis results:', err);
+      setError('An error occurred while loading your analysis');
+    } finally {
+      setLoading(false);
     }
   };
 
@@ -43,12 +91,18 @@ const InsightsScreen = ({ route, navigation }) => {
 
   // Helper function to render color chips
   const renderColorChip = (color, index) => {
+    // Handle missing or invalid colors
+    if (!color) return null;
+    
+    // Try to convert color name to CSS color if possible
+    let backgroundColor = color.toLowerCase();
+    
     return (
       <View key={index} style={styles.colorChipContainer}>
         <View 
           style={[
             styles.colorChip, 
-            { backgroundColor: color.toLowerCase() }
+            { backgroundColor }
           ]} 
         />
         <Text style={styles.colorChipText}>{color}</Text>
@@ -56,6 +110,96 @@ const InsightsScreen = ({ route, navigation }) => {
     );
   };
 
+  // Loading state
+  if (loading) {
+    return (
+      <View style={styles.container}>
+        <View style={styles.header}>
+          <TouchableOpacity 
+            style={styles.backButton}
+            onPress={() => navigation.goBack()}
+          >
+            <BackIcon size={24} color={COLORS.white} />
+          </TouchableOpacity>
+          <Text style={styles.headerTitle}>Outfit Analysis</Text>
+          <View style={{ width: 30 }} />
+        </View>
+        
+        <View style={styles.loadingContainer}>
+          <ActivityIndicator size="large" color={COLORS.primary} />
+          <Text style={styles.loadingText}>Loading analysis results...</Text>
+        </View>
+      </View>
+    );
+  }
+
+  // Error state
+  if (error) {
+    return (
+      <View style={styles.container}>
+        <View style={styles.header}>
+          <TouchableOpacity 
+            style={styles.backButton}
+            onPress={() => navigation.goBack()}
+          >
+            <BackIcon size={24} color={COLORS.white} />
+          </TouchableOpacity>
+          <Text style={styles.headerTitle}>Outfit Analysis</Text>
+          <View style={{ width: 30 }} />
+        </View>
+        
+        <View style={styles.errorContainer}>
+          <Text style={styles.errorTitle}>Oops!</Text>
+          <Text style={styles.errorMessage}>{error}</Text>
+          <TouchableOpacity 
+            style={styles.retryButton}
+            onPress={() => analysisId && fetchAnalysisResults(analysisId)}
+          >
+            <Text style={styles.retryButtonText}>Try Again</Text>
+          </TouchableOpacity>
+          <TouchableOpacity 
+            style={styles.backToHomeButton}
+            onPress={() => navigation.navigate(SCREENS.HOME)}
+          >
+            <Text style={styles.backToHomeText}>Back to Home</Text>
+          </TouchableOpacity>
+        </View>
+      </View>
+    );
+  }
+
+  // No data state
+  if (!analysisResults) {
+    return (
+      <View style={styles.container}>
+        <View style={styles.header}>
+          <TouchableOpacity 
+            style={styles.backButton}
+            onPress={() => navigation.goBack()}
+          >
+            <BackIcon size={24} color={COLORS.white} />
+          </TouchableOpacity>
+          <Text style={styles.headerTitle}>Outfit Analysis</Text>
+          <View style={{ width: 30 }} />
+        </View>
+        
+        <View style={styles.errorContainer}>
+          <Text style={styles.errorTitle}>No Analysis Found</Text>
+          <Text style={styles.errorMessage}>
+            Please analyze an outfit to see insights or select an outfit from your history.
+          </Text>
+          <TouchableOpacity 
+            style={styles.retryButton}
+            onPress={() => navigation.navigate(SCREENS.CAMERA)}
+          >
+            <Text style={styles.retryButtonText}>Analyze an Outfit</Text>
+          </TouchableOpacity>
+        </View>
+      </View>
+    );
+  }
+  
+  // Main content when we have data
   return (
     <View style={styles.container}>
       <View style={styles.header}>
@@ -83,49 +227,59 @@ const InsightsScreen = ({ route, navigation }) => {
         </View>
         
         {/* Color Analysis Section */}
-        <View style={styles.section}>
-          <Text style={styles.sectionTitle}>Color Analysis</Text>
-          
-          <View style={styles.colorSection}>
-            <Text style={styles.colorSectionTitle}>Primary Color</Text>
-            {renderColorChip(analysisResults.colors.primary, 'primary')}
+        {analysisResults.colors && (
+          <View style={styles.section}>
+            <Text style={styles.sectionTitle}>Color Analysis</Text>
+            
+            {analysisResults.colors.primary && (
+              <View style={styles.colorSection}>
+                <Text style={styles.colorSectionTitle}>Primary Color</Text>
+                {renderColorChip(analysisResults.colors.primary, 'primary')}
+              </View>
+            )}
+            
+            {analysisResults.colors.secondary && analysisResults.colors.secondary.length > 0 && (
+              <View style={styles.colorSection}>
+                <Text style={styles.colorSectionTitle}>Secondary Colors</Text>
+                <View style={styles.colorChipsRow}>
+                  {analysisResults.colors.secondary.map((color, index) => 
+                    renderColorChip(color, index)
+                  )}
+                </View>
+              </View>
+            )}
+            
+            {analysisResults.colors.harmony && (
+              <View style={styles.harmonySection}>
+                <Text style={styles.colorSectionTitle}>Color Harmony</Text>
+                {renderHarmonyScore(analysisResults.colors.harmony)}
+              </View>
+            )}
           </View>
-          
-          <View style={styles.colorSection}>
-            <Text style={styles.colorSectionTitle}>Secondary Colors</Text>
-            <View style={styles.colorChipsRow}>
-              {analysisResults.colors.secondary.map((color, index) => 
-                renderColorChip(color, index)
-              )}
-            </View>
-          </View>
-          
-          <View style={styles.harmonySection}>
-            <Text style={styles.colorSectionTitle}>Color Harmony</Text>
-            {renderHarmonyScore(analysisResults.colors.harmony)}
-          </View>
-        </View>
+        )}
         
         {/* Suggestions Section */}
-        <View style={styles.section}>
-          <Text style={styles.sectionTitle}>Style Suggestions</Text>
-          
-          {analysisResults.suggestions && analysisResults.suggestions.map((suggestion, index) => (
-            <View key={index} style={styles.suggestionItem}>
-              <CheckIcon size={18} color={COLORS.primary} style={styles.suggestionIcon} />
-              <Text style={styles.suggestionText}>
-                {typeof suggestion === 'object' ? suggestion.text || String(suggestion) : suggestion}
-              </Text>
-            </View>
-          ))}
-        </View>
+        {analysisResults.suggestions && analysisResults.suggestions.length > 0 && (
+          <View style={styles.section}>
+            <Text style={styles.sectionTitle}>Style Suggestions</Text>
+            
+            {analysisResults.suggestions.map((suggestion, index) => (
+              <View key={index} style={styles.suggestionItem}>
+                <CheckIcon size={18} color={COLORS.primary} style={styles.suggestionIcon} />
+                <Text style={styles.suggestionText}>
+                  {typeof suggestion === 'object' ? suggestion.text || String(suggestion) : suggestion}
+                </Text>
+              </View>
+            ))}
+          </View>
+        )}
         
         {/* Trend Match - Placeholder for now */}
         <View style={styles.section}>
           <Text style={styles.sectionTitle}>Trend Match</Text>
           <TouchableOpacity 
             style={styles.trendButton}
-            onPress={() => navigation.navigate('TrendReports')}
+            onPress={() => navigation.navigate(SCREENS.TREND_REPORTS)}
           >
             <Text style={styles.trendButtonText}>
               View Related Trends
@@ -135,7 +289,22 @@ const InsightsScreen = ({ route, navigation }) => {
         
         {/* Save & Share Buttons */}
         <View style={styles.actionButtons}>
-          <TouchableOpacity style={styles.saveButton}>
+          <TouchableOpacity 
+            style={styles.saveButton}
+            onPress={() => {
+              if (analysisId) {
+                outfitApi.updateOutfit(analysisId, { is_favorite: true })
+                  .then(() => {
+                    // Show success notification or feedback
+                    alert('Saved to Lookbook!');
+                  })
+                  .catch(err => {
+                    console.error('Error saving outfit:', err);
+                    alert('Failed to save outfit. Please try again.');
+                  });
+              }
+            }}
+          >
             <HeartIcon size={18} color={COLORS.white} style={styles.actionButtonIcon} />
             <Text style={styles.saveButtonText}>Save to Lookbook</Text>
           </TouchableOpacity>
@@ -149,7 +318,7 @@ const InsightsScreen = ({ route, navigation }) => {
         {/* Premium Promotion */}
         <TouchableOpacity 
           style={styles.premiumBox}
-          onPress={() => navigation.navigate('Subscription')}
+          onPress={() => navigation.navigate(SCREENS.SUBSCRIPTION)}
         >
           <Text style={styles.premiumTitle}>
             Want More Detailed Analysis?
@@ -348,6 +517,58 @@ const styles = StyleSheet.create({
     fontSize: 14,
     color: COLORS.text.primary,
     lineHeight: 20,
+  },
+  loadingContainer: {
+    flex: 1,
+    justifyContent: 'center',
+    alignItems: 'center',
+    padding: 20,
+  },
+  loadingText: {
+    marginTop: 12,
+    fontSize: 16,
+    color: COLORS.text.primary,
+  },
+  errorContainer: {
+    flex: 1,
+    justifyContent: 'center',
+    alignItems: 'center',
+    padding: 20,
+  },
+  errorTitle: {
+    fontSize: 18,
+    fontWeight: 'bold',
+    color: COLORS.error,
+    marginBottom: 8,
+  },
+  errorMessage: {
+    fontSize: 14,
+    color: COLORS.text.primary,
+    textAlign: 'center',
+    marginBottom: 16,
+  },
+  retryButton: {
+    backgroundColor: COLORS.primary,
+    paddingVertical: 12,
+    paddingHorizontal: 24,
+    borderRadius: 8,
+    marginBottom: 8,
+  },
+  retryButtonText: {
+    color: COLORS.white,
+    fontSize: 14,
+    fontWeight: '500',
+  },
+  backToHomeButton: {
+    backgroundColor: COLORS.lightGray,
+    paddingVertical: 12,
+    paddingHorizontal: 24,
+    borderRadius: 8,
+  },
+  backToHomeText: {
+    color: COLORS.text.primary,
+    fontSize: 14,
+    fontWeight: '500',
   },
 });
 

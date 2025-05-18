@@ -57,6 +57,17 @@ const userApi = {
     }
   },
   
+  // Get the user's activity history
+  getActivityHistory: async (filter = 'all') => {
+    try {
+      const response = await apiClient.get(`/user/history?filter=${filter}`);
+      return response;
+    } catch (error) {
+      console.error('Get activity history error:', error);
+      throw error;
+    }
+  },
+  
   // Get the user's subscription status
   getSubscriptionStatus: async () => {
     try {

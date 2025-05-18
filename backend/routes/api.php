@@ -58,6 +58,7 @@ Route::middleware('auth:sanctum')->group(function () {
     
     // User activity route
     Route::get('/user/activity', [UserController::class, 'getUserActivity']);
+    Route::get('/user/history', [UserController::class, 'getActivityHistory']);
     
     // Style preferences routes
     Route::get('/user/style-preferences', [UserController::class, 'getStylePreferences']);
@@ -71,6 +72,7 @@ Route::middleware('auth:sanctum')->group(function () {
     
     // Other outfit routes (no limits)
     Route::get('/outfits', [OutfitController::class, 'index']);
+    Route::get('/outfits/lookbook', [OutfitController::class, 'getLookbook']);
     Route::get('/outfits/{id}', [OutfitController::class, 'show']);
     Route::put('/outfits/{id}', [OutfitController::class, 'update']);
     Route::delete('/outfits/{id}', [OutfitController::class, 'destroy']);

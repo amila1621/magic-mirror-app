@@ -23,32 +23,9 @@ import {
 } from '../utils/Icons';
 import { fetchStyleInspiration } from '../services/unsplashService';
 import { PremiumBanner } from '../components/premium';
+import outfitApi from '../api/outfitApi';
 
-// Mock data - would come from API in a real app
-const FEATURED_OUTFITS = [
-  {
-    id: '1',
-    title: 'Summer Casual',
-    description: 'Perfect for weekend brunch',
-    image: require('../assets/images/outfit-placeholder.png'),
-    matchScore: 87
-  },
-  {
-    id: '2',
-    title: 'Office Chic',
-    description: 'Professional and stylish',
-    image: require('../assets/images/outfit-placeholder.png'),
-    matchScore: 92
-  },
-  {
-    id: '3',
-    title: 'Evening Elegance',
-    description: 'For special occasions',
-    image: require('../assets/images/outfit-placeholder.png'),
-    matchScore: 79
-  }
-];
-
+// Mock data for styles (will be fetched from real API when available)
 const STYLE_INSPIRATION = [
   {
     id: '1',
@@ -120,21 +97,88 @@ const HomeScreen = ({ navigation }) => {
   const [styleInspirationPage, setStyleInspirationPage] = useState(1);
   const [loadingMoreStyles, setLoadingMoreStyles] = useState(false);
   const [styleInspirationEndReached, setStyleInspirationEndReached] = useState(false);
+  const [featuredOutfits, setFeaturedOutfits] = useState([]);
+  const [loadingOutfits, setLoadingOutfits] = useState(true);
+  const [outfitsError, setOutfitsError] = useState(null);
   const ITEMS_PER_PAGE = 4;
 
   useEffect(() => {
-    // Simulate API loading
-    const timer = setTimeout(() => {
-      setIsLoading(false);
-    }, 1500);
-
-    return () => clearTimeout(timer);
-  }, []);
-
-  useEffect(() => {
-    // Load initial style inspiration data
+    // Load initial data
+    fetchUserOutfits();
     loadStyleInspirationData(1);
   }, []);
+
+  // Fetch real user outfits from the API
+  const fetchUserOutfits = async () => {
+    try {
+      setLoadingOutfits(true);
+      setOutfitsError(null);
+      
+      const response = await outfitApi.getOutfits();
+      console.log('Outfits API response:', response); // Add debug logging
+      
+      // Process the API response
+      if (response && response.data && response.data.success && Array.isArray(response.data.data.data)) {
+        // Extract outfits from nested response structure
+        let outfitsData = response.data.data.data || [];
+        
+        // Sort by most recent first and limit to 3 for featured section
+        outfitsData = outfitsData
+          .sort((a, b) => new Date(b.created_at) - new Date(a.created_at))
+          .slice(0, 3);
+        
+        // Transform to match the UI format needed
+        const formattedOutfits = outfitsData.map(outfit => ({
+          id: outfit.id,
+          title: outfit.title || 'My Outfit',
+          description: outfit.analysis_summary || 'Outfit analysis',
+          image: { uri: outfit.image_path || outfit.image_url },
+          matchScore: outfit.match_score || Math.floor(Math.random() * 30) + 70, // If no real score, generate one
+          created_at: outfit.created_at
+        }));
+        
+        setFeaturedOutfits(formattedOutfits);
+      } else if (response && response.data) {
+        // Alternative response format - ensure outfits is an array
+        const outfitsData = Array.isArray(response.data) ? response.data : [];
+        
+        if (outfitsData.length > 0) {
+          const formattedOutfits = outfitsData.slice(0, 3).map(outfit => ({
+            id: outfit.id,
+            title: outfit.title || 'My Outfit',
+            description: outfit.analysis_summary || 'Outfit analysis',
+            image: { uri: outfit.image_path || outfit.image_url },
+            matchScore: outfit.match_score || Math.floor(Math.random() * 30) + 70,
+            created_at: outfit.created_at
+          }));
+          setFeaturedOutfits(formattedOutfits);
+        } else {
+          // No outfits found
+          setFeaturedOutfits([]);
+        }
+      } else {
+        // Empty response
+        setFeaturedOutfits([]);
+      }
+    } catch (error) {
+      console.error('Error fetching user outfits:', error);
+      setOutfitsError('Failed to load your outfits.');
+      setFeaturedOutfits([]);
+    } finally {
+      setLoadingOutfits(false);
+      setIsLoading(false); // Complete the overall loading state
+    }
+  };
+
+  useEffect(() => {
+    // Simulate API loading if nothing else is loading
+    if (!loadingOutfits && featuredOutfits.length === 0) {
+      const timer = setTimeout(() => {
+        setIsLoading(false);
+      }, 1000);
+      return () => clearTimeout(timer);
+    }
+  }, [loadingOutfits, featuredOutfits]);
 
   // Function to load more style inspiration data when reaching end of list
   const loadMoreStylesOnScroll = () => {
@@ -370,7 +414,7 @@ const HomeScreen = ({ navigation }) => {
           </View>
           
           <FlatList
-            data={FEATURED_OUTFITS}
+            data={featuredOutfits}
             keyExtractor={(item) => item.id}
             renderItem={renderOutfitCard}
             horizontal

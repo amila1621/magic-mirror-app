@@ -285,6 +285,38 @@ class OutfitController extends Controller
     }
 
     /**
+     * Get saved/favorite outfits for the user (Lookbook).
+     *
+     * @param  \Illuminate\Http\Request  $request
+     * @return \Illuminate\Http\Response
+     */
+    public function getLookbook(Request $request)
+    {
+        $perPage = $request->query('per_page', 10);
+        $outfits = $request->user()->outfits()
+            ->where('is_favorite', true)
+            ->with('tags')
+            ->orderBy('created_at', 'desc')
+            ->paginate($perPage);
+
+        // Process each outfit to properly decode JSON fields
+        $outfits->through(function ($outfit) {
+            if (is_string($outfit->insights)) {
+                $outfit->insights = json_decode($outfit->insights);
+            }
+            if (is_string($outfit->suggestions)) {
+                $outfit->suggestions = json_decode($outfit->suggestions);
+            }
+            return $outfit;
+        });
+
+        return response()->json([
+            'success' => true,
+            'data' => $outfits
+        ]);
+    }
+
+    /**
      * Add tags based on analysis data.
      *
      * @param  \App\Models\Outfit  $outfit

@@ -7,8 +7,10 @@ import {
   TouchableOpacity,
   Image,
   SafeAreaView,
+  ActivityIndicator,
 } from 'react-native';
 import { COLORS } from '../../constants/colors';
+import { SCREENS } from '../../constants/routes'; // Import SCREENS constants
 import { BackIcon, FilterIcon, CalendarIcon } from '../../utils/MaterialIcons';
 import { userApi } from '../../api';
 
@@ -16,64 +18,31 @@ const HistoryScreen = ({ navigation }) => {
   const [historyItems, setHistoryItems] = useState([]);
   const [loading, setLoading] = useState(true);
   const [filter, setFilter] = useState('all'); // 'all', 'week', 'month'
+  const [error, setError] = useState(null);
 
   useEffect(() => {
-    // Fetch history data
+    // Fetch history data from the API
     const fetchHistory = async () => {
       try {
         setLoading(true);
-        // In a real app, you'd fetch from your API with proper filtering
-        // For now, we'll just use userApi.getUserActivity as a placeholder
-        const response = await userApi.getUserActivity();
+        setError(null);
         
-        // This is sample data - in production, you'd get this from your API
-        const mockHistoryData = [
-          {
-            id: '1',
-            date: '2023-05-15',
-            imageUrl: 'https://via.placeholder.com/150',
-            type: 'analysis',
-            title: 'Casual Outfit Analysis',
-            summary: 'Casual style with modern elements, good color coordination.'
-          },
-          {
-            id: '2',
-            date: '2023-05-12',
-            imageUrl: 'https://via.placeholder.com/150',
-            type: 'analysis',
-            title: 'Business Meeting Look',
-            summary: 'Professional attire with clean lines and subdued tones.'
-          },
-          {
-            id: '3',
-            date: '2023-05-08',
-            imageUrl: 'https://via.placeholder.com/150',
-            type: 'saved',
-            title: 'Saved to Lookbook',
-            summary: 'Casual Friday outfit saved to your collection.'
-          },
-          {
-            id: '4',
-            date: '2023-05-03',
-            imageUrl: 'https://via.placeholder.com/150',
-            type: 'analysis',
-            title: 'Evening Event Outfit',
-            summary: 'Formal attire suitable for evening events and gatherings.'
-          },
-          {
-            id: '5',
-            date: '2023-04-29',
-            imageUrl: 'https://via.placeholder.com/150',
-            type: 'saved',
-            title: 'Saved to Lookbook',
-            summary: 'Weekend casual outfit saved to your collection.'
-          }
-        ];
+        const response = await userApi.getActivityHistory(filter);
         
-        setHistoryItems(mockHistoryData);
+        if (response && response.data && Array.isArray(response.data)) {
+          setHistoryItems(response.data);
+        } else if (response && response.data && response.data.success && Array.isArray(response.data.data)) {
+          // Handle nested response structure
+          setHistoryItems(response.data.data);
+        } else {
+          console.warn('Unexpected API response format:', response);
+          setHistoryItems([]);
+        }
+        
         setLoading(false);
       } catch (error) {
         console.error('Error fetching history:', error);
+        setError('Failed to load history. Please try again later.');
         setLoading(false);
       }
     };
@@ -89,9 +58,13 @@ const HistoryScreen = ({ navigation }) => {
   const renderHistoryItem = ({ item }) => (
     <TouchableOpacity
       style={styles.historyItem}
-      onPress={() => navigation.navigate('OutfitDetails', { id: item.id })}
+      onPress={() => navigation.navigate(SCREENS.OUTFIT_DETAILS, { id: item.id })} // Use SCREENS constant
     >
-      <Image source={{ uri: item.imageUrl }} style={styles.historyImage} />
+      <Image 
+        source={{ uri: item.imageUrl }} 
+        style={styles.historyImage}
+        defaultSource={require('../../../assets/images/placeholder-outfit.png')}
+      />
       <View style={styles.historyContent}>
         <Text style={styles.historyDate}>{formatDate(item.date)}</Text>
         <Text style={styles.historyTitle}>{item.title}</Text>
@@ -107,20 +80,46 @@ const HistoryScreen = ({ navigation }) => {
     </TouchableOpacity>
   );
   
-  const EmptyListComponent = () => (
-    <View style={styles.emptyContainer}>
-      <Text style={styles.emptyTitle}>No History Yet</Text>
-      <Text style={styles.emptyText}>
-        Your outfit analysis and saved looks history will appear here.
-      </Text>
-      <TouchableOpacity
-        style={styles.emptyButton}
-        onPress={() => navigation.navigate('Camera')}
-      >
-        <Text style={styles.emptyButtonText}>Analyze an Outfit</Text>
-      </TouchableOpacity>
-    </View>
-  );
+  const EmptyListComponent = () => {
+    if (loading) {
+      return (
+        <View style={styles.emptyContainer}>
+          <ActivityIndicator size="large" color={COLORS.primary} />
+          <Text style={[styles.emptyText, {marginTop: 16}]}>Loading history...</Text>
+        </View>
+      );
+    }
+    
+    if (error) {
+      return (
+        <View style={styles.emptyContainer}>
+          <Text style={styles.emptyTitle}>Error</Text>
+          <Text style={styles.emptyText}>{error}</Text>
+          <TouchableOpacity
+            style={styles.emptyButton}
+            onPress={() => fetchHistory()}
+          >
+            <Text style={styles.emptyButtonText}>Try Again</Text>
+          </TouchableOpacity>
+        </View>
+      );
+    }
+    
+    return (
+      <View style={styles.emptyContainer}>
+        <Text style={styles.emptyTitle}>No History Yet</Text>
+        <Text style={styles.emptyText}>
+          Your outfit analysis and saved looks history will appear here.
+        </Text>
+        <TouchableOpacity
+          style={styles.emptyButton}
+          onPress={() => navigation.navigate('Camera')}
+        >
+          <Text style={styles.emptyButtonText}>Analyze an Outfit</Text>
+        </TouchableOpacity>
+      </View>
+    );
+  };
 
   return (
     <SafeAreaView style={styles.container}>
@@ -184,7 +183,7 @@ const HistoryScreen = ({ navigation }) => {
       <FlatList
         data={historyItems}
         renderItem={renderHistoryItem}
-        keyExtractor={item => item.id}
+        keyExtractor={item => item.id.toString()}
         contentContainerStyle={styles.listContent}
         ListEmptyComponent={EmptyListComponent}
       />
