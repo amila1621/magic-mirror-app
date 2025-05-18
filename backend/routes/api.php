@@ -56,6 +56,9 @@ Route::middleware('auth:sanctum')->group(function () {
     Route::get('/user/profile', [UserController::class, 'profile']);
     Route::put('/user/profile', [UserController::class, 'updateProfile']);
     
+    // User activity route
+    Route::get('/user/activity', [UserController::class, 'getUserActivity']);
+    
     // Style preferences routes
     Route::get('/user/style-preferences', [UserController::class, 'getStylePreferences']);
     Route::put('/user/style-preferences', [UserController::class, 'updateStylePreferences']);

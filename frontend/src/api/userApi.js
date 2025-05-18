@@ -46,6 +46,17 @@ const userApi = {
     }
   },
   
+  // Get the user's fashion activity data
+  getUserActivity: async () => {
+    try {
+      const response = await apiClient.get('/user/activity');
+      return response;
+    } catch (error) {
+      console.error('Get user activity error:', error);
+      throw error;
+    }
+  },
+  
   // Get the user's subscription status
   getSubscriptionStatus: async () => {
     try {

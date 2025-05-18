@@ -152,4 +152,31 @@ class UserController extends Controller
             'data' => $stylePreference
         ]);
     }
+
+    /**
+     * Get the authenticated user's activity statistics.
+     *
+     * @param  \Illuminate\Http\Request  $request
+     * @return \Illuminate\Http\Response
+     */
+    public function getUserActivity(Request $request)
+    {
+        $user = $request->user();
+        
+        // Count analyzed outfits (total outfits the user has analyzed)
+        $analyzedOutfitsCount = $user->outfits()->count();
+        
+        // Count saved/favorite outfits
+        $savedOutfitsCount = $user->outfits()->where('is_favorite', true)->count();
+        
+        return response()->json([
+            'success' => true,
+            'data' => [
+                'analyzedOutfitsCount' => $analyzedOutfitsCount,
+                'savedOutfitsCount' => $savedOutfitsCount,
+                'lastAnalysisDate' => $user->last_analysis_date,
+                'dailyAnalysisCount' => $user->daily_analysis_count
+            ]
+        ]);
+    }
 }
