@@ -14,6 +14,9 @@ import HomeScreen from '../screens/HomeScreen';
 import CameraScreen from '../screens/camera/CameraScreen';
 import PhotoPreviewScreen from '../screens/camera/PhotoPreviewScreen';
 import InsightsScreen from '../screens/insights/InsightsScreen';
+import StyleInspirationScreen from '../screens/StyleInspirationScreen'; 
+import HistoryScreen from '../screens/history/HistoryScreen';
+import ProfileScreen from '../screens/profile/ProfileScreen';
 
 // Import test screens
 import ConnectionTestScreen from '../screens/ConnectionTestScreen';
@@ -78,7 +81,7 @@ const MainTabNavigator = () => {
       />
       <Tab.Screen 
         name={SCREENS.PROFILE} 
-        component={ProfilePlaceholder}
+        component={ProfileScreen}
         options={{
           tabBarLabel: 'Profile',
           tabBarIcon: ({ color, size }) => (
@@ -89,14 +92,6 @@ const MainTabNavigator = () => {
     </Tab.Navigator>
   );
 };
-
-// Placeholder for Profile screen
-const ProfilePlaceholder = () => (
-  <View style={{ flex: 1, justifyContent: 'center', alignItems: 'center' }}>
-    <Text style={{ fontSize: 18, fontWeight: 'bold' }}>Profile Screen</Text>
-    <Text style={{ marginTop: 10 }}>Coming soon!</Text>
-  </View>
-);
 
 // Placeholder for ForgotPassword screen
 const ForgotPasswordPlaceholder = () => (
@@ -161,8 +156,10 @@ const AppNavigator = () => {
             <Stack.Screen name={SCREENS.MAIN_STACK} component={MainTabNavigator} />
             <Stack.Screen name={SCREENS.PHOTO_PREVIEW} component={PhotoPreviewScreen} />
             <Stack.Screen name={SCREENS.INSIGHTS} component={InsightsScreen} />
+            <Stack.Screen name={SCREENS.STYLE_INSPIRATION} component={StyleInspirationScreen} />
             <Stack.Screen name={SCREENS.CONNECTION_TEST} component={ConnectionTestScreen} />
             <Stack.Screen name={SCREENS.API_TEST} component={ApiTestScreen} />
+            <Stack.Screen name={SCREENS.HISTORY} component={HistoryScreen} />
           </>
         )}
       </Stack.Navigator>

@@ -13,7 +13,7 @@ import {
 import { COLORS } from '../../constants/colors';
 import { SCREENS } from '../../constants/routes';
 import { useAuthStore } from '../../store/zustand';
-import { authApi } from '../../api';
+import { authApi, userApi } from '../../api';
 import { 
   BackIcon, 
   LogoutIcon,
@@ -28,39 +28,64 @@ const ProfileScreen = ({ navigation }) => {
   
   // Initialize local state with auth user data or fallback to default values
   const [user, setUser] = useState({
-    name: authUser?.name || 'Alex Johnson',
-    email: authUser?.email || 'alex.johnson@example.com',
+    name: authUser?.name || '',
+    email: authUser?.email || '',
     profileImage: authUser?.profileImage || null,
     subscription: authUser?.subscription || 'free',
-    stylePreferences: authUser?.stylePreferences || {
-      casual: true,
-      formal: false,
-      business: true,
-      athletic: false,
-      vintage: true
-    },
+    stylePreferences: authUser?.stylePreferences || {},
     notifications: authUser?.notifications !== undefined ? authUser.notifications : true,
-    darkMode: authUser?.darkMode !== undefined ? authUser.darkMode : false
+    darkMode: authUser?.darkMode !== undefined ? authUser.darkMode : false,
+    // Add activity metrics with default values
+    analyzedOutfitsCount: authUser?.analyzedOutfitsCount || 0,
+    savedOutfitsCount: authUser?.savedOutfitsCount || 0
   });
 
-  // Update local state when auth user changes
+  // Fetch user profile from backend
   useEffect(() => {
-    if (authUser) {
-      setUser(prevState => ({
-        ...prevState,
-        name: authUser.name || prevState.name,
-        email: authUser.email || prevState.email,
-        profileImage: authUser.profileImage || prevState.profileImage,
-        subscription: authUser.subscription || prevState.subscription,
-      }));
-    }
-  }, [authUser]);
+    const fetchUserProfile = async () => {
+      try {
+        // Also fetch user activity stats
+        const profileData = await userApi.getProfile();
+        const userData = profileData.data || profileData;
+        console.log('Profile data fetched:', userData);
+        
+        // Ensure we update all user fields including activity data
+        setUser(prevUser => ({
+          ...prevUser,
+          ...userData,
+        }));
+        updateUser(userData);
+        
+        // Fetch fashion activity stats if not included in profile data
+        if (!userData.analyzedOutfitsCount || !userData.savedOutfitsCount) {
+          try {
+            const activityData = await userApi.getUserActivity();
+            const activityStats = activityData.data || activityData;
+            
+            setUser(prevUser => ({
+              ...prevUser,
+              analyzedOutfitsCount: activityStats.analyzedOutfitsCount || 0,
+              savedOutfitsCount: activityStats.savedOutfitsCount || 0
+            }));
+            
+            updateUser({
+              analyzedOutfitsCount: activityStats.analyzedOutfitsCount || 0,
+              savedOutfitsCount: activityStats.savedOutfitsCount || 0
+            });
+          } catch (activityError) {
+            console.error('Error fetching activity data:', activityError);
+          }
+        }
+      } catch (error) {
+        console.error('Error fetching user profile:', error);
+      }
+    };
 
-  // Number of previous analyses
-  const outfitAnalysisCount = 8;
-  
-  // Number of saved outfits
-  const savedOutfitsCount = 5;
+    // Always fetch fresh data when the component mounts if user is authenticated
+    if (authUser?.id) {
+      fetchUserProfile();
+    }
+  }, [authUser?.id]);
 
   // Toggle switch handler
   const toggleSwitch = (setting) => {
@@ -194,14 +219,14 @@ const ProfileScreen = ({ navigation }) => {
           
           <View style={styles.statsContainer}>
             <View style={styles.statItem}>
-              <Text style={styles.statNumber}>{outfitAnalysisCount}</Text>
+              <Text style={styles.statNumber}>{user.analyzedOutfitsCount}</Text>
               <Text style={styles.statLabel}>Analyzed Outfits</Text>
             </View>
             
             <View style={styles.statDivider} />
             
             <View style={styles.statItem}>
-              <Text style={styles.statNumber}>{savedOutfitsCount}</Text>
+              <Text style={styles.statNumber}>{user.savedOutfitsCount}</Text>
               <Text style={styles.statLabel}>Saved Looks</Text>
             </View>
           </View>

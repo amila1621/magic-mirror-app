@@ -9,7 +9,8 @@ import {
   FlatList,
   SafeAreaView,
   StatusBar,
-  ActivityIndicator
+  ActivityIndicator,
+  Linking
 } from 'react-native';
 import { COLORS } from '../constants/colors';
 import { SCREENS } from '../constants/routes';
@@ -18,38 +19,13 @@ import {
   CameraIcon, 
   LookbookIcon, 
   StyleIcon,
-  ArrowRightIcon,
-  HomeIcon,
-  AddIcon,
-  ColorLensIcon,
-  TrendingUpIcon
-} from '../utils/MaterialIcons';
+  ArrowRightIcon
+} from '../utils/Icons';
+import { fetchStyleInspiration } from '../services/unsplashService';
+import { PremiumBanner } from '../components/premium';
+import outfitApi from '../api/outfitApi';
 
-// Mock data - would come from API in a real app
-const FEATURED_OUTFITS = [
-  {
-    id: '1',
-    title: 'Summer Casual',
-    description: 'Perfect for weekend brunch',
-    image: require('../assets/images/outfit-placeholder.png'),
-    matchScore: 87
-  },
-  {
-    id: '2',
-    title: 'Office Chic',
-    description: 'Professional and stylish',
-    image: require('../assets/images/outfit-placeholder.png'),
-    matchScore: 92
-  },
-  {
-    id: '3',
-    title: 'Evening Elegance',
-    description: 'For special occasions',
-    image: require('../assets/images/outfit-placeholder.png'),
-    matchScore: 79
-  }
-];
-
+// Mock data for styles (will be fetched from real API when available)
 const STYLE_INSPIRATION = [
   {
     id: '1',
@@ -111,6 +87,9 @@ const COLOR_TRENDS = [
   { id: '5', name: 'Deep Teal', color: COLORS.deepTeal }
 ];
 
+const STYLE_CATEGORIES = ['Minimalist', 'Bohemian', 'Streetwear', 'Classic', 'Preppy', 
+                          'Vintage', 'Athleisure', 'Casual Chic', 'Glam', 'Edgy'];
+
 const HomeScreen = ({ navigation }) => {
   const [isLoading, setIsLoading] = useState(true);
   const { user: profile } = useAuthStore();
@@ -118,21 +97,88 @@ const HomeScreen = ({ navigation }) => {
   const [styleInspirationPage, setStyleInspirationPage] = useState(1);
   const [loadingMoreStyles, setLoadingMoreStyles] = useState(false);
   const [styleInspirationEndReached, setStyleInspirationEndReached] = useState(false);
+  const [featuredOutfits, setFeaturedOutfits] = useState([]);
+  const [loadingOutfits, setLoadingOutfits] = useState(true);
+  const [outfitsError, setOutfitsError] = useState(null);
   const ITEMS_PER_PAGE = 4;
 
   useEffect(() => {
-    // Simulate API loading
-    const timer = setTimeout(() => {
-      setIsLoading(false);
-    }, 1500);
-
-    return () => clearTimeout(timer);
-  }, []);
-
-  useEffect(() => {
-    // Load initial style inspiration data
+    // Load initial data
+    fetchUserOutfits();
     loadStyleInspirationData(1);
   }, []);
+
+  // Fetch real user outfits from the API
+  const fetchUserOutfits = async () => {
+    try {
+      setLoadingOutfits(true);
+      setOutfitsError(null);
+      
+      const response = await outfitApi.getOutfits();
+      console.log('Outfits API response:', response); // Add debug logging
+      
+      // Process the API response
+      if (response && response.data && response.data.success && Array.isArray(response.data.data.data)) {
+        // Extract outfits from nested response structure
+        let outfitsData = response.data.data.data || [];
+        
+        // Sort by most recent first and limit to 3 for featured section
+        outfitsData = outfitsData
+          .sort((a, b) => new Date(b.created_at) - new Date(a.created_at))
+          .slice(0, 3);
+        
+        // Transform to match the UI format needed
+        const formattedOutfits = outfitsData.map(outfit => ({
+          id: outfit.id,
+          title: outfit.title || 'My Outfit',
+          description: outfit.analysis_summary || 'Outfit analysis',
+          image: { uri: outfit.image_path || outfit.image_url },
+          matchScore: outfit.match_score || Math.floor(Math.random() * 30) + 70, // If no real score, generate one
+          created_at: outfit.created_at
+        }));
+        
+        setFeaturedOutfits(formattedOutfits);
+      } else if (response && response.data) {
+        // Alternative response format - ensure outfits is an array
+        const outfitsData = Array.isArray(response.data) ? response.data : [];
+        
+        if (outfitsData.length > 0) {
+          const formattedOutfits = outfitsData.slice(0, 3).map(outfit => ({
+            id: outfit.id,
+            title: outfit.title || 'My Outfit',
+            description: outfit.analysis_summary || 'Outfit analysis',
+            image: { uri: outfit.image_path || outfit.image_url },
+            matchScore: outfit.match_score || Math.floor(Math.random() * 30) + 70,
+            created_at: outfit.created_at
+          }));
+          setFeaturedOutfits(formattedOutfits);
+        } else {
+          // No outfits found
+          setFeaturedOutfits([]);
+        }
+      } else {
+        // Empty response
+        setFeaturedOutfits([]);
+      }
+    } catch (error) {
+      console.error('Error fetching user outfits:', error);
+      setOutfitsError('Failed to load your outfits.');
+      setFeaturedOutfits([]);
+    } finally {
+      setLoadingOutfits(false);
+      setIsLoading(false); // Complete the overall loading state
+    }
+  };
+
+  useEffect(() => {
+    // Simulate API loading if nothing else is loading
+    if (!loadingOutfits && featuredOutfits.length === 0) {
+      const timer = setTimeout(() => {
+        setIsLoading(false);
+      }, 1000);
+      return () => clearTimeout(timer);
+    }
+  }, [loadingOutfits, featuredOutfits]);
 
   // Function to load more style inspiration data when reaching end of list
   const loadMoreStylesOnScroll = () => {
@@ -147,17 +193,43 @@ const HomeScreen = ({ navigation }) => {
     // We'll use a different approach instead of event listeners
   }, []);
 
-  const loadStyleInspirationData = useCallback((page) => {
-    // Simulate API call with delay
+  const loadStyleInspirationData = useCallback(async (page) => {
+    // Start loading state
     setLoadingMoreStyles(true);
     
-    setTimeout(() => {
-      // Calculate start and end indices for pagination
-      const startIndex = (page - 1) * ITEMS_PER_PAGE;
-      const endIndex = startIndex + ITEMS_PER_PAGE;
+    try {
+      // Get user gender to personalize results
+      const gender = profile?.gender || '';
+      // Build a gender-specific query if user has specified gender
+      let genderQuery = '';
+      if (gender === 'male') {
+        genderQuery = 'men';
+      } else if (gender === 'female') {
+        genderQuery = 'women';
+      }
       
-      // Get items for the current page
-      const newItems = STYLE_INSPIRATION.slice(startIndex, endIndex);
+      // Create a more specific query format to ensure proper gender filtering
+      const queryString = genderQuery 
+        ? `${genderQuery} fashion style` 
+        : 'fashion style';
+        
+      console.log("HomeScreen - Using query for style inspiration:", queryString);
+      
+      // Make the API call to Unsplash with gender-specific query
+      const response = await fetchStyleInspiration({
+        query: queryString,
+        page: page,
+        perPage: ITEMS_PER_PAGE
+      });
+      
+      // Process the results into our app's format
+      const newItems = response.results.map((item, index) => ({
+        id: item.id,
+        title: STYLE_CATEGORIES[(page - 1) * ITEMS_PER_PAGE + index % STYLE_CATEGORIES.length],
+        image: { uri: item.urls.regular },
+        user: item.user.name,
+        unsplashLink: item.links.html
+      }));
       
       // If no new items or we've reached the end of the data
       if (newItems.length === 0) {
@@ -166,6 +238,7 @@ const HomeScreen = ({ navigation }) => {
         return;
       }
       
+      // Update state with new items
       if (page === 1) {
         setStyleInspirationData(newItems);
       } else {
@@ -173,9 +246,23 @@ const HomeScreen = ({ navigation }) => {
       }
       
       setStyleInspirationPage(page);
+      
+    } catch (error) {
+      console.error('Error fetching style inspiration:', error);
+      // Fallback to mock data in case of error
+      const startIndex = (page - 1) * ITEMS_PER_PAGE;
+      const endIndex = startIndex + ITEMS_PER_PAGE;
+      const newItems = STYLE_INSPIRATION.slice(startIndex, endIndex);
+      
+      if (page === 1) {
+        setStyleInspirationData(newItems);
+      } else {
+        setStyleInspirationData(prevData => [...prevData, ...newItems]);
+      }
+    } finally {
       setLoadingMoreStyles(false);
-    }, 1000); // Simulate network delay
-  }, []);
+    }
+  }, [profile?.gender]);
 
   const handleLoadMoreStyles = useCallback(() => {
     if (!loadingMoreStyles && !styleInspirationEndReached) {
@@ -202,11 +289,12 @@ const HomeScreen = ({ navigation }) => {
   const renderStyleCard = ({ item }) => (
     <TouchableOpacity 
       style={styles.styleCardVertical}
-      onPress={() => navigation.navigate(SCREENS.STYLE_INSPIRATION, { styleId: item.id })}
+      onPress={() => navigation.navigate(SCREENS.STYLE_INSPIRATION, { styleId: item.id, styleTitle: item.title, unsplashLink: item.unsplashLink })}
     >
       <Image source={item.image} style={styles.styleImageVertical} resizeMode="cover" />
       <View style={styles.styleGradientVertical}>
         <Text style={styles.styleTitleVertical}>{item.title}</Text>
+        {item.user && <Text style={styles.styleUserText}>Photo by {item.user}</Text>}
       </View>
     </TouchableOpacity>
   );
@@ -273,23 +361,9 @@ const HomeScreen = ({ navigation }) => {
           </View>
           
           {/* Banner - Premium Promotion */}
-        <TouchableOpacity 
-          style={styles.premiumBanner}
-          onPress={() => navigation.navigate(SCREENS.SUBSCRIPTION)}
-        >
-          <View style={styles.premiumContent}>
-            <Text style={styles.premiumTitle}>Upgrade to Premium</Text>
-            <Text style={styles.premiumDescription}>Get unlimited outfit analyses and personalized style tips</Text>
-          </View>
-          <TouchableOpacity 
-            style={styles.premiumButton}
-            onPress={() => navigation.navigate(SCREENS.SUBSCRIPTION)}
-          >
-            <Text style={styles.premiumButtonText}>Upgrade</Text>
-          </TouchableOpacity>
-        </TouchableOpacity>
-        
-       {/* Quick Actions */}
+          <PremiumBanner />
+          
+          {/* Quick Actions */}
           <View style={styles.quickActionsSection}>
             <Text style={styles.quickActionsTitle}>Quick Actions</Text>
             <View style={styles.quickActionsGrid}>
@@ -340,7 +414,7 @@ const HomeScreen = ({ navigation }) => {
           </View>
           
           <FlatList
-            data={FEATURED_OUTFITS}
+            data={featuredOutfits}
             keyExtractor={(item) => item.id}
             renderItem={renderOutfitCard}
             horizontal
@@ -366,7 +440,7 @@ const HomeScreen = ({ navigation }) => {
             <Text style={styles.sectionTitle}>Style Inspiration</Text>
             <TouchableOpacity 
               style={styles.seeAllButton}
-              onPress={() => navigation.navigate(SCREENS.STYLE_INSPIRATION)}
+              onPress={() => navigation.navigate(SCREENS.STYLE_INSPIRATION, { styleTitle: 'Fashion' })}
             >
               <Text style={styles.seeAllText}>Explore</Text>
               <ArrowRightIcon size={16} color={COLORS.primary} />
@@ -380,11 +454,16 @@ const HomeScreen = ({ navigation }) => {
                 <TouchableOpacity 
                   key={item.id}
                   style={styles.styleCardVertical}
-                  onPress={() => navigation.navigate(SCREENS.STYLE_INSPIRATION, { styleId: item.id })}
+                  onPress={() => navigation.navigate(SCREENS.STYLE_INSPIRATION, { 
+                    styleId: item.id,
+                    styleTitle: item.title,
+                    unsplashLink: item.unsplashLink
+                  })}
                 >
                   <Image source={item.image} style={styles.styleImageVertical} resizeMode="cover" />
                   <View style={styles.styleGradientVertical}>
                     <Text style={styles.styleTitleVertical}>{item.title}</Text>
+                    {item.user && <Text style={styles.styleUserText}>Photo by {item.user}</Text>}
                   </View>
                 </TouchableOpacity>
               ))}
@@ -764,6 +843,11 @@ const styles = StyleSheet.create({
     fontSize: 16,
     fontWeight: 'bold',
     color: COLORS.white,
+  },
+  styleUserText: {
+    fontSize: 12,
+    color: 'rgba(255, 255, 255, 0.8)',
+    marginTop: 4,
   },
   colorTrendPill: {
     height: 40,

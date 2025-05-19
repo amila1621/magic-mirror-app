@@ -17,6 +17,7 @@ return new class extends Migration
             $table->timestamp('last_analysis_date')->nullable();
             $table->integer('daily_analysis_count')->default(0);
             $table->timestamp('subscription_ends_at')->nullable();
+            $table->string('gender')->nullable(); // Adding gender field
             
             // For Stripe integration via Laravel Cashier
             $table->string('stripe_id')->nullable()->index();
@@ -37,6 +38,7 @@ return new class extends Migration
                 'last_analysis_date',
                 'daily_analysis_count',
                 'subscription_ends_at',
+                'gender', // Dropping gender field
                 'stripe_id',
                 'pm_type',
                 'pm_last_four',

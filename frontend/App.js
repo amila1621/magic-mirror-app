@@ -27,6 +27,8 @@ import AuthTestScreen from './src/screens/test/AuthTestScreen';
 import OutfitDetailsScreen from './src/screens/outfit/OutfitDetailsScreen';
 import StyleInspirationScreen from './src/screens/style/StyleInspirationScreen';
 import ColorTrendsScreen from './src/screens/style/ColorTrendsScreen';
+import HistoryScreen from './src/screens/history/HistoryScreen';
+import LookbookScreen from './src/screens/outfit/LookbookScreen';
 
 // Import Icons
 import { HomeIcon, CameraIcon, InsightsIcon, ProfileIcon } from './src/utils/MaterialIcons';
@@ -118,8 +120,7 @@ const MainTabNavigator = () => {
 export default function App() {
   // Get authentication state from Zustand store
   const isLoggedIn = useAuthStore(state => state.isLoggedIn);
-  // TEMPORARILY forcing isLoggedIn to true to bypass authentication
-  // const isLoggedIn = true; // Temporarily set to true to bypass login
+  // Authentication has been re-enabled
   
   return (
     <IconProvider>
@@ -157,6 +158,8 @@ export default function App() {
               <Stack.Screen name={SCREENS.OUTFIT_DETAILS} component={OutfitDetailsScreen} />
               <Stack.Screen name={SCREENS.STYLE_INSPIRATION} component={StyleInspirationScreen} />
               <Stack.Screen name={SCREENS.COLOR_TRENDS} component={ColorTrendsScreen} />
+              <Stack.Screen name={SCREENS.HISTORY} component={HistoryScreen} />
+              <Stack.Screen name={SCREENS.LOOKBOOK} component={LookbookScreen} />
             </Stack.Navigator>
           </NavigationContainer>
         </AuthProvider>

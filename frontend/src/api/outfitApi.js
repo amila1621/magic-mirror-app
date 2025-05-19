@@ -65,6 +65,17 @@ const outfitApi = {
     }
   },
   
+  // Get saved/favorite outfits (lookbook)
+  getLookbook: async () => {
+    try {
+      const response = await apiClient.get('/outfits/lookbook');
+      return response;
+    } catch (error) {
+      console.error('Get lookbook error:', error);
+      throw error;
+    }
+  },
+  
   // Update an outfit (e.g., mark as favorite, add tags)
   updateOutfit: async (outfitId, data) => {
     try {

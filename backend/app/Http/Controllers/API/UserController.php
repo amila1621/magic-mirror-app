@@ -36,6 +36,7 @@ class UserController extends Controller
         $validator = Validator::make($request->all(), [
             'name' => 'nullable|string|max:255',
             'email' => 'nullable|string|email|max:255|unique:users,email,' . $request->user()->id,
+            'gender' => 'nullable|string|in:male,female,other,prefer_not_to_say',
         ]);
 
         if ($validator->fails()) {
@@ -54,6 +55,10 @@ class UserController extends Controller
         
         if ($request->has('email')) {
             $user->email = $request->email;
+        }
+        
+        if ($request->has('gender')) {
+            $user->gender = $request->gender;
         }
         
         $user->save();
@@ -145,6 +150,77 @@ class UserController extends Controller
             'success' => true,
             'message' => 'Style preferences updated successfully',
             'data' => $stylePreference
+        ]);
+    }
+
+    /**
+     * Get the authenticated user's activity statistics.
+     *
+     * @param  \Illuminate\Http\Request  $request
+     * @return \Illuminate\Http\Response
+     */
+    public function getUserActivity(Request $request)
+    {
+        $user = $request->user();
+        
+        // Count analyzed outfits (total outfits the user has analyzed)
+        $analyzedOutfitsCount = $user->outfits()->count();
+        
+        // Count saved/favorite outfits
+        $savedOutfitsCount = $user->outfits()->where('is_favorite', true)->count();
+        
+        return response()->json([
+            'success' => true,
+            'data' => [
+                'analyzedOutfitsCount' => $analyzedOutfitsCount,
+                'savedOutfitsCount' => $savedOutfitsCount,
+                'lastAnalysisDate' => $user->last_analysis_date,
+                'dailyAnalysisCount' => $user->daily_analysis_count
+            ]
+        ]);
+    }
+
+    /**
+     * Get the authenticated user's detailed activity history.
+     *
+     * @param  \Illuminate\Http\Request  $request
+     * @return \Illuminate\Http\Response
+     */
+    public function getActivityHistory(Request $request)
+    {
+        $user = $request->user();
+        $filter = $request->query('filter', 'all');
+        
+        $query = $user->outfits()->with('tags');
+        
+        // Apply filter based on time period
+        if ($filter === 'week') {
+            $query->where('created_at', '>=', now()->subWeek());
+        } elseif ($filter === 'month') {
+            $query->where('created_at', '>=', now()->subMonth());
+        }
+        
+        // Order by most recent first
+        $outfits = $query->orderBy('created_at', 'desc')->get();
+        
+        // Transform data to match the format expected by the frontend
+        $historyItems = $outfits->map(function ($outfit) {
+            return [
+                'id' => $outfit->id,
+                'date' => $outfit->created_at->format('Y-m-d'),
+                'imageUrl' => $outfit->image_url,
+                'type' => $outfit->is_favorite ? 'saved' : 'analysis',
+                'title' => $outfit->is_favorite ? 'Saved to Lookbook' : 'Outfit Analysis',
+                'summary' => $outfit->analysis_summary ?? 'No summary available',
+                // Include any additional fields you might need
+                'tags' => $outfit->tags->pluck('name'),
+                'colors' => $outfit->colors ?? []
+            ];
+        });
+        
+        return response()->json([
+            'success' => true,
+            'data' => $historyItems
         ]);
     }
 }

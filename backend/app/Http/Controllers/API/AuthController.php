@@ -24,6 +24,7 @@ class AuthController extends Controller
             'name' => 'required|string|max:255',
             'email' => 'required|string|email|max:255|unique:users',
             'password' => 'required|string|min:8',
+            'gender' => 'nullable|string|in:male,female,other,prefer_not_to_say',
         ]);
 
         if ($validator->fails()) {
@@ -39,6 +40,7 @@ class AuthController extends Controller
             'email' => $request->email,
             'password' => Hash::make($request->password),
             'subscription_type' => 'free', // Default to free tier
+            'gender' => $request->gender, // Save the gender
         ]);
 
         // Create empty style preferences for the user

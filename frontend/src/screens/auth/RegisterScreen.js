@@ -21,6 +21,7 @@ const RegisterScreen = ({ navigation }) => {
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [confirmPassword, setConfirmPassword] = useState('');
+  const [gender, setGender] = useState(''); // Add gender state
   const [errors, setErrors] = useState({});
   
   // Use Zustand auth store
@@ -53,6 +54,11 @@ const RegisterScreen = ({ navigation }) => {
       newErrors.confirmPassword = "Passwords don't match";
     }
     
+    // Add gender validation
+    if (!gender) {
+      newErrors.gender = "Please select a gender option";
+    }
+    
     setErrors(newErrors);
     return Object.keys(newErrors).length === 0;
   };
@@ -68,10 +74,12 @@ const RegisterScreen = ({ navigation }) => {
           name,
           email,
           password,
-          password_confirmation: confirmPassword
+          password_confirmation: confirmPassword,
+          gender // Include gender in registration data
         });
         
         // If we get here, registration was successful (authApi updates the store)
+        registerSuccess();
         
         // Navigate to main app after a very short delay to ensure state update completes
         setTimeout(() => {
@@ -102,6 +110,12 @@ const RegisterScreen = ({ navigation }) => {
           }
         } else if (error.responseData && error.responseData.message) {
           errorMessage = error.responseData.message;
+        } else if (error.message && error.message.includes('Network')) {
+          // Network error handling
+          errorMessage = 'Network error. Please check your internet connection and try again.';
+        } else if (error.message) {
+          // Generic error with message
+          errorMessage = error.message;
         }
         
         registerFailure(errorMessage);
@@ -137,6 +151,9 @@ const RegisterScreen = ({ navigation }) => {
               onChangeText={setName}
               autoCapitalize="words"
               placeholderTextColor={COLORS.text.tertiary}
+              accessible={true}
+              accessibilityLabel="Full name input field"
+              accessibilityHint="Enter your full name here"
             />
             {errors.name && <Text style={styles.errorText}>{errors.name}</Text>}
           </View>
@@ -151,6 +168,9 @@ const RegisterScreen = ({ navigation }) => {
               keyboardType="email-address"
               autoCapitalize="none"
               placeholderTextColor={COLORS.text.tertiary}
+              accessible={true}
+              accessibilityLabel="Email input field"
+              accessibilityHint="Enter your email address here"
             />
             {errors.email && <Text style={styles.errorText}>{errors.email}</Text>}
           </View>
@@ -164,6 +184,9 @@ const RegisterScreen = ({ navigation }) => {
               onChangeText={setPassword}
               secureTextEntry
               placeholderTextColor={COLORS.text.tertiary}
+              accessible={true}
+              accessibilityLabel="Password input field"
+              accessibilityHint="Create a password with at least 6 characters"
             />
             {errors.password && <Text style={styles.errorText}>{errors.password}</Text>}
           </View>
@@ -177,15 +200,74 @@ const RegisterScreen = ({ navigation }) => {
               onChangeText={setConfirmPassword}
               secureTextEntry
               placeholderTextColor={COLORS.text.tertiary}
+              accessible={true}
+              accessibilityLabel="Confirm password input field"
+              accessibilityHint="Re-enter your password to confirm"
             />
             {errors.confirmPassword && <Text style={styles.errorText}>{errors.confirmPassword}</Text>}
+          </View>
+
+          {/* Gender Selection */}
+          <View style={styles.inputGroup}>
+            <Text style={styles.label}>Gender</Text>
+            <View style={styles.genderContainer}>
+              <TouchableOpacity
+                style={[styles.genderOption, gender === 'male' && styles.selectedGender]}
+                onPress={() => setGender('male')}
+                accessible={true}
+                accessibilityLabel="Male gender option"
+                accessibilityRole="button"
+                accessibilityState={{ selected: gender === 'male' }}
+              >
+                <Text style={[styles.genderText, gender === 'male' && styles.selectedGenderText]}>Male</Text>
+              </TouchableOpacity>
+              
+              <TouchableOpacity
+                style={[styles.genderOption, gender === 'female' && styles.selectedGender]}
+                onPress={() => setGender('female')}
+                accessible={true}
+                accessibilityLabel="Female gender option"
+                accessibilityRole="button"
+                accessibilityState={{ selected: gender === 'female' }}
+              >
+                <Text style={[styles.genderText, gender === 'female' && styles.selectedGenderText]}>Female</Text>
+              </TouchableOpacity>
+              
+              <TouchableOpacity
+                style={[styles.genderOption, gender === 'other' && styles.selectedGender]}
+                onPress={() => setGender('other')}
+                accessible={true}
+                accessibilityLabel="Other gender option"
+                accessibilityRole="button"
+                accessibilityState={{ selected: gender === 'other' }}
+              >
+                <Text style={[styles.genderText, gender === 'other' && styles.selectedGenderText]}>Other</Text>
+              </TouchableOpacity>
+              
+              <TouchableOpacity
+                style={[styles.genderOption, gender === 'prefer_not_to_say' && styles.selectedGender]}
+                onPress={() => setGender('prefer_not_to_say')}
+                accessible={true}
+                accessibilityLabel="Prefer not to say gender option"
+                accessibilityRole="button"
+                accessibilityState={{ selected: gender === 'prefer_not_to_say' }}
+              >
+                <Text style={[styles.genderText, gender === 'prefer_not_to_say' && styles.selectedGenderText]}>Prefer not to say</Text>
+              </TouchableOpacity>
+            </View>
+            {errors.gender && <Text style={styles.errorText}>{errors.gender}</Text>}
           </View>
 
           <TouchableOpacity 
             style={styles.registerButton}
             onPress={handleRegister}
+            disabled={isLoading}
           >
-            <Text style={styles.registerButtonText}>Create Account</Text>
+            {isLoading ? (
+              <ActivityIndicator color={COLORS.white} size="small" />
+            ) : (
+              <Text style={styles.registerButtonText}>Create Account</Text>
+            )}
           </TouchableOpacity>
 
           <View style={styles.loginContainer}>
@@ -261,6 +343,33 @@ const styles = StyleSheet.create({
     color: COLORS.error,
     fontSize: 14,
     marginTop: 6,
+  },
+  genderContainer: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    marginTop: 8,
+  },
+  genderOption: {
+    flex: 1,
+    minWidth: '45%',
+    alignItems: 'center',
+    paddingVertical: 12,
+    borderRadius: 12,
+    borderWidth: 1,
+    borderColor: COLORS.lightGray,
+    marginHorizontal: 4,
+    marginBottom: 8,
+  },
+  selectedGender: {
+    backgroundColor: COLORS.primary,
+    borderColor: COLORS.primary,
+  },
+  genderText: {
+    fontSize: 14,
+    color: COLORS.text.primary,
+  },
+  selectedGenderText: {
+    color: COLORS.white,
   },
   registerButton: {
     backgroundColor: COLORS.primary,

@@ -12,91 +12,112 @@ import {
 import { useNavigation } from '@react-navigation/native';
 import { COLORS } from '../../constants/colors';
 import { SCREENS } from '../../constants/routes';
-
-import { AddIcon, LookbookIcon } from '../../utils/Icons';
-
-
-// Dummy data for saved outfits - would be replaced with API calls in production
-const DUMMY_OUTFITS = [
-  {
-    id: '1',
-    title: 'Summer Casual',
-    imageUrl: 'https://example.com/outfit1.jpg',
-    date: '2025-04-15',
-    tags: ['casual', 'summer', 'daytime'],
-  },
-  {
-    id: '2',
-    title: 'Business Meeting',
-    imageUrl: 'https://example.com/outfit2.jpg',
-    date: '2025-04-10',
-    tags: ['formal', 'business', 'professional'],
-  },
-  {
-    id: '3',
-    title: 'Night Out',
-    imageUrl: 'https://example.com/outfit3.jpg',
-    date: '2025-04-05',
-    tags: ['evening', 'party', 'trendy'],
-  },
-];
+import { BackIcon, AddIcon, LookbookIcon } from '../../utils/MaterialIcons';
+import outfitApi from '../../api/outfitApi';
 
 const LookbookScreen = () => {
   const navigation = useNavigation();
   const [outfits, setOutfits] = useState([]);
   const [loading, setLoading] = useState(true);
+  const [error, setError] = useState(null);
 
   useEffect(() => {
-    // Simulate API call to fetch saved outfits
-    const fetchOutfits = async () => {
-      try {
-        // In a real app, this would be an API call
-        setTimeout(() => {
-          setOutfits(DUMMY_OUTFITS);
-          setLoading(false);
-        }, 1000);
-      } catch (error) {
-        console.error('Error fetching outfits:', error);
-        setLoading(false);
-      }
-    };
-
-    fetchOutfits();
+    fetchLookbook();
   }, []);
 
-  const renderOutfitItem = ({ item }) => (
-    <TouchableOpacity 
-      style={styles.outfitCard}
-      onPress={() => {
-        // Navigate to outfit details screen (to be implemented)
-        // navigation.navigate(SCREENS.OUTFIT_DETAILS, { outfitId: item.id });
-      }}
-    >
-      <View style={styles.imageContainer}>
-        {/* Placeholder image - would use actual outfit image in production */}
-        <View style={styles.imagePlaceholder}>
-          <Text style={styles.placeholderText}>Outfit Image</Text>
-        </View>
-      </View>
-      <View style={styles.outfitInfo}>
-        <Text style={styles.outfitTitle}>{item.title}</Text>
-        <Text style={styles.outfitDate}>Saved on: {item.date}</Text>
-        <View style={styles.tagsContainer}>
-          {item.tags.map((tag, index) => (
-            <View key={index} style={styles.tag}>
-              <Text style={styles.tagText}>{tag}</Text>
+  const fetchLookbook = async () => {
+    try {
+      setLoading(true);
+      setError(null);
+
+      const response = await outfitApi.getLookbook();
+      
+      if (response && response.data && response.data.success) {
+        // API returns data in the 'data' field of the response
+        setOutfits(response.data.data.data || []);
+      } else if (response && response.data) {
+        // Directly access response.data if it's an array
+        setOutfits(response.data || []);
+      } else {
+        setError('Unexpected API response format');
+        setOutfits([]);
+      }
+    } catch (error) {
+      console.error('Error fetching lookbook:', error);
+      setError('Failed to load lookbook data. Please try again.');
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const formatDate = (dateString) => {
+    if (!dateString) return 'Unknown date';
+    const options = { year: 'numeric', month: 'short', day: 'numeric' };
+    return new Date(dateString).toLocaleDateString(undefined, options);
+  };
+
+  const renderOutfitItem = ({ item }) => {
+    // Extract tags as strings
+    const tagNames = item.tags 
+      ? item.tags.map(tag => typeof tag === 'string' ? tag : tag.name)
+      : [];
+
+    return (
+      <TouchableOpacity 
+        style={styles.outfitCard}
+        onPress={() => navigation.navigate(SCREENS.OUTFIT_DETAILS, { id: item.id })}
+      >
+        <View style={styles.imageContainer}>
+          {item.image_path || item.image_url ? (
+            <Image
+              source={{ uri: item.image_path || item.image_url }}
+              style={styles.outfitImage}
+              defaultSource={require('../../../assets/images/placeholder-outfit.png')}
+            />
+          ) : (
+            <View style={styles.imagePlaceholder}>
+              <Text style={styles.placeholderText}>Outfit Image</Text>
             </View>
-          ))}
+          )}
         </View>
-      </View>
-    </TouchableOpacity>
-  );
+        <View style={styles.outfitInfo}>
+          <Text style={styles.outfitTitle}>
+            {item.title || 'Saved Outfit'}
+          </Text>
+          <Text style={styles.outfitDate}>
+            Saved on: {formatDate(item.created_at)}
+          </Text>
+          <View style={styles.tagsContainer}>
+            {tagNames.slice(0, 3).map((tag, index) => (
+              <View key={index} style={styles.tag}>
+                <Text style={styles.tagText}>{tag}</Text>
+              </View>
+            ))}
+            {tagNames.length > 3 && (
+              <View style={styles.tag}>
+                <Text style={styles.tagText}>+{tagNames.length - 3} more</Text>
+              </View>
+            )}
+          </View>
+        </View>
+      </TouchableOpacity>
+    );
+  };
 
   return (
     <SafeAreaView style={styles.container}>
       <View style={styles.header}>
+        <TouchableOpacity 
+          style={styles.backButton}
+          onPress={() => navigation.goBack()}
+        >
+          <BackIcon size={24} color={COLORS.text.primary} />
+        </TouchableOpacity>
         <Text style={styles.headerTitle}>My Lookbook</Text>
-        <TouchableOpacity style={styles.addButton}>
+        <TouchableOpacity 
+          style={styles.addButton}
+          onPress={() => navigation.navigate(SCREENS.CAMERA)}
+        >
           <AddIcon size={16} color={COLORS.white} style={styles.buttonIcon} />
           <Text style={styles.addButtonText}>New</Text>
         </TouchableOpacity>
@@ -107,9 +128,22 @@ const LookbookScreen = () => {
           <ActivityIndicator size="large" color={COLORS.primary} />
           <Text style={styles.loadingText}>Loading your saved outfits...</Text>
         </View>
+      ) : error ? (
+        <View style={styles.errorContainer}>
+          <Text style={styles.errorTitle}>Something went wrong</Text>
+          <Text style={styles.errorText}>{error}</Text>
+          <TouchableOpacity 
+            style={styles.retryButton}
+            onPress={fetchLookbook}
+          >
+            <Text style={styles.retryButtonText}>Try Again</Text>
+          </TouchableOpacity>
+        </View>
       ) : outfits.length === 0 ? (
         <View style={styles.emptyContainer}>
-          <Text style={styles.emptyText}>You haven't saved any outfits yet.</Text>
+          <LookbookIcon size={64} color={COLORS.lightGray} style={{marginBottom: 20}} />
+          <Text style={styles.emptyTitle}>No Saved Outfits</Text>
+          <Text style={styles.emptyText}>You haven't saved any outfits to your lookbook yet.</Text>
           <TouchableOpacity 
             style={styles.createButton}
             onPress={() => navigation.navigate(SCREENS.CAMERA)}
@@ -120,7 +154,7 @@ const LookbookScreen = () => {
       ) : (
         <FlatList
           data={outfits}
-          keyExtractor={(item) => item.id}
+          keyExtractor={(item) => item.id.toString()}
           renderItem={renderOutfitItem}
           contentContainerStyle={styles.listContainer}
           showsVerticalScrollIndicator={false}
@@ -182,6 +216,11 @@ const styles = StyleSheet.create({
     width: 120,
     height: 120,
   },
+  outfitImage: {
+    width: '100%',
+    height: '100%',
+    borderRadius: 12,
+  },
   imagePlaceholder: {
     width: '100%',
     height: '100%',
@@ -241,8 +280,14 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     padding: 24,
   },
-  emptyText: {
+  emptyTitle: {
     fontSize: 18,
+    fontWeight: 'bold',
+    color: COLORS.text.primary,
+    marginBottom: 8,
+  },
+  emptyText: {
+    fontSize: 16,
     color: COLORS.text.secondary,
     textAlign: 'center',
     marginBottom: 24,
@@ -254,6 +299,35 @@ const styles = StyleSheet.create({
     borderRadius: 24,
   },
   createButtonText: {
+    color: COLORS.white,
+    fontSize: 16,
+    fontWeight: '600',
+  },
+  errorContainer: {
+    flex: 1,
+    justifyContent: 'center',
+    alignItems: 'center',
+    padding: 24,
+  },
+  errorTitle: {
+    fontSize: 18,
+    fontWeight: 'bold',
+    color: COLORS.red,
+    marginBottom: 8,
+  },
+  errorText: {
+    fontSize: 16,
+    color: COLORS.text.secondary,
+    textAlign: 'center',
+    marginBottom: 24,
+  },
+  retryButton: {
+    backgroundColor: COLORS.primary,
+    paddingHorizontal: 24,
+    paddingVertical: 12,
+    borderRadius: 24,
+  },
+  retryButtonText: {
     color: COLORS.white,
     fontSize: 16,
     fontWeight: '600',
