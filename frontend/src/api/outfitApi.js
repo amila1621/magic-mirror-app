@@ -1,101 +1,217 @@
 import apiClient from './apiClient';
 import useAuthStore from '../store/zustand/authStore';
+import AsyncStorage from '@react-native-async-storage/async-storage';
+
+// Maximum number of retries on network error
+const MAX_RETRIES = 2;
+const RETRY_DELAY = 1000; // 1 second between retries
+
+// Storage keys for caching
+const CACHE_KEYS = {
+  OUTFITS: 'cached_outfits',
+  LOOKBOOK: 'cached_lookbook',
+  OUTFIT_DETAILS: 'cached_outfit_'
+};
+
+// Helper for retrying API calls with caching support
+const retryRequest = async (apiCall, cacheKey = null, retries = MAX_RETRIES) => {
+  try {
+    // Try to make the API call
+    const response = await apiCall();
+    
+    // If successful and we have a cache key, update the cache
+    if (cacheKey) {
+      try {
+        await AsyncStorage.setItem(cacheKey, JSON.stringify({
+          data: response,
+          timestamp: Date.now()
+        }));
+      } catch (cacheError) {
+        console.log('Error caching data:', cacheError);
+      }
+    }
+    
+    return response;
+  } catch (error) {
+    // If we have a cache key, try to load cached data
+    if (cacheKey) {
+      try {
+        const cachedData = await AsyncStorage.getItem(cacheKey);
+        if (cachedData) {
+          const parsed = JSON.parse(cachedData);
+          console.log(`Using cached data for ${cacheKey} from ${new Date(parsed.timestamp)}`);
+          return parsed.data;
+        }
+      } catch (cacheError) {
+        console.log('Error reading cache:', cacheError);
+      }
+    }
+    
+    // Only retry on network errors
+    if (error.message === 'Network Error' && retries > 0) {
+      console.log(`Network error, retrying... (${MAX_RETRIES - retries + 1}/${MAX_RETRIES})`);
+      // Wait before retrying
+      await new Promise(resolve => setTimeout(resolve, RETRY_DELAY));
+      return retryRequest(apiCall, cacheKey, retries - 1);
+    }
+    throw error;
+  }
+};
 
 // Outfit API service for handling outfit analysis and management
 const outfitApi = {
   // Analyze an outfit from an image
   analyzeOutfit: async (imageUri, occasion) => {
-    try {
-      // Create form data for image upload
-      const formData = new FormData();
-      
-      // Add the image file
-      const filename = imageUri.split('/').pop();
-      const match = /\.(\w+)$/.exec(filename);
-      const type = match ? `image/${match[1]}` : 'image/jpeg';
-      
-      formData.append('image', {
-        uri: imageUri,
-        name: filename,
-        type,
-      });
-      
-      // Add the occasion if provided
-      if (occasion) {
-        formData.append('occasion', occasion);
+    return retryRequest(async () => {
+      try {
+        // Create form data for image upload
+        const formData = new FormData();
+        
+        // Add the image file
+        const filename = imageUri.split('/').pop();
+        const match = /\.(\w+)$/.exec(filename);
+        const type = match ? `image/${match[1]}` : 'image/jpeg';
+        
+        formData.append('image', {
+          uri: imageUri,
+          name: filename,
+          type,
+        });
+        
+        // Add the occasion if provided
+        if (occasion) {
+          formData.append('occasion', occasion);
+        }
+        
+        // Get auth token from Zustand store
+        const authToken = useAuthStore.getState().token;
+        
+        // Make the API request with form data and explicit authorization
+        const response = await apiClient.post('/outfits/analyze', formData, {
+          headers: {
+            'Content-Type': 'multipart/form-data',
+            'Authorization': `Bearer ${authToken}`,
+          },
+        });
+        
+        return response;
+      } catch (error) {
+        console.error('Outfit analysis error:', error);
+        throw error;
       }
-      
-      // Get auth token from Zustand store
-      const authToken = useAuthStore.getState().token;
-      
-      // Make the API request with form data and explicit authorization
-      const response = await apiClient.post('/outfits/analyze', formData, {
-        headers: {
-          'Content-Type': 'multipart/form-data',
-          'Authorization': `Bearer ${authToken}`,
-        },
-      });
-      
-      return response;
-    } catch (error) {
-      console.error('Outfit analysis error:', error);
-      throw error;
-    }
+    });
   },
   
   // Get all outfits for the current user
   getOutfits: async () => {
-    try {
-      const response = await apiClient.get('/outfits');
-      return response;
-    } catch (error) {
-      console.error('Get outfits error:', error);
-      throw error;
-    }
+    return retryRequest(async () => {
+      try {
+        const response = await apiClient.get('/outfits');
+        return response;
+      } catch (error) {
+        console.error('Get outfits error:', error);
+        throw error;
+      }
+    }, CACHE_KEYS.OUTFITS);
   },
   
   // Get a specific outfit by ID
   getOutfit: async (outfitId) => {
-    try {
-      const response = await apiClient.get(`/outfits/${outfitId}`);
-      return response;
-    } catch (error) {
-      console.error(`Get outfit ${outfitId} error:`, error);
-      throw error;
-    }
+    return retryRequest(async () => {
+      try {
+        const response = await apiClient.get(`/outfits/${outfitId}`);
+        return response;
+      } catch (error) {
+        console.error(`Get outfit ${outfitId} error:`, error);
+        throw error;
+      }
+    }, `${CACHE_KEYS.OUTFIT_DETAILS}${outfitId}`);
   },
   
   // Get saved/favorite outfits (lookbook)
   getLookbook: async () => {
-    try {
-      const response = await apiClient.get('/outfits/lookbook');
-      return response;
-    } catch (error) {
-      console.error('Get lookbook error:', error);
-      throw error;
-    }
+    return retryRequest(async () => {
+      try {
+        const response = await apiClient.get('/outfits/lookbook');
+        return response;
+      } catch (error) {
+        console.error('Get lookbook error:', error);
+        throw error;
+      }
+    }, CACHE_KEYS.LOOKBOOK);
   },
   
   // Update an outfit (e.g., mark as favorite, add tags)
   updateOutfit: async (outfitId, data) => {
-    try {
-      const response = await apiClient.put(`/outfits/${outfitId}`, data);
-      return response;
-    } catch (error) {
-      console.error(`Update outfit ${outfitId} error:`, error);
-      throw error;
-    }
+    return retryRequest(async () => {
+      try {
+        const response = await apiClient.put(`/outfits/${outfitId}`, data);
+        return response;
+      } catch (error) {
+        console.error(`Update outfit ${outfitId} error:`, error);
+        throw error;
+      }
+    });
   },
   
   // Delete an outfit
   deleteOutfit: async (outfitId) => {
-    try {
-      const response = await apiClient.delete(`/outfits/${outfitId}`);
-      return response;
-    } catch (error) {
-      console.error(`Delete outfit ${outfitId} error:`, error);
-      throw error;
-    }
+    return retryRequest(async () => {
+      try {
+        const response = await apiClient.delete(`/outfits/${outfitId}`);
+        return response;
+      } catch (error) {
+        console.error(`Delete outfit ${outfitId} error:`, error);
+        throw error;
+      }
+    });
+  },
+  
+  // Save an outfit to lookbook
+  saveToLookbook: async (analysisResults) => {
+    return retryRequest(async () => {
+      try {
+        // Create outfit first if it doesn't exist
+        let outfitId = analysisResults.id;
+        let response;
+        
+        if (!outfitId) {
+          // If no ID exists, we need to create a new outfit first
+          const outfitData = {
+            title: analysisResults.style || 'Saved Outfit',
+            image_url: analysisResults.image_url,
+            tags: analysisResults.style ? [analysisResults.style.toLowerCase()] : [],
+            // Add these additional fields for better details display
+            analysis_summary: `This outfit best represents a ${analysisResults.style?.toLowerCase() || 'casual'} style, 
+            which is appropriate for ${analysisResults.occasion || 'everyday'} settings.`,
+            style_analysis: analysisResults.style || 'Casual',
+            // If there are colors, save them too
+            colors: analysisResults.colors?.secondary || [],
+            // Store recommendations if available
+            recommendations: Array.isArray(analysisResults.suggestions) 
+              ? analysisResults.suggestions.map(sugg => typeof sugg === 'object' ? sugg.text || String(sugg) : sugg).join(". ")
+              : ''
+          };
+          
+          response = await apiClient.post('/outfits', outfitData);
+          outfitId = response.data?.id;
+        }
+        
+        if (!outfitId) {
+          throw new Error('Failed to create or identify outfit');
+        }
+        
+        // Now mark the outfit as favorite (add to lookbook)
+        response = await apiClient.put(`/outfits/${outfitId}`, {
+          is_favorite: true
+        });
+        
+        return response;
+      } catch (error) {
+        console.error('Save to lookbook error:', error);
+        throw error;
+      }
+    });
   }
 };
 

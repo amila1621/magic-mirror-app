@@ -1,14 +1,6 @@
-import React, { useState, useEffect } from 'react';
-import { 
-  View, 
-  Text, 
-  StyleSheet, 
-  ScrollView, 
-  TouchableOpacity,
-  ActivityIndicator
-} from 'react-native';
+import React, { useState } from 'react';
+import { View, Text, StyleSheet, ScrollView, TouchableOpacity, Alert } from 'react-native';
 import { COLORS } from '../../constants/colors';
-import { SCREENS } from '../../constants/routes';
 import { 
   BackIcon, 
   HeartIcon, 
@@ -19,60 +11,40 @@ import {
 import outfitApi from '../../api/outfitApi';
 
 const InsightsScreen = ({ route, navigation }) => {
-  const [loading, setLoading] = useState(false);
-  const [error, setError] = useState(null);
-  const [analysisResults, setAnalysisResults] = useState(null);
-  
-  // Get the analysis ID and/or results from navigation params
-  const { analysisId, initialResults } = route.params || {};
-  
-  useEffect(() => {
-    // If we have initial results from navigation params, use them
-    if (initialResults) {
-      setAnalysisResults(initialResults);
-      return;
+  // Get the analysis results from navigation params
+  const { analysisResults } = route.params || {
+    // Default mock data if no params are provided
+    analysisResults: {
+      colors: {
+        primary: 'Navy Blue',
+        secondary: ['White', 'Gray'],
+        harmony: 0.85
+      },
+      style: 'Business Casual',
+      suggestions: [
+        'Add a contrasting accessory',
+        'Consider a lighter colored jacket'
+      ],
+      occasion: 'business'
     }
-    
-    // If we have an analysis ID but no results, fetch them
-    if (analysisId) {
-      fetchAnalysisResults(analysisId);
-    }
-  }, [analysisId, initialResults]);
-  
-  const fetchAnalysisResults = async (id) => {
+  };
+
+  const [saving, setSaving] = useState(false);
+
+  // Function to save outfit to lookbook
+  const saveLookbook = async () => {
+    setSaving(true);
     try {
-      setLoading(true);
-      setError(null);
-      
-      const response = await outfitApi.getOutfit(id);
-      
-      if (response && response.data && response.data.success) {
-        // Process insights from API response
-        const outfitData = response.data.data;
-        
-        // Extract insights and suggestions from outfit data
-        // Format may vary based on your API, adjust as needed
-        const insights = outfitData.insights || {};
-        const suggestions = outfitData.suggestions || {};
-        
-        setAnalysisResults({
-          colors: insights.colors || { 
-            primary: 'Unknown', 
-            secondary: [], 
-            harmony: 0.5 
-          },
-          style: insights.style?.category || 'Casual',
-          suggestions: suggestions.improvements || [],
-          occasion: outfitData.occasion || 'casual'
-        });
-      } else {
-        setError('Failed to load analysis results');
-      }
-    } catch (err) {
-      console.error('Error fetching analysis results:', err);
-      setError('An error occurred while loading your analysis');
+      await outfitApi.saveToLookbook(analysisResults);
+      Alert.alert('Success', 'Outfit saved to lookbook!', [
+        { text: 'View Lookbook', onPress: () => navigation.navigate('Lookbook') },
+        { text: 'OK', style: 'cancel' }
+      ]);
+    } catch (error) {
+      console.error(error);
+      Alert.alert('Error', 'Failed to save outfit. Please try again.');
     } finally {
-      setLoading(false);
+      setSaving(false);
     }
   };
 
@@ -91,18 +63,12 @@ const InsightsScreen = ({ route, navigation }) => {
 
   // Helper function to render color chips
   const renderColorChip = (color, index) => {
-    // Handle missing or invalid colors
-    if (!color) return null;
-    
-    // Try to convert color name to CSS color if possible
-    let backgroundColor = color.toLowerCase();
-    
     return (
       <View key={index} style={styles.colorChipContainer}>
         <View 
           style={[
             styles.colorChip, 
-            { backgroundColor }
+            { backgroundColor: color.toLowerCase() }
           ]} 
         />
         <Text style={styles.colorChipText}>{color}</Text>
@@ -110,96 +76,6 @@ const InsightsScreen = ({ route, navigation }) => {
     );
   };
 
-  // Loading state
-  if (loading) {
-    return (
-      <View style={styles.container}>
-        <View style={styles.header}>
-          <TouchableOpacity 
-            style={styles.backButton}
-            onPress={() => navigation.goBack()}
-          >
-            <BackIcon size={24} color={COLORS.white} />
-          </TouchableOpacity>
-          <Text style={styles.headerTitle}>Outfit Analysis</Text>
-          <View style={{ width: 30 }} />
-        </View>
-        
-        <View style={styles.loadingContainer}>
-          <ActivityIndicator size="large" color={COLORS.primary} />
-          <Text style={styles.loadingText}>Loading analysis results...</Text>
-        </View>
-      </View>
-    );
-  }
-
-  // Error state
-  if (error) {
-    return (
-      <View style={styles.container}>
-        <View style={styles.header}>
-          <TouchableOpacity 
-            style={styles.backButton}
-            onPress={() => navigation.goBack()}
-          >
-            <BackIcon size={24} color={COLORS.white} />
-          </TouchableOpacity>
-          <Text style={styles.headerTitle}>Outfit Analysis</Text>
-          <View style={{ width: 30 }} />
-        </View>
-        
-        <View style={styles.errorContainer}>
-          <Text style={styles.errorTitle}>Oops!</Text>
-          <Text style={styles.errorMessage}>{error}</Text>
-          <TouchableOpacity 
-            style={styles.retryButton}
-            onPress={() => analysisId && fetchAnalysisResults(analysisId)}
-          >
-            <Text style={styles.retryButtonText}>Try Again</Text>
-          </TouchableOpacity>
-          <TouchableOpacity 
-            style={styles.backToHomeButton}
-            onPress={() => navigation.navigate(SCREENS.HOME)}
-          >
-            <Text style={styles.backToHomeText}>Back to Home</Text>
-          </TouchableOpacity>
-        </View>
-      </View>
-    );
-  }
-
-  // No data state
-  if (!analysisResults) {
-    return (
-      <View style={styles.container}>
-        <View style={styles.header}>
-          <TouchableOpacity 
-            style={styles.backButton}
-            onPress={() => navigation.goBack()}
-          >
-            <BackIcon size={24} color={COLORS.white} />
-          </TouchableOpacity>
-          <Text style={styles.headerTitle}>Outfit Analysis</Text>
-          <View style={{ width: 30 }} />
-        </View>
-        
-        <View style={styles.errorContainer}>
-          <Text style={styles.errorTitle}>No Analysis Found</Text>
-          <Text style={styles.errorMessage}>
-            Please analyze an outfit to see insights or select an outfit from your history.
-          </Text>
-          <TouchableOpacity 
-            style={styles.retryButton}
-            onPress={() => navigation.navigate(SCREENS.CAMERA)}
-          >
-            <Text style={styles.retryButtonText}>Analyze an Outfit</Text>
-          </TouchableOpacity>
-        </View>
-      </View>
-    );
-  }
-  
-  // Main content when we have data
   return (
     <View style={styles.container}>
       <View style={styles.header}>
@@ -214,99 +90,175 @@ const InsightsScreen = ({ route, navigation }) => {
       </View>
       
       <ScrollView contentContainerStyle={styles.content}>
-        {/* Style Category Section */}
-        <View style={styles.section}>
-          <Text style={styles.sectionTitle}>Style Category</Text>
-          <View style={styles.styleContainer}>
-            <Text style={styles.styleText}>{analysisResults.style}</Text>
-          </View>
-          <Text style={styles.sectionSubtitle}>
-            This outfit best represents a {analysisResults.style.toLowerCase()} style, 
-            which is appropriate for {analysisResults.occasion} settings.
-          </Text>
-        </View>
-        
-        {/* Color Analysis Section */}
-        {analysisResults.colors && (
+        {/* Fit Assessment Section */}
+        {analysisResults.fit && (
           <View style={styles.section}>
-            <Text style={styles.sectionTitle}>Color Analysis</Text>
+            <Text style={styles.sectionTitle}>Fit Assessment</Text>
+            <View style={styles.fitAssessmentContainer}>
+              <Text style={styles.fitAssessmentText}>
+                {analysisResults.fit.overall_assessment}
+              </Text>
+            </View>
             
-            {analysisResults.colors.primary && (
-              <View style={styles.colorSection}>
-                <Text style={styles.colorSectionTitle}>Primary Color</Text>
-                {renderColorChip(analysisResults.colors.primary, 'primary')}
-              </View>
-            )}
-            
-            {analysisResults.colors.secondary && analysisResults.colors.secondary.length > 0 && (
-              <View style={styles.colorSection}>
-                <Text style={styles.colorSectionTitle}>Secondary Colors</Text>
-                <View style={styles.colorChipsRow}>
-                  {analysisResults.colors.secondary.map((color, index) => 
-                    renderColorChip(color, index)
-                  )}
-                </View>
-              </View>
-            )}
-            
-            {analysisResults.colors.harmony && (
-              <View style={styles.harmonySection}>
-                <Text style={styles.colorSectionTitle}>Color Harmony</Text>
-                {renderHarmonyScore(analysisResults.colors.harmony)}
+            {analysisResults.fit.details && analysisResults.fit.details.length > 0 && (
+              <View style={styles.fitDetailsContainer}>
+                <Text style={styles.colorSectionTitle}>Fit Details</Text>
+                {analysisResults.fit.details.map((detail, idx) => (
+                  <View key={idx} style={styles.fitDetailItem}>
+                    <View style={styles.fitDetailBullet} />
+                    <Text style={styles.fitDetailText}>{detail}</Text>
+                  </View>
+                ))}
               </View>
             )}
           </View>
         )}
         
-        {/* Suggestions Section */}
-        {analysisResults.suggestions && analysisResults.suggestions.length > 0 && (
+        {/* Style Category Section */}
+        <View style={styles.section}>
+          <Text style={styles.sectionTitle}>Style Profile</Text>
+          <View style={styles.styleContainer}>
+            <Text style={styles.styleText}>
+              {analysisResults.style.category 
+                ? analysisResults.style.category.replace(/_/g, ' ')
+                : analysisResults.style}
+            </Text>
+          </View>
+          
+          {/* Style Elements */}
+          {analysisResults.style.elements && analysisResults.style.elements.length > 0 && (
+            <View style={styles.styleElementsSection}>
+              <Text style={styles.colorSectionTitle}>Key Elements</Text>
+              <View style={styles.elementsContainer}>
+                {analysisResults.style.elements.map((element, idx) => (
+                  <View key={idx} style={styles.elementBadge}>
+                    <Text style={styles.elementText}>
+                      {element.replace(/_/g, ' ')}
+                    </Text>
+                  </View>
+                ))}
+              </View>
+            </View>
+          )}
+          
+          <View style={styles.occasionContainer}>
+            <Text style={styles.colorSectionTitle}>Occasion</Text>
+            <Text style={styles.occasionText}>
+              {analysisResults.style.occasion || analysisResults.occasion || 'Casual'}
+            </Text>
+          </View>
+          
+          <View style={styles.formalityContainer}>
+            <Text style={styles.colorSectionTitle}>Formality</Text>
+            <Text style={styles.formalityText}>
+              {analysisResults.style.formality || 'Casual'}
+            </Text>
+          </View>
+        </View>
+        
+        {/* Color Analysis Section */}
+        <View style={styles.section}>
+          <Text style={styles.sectionTitle}>Color Analysis</Text>
+          
+          {/* Color Harmony Assessment */}
+          {analysisResults.colors.harmony_assessment && (
+            <View style={styles.harmonyAssessmentContainer}>
+              <Text style={styles.harmonyAssessmentText}>
+                {analysisResults.colors.harmony_assessment}
+              </Text>
+            </View>
+          )}
+          
+          {/* Color Palette */}
+          {analysisResults.colors.palette && (
+            <View style={styles.paletteContainer}>
+              <Text style={styles.colorSectionTitle}>Palette</Text>
+              <Text style={styles.paletteText}>{analysisResults.colors.palette}</Text>
+            </View>
+          )}
+          
+          <View style={styles.colorSection}>
+            <Text style={styles.colorSectionTitle}>Primary Color</Text>
+            {renderColorChip(analysisResults.colors.primary, 'primary')}
+          </View>
+          
+          <View style={styles.colorSection}>
+            <Text style={styles.colorSectionTitle}>Secondary Colors</Text>
+            <View style={styles.colorChipsRow}>
+              {analysisResults.colors.secondary.map((color, index) => 
+                renderColorChip(color, index)
+              )}
+            </View>
+          </View>
+          
+          <View style={styles.harmonySection}>
+            <Text style={styles.colorSectionTitle}>Color Harmony</Text>
+            {renderHarmonyScore(analysisResults.colors.harmony_rating || analysisResults.colors.harmony || 0.5)}
+          </View>
+        </View>
+        
+        {/* Trend Match Section */}
+        {analysisResults.trends && analysisResults.trends.length > 0 && (
           <View style={styles.section}>
-            <Text style={styles.sectionTitle}>Style Suggestions</Text>
+            <Text style={styles.sectionTitle}>Trend Matches</Text>
             
-            {analysisResults.suggestions.map((suggestion, index) => (
-              <View key={index} style={styles.suggestionItem}>
-                <CheckIcon size={18} color={COLORS.primary} style={styles.suggestionIcon} />
-                <Text style={styles.suggestionText}>
-                  {typeof suggestion === 'object' ? suggestion.text || String(suggestion) : suggestion}
-                </Text>
+            {analysisResults.trends.map((trend, idx) => (
+              <View key={idx} style={styles.trendItem}>
+                <View style={styles.trendHeader}>
+                  <Text style={styles.trendName}>{trend.name.replace(/_/g, ' ')}</Text>
+                  {trend.seasonality && (
+                    <View style={styles.seasonalityBadge}>
+                      <Text style={styles.seasonalityText}>{trend.seasonality}</Text>
+                    </View>
+                  )}
+                </View>
+                
+                {trend.match && (
+                  <View style={styles.trendMatchContainer}>
+                    <Text style={styles.trendMatchLabel}>Match:</Text>
+                    <View style={styles.trendScoreContainer}>
+                      <View style={styles.trendScoreBarContainer}>
+                        <View 
+                          style={[
+                            styles.trendScoreBar, 
+                            { width: `${trend.match * 100}%` }
+                          ]} 
+                        />
+                      </View>
+                      <Text style={styles.trendScoreText}>{Math.round(trend.match * 100)}%</Text>
+                    </View>
+                  </View>
+                )}
               </View>
             ))}
           </View>
         )}
         
-        {/* Trend Match - Placeholder for now */}
+        {/* Suggestions Section */}
         <View style={styles.section}>
-          <Text style={styles.sectionTitle}>Trend Match</Text>
-          <TouchableOpacity 
-            style={styles.trendButton}
-            onPress={() => navigation.navigate(SCREENS.TREND_REPORTS)}
-          >
-            <Text style={styles.trendButtonText}>
-              View Related Trends
-            </Text>
-          </TouchableOpacity>
+          <Text style={styles.sectionTitle}>Style Suggestions</Text>
+          
+          {analysisResults.suggestions && analysisResults.suggestions.map((suggestion, index) => (
+            <View key={index} style={styles.suggestionItem}>
+              <CheckIcon size={18} color={COLORS.primary} style={styles.suggestionIcon} />
+              <Text style={styles.suggestionText}>
+                {typeof suggestion === 'object' ? suggestion.text || String(suggestion) : suggestion}
+              </Text>
+            </View>
+          ))}
         </View>
         
         {/* Save & Share Buttons */}
         <View style={styles.actionButtons}>
           <TouchableOpacity 
             style={styles.saveButton}
-            onPress={() => {
-              if (analysisId) {
-                outfitApi.updateOutfit(analysisId, { is_favorite: true })
-                  .then(() => {
-                    // Show success notification or feedback
-                    alert('Saved to Lookbook!');
-                  })
-                  .catch(err => {
-                    console.error('Error saving outfit:', err);
-                    alert('Failed to save outfit. Please try again.');
-                  });
-              }
-            }}
+            onPress={saveLookbook}
+            disabled={saving}
           >
             <HeartIcon size={18} color={COLORS.white} style={styles.actionButtonIcon} />
-            <Text style={styles.saveButtonText}>Save to Lookbook</Text>
+            <Text style={styles.saveButtonText}>
+              {saving ? 'Saving...' : 'Save to Lookbook'}
+            </Text>
           </TouchableOpacity>
           
           <TouchableOpacity style={styles.shareButton}>
@@ -318,7 +270,7 @@ const InsightsScreen = ({ route, navigation }) => {
         {/* Premium Promotion */}
         <TouchableOpacity 
           style={styles.premiumBox}
-          onPress={() => navigation.navigate(SCREENS.SUBSCRIPTION)}
+          onPress={() => navigation.navigate('Subscription')}
         >
           <Text style={styles.premiumTitle}>
             Want More Detailed Analysis?
@@ -518,57 +470,160 @@ const styles = StyleSheet.create({
     color: COLORS.text.primary,
     lineHeight: 20,
   },
-  loadingContainer: {
-    flex: 1,
-    justifyContent: 'center',
-    alignItems: 'center',
-    padding: 20,
+  fitAssessmentContainer: {
+    backgroundColor: 'rgba(67, 160, 71, 0.15)',
+    borderRadius: 8,
+    padding: 16,
+    marginBottom: 16,
+    borderLeftWidth: 3,
+    borderLeftColor: COLORS.success,
   },
-  loadingText: {
-    marginTop: 12,
-    fontSize: 16,
+  fitAssessmentText: {
+    fontSize: 15,
     color: COLORS.text.primary,
+    lineHeight: 22,
   },
-  errorContainer: {
-    flex: 1,
-    justifyContent: 'center',
+  fitDetailsContainer: {
+    marginTop: 12,
+  },
+  fitDetailItem: {
+    flexDirection: 'row',
     alignItems: 'center',
-    padding: 20,
-  },
-  errorTitle: {
-    fontSize: 18,
-    fontWeight: 'bold',
-    color: COLORS.error,
     marginBottom: 8,
   },
-  errorMessage: {
+  fitDetailBullet: {
+    width: 8,
+    height: 8,
+    borderRadius: 4,
+    backgroundColor: COLORS.primary,
+    marginRight: 8,
+  },
+  fitDetailText: {
     fontSize: 14,
     color: COLORS.text.primary,
-    textAlign: 'center',
+  },
+  styleElementsSection: {
+    marginTop: 12,
+  },
+  elementsContainer: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+  },
+  elementBadge: {
+    backgroundColor: COLORS.secondary,
+    borderRadius: 16,
+    paddingVertical: 4,
+    paddingHorizontal: 12,
+    marginRight: 8,
+    marginBottom: 8,
+  },
+  elementText: {
+    fontSize: 14,
+    color: COLORS.primary,
+    fontWeight: '500',
+  },
+  occasionContainer: {
+    marginTop: 12,
+  },
+  occasionText: {
+    fontSize: 14,
+    color: COLORS.text.primary,
+  },
+  formalityContainer: {
+    marginTop: 8,
+  },
+  formalityText: {
+    fontSize: 14,
+    color: COLORS.text.primary,
+  },
+  harmonyAssessmentContainer: {
+    backgroundColor: 'rgba(33, 150, 243, 0.15)',
+    borderRadius: 8,
+    padding: 16,
+    marginBottom: 16,
+    borderLeftWidth: 3,
+    borderLeftColor: COLORS.primary,
+  },
+  harmonyAssessmentText: {
+    fontSize: 15,
+    color: COLORS.text.primary,
+    lineHeight: 22,
+  },
+  paletteContainer: {
+    marginTop: 12,
+  },
+  paletteText: {
+    fontSize: 14,
+    color: COLORS.text.primary,
+  },
+  trendItem: {
     marginBottom: 16,
   },
-  retryButton: {
-    backgroundColor: COLORS.primary,
-    paddingVertical: 12,
-    paddingHorizontal: 24,
-    borderRadius: 8,
-    marginBottom: 8,
+  trendHeader: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
   },
-  retryButtonText: {
+  trendName: {
+    fontSize: 16,
+    color: COLORS.text.primary,
+    fontWeight: '600',
+  },
+  seasonalityBadge: {
+    backgroundColor: COLORS.primary,
+    borderRadius: 12,
+    paddingVertical: 4,
+    paddingHorizontal: 8,
+  },
+  seasonalityText: {
+    fontSize: 12,
+    color: COLORS.white,
+    fontWeight: '500',
+  },
+  trendMatchContainer: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    marginTop: 8,
+  },
+  trendMatchLabel: {
+    fontSize: 14,
+    color: COLORS.text.primary,
+    marginRight: 8,
+  },
+  trendScoreContainer: {
+    flex: 1,
+    flexDirection: 'row',
+    alignItems: 'center',
+  },
+  trendScoreBarContainer: {
+    flex: 1,
+    height: 8,
+    backgroundColor: COLORS.lightGray,
+    borderRadius: 4,
+    overflow: 'hidden',
+    marginRight: 8,
+  },
+  trendScoreBar: {
+    height: '100%',
+    backgroundColor: COLORS.success,
+    borderRadius: 4,
+  },
+  trendScoreText: {
+    fontSize: 14,
+    fontWeight: '600',
+    color: COLORS.text.primary,
+    width: 40,
+    textAlign: 'right',
+  },
+  saveButtonText: {
     color: COLORS.white,
     fontSize: 14,
-    fontWeight: '500',
+    fontWeight: '600',
   },
-  backToHomeButton: {
-    backgroundColor: COLORS.lightGray,
-    paddingVertical: 12,
-    paddingHorizontal: 24,
-    borderRadius: 8,
-  },
-  backToHomeText: {
-    color: COLORS.text.primary,
-    fontSize: 14,
-    fontWeight: '500',
+  /* Additional style improvements */
+  suggestionIcon: {
+    marginRight: 8,
+    marginTop: 2,
   },
 });
 
