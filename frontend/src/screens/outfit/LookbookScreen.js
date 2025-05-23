@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useCallback } from 'react';
 import { 
   View, 
   Text, 
@@ -9,70 +9,98 @@ import {
   SafeAreaView,
   ActivityIndicator
 } from 'react-native';
-import { useNavigation } from '@react-navigation/native';
+import { useNavigation, useFocusEffect } from '@react-navigation/native';
 import { COLORS } from '../../constants/colors';
 import { SCREENS } from '../../constants/routes';
-import { BackIcon, AddIcon, LookbookIcon } from '../../utils/MaterialIcons';
 import outfitApi from '../../api/outfitApi';
+import { useAuthStore } from '../../store/zustand';
+
+import { AddIcon, LookbookIcon } from '../../utils/Icons';
 
 const LookbookScreen = () => {
   const navigation = useNavigation();
   const [outfits, setOutfits] = useState([]);
   const [loading, setLoading] = useState(true);
-  const [error, setError] = useState(null);
+  const { updateUser } = useAuthStore();
 
-  useEffect(() => {
-    fetchLookbook();
-  }, []);
+  // Fetch lookbook data every time the screen comes into focus
+  useFocusEffect(
+    useCallback(() => {
+      const fetchLookbook = async () => {
+        setLoading(true);
+        try {
+          const response = await outfitApi.getLookbook();
+          console.log('Lookbook API response:', response);
+          
+          // Handle different response formats
+          let lookbookData;
+          if (response.data && Array.isArray(response.data)) {
+            lookbookData = response.data;
+          } else if (response.data && response.data.data && Array.isArray(response.data.data)) {
+            lookbookData = response.data.data;
+          } else if (Array.isArray(response)) {
+            lookbookData = response;
+          } else {
+            console.log('Unexpected response format:', response);
+            lookbookData = [];
+          }
+          
+          console.log('Parsed lookbook data:', lookbookData);
+          setOutfits(lookbookData);
 
-  const fetchLookbook = async () => {
-    try {
-      setLoading(true);
-      setError(null);
+          // Update the saved outfits count in the global state
+          if (lookbookData) {
+            updateUser({
+              savedOutfitsCount: lookbookData.length
+            });
+          }
+        } catch (error) {
+          console.error('Error fetching lookbook:', error);
+        } finally {
+          setLoading(false);
+        }
+      };
 
-      const response = await outfitApi.getLookbook();
-      
-      if (response && response.data && response.data.success) {
-        // API returns data in the 'data' field of the response
-        setOutfits(response.data.data.data || []);
-      } else if (response && response.data) {
-        // Directly access response.data if it's an array
-        setOutfits(response.data || []);
-      } else {
-        setError('Unexpected API response format');
-        setOutfits([]);
-      }
-    } catch (error) {
-      console.error('Error fetching lookbook:', error);
-      setError('Failed to load lookbook data. Please try again.');
-    } finally {
-      setLoading(false);
-    }
-  };
-
-  const formatDate = (dateString) => {
-    if (!dateString) return 'Unknown date';
-    const options = { year: 'numeric', month: 'short', day: 'numeric' };
-    return new Date(dateString).toLocaleDateString(undefined, options);
-  };
+      fetchLookbook();
+    }, [updateUser])
+  );
 
   const renderOutfitItem = ({ item }) => {
-    // Extract tags as strings
-    const tagNames = item.tags 
-      ? item.tags.map(tag => typeof tag === 'string' ? tag : tag.name)
-      : [];
-
+    // Get the date from various possible fields
+    const date = item.created_at || item.updated_at || item.date || 'Recently';
+    // Format the date string to show date and time
+    let formattedDate;
+    if (typeof date === 'string') {
+      try {
+        const dateObj = new Date(date);
+        formattedDate = dateObj.toLocaleDateString() + ' at ' + dateObj.toLocaleTimeString([], {hour: '2-digit', minute:'2-digit'});
+      } catch (e) {
+        formattedDate = date;
+      }
+    } else {
+      formattedDate = date instanceof Date ? 
+        date.toLocaleDateString() + ' at ' + date.toLocaleTimeString([], {hour: '2-digit', minute:'2-digit'}) : 
+        'Saved outfit';
+    }
+    
     return (
       <TouchableOpacity 
         style={styles.outfitCard}
-        onPress={() => navigation.navigate(SCREENS.OUTFIT_DETAILS, { id: item.id })}
+        onPress={() => {
+          // Navigate to outfit details screen with the outfit ID
+          navigation.navigate(SCREENS.OUTFIT_DETAILS, { 
+            outfitId: item.id || item._id,
+            // Pass extra data that might be useful
+            outfit: item 
+          });
+        }}
       >
         <View style={styles.imageContainer}>
-          {item.image_path || item.image_url ? (
-            <Image
-              source={{ uri: item.image_path || item.image_url }}
-              style={styles.outfitImage}
-              defaultSource={require('../../../assets/images/placeholder-outfit.png')}
+          {item.image_url ? (
+            <Image 
+              source={{ uri: item.image_url }} 
+              style={{ width: '100%', height: '100%' }}
+              resizeMode="cover"
             />
           ) : (
             <View style={styles.imagePlaceholder}>
@@ -81,24 +109,7 @@ const LookbookScreen = () => {
           )}
         </View>
         <View style={styles.outfitInfo}>
-          <Text style={styles.outfitTitle}>
-            {item.title || 'Saved Outfit'}
-          </Text>
-          <Text style={styles.outfitDate}>
-            Saved on: {formatDate(item.created_at)}
-          </Text>
-          <View style={styles.tagsContainer}>
-            {tagNames.slice(0, 3).map((tag, index) => (
-              <View key={index} style={styles.tag}>
-                <Text style={styles.tagText}>{tag}</Text>
-              </View>
-            ))}
-            {tagNames.length > 3 && (
-              <View style={styles.tag}>
-                <Text style={styles.tagText}>+{tagNames.length - 3} more</Text>
-              </View>
-            )}
-          </View>
+          <Text style={styles.outfitDate}>Saved on: {formattedDate}</Text>
         </View>
       </TouchableOpacity>
     );
@@ -106,21 +117,12 @@ const LookbookScreen = () => {
 
   return (
     <SafeAreaView style={styles.container}>
-      <View style={styles.header}>
-        <TouchableOpacity 
-          style={styles.backButton}
-          onPress={() => navigation.goBack()}
-        >
-          <BackIcon size={24} color={COLORS.text.primary} />
-        </TouchableOpacity>
+      <View style={[styles.header, { marginTop: 40 }]}>
         <Text style={styles.headerTitle}>My Lookbook</Text>
-        <TouchableOpacity 
-          style={styles.addButton}
-          onPress={() => navigation.navigate(SCREENS.CAMERA)}
-        >
+        {/* <TouchableOpacity style={styles.addButton}>
           <AddIcon size={16} color={COLORS.white} style={styles.buttonIcon} />
           <Text style={styles.addButtonText}>New</Text>
-        </TouchableOpacity>
+        </TouchableOpacity> */}
       </View>
 
       {loading ? (
@@ -128,22 +130,9 @@ const LookbookScreen = () => {
           <ActivityIndicator size="large" color={COLORS.primary} />
           <Text style={styles.loadingText}>Loading your saved outfits...</Text>
         </View>
-      ) : error ? (
-        <View style={styles.errorContainer}>
-          <Text style={styles.errorTitle}>Something went wrong</Text>
-          <Text style={styles.errorText}>{error}</Text>
-          <TouchableOpacity 
-            style={styles.retryButton}
-            onPress={fetchLookbook}
-          >
-            <Text style={styles.retryButtonText}>Try Again</Text>
-          </TouchableOpacity>
-        </View>
       ) : outfits.length === 0 ? (
         <View style={styles.emptyContainer}>
-          <LookbookIcon size={64} color={COLORS.lightGray} style={{marginBottom: 20}} />
-          <Text style={styles.emptyTitle}>No Saved Outfits</Text>
-          <Text style={styles.emptyText}>You haven't saved any outfits to your lookbook yet.</Text>
+          <Text style={styles.emptyText}>You haven't saved any outfits yet.</Text>
           <TouchableOpacity 
             style={styles.createButton}
             onPress={() => navigation.navigate(SCREENS.CAMERA)}
@@ -154,7 +143,7 @@ const LookbookScreen = () => {
       ) : (
         <FlatList
           data={outfits}
-          keyExtractor={(item) => item.id.toString()}
+          keyExtractor={(item) => item.id?.toString() || item._id?.toString() || Math.random().toString()}
           renderItem={renderOutfitItem}
           contentContainerStyle={styles.listContainer}
           showsVerticalScrollIndicator={false}
@@ -216,11 +205,6 @@ const styles = StyleSheet.create({
     width: 120,
     height: 120,
   },
-  outfitImage: {
-    width: '100%',
-    height: '100%',
-    borderRadius: 12,
-  },
   imagePlaceholder: {
     width: '100%',
     height: '100%',
@@ -234,8 +218,8 @@ const styles = StyleSheet.create({
   },
   outfitInfo: {
     flex: 1,
-    padding: 12,
-    justifyContent: 'space-between',
+    padding: 16,
+    justifyContent: 'center',
   },
   outfitTitle: {
     fontSize: 18,
@@ -244,9 +228,8 @@ const styles = StyleSheet.create({
     marginBottom: 4,
   },
   outfitDate: {
-    fontSize: 14,
-    color: COLORS.text.secondary,
-    marginBottom: 8,
+    fontSize: 16,
+    color: COLORS.text.primary,
   },
   tagsContainer: {
     flexDirection: 'row',
@@ -280,14 +263,8 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     padding: 24,
   },
-  emptyTitle: {
-    fontSize: 18,
-    fontWeight: 'bold',
-    color: COLORS.text.primary,
-    marginBottom: 8,
-  },
   emptyText: {
-    fontSize: 16,
+    fontSize: 18,
     color: COLORS.text.secondary,
     textAlign: 'center',
     marginBottom: 24,
@@ -299,35 +276,6 @@ const styles = StyleSheet.create({
     borderRadius: 24,
   },
   createButtonText: {
-    color: COLORS.white,
-    fontSize: 16,
-    fontWeight: '600',
-  },
-  errorContainer: {
-    flex: 1,
-    justifyContent: 'center',
-    alignItems: 'center',
-    padding: 24,
-  },
-  errorTitle: {
-    fontSize: 18,
-    fontWeight: 'bold',
-    color: COLORS.red,
-    marginBottom: 8,
-  },
-  errorText: {
-    fontSize: 16,
-    color: COLORS.text.secondary,
-    textAlign: 'center',
-    marginBottom: 24,
-  },
-  retryButton: {
-    backgroundColor: COLORS.primary,
-    paddingHorizontal: 24,
-    paddingVertical: 12,
-    borderRadius: 24,
-  },
-  retryButtonText: {
     color: COLORS.white,
     fontSize: 16,
     fontWeight: '600',

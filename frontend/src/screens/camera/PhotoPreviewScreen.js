@@ -11,6 +11,30 @@ const PhotoPreviewScreen = ({ route, navigation }) => {
   const { photoUri, timestamp } = route.params || {};
   const [isAnalyzing, setIsAnalyzing] = useState(false);
   const [occasion, setOccasion] = useState('casual');
+  const [analysisProgress, setAnalysisProgress] = useState(0);
+  
+  // Add animation progress effect when analyzing
+  React.useEffect(() => {
+    let interval;
+    if (isAnalyzing) {
+      // Simulate progress from 0 to 90% (we'll jump to 100% when actually complete)
+      interval = setInterval(() => {
+        setAnalysisProgress(prev => {
+          // Slow down as we get closer to 90%
+          const increment = Math.max(0.5, (90 - prev) / 10);
+          const newProgress = Math.min(90, prev + increment);
+          return newProgress;
+        });
+      }, 300);
+    } else {
+      // Reset progress when not analyzing
+      setAnalysisProgress(0);
+    }
+    
+    return () => {
+      if (interval) clearInterval(interval);
+    };
+  }, [isAnalyzing]);
 
   // Handle going back to camera with proper reset
   const handleRetakePhoto = () => {
@@ -54,6 +78,12 @@ const PhotoPreviewScreen = ({ route, navigation }) => {
       if (response && response.success) {
         // Extract the analysis results
         const analysisData = response.data;
+        
+        // Complete progress animation when done
+        setAnalysisProgress(100);
+        
+        // Add a slight delay so user can see the 100% completed state
+        await new Promise(resolve => setTimeout(resolve, 500));
         
         // Navigate to the insights screen with the results
         navigation.navigate(SCREENS.INSIGHTS, { 
@@ -203,6 +233,23 @@ const PhotoPreviewScreen = ({ route, navigation }) => {
           <Text style={styles.retakeButtonText}>Retake Photo</Text>
         </TouchableOpacity>
       </ScrollView>
+      
+      {/* Full-screen loading overlay */}
+      {isAnalyzing && (
+        <View style={styles.loadingOverlay}>
+          <View style={styles.loadingCard}>
+            <ActivityIndicator size="large" color={COLORS.primary} />
+            <Text style={styles.loadingText}>Analyzing your outfit...</Text>
+            <Text style={styles.loadingSubText}>Using AI to identify style, colors, and patterns</Text>
+            
+            {/* Progress bar */}
+            <View style={styles.progressBarContainer}>
+              <View style={[styles.progressBar, { width: `${analysisProgress}%` }]} />
+            </View>
+            <Text style={styles.progressText}>{Math.round(analysisProgress)}% complete</Text>
+          </View>
+        </View>
+      )}
     </View>
   );
 };
@@ -338,6 +385,57 @@ const styles = StyleSheet.create({
     width: '100%',
     height: 400,
     backgroundColor: '#eee',
+  },
+  // Loading overlay styles
+  loadingOverlay: {
+    ...StyleSheet.absoluteFillObject,
+    justifyContent: 'center',
+    alignItems: 'center',
+    backgroundColor: 'rgba(0, 0, 0, 0.7)',
+    zIndex: 1000,
+  },
+  loadingCard: {
+    backgroundColor: COLORS.white,
+    borderRadius: 16,
+    padding: 24,
+    width: '85%',
+    alignItems: 'center',
+    elevation: 5,
+    shadowColor: '#000',
+    shadowOpacity: 0.2,
+    shadowOffset: { width: 0, height: 2 },
+    shadowRadius: 8,
+  },
+  loadingText: {
+    marginTop: 16,
+    fontSize: 18,
+    fontWeight: 'bold',
+    color: COLORS.text.primary,
+    textAlign: 'center',
+  },
+  loadingSubText: {
+    marginTop: 8,
+    fontSize: 14,
+    color: COLORS.text.secondary,
+    textAlign: 'center',
+    marginBottom: 24,
+  },
+  progressBarContainer: {
+    height: 8,
+    width: '100%',
+    backgroundColor: COLORS.lightGray,
+    borderRadius: 4,
+    overflow: 'hidden',
+    marginBottom: 8,
+  },
+  progressBar: {
+    height: '100%',
+    backgroundColor: COLORS.primary,
+  },
+  progressText: {
+    fontSize: 14,
+    color: COLORS.text.secondary,
+    marginTop: 4,
   },
 });
 

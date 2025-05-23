@@ -25,6 +25,17 @@ Route::get('/ping', function() {
     return response()->json(['message' => 'pong', 'time' => now()]);
 });
 
+// Add a simple status endpoint to check if the API is up and running
+Route::get('/status', function() {
+    return response()->json([
+        'status' => 'online',
+        'time' => now(),
+        'server' => 'Laravel ' . app()->version(),
+        'environment' => app()->environment(),
+        'database' => DB::connection()->getDatabaseName()
+    ]);
+});
+
 // Debug route to show all registered routes
 Route::get('/debug/routes', function() {
     $routes = collect(\Route::getRoutes())->map(function ($route) {

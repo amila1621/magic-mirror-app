@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useCallback } from 'react';
 import {
   View,
   Text,
@@ -10,6 +10,7 @@ import {
   SafeAreaView,
   Alert
 } from 'react-native';
+import { useFocusEffect } from '@react-navigation/native';
 import { COLORS } from '../../constants/colors';
 import { SCREENS } from '../../constants/routes';
 import { useAuthStore } from '../../store/zustand';
@@ -86,6 +87,37 @@ const ProfileScreen = ({ navigation }) => {
       fetchUserProfile();
     }
   }, [authUser?.id]);
+
+  // Fetch user activity data each time the screen comes into focus
+  useFocusEffect(
+    useCallback(() => {
+      const fetchUserActivity = async () => {
+        try {
+          // Check if user is authenticated
+          if (!authUser?.id) return;
+          
+          const activityData = await userApi.getUserActivity();
+          const activityStats = activityData.data || activityData;
+          
+          // Update local state and global state
+          setUser(prevUser => ({
+            ...prevUser,
+            analyzedOutfitsCount: activityStats.analyzedOutfitsCount || 0,
+            savedOutfitsCount: activityStats.savedOutfitsCount || 0
+          }));
+          
+          updateUser({
+            analyzedOutfitsCount: activityStats.analyzedOutfitsCount || 0,
+            savedOutfitsCount: activityStats.savedOutfitsCount || 0
+          });
+        } catch (error) {
+          console.error('Error fetching user activity:', error);
+        }
+      };
+      
+      fetchUserActivity();
+    }, [authUser?.id, updateUser])
+  );
 
   // Toggle switch handler
   const toggleSwitch = (setting) => {

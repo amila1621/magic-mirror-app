@@ -18,7 +18,19 @@ return [
 
     'allowed_methods' => ['*'],
 
-    'allowed_origins' => ['*'],
+    'allowed_origins' => [
+        'http://localhost:3000',
+        'http://localhost:19000',
+        'http://localhost:19001',
+        'http://localhost:19002',
+        'http://localhost:8000',
+        'http://localhost:8888',
+        'http://localhost',
+        'http://127.0.0.1',
+        'http://10.0.2.2', // For Android emulator
+        'null',
+        '*'  // Allow all origins (for development only, remove in production)
+    ],
 
     'allowed_origins_patterns' => [],
 

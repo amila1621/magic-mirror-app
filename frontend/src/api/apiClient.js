@@ -2,10 +2,44 @@ import axios from 'axios';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { API_BASE_URL } from '@env';
 import useAuthStore from '../store/zustand/authStore';
+import { Platform } from 'react-native';
+
+// DNS resolution failure error message to detect
+const DNS_ERROR_MESSAGE = "Unable to resolve host";
+
+// Determine if this is running on an emulator
+const isEmulator = Platform.OS === 'android' && Platform.constants?.isEmulator;
+
+// Fallback URLs in priority order with special handling for emulators
+const API_URLS = [
+  API_BASE_URL, 
+  // For Android emulators, use 10.0.2.2 which points to host machine's localhost
+  ...(isEmulator ? 
+    ['http://10.0.2.2:8888/api', 'http://10.0.2.2:8000/api'] : 
+    ['http://localhost:8888/api', 'http://localhost:8000/api']),
+  // Production URL as lower priority since it's having DNS issues
+  'https://mirror.dubaigulfwork.com/api'
+];
+
+// Last successful URL to prioritize working connections
+let lastSuccessfulUrl = null;
+
+// Find first valid URL from the list, prioritizing the last known working URL
+const getBaseUrl = () => {
+  if (lastSuccessfulUrl) {
+    console.log('Using last successful URL:', lastSuccessfulUrl);
+    return lastSuccessfulUrl;
+  }
+  
+  for (const url of API_URLS) {
+    if (url) return url;
+  }
+  return 'http://localhost:8888/api';
+};
 
 // Create Axios instance with default config
 const apiClient = axios.create({
-  baseURL: API_BASE_URL || 'http://localhost:8000/api', // Fallback if env var is not loaded
+  baseURL: getBaseUrl(),
   headers: {
     'Content-Type': 'application/json',
     'Accept': 'application/json',
@@ -50,6 +84,21 @@ apiClient.interceptors.request.use(
 apiClient.interceptors.response.use(
   (response) => {
     // Process successful responses
+    
+    // Store this URL as successful for future requests
+    if (response.config && response.config.url) {
+      try {
+        const fullUrl = response.config.url;
+        const baseUrl = fullUrl.substr(0, fullUrl.indexOf('/api') + 4);
+        if (baseUrl && baseUrl !== lastSuccessfulUrl) {
+          console.log('Setting last successful URL:', baseUrl);
+          lastSuccessfulUrl = baseUrl;
+        }
+      } catch (e) {
+        // Ignore URL parsing errors
+      }
+    }
+    
     return response.data;
   },
   async (error) => {
@@ -68,6 +117,31 @@ apiClient.interceptors.response.use(
       // The request was made but no response was received
       console.log('Error request:', error.request);
       enhancedError.noResponse = true;
+      
+      // Check if it's a DNS resolution error
+      if (error.request._response && error.request._response.includes(DNS_ERROR_MESSAGE)) {
+        console.log('DNS resolution error detected');
+        
+        // Try to switch to a different URL for the next request
+        const currentUrl = apiClient.defaults.baseURL;
+        const currentIndex = API_URLS.indexOf(currentUrl);
+        
+        // Find the next URL to try
+        if (currentIndex !== -1 && currentIndex < API_URLS.length - 1) {
+          const nextUrl = API_URLS[currentIndex + 1];
+          console.log(`Switching from ${currentUrl} to ${nextUrl}`);
+          apiClient.defaults.baseURL = nextUrl;
+        } else {
+          // Cycle back to the first URL
+          console.log(`Cycling back to ${API_URLS[0]}`);
+          apiClient.defaults.baseURL = API_URLS[0];
+        }
+        
+        // Clear last successful URL since the current one failed
+        if (lastSuccessfulUrl === currentUrl) {
+          lastSuccessfulUrl = null;
+        }
+      }
     } else {
       // Something happened in setting up the request
       console.log('Error message:', error.message);
