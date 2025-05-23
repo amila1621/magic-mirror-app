@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { View, Text, StyleSheet, FlatList, TouchableOpacity, ActivityIndicator } from 'react-native';
 import ApiService from '../services/apiService';
+import { AppHeader } from '../../components';
 
 const OutfitListScreen = () => {
   const [outfits, setOutfits] = useState([]);
@@ -70,6 +71,7 @@ const OutfitListScreen = () => {
 
   return (
     <View style={styles.container}>
+      <AppHeader title="My Outfits" onBackPress={() => console.log('Back pressed')} />
       <Text style={styles.title}>My Outfits</Text>
       
       {loading ? (

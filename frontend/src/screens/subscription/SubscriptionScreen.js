@@ -10,6 +10,7 @@ import {
 } from 'react-native';
 import { COLORS } from '../../constants/colors';
 import { BackIcon, CheckIcon } from '../../utils/Icons';
+import { AppHeader } from '../../components/common';
 
 const SubscriptionScreen = ({ navigation }) => {
   const [selectedPlan, setSelectedPlan] = useState('monthly');
@@ -55,16 +56,11 @@ const SubscriptionScreen = ({ navigation }) => {
 
   return (
     <SafeAreaView style={styles.container}>
-      <View style={styles.header}>
-        <TouchableOpacity 
-          style={styles.backButton}
-          onPress={() => navigation.goBack()}
-        >
-          <BackIcon size={24} color={COLORS.white} />
-        </TouchableOpacity>
-        <Text style={styles.headerTitle}>Premium Subscription</Text>
-        <View style={{ width: 30 }} />
-      </View>
+    <AppHeader
+      title="Premium Subscription"
+      onBackPress={() => navigation.goBack()}
+      backgroundColor={COLORS.primary}
+    />
 
       <ScrollView contentContainerStyle={styles.content}>
         <View style={styles.premiumBadge}>

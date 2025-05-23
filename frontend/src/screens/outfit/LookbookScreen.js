@@ -16,6 +16,7 @@ import outfitApi from '../../api/outfitApi';
 import { useAuthStore } from '../../store/zustand';
 
 import { AddIcon, LookbookIcon } from '../../utils/Icons';
+import { AppHeader } from '../../components';
 
 const LookbookScreen = () => {
   const navigation = useNavigation();
@@ -117,13 +118,10 @@ const LookbookScreen = () => {
 
   return (
     <SafeAreaView style={styles.container}>
-      <View style={[styles.header, { marginTop: 40 }]}>
-        <Text style={styles.headerTitle}>My Lookbook</Text>
-        {/* <TouchableOpacity style={styles.addButton}>
-          <AddIcon size={16} color={COLORS.white} style={styles.buttonIcon} />
-          <Text style={styles.addButtonText}>New</Text>
-        </TouchableOpacity> */}
-      </View>
+     <AppHeader
+       title="My Lookbook"
+       onBackPress={() => navigation.goBack()}
+     />
 
       {loading ? (
         <View style={styles.loadingContainer}>

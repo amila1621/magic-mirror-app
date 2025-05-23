@@ -81,8 +81,9 @@ const LoginScreen = ({ navigation }) => {
         keyboardShouldPersistTaps="handled"
       >
         <View style={styles.header}>
-          <Text style={styles.appName}>Fashion Insight</Text>
-          <Text style={styles.appSlogan}>AI-powered fashion analysis</Text>
+          <Text style={styles.appName}>Mirror Mirror</Text>
+           <Text style={styles.mirrorPhrase}>Who's the Fairest of Them All?</Text>
+          <Text style={styles.appSlogan}>Your AI-powered Fashion Analysis</Text>
         </View>
         
         <View style={styles.formContainer}>
@@ -205,12 +206,20 @@ const styles = StyleSheet.create({
     fontSize: 28,
     fontWeight: 'bold',
     color: COLORS.white,
-    marginBottom: 8,
+    marginBottom: 2,
   },
   appSlogan: {
     fontSize: 16,
     color: COLORS.white,
     opacity: 0.9,
+  },
+  mirrorPhrase: {
+    fontSize: 20,
+    fontWeight: 'bold',
+    color: COLORS.white,
+    marginBottom: 8,
+    textAlign: 'center',
+    paddingHorizontal: 20,
   },
   formContainer: {
     flex: 1,

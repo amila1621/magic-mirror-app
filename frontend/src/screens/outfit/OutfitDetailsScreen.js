@@ -12,6 +12,7 @@ import {
 import { COLORS } from '../../constants/colors';
 import { BackIcon, HeartIcon, ShareIcon } from '../../utils/MaterialIcons';
 import outfitApi from '../../api/outfitApi';
+import { AppHeader } from '../../components';
 
 const OutfitDetailsScreen = ({ route, navigation }) => {
   // Extract the outfitId from navigation params - support both 'id' and 'outfitId' for compatibility
@@ -96,17 +97,11 @@ const OutfitDetailsScreen = ({ route, navigation }) => {
   if (loading) {
     return (
       <SafeAreaView style={styles.container}>
-        <View style={[styles.header, {marginTop: 30}]}>
-          <TouchableOpacity 
-            style={styles.backButton}
-            onPress={() => navigation.goBack()}
-          >
-            <BackIcon size={24} color={COLORS.primary} />
-          </TouchableOpacity>
-          <Text style={styles.headerTitle}>Outfit Details</Text>
-          <View style={styles.placeholderRight} />
-        </View>
-        
+        <AppHeader
+          title="Outfit Details"
+          onBackPress={() => navigation.goBack()}
+        />
+
         <View style={styles.loadingContainer}>
           <ActivityIndicator size="large" color={COLORS.primary} />
           <Text style={styles.loadingText}>Loading outfit details...</Text>
@@ -118,17 +113,11 @@ const OutfitDetailsScreen = ({ route, navigation }) => {
   if (error || !outfit) {
     return (
       <SafeAreaView style={styles.container}>
-         <View style={[styles.header, {marginTop: 30}]}>
-          <TouchableOpacity 
-            style={styles.backButton}
-            onPress={() => navigation.goBack()}
-          >
-            <BackIcon size={24} color={COLORS.primary} />
-          </TouchableOpacity>
-          <Text style={styles.headerTitle}>Outfit Details</Text>
-          <View style={styles.placeholderRight} />
-        </View>
-        
+       <AppHeader
+          title="Outfit Details"
+          onBackPress={() => navigation.goBack()}
+        />
+
         <View style={styles.errorContainer}>
           <Text style={styles.errorTitle}>Oops!</Text>
           <Text style={styles.errorMessage}>{error || 'Could not load outfit details'}</Text>
@@ -145,16 +134,10 @@ const OutfitDetailsScreen = ({ route, navigation }) => {
 
   return (
     <SafeAreaView style={styles.container}>
-      <View style={[styles.header, {marginTop: 30}]}>
-        <TouchableOpacity 
-          style={styles.backButton}
-          onPress={() => navigation.goBack()}
-        >
-          <BackIcon size={24} color={COLORS.primary} />
-        </TouchableOpacity>
-        <Text style={styles.headerTitle}>Outfit Details</Text>
-        <View style={styles.placeholderRight} />
-      </View>
+     <AppHeader
+       title="Outfit Details"
+       onBackPress={() => navigation.goBack()}
+     />
 
       <ScrollView contentContainerStyle={styles.scrollContent}>
         {/* Outfit Image */}

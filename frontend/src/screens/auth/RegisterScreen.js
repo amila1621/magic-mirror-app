@@ -21,8 +21,15 @@ const RegisterScreen = ({ navigation }) => {
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [confirmPassword, setConfirmPassword] = useState('');
-  const [gender, setGender] = useState(''); // Add gender state
+  const [gender, setGender] = useState('');
   const [errors, setErrors] = useState({});
+  const [touched, setTouched] = useState({
+    name: false,
+    email: false,
+    password: false,
+    confirmPassword: false,
+    gender: false
+  });
   
   // Use Zustand auth store
   const { 
@@ -33,50 +40,204 @@ const RegisterScreen = ({ navigation }) => {
     registerFailure 
   } = useAuthStore();
 
+  // Enhanced validation functions
+  const validateName = (name) => {
+    if (!name.trim()) return 'Name is required';
+    if (name.trim().length < 2) return 'Name must be at least 2 characters';
+    if (name.trim().length > 50) return 'Name must be less than 50 characters';
+    if (!/^[a-zA-Z\s'-]+$/.test(name.trim())) return 'Name can only contain letters, spaces, hyphens, and apostrophes';
+    return '';
+  };
+
+  const validateEmail = (email) => {
+    if (!email.trim()) return 'Email is required';
+    if (email.length > 254) return 'Email is too long';
+    const emailRegex = /^[a-zA-Z0-9.!#$%&'*+/=?^_`{|}~-]+@[a-zA-Z0-9](?:[a-zA-Z0-9-]{0,61}[a-zA-Z0-9])?(?:\.[a-zA-Z0-9](?:[a-zA-Z0-9-]{0,61}[a-zA-Z0-9])?)*$/;
+    if (!emailRegex.test(email.trim())) return 'Please enter a valid email address';
+    return '';
+  };
+
+  const validatePassword = (password) => {
+    if (!password) return 'Password is required';
+    if (password.length < 8) return 'Password must be at least 8 characters';
+    if (password.length > 100) return 'Password must be less than 100 characters';
+    if (!/(?=.*[a-z])/.test(password)) return 'Password must contain at least one lowercase letter';
+    if (!/(?=.*[A-Z])/.test(password)) return 'Password must contain at least one uppercase letter';
+    if (!/(?=.*\d)/.test(password)) return 'Password must contain at least one number';
+    return '';
+  };
+
+  const validateConfirmPassword = (confirmPassword, password) => {
+    if (!confirmPassword) return 'Please confirm your password';
+    if (confirmPassword !== password) return "Passwords don't match";
+    return '';
+  };
+
+  const validateGender = (gender) => {
+    if (!gender) return 'Please select a gender option';
+    const validGenders = ['male', 'female', 'other', 'prefer_not_to_say'];
+    if (!validGenders.includes(gender)) return 'Please select a valid gender option';
+    return '';
+  };
+
+  // Real-time validation handlers
+  const handleNameChange = (text) => {
+    // Remove leading/trailing spaces and limit to reasonable length
+    const cleanedName = text.replace(/^\s+/, '').slice(0, 50);
+    setName(cleanedName);
+    
+    if (touched.name) {
+      const error = validateName(cleanedName);
+      setErrors(prev => ({ ...prev, name: error }));
+    }
+  };
+
+  const handleEmailChange = (text) => {
+    const cleanedEmail = text.trim().toLowerCase();
+    setEmail(cleanedEmail);
+    
+    if (touched.email) {
+      const error = validateEmail(cleanedEmail);
+      setErrors(prev => ({ ...prev, email: error }));
+    }
+  };
+
+  const handlePasswordChange = (text) => {
+    setPassword(text);
+    
+    if (touched.password) {
+      const error = validatePassword(text);
+      setErrors(prev => ({ ...prev, password: error }));
+    }
+    
+    // Also revalidate confirm password if it's been touched
+    if (touched.confirmPassword) {
+      const confirmError = validateConfirmPassword(confirmPassword, text);
+      setErrors(prev => ({ ...prev, confirmPassword: confirmError }));
+    }
+  };
+
+  const handleConfirmPasswordChange = (text) => {
+    setConfirmPassword(text);
+    
+    if (touched.confirmPassword) {
+      const error = validateConfirmPassword(text, password);
+      setErrors(prev => ({ ...prev, confirmPassword: error }));
+    }
+  };
+
+  const handleGenderChange = (selectedGender) => {
+    setGender(selectedGender);
+    
+    if (touched.gender) {
+      const error = validateGender(selectedGender);
+      setErrors(prev => ({ ...prev, gender: error }));
+    }
+  };
+
+  // Blur handlers
+  const handleNameBlur = () => {
+    setTouched(prev => ({ ...prev, name: true }));
+    const error = validateName(name);
+    setErrors(prev => ({ ...prev, name: error }));
+  };
+
+  const handleEmailBlur = () => {
+    setTouched(prev => ({ ...prev, email: true }));
+    const error = validateEmail(email);
+    setErrors(prev => ({ ...prev, email: error }));
+  };
+
+  const handlePasswordBlur = () => {
+    setTouched(prev => ({ ...prev, password: true }));
+    const error = validatePassword(password);
+    setErrors(prev => ({ ...prev, password: error }));
+  };
+
+  const handleConfirmPasswordBlur = () => {
+    setTouched(prev => ({ ...prev, confirmPassword: true }));
+    const error = validateConfirmPassword(confirmPassword, password);
+    setErrors(prev => ({ ...prev, confirmPassword: error }));
+  };
+
+  const handleGenderBlur = () => {
+    setTouched(prev => ({ ...prev, gender: true }));
+    const error = validateGender(gender);
+    setErrors(prev => ({ ...prev, gender: error }));
+  };
+
+  // Enhanced validation function
   const validate = () => {
-    const newErrors = {};
+    const newErrors = {
+      name: validateName(name),
+      email: validateEmail(email),
+      password: validatePassword(password),
+      confirmPassword: validateConfirmPassword(confirmPassword, password),
+      gender: validateGender(gender)
+    };
     
-    if (!name.trim()) newErrors.name = "Name is required";
-    
-    if (!email.trim()) {
-      newErrors.email = "Email is required";
-    } else if (!/\S+@\S+\.\S+/.test(email)) {
-      newErrors.email = "Email is invalid";
-    }
-    
-    if (!password) {
-      newErrors.password = "Password is required";
-    } else if (password.length < 6) {
-      newErrors.password = "Password must be at least 6 characters";
-    }
-    
-    if (password !== confirmPassword) {
-      newErrors.confirmPassword = "Passwords don't match";
-    }
-    
-    // Add gender validation
-    if (!gender) {
-      newErrors.gender = "Please select a gender option";
-    }
+    // Remove empty error strings
+    Object.keys(newErrors).forEach(key => {
+      if (!newErrors[key]) delete newErrors[key];
+    });
     
     setErrors(newErrors);
+    setTouched({
+      name: true,
+      email: true,
+      password: true,
+      confirmPassword: true,
+      gender: true
+    });
+    
     return Object.keys(newErrors).length === 0;
+  };
+
+  // Check if form is valid
+  const isFormValid = () => {
+    return name && email && password && confirmPassword && gender &&
+           !errors.name && !errors.email && !errors.password && 
+           !errors.confirmPassword && !errors.gender;
+  };
+
+  // Password strength indicator
+  const getPasswordStrength = (password) => {
+    let strength = 0;
+    if (password.length >= 8) strength++;
+    if (/(?=.*[a-z])/.test(password)) strength++;
+    if (/(?=.*[A-Z])/.test(password)) strength++;
+    if (/(?=.*\d)/.test(password)) strength++;
+    if (/(?=.*[!@#$%^&*])/.test(password)) strength++;
+    
+    if (strength < 2) return 'Weak';
+    if (strength < 4) return 'Medium';
+    return 'Strong';
   };
 
   const handleRegister = async () => {
     if (validate()) {
+      // Sanitize inputs before sending to API
+      const sanitizedData = {
+        name: name.trim(),
+        email: email.trim().toLowerCase(),
+        password: password.trim(),
+        password_confirmation: confirmPassword.trim(),
+        gender: gender
+      };
+      
+      // Final validation check
+      if (!sanitizedData.name || !sanitizedData.email || !sanitizedData.password || 
+          !sanitizedData.password_confirmation || !sanitizedData.gender) {
+        Alert.alert('Error', 'Please fill in all required fields');
+        return;
+      }
+      
       // Start registration process
       registerStart();
       
       try {
-        // Call register API
-        await authApi.register({
-          name,
-          email,
-          password,
-          password_confirmation: confirmPassword,
-          gender // Include gender in registration data
-        });
+        // Call register API with sanitized data
+        await authApi.register(sanitizedData);
         
         // If we get here, registration was successful (authApi updates the store)
         registerSuccess();
@@ -121,12 +282,14 @@ const RegisterScreen = ({ navigation }) => {
         registerFailure(errorMessage);
         Alert.alert('Registration Failed', errorMessage);
       }
+    } else {
+      Alert.alert('Validation Error', 'Please fix the errors below and try again');
     }
   };
 
   return (
     <KeyboardAvoidingView
-      style={styles.container}
+      style={[styles.container, { marginTop: 40 }]}
       behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
       keyboardVerticalOffset={Platform.OS === 'ios' ? 50 : 0}
     >
@@ -145,66 +308,107 @@ const RegisterScreen = ({ navigation }) => {
           <View style={styles.inputGroup}>
             <Text style={styles.label}>Full Name</Text>
             <TextInput
-              style={[styles.input, errors.name && styles.inputError]}
+              style={[
+                styles.input, 
+                errors.name && touched.name && styles.inputError
+              ]}
               placeholder="Enter your full name"
               value={name}
-              onChangeText={setName}
+              onChangeText={handleNameChange}
+              onBlur={handleNameBlur}
               autoCapitalize="words"
+              autoComplete="name"
+              textContentType="name"
+              maxLength={50}
               placeholderTextColor={COLORS.text.tertiary}
               accessible={true}
               accessibilityLabel="Full name input field"
               accessibilityHint="Enter your full name here"
             />
-            {errors.name && <Text style={styles.errorText}>{errors.name}</Text>}
+            {errors.name && touched.name && (
+              <Text style={styles.errorText}>{errors.name}</Text>
+            )}
           </View>
 
           <View style={styles.inputGroup}>
             <Text style={styles.label}>Email</Text>
             <TextInput
-              style={[styles.input, errors.email && styles.inputError]}
+              style={[
+                styles.input, 
+                errors.email && touched.email && styles.inputError
+              ]}
               placeholder="Enter your email"
               value={email}
-              onChangeText={setEmail}
+              onChangeText={handleEmailChange}
+              onBlur={handleEmailBlur}
               keyboardType="email-address"
               autoCapitalize="none"
+              autoComplete="email"
+              textContentType="emailAddress"
+              maxLength={254}
               placeholderTextColor={COLORS.text.tertiary}
               accessible={true}
               accessibilityLabel="Email input field"
               accessibilityHint="Enter your email address here"
             />
-            {errors.email && <Text style={styles.errorText}>{errors.email}</Text>}
+            {errors.email && touched.email && (
+              <Text style={styles.errorText}>{errors.email}</Text>
+            )}
           </View>
 
           <View style={styles.inputGroup}>
             <Text style={styles.label}>Password</Text>
             <TextInput
-              style={[styles.input, errors.password && styles.inputError]}
+              style={[
+                styles.input, 
+                errors.password && touched.password && styles.inputError
+              ]}
               placeholder="Create a password"
               value={password}
-              onChangeText={setPassword}
+              onChangeText={handlePasswordChange}
+              onBlur={handlePasswordBlur}
               secureTextEntry
+              autoComplete="password-new"
+              textContentType="newPassword"
+              maxLength={100}
               placeholderTextColor={COLORS.text.tertiary}
               accessible={true}
               accessibilityLabel="Password input field"
-              accessibilityHint="Create a password with at least 6 characters"
+              accessibilityHint="Create a strong password with at least 8 characters, including uppercase, lowercase, and numbers"
             />
-            {errors.password && <Text style={styles.errorText}>{errors.password}</Text>}
+            {errors.password && touched.password && (
+              <Text style={styles.errorText}>{errors.password}</Text>
+            )}
+            {!errors.password && touched.password && password && (
+              <Text style={styles.helpText}>
+                Password strength: {getPasswordStrength(password)}
+              </Text>
+            )}
           </View>
 
           <View style={styles.inputGroup}>
             <Text style={styles.label}>Confirm Password</Text>
             <TextInput
-              style={[styles.input, errors.confirmPassword && styles.inputError]}
+              style={[
+                styles.input, 
+                errors.confirmPassword && touched.confirmPassword && styles.inputError
+              ]}
               placeholder="Confirm your password"
               value={confirmPassword}
-              onChangeText={setConfirmPassword}
+              onChangeText={handleConfirmPasswordChange}
+              onBlur={handleConfirmPasswordBlur}
               secureTextEntry
+              autoComplete="password-new"
+              textContentType="newPassword"
+              maxLength={100}
               placeholderTextColor={COLORS.text.tertiary}
               accessible={true}
               accessibilityLabel="Confirm password input field"
               accessibilityHint="Re-enter your password to confirm"
             />
-            {errors.confirmPassword && <Text style={styles.errorText}>{errors.confirmPassword}</Text>}
+            {errors.confirmPassword && touched.confirmPassword && (
+              <Text style={styles.errorText}>{errors.confirmPassword}</Text>
+            )}
           </View>
 
           {/* Gender Selection */}
@@ -212,8 +416,12 @@ const RegisterScreen = ({ navigation }) => {
             <Text style={styles.label}>Gender</Text>
             <View style={styles.genderContainer}>
               <TouchableOpacity
-                style={[styles.genderOption, gender === 'male' && styles.selectedGender]}
-                onPress={() => setGender('male')}
+                style={[
+                  styles.genderOption, 
+                  gender === 'male' && styles.selectedGender,
+                  errors.gender && touched.gender && styles.inputError
+                ]}
+                onPress={() => handleGenderChange('male')}
                 accessible={true}
                 accessibilityLabel="Male gender option"
                 accessibilityRole="button"
@@ -223,8 +431,12 @@ const RegisterScreen = ({ navigation }) => {
               </TouchableOpacity>
               
               <TouchableOpacity
-                style={[styles.genderOption, gender === 'female' && styles.selectedGender]}
-                onPress={() => setGender('female')}
+                style={[
+                  styles.genderOption, 
+                  gender === 'female' && styles.selectedGender,
+                  errors.gender && touched.gender && styles.inputError
+                ]}
+                onPress={() => handleGenderChange('female')}
                 accessible={true}
                 accessibilityLabel="Female gender option"
                 accessibilityRole="button"
@@ -234,8 +446,12 @@ const RegisterScreen = ({ navigation }) => {
               </TouchableOpacity>
               
               <TouchableOpacity
-                style={[styles.genderOption, gender === 'other' && styles.selectedGender]}
-                onPress={() => setGender('other')}
+                style={[
+                  styles.genderOption, 
+                  gender === 'other' && styles.selectedGender,
+                  errors.gender && touched.gender && styles.inputError
+                ]}
+                onPress={() => handleGenderChange('other')}
                 accessible={true}
                 accessibilityLabel="Other gender option"
                 accessibilityRole="button"
@@ -245,8 +461,12 @@ const RegisterScreen = ({ navigation }) => {
               </TouchableOpacity>
               
               <TouchableOpacity
-                style={[styles.genderOption, gender === 'prefer_not_to_say' && styles.selectedGender]}
-                onPress={() => setGender('prefer_not_to_say')}
+                style={[
+                  styles.genderOption, 
+                  gender === 'prefer_not_to_say' && styles.selectedGender,
+                  errors.gender && touched.gender && styles.inputError
+                ]}
+                onPress={() => handleGenderChange('prefer_not_to_say')}
                 accessible={true}
                 accessibilityLabel="Prefer not to say gender option"
                 accessibilityRole="button"
@@ -255,13 +475,18 @@ const RegisterScreen = ({ navigation }) => {
                 <Text style={[styles.genderText, gender === 'prefer_not_to_say' && styles.selectedGenderText]}>Prefer not to say</Text>
               </TouchableOpacity>
             </View>
-            {errors.gender && <Text style={styles.errorText}>{errors.gender}</Text>}
+            {errors.gender && touched.gender && (
+              <Text style={styles.errorText}>{errors.gender}</Text>
+            )}
           </View>
 
           <TouchableOpacity 
-            style={styles.registerButton}
+            style={[
+              styles.registerButton,
+              (!isFormValid() || isLoading) && styles.disabledButton
+            ]}
             onPress={handleRegister}
-            disabled={isLoading}
+            disabled={!isFormValid() || isLoading}
           >
             {isLoading ? (
               <ActivityIndicator color={COLORS.white} size="small" />
@@ -280,8 +505,18 @@ const RegisterScreen = ({ navigation }) => {
           <View style={styles.termsContainer}>
             <Text style={styles.termsText}>
               By creating an account, you agree to our{' '}
-              <Text style={styles.termsLink}>Terms of Service</Text> and{' '}
-              <Text style={styles.termsLink}>Privacy Policy</Text>
+              <Text 
+                style={styles.termsLink}
+                onPress={() => navigation.navigate(SCREENS.TERMS_OF_SERVICE)}
+              >
+                Terms of Service
+              </Text> and{' '}
+              <Text 
+                style={styles.termsLink}
+                onPress={() => navigation.navigate(SCREENS.PRIVACY_POLICY)}
+              >
+                Privacy Policy
+              </Text>
             </Text>
           </View>
         </View>
@@ -338,11 +573,18 @@ const styles = StyleSheet.create({
   },
   inputError: {
     borderColor: COLORS.error,
+    borderWidth: 1.5,
   },
   errorText: {
     color: COLORS.error,
     fontSize: 14,
     marginTop: 6,
+  },
+  helpText: {
+    fontSize: 12,
+    marginTop: 4,
+    marginLeft: 4,
+    color: COLORS.text.secondary,
   },
   genderContainer: {
     flexDirection: 'row',
@@ -378,6 +620,10 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     marginTop: 8,
     marginBottom: 24,
+  },
+  disabledButton: {
+    backgroundColor: COLORS.gray,
+    elevation: 0,
   },
   registerButtonText: {
     color: COLORS.white,

@@ -9,6 +9,7 @@ import {
   CheckIcon
 } from '../../utils/MaterialIcons';
 import outfitApi from '../../api/outfitApi';
+import { AppHeader } from '../../components';
 
 const InsightsScreen = ({ route, navigation }) => {
   // Get the analysis results from navigation params
@@ -78,17 +79,11 @@ const InsightsScreen = ({ route, navigation }) => {
 
   return (
     <View style={styles.container}>
-      <View style={styles.header}>
-        <TouchableOpacity 
-          style={styles.backButton}
-          onPress={() => navigation.goBack()}
-        >
-          <BackIcon size={24} color={COLORS.white} />
-        </TouchableOpacity>
-        <Text style={styles.headerTitle}>Outfit Analysis</Text>
-        <View style={{ width: 30 }} />
-      </View>
-      
+     <AppHeader
+       title="Outfit Analysis"
+       onBackPress={() => navigation.goBack()}
+     />
+  
       <ScrollView contentContainerStyle={styles.content}>
         {/* Fit Assessment Section */}
         {analysisResults.fit && (

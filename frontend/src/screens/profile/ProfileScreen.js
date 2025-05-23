@@ -23,6 +23,7 @@ import {
   SettingsIcon,
   IDIcon
 } from '../../utils/MaterialIcons';
+import { AppHeader } from '../../components';
 
 const ProfileScreen = ({ navigation }) => {
   const { user: authUser, logout, updateUser } = useAuthStore();
@@ -120,16 +121,34 @@ const ProfileScreen = ({ navigation }) => {
   );
 
   // Toggle switch handler
-  const toggleSwitch = (setting) => {
+  const toggleSwitch = async (setting) => {
+    const newValue = !user[setting];
     const newUserData = {
       ...user,
-      [setting]: !user[setting]
+      [setting]: newValue
     };
     
+    // Update local state first for responsive UI
     setUser(newUserData);
     
     // Update in Zustand store
-    updateUser({ [setting]: !user[setting] });
+    updateUser({ [setting]: newValue });
+    
+    // Persist to backend
+    try {
+      // Use the updateProfile API to save the setting
+      await userApi.updateProfile({ [setting]: newValue });
+      console.log(`${setting} updated successfully to ${newValue}`);
+    } catch (error) {
+      // On error, revert the local state and show alert
+      console.error(`Error updating ${setting}:`, error);
+      setUser(prevUser => ({
+        ...prevUser,
+        [setting]: !newValue
+      }));
+      updateUser({ [setting]: !newValue });
+      Alert.alert('Settings Update Failed', `Failed to update ${setting}. Please try again later.`);
+    }
   };
 
   // Toggle style preference
@@ -191,16 +210,10 @@ const ProfileScreen = ({ navigation }) => {
 
   return (
     <SafeAreaView style={styles.container}>
-      <View style={styles.header}>
-        <TouchableOpacity 
-          style={styles.backButton}
-          onPress={() => navigation.goBack()}
-        >
-          <BackIcon size={24} color={COLORS.white} />
-        </TouchableOpacity>
-        <Text style={styles.headerTitle}>Profile</Text>
-        <View style={{ width: 30 }} />
-      </View>
+      <AppHeader
+        title="Profile"
+        onBackPress={() => navigation.goBack()}
+      />
 
       <ScrollView contentContainerStyle={styles.content}>
         {/* Profile Header */}
@@ -338,15 +351,24 @@ const ProfileScreen = ({ navigation }) => {
             />
           </View>
           
-          <TouchableOpacity style={styles.settingButton}>
+          <TouchableOpacity 
+            style={styles.settingButton}
+            onPress={() => navigation.getParent()?.navigate(SCREENS.CHANGE_PASSWORD)}
+          >
             <Text style={styles.settingButtonText}>Change Password</Text>
           </TouchableOpacity>
           
-          <TouchableOpacity style={styles.settingButton}>
+          <TouchableOpacity 
+            style={styles.settingButton}
+            onPress={() => navigation.getParent()?.navigate(SCREENS.PRIVACY_POLICY)}
+          >
             <Text style={styles.settingButtonText}>Privacy Policy</Text>
           </TouchableOpacity>
           
-          <TouchableOpacity style={styles.settingButton}>
+          <TouchableOpacity 
+            style={styles.settingButton}
+            onPress={() => navigation.getParent()?.navigate(SCREENS.TERMS_OF_SERVICE)}
+          >
             <Text style={styles.settingButtonText}>Terms of Service</Text>
           </TouchableOpacity>
         </View>
