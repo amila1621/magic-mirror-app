@@ -10,7 +10,7 @@ import {
   SafeAreaView,
   Alert
 } from 'react-native';
-import { useFocusEffect } from '@react-navigation/native';
+import { useFocusEffect, useNavigation } from '@react-navigation/native';
 import { COLORS } from '../../constants/colors';
 import { SCREENS } from '../../constants/routes';
 import { useAuthStore } from '../../store/zustand';
@@ -25,7 +25,8 @@ import {
 } from '../../utils/MaterialIcons';
 import { AppHeader } from '../../components';
 
-const ProfileScreen = ({ navigation }) => {
+const ProfileScreen = () => {
+  const navigation = useNavigation();
   const { user: authUser, logout, updateUser } = useAuthStore();
   
   // Initialize local state with auth user data or fallback to default values
@@ -49,14 +50,19 @@ const ProfileScreen = ({ navigation }) => {
         // Also fetch user activity stats
         const profileData = await userApi.getProfile();
         const userData = profileData.data || profileData;
-        console.log('Profile data fetched:', userData);
+        
+        // Map subscription_type to subscription for frontend compatibility
+        const mappedUserData = {
+          ...userData,
+          subscription: userData.subscription_type || userData.subscription || 'free'
+        };
         
         // Ensure we update all user fields including activity data
         setUser(prevUser => ({
           ...prevUser,
-          ...userData,
+          ...mappedUserData,
         }));
-        updateUser(userData);
+        updateUser(mappedUserData);
         
         // Fetch fashion activity stats if not included in profile data
         if (!userData.analyzedOutfitsCount || !userData.savedOutfitsCount) {
@@ -138,7 +144,6 @@ const ProfileScreen = ({ navigation }) => {
     try {
       // Use the updateProfile API to save the setting
       await userApi.updateProfile({ [setting]: newValue });
-      console.log(`${setting} updated successfully to ${newValue}`);
     } catch (error) {
       // On error, revert the local state and show alert
       console.error(`Error updating ${setting}:`, error);

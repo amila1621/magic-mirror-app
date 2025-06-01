@@ -122,8 +122,14 @@ class OutfitController extends Controller
                 'data' => [
                     'id' => $outfit->id,
                     'image_url' => $outfit->image_path,
+                    // Flatten the insights structure to make frontend access easier
+                    'colors' => $insights->colors ?? null,
+                    'style' => $insights->style ?? null,
+                    'fit' => $insights->fit ?? null,
+                    'trends' => $insights->trends ?? [],
+                    'suggestions' => $suggestions ?? [],
+                    // Also keep the original nested structure for backward compatibility
                     'insights' => $insights,
-                    'suggestions' => $suggestions,
                 ]
             ]);
 

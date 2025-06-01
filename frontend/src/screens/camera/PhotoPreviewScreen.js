@@ -87,20 +87,45 @@ const PhotoPreviewScreen = ({ route, navigation }) => {
         await new Promise(resolve => setTimeout(resolve, 500));
         
         // Navigate to the insights screen with the results
+        // Pass the complete analysis data to match OutfitDetailsScreen format
         navigation.navigate(SCREENS.INSIGHTS, { 
           analysisResults: {
             id: analysisData.id,
             image_url: analysisData.image_url,
+            created_at: analysisData.created_at || new Date().toISOString(),
+            is_favorite: analysisData.is_favorite || false,
+            insights: analysisData.insights || {
+              colors: {
+                primary: 'Unknown',
+                secondary: [],
+                harmony: 0
+              },
+              style: {
+                category: 'Unknown'
+              }
+            },
             colors: analysisData.insights?.colors || {
               primary: 'Unknown',
               secondary: [],
               harmony: 0
             },
             style: analysisData.insights?.style?.category || 'Unknown',
-            suggestions: Array.isArray(analysisData.suggestions) 
-              ? analysisData.suggestions.map(sugg => typeof sugg === 'object' ? sugg.text || String(sugg) : sugg)
-              : [],
-            occasion: occasion
+            suggestions: analysisData.suggestions || [],
+            tags: analysisData.tags || [],
+            occasion: occasion,
+            // Keep backward compatibility with the simplified format
+            _simplified: {
+              colors: analysisData.insights?.colors || {
+                primary: 'Unknown',
+                secondary: [],
+                harmony: 0
+              },
+              style: analysisData.insights?.style?.category || 'Unknown',
+              suggestions: Array.isArray(analysisData.suggestions) 
+                ? analysisData.suggestions.map(sugg => typeof sugg === 'object' ? sugg.text || String(sugg) : sugg)
+                : [],
+              occasion: occasion
+            }
           }
         });
       } else {

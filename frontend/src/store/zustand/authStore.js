@@ -16,13 +16,21 @@ const useAuthStore = create(
       // Actions
       loginStart: () => set({ isLoading: true, error: null }),
       
-      loginSuccess: (userData) => set({ 
-        isLoading: false, 
-        isLoggedIn: true, 
-        user: userData.user, 
-        token: userData.token, 
-        error: null 
-      }),
+      loginSuccess: (userData) => {
+        // Map subscription_type to subscription for frontend compatibility
+        const mappedUser = {
+          ...userData.user,
+          subscription: userData.user?.subscription_type || userData.user?.subscription || 'free'
+        };
+        
+        set({ 
+          isLoading: false, 
+          isLoggedIn: true, 
+          user: mappedUser, 
+          token: userData.token, 
+          error: null 
+        });
+      },
       
       loginFailure: (error) => set({ 
         isLoading: false, 
@@ -40,13 +48,21 @@ const useAuthStore = create(
         error: null 
       }),
       
-      registerSuccess: (userData) => set({ 
-        isLoading: false, 
-        isLoggedIn: true, 
-        user: userData.user, 
-        token: userData.token, 
-        error: null 
-      }),
+      registerSuccess: (userData) => {
+        // Map subscription_type to subscription for frontend compatibility
+        const mappedUser = {
+          ...userData.user,
+          subscription: userData.user?.subscription_type || userData.user?.subscription || 'free'
+        };
+        
+        set({ 
+          isLoading: false, 
+          isLoggedIn: true, 
+          user: mappedUser, 
+          token: userData.token, 
+          error: null 
+        });
+      },
       
       registerFailure: (error) => set({ 
         isLoading: false, 
@@ -57,9 +73,17 @@ const useAuthStore = create(
         error: null 
       }),
       
-      updateUser: (userData) => set((state) => ({ 
-        user: { ...state.user, ...userData } 
-      })),
+      updateUser: (userData) => set((state) => {
+        // Map subscription_type to subscription for frontend compatibility
+        const mappedUserData = {
+          ...userData,
+          subscription: userData.subscription_type || userData.subscription || state.user?.subscription || 'free'
+        };
+        
+        return {
+          user: { ...state.user, ...mappedUserData }
+        };
+      }),
     }),
     {
       name: 'auth-storage',

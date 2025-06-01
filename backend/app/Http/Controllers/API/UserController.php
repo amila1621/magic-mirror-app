@@ -19,6 +19,14 @@ class UserController extends Controller
     {
         $user = $request->user()->load('stylePreference');
         
+        // Add debugging to check subscription_type
+        \Log::info('User profile data:', [
+            'user_id' => $user->id,
+            'subscription_type' => $user->subscription_type,
+            'name' => $user->name,
+            'email' => $user->email
+        ]);
+        
         return response()->json([
             'success' => true,
             'data' => $user

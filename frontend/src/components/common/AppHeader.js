@@ -22,7 +22,7 @@ const AppHeader = ({
 }) => {
 return (
     <SafeAreaView style={[styles.safeArea, { backgroundColor }, safeAreaStyle]}>
-        <View style={[styles.header, { backgroundColor, marginTop: 70 }, style]}>
+        <View style={[styles.header, { backgroundColor, marginTop: 50 }, style]}>
             <View style={styles.leftSection}>
                 {showBackButton ? (
                     <TouchableOpacity 
