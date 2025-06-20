@@ -17,6 +17,9 @@ import InsightsScreen from '../screens/insights/InsightsScreen';
 import StyleInspirationScreen from '../screens/StyleInspirationScreen'; 
 import HistoryScreen from '../screens/history/HistoryScreen';
 import ProfileScreen from '../screens/profile/ProfileScreen';
+import ChangePasswordScreen from '../screens/profile/ChangePasswordScreen';
+import PrivacyPolicyScreen from '../screens/profile/PrivacyPolicyScreen';
+import TermsOfServiceScreen from '../screens/profile/TermsOfServiceScreen';
 
 // Import test screens
 import ConnectionTestScreen from '../screens/ConnectionTestScreen';
@@ -160,6 +163,9 @@ const AppNavigator = () => {
             <Stack.Screen name={SCREENS.CONNECTION_TEST} component={ConnectionTestScreen} />
             <Stack.Screen name={SCREENS.API_TEST} component={ApiTestScreen} />
             <Stack.Screen name={SCREENS.HISTORY} component={HistoryScreen} />
+            <Stack.Screen name={SCREENS.CHANGE_PASSWORD} component={ChangePasswordScreen} />
+            <Stack.Screen name={SCREENS.PRIVACY_POLICY} component={PrivacyPolicyScreen} />
+            <Stack.Screen name={SCREENS.TERMS_OF_SERVICE} component={TermsOfServiceScreen} />
           </>
         )}
       </Stack.Navigator>

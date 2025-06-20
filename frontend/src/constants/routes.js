@@ -18,6 +18,9 @@ export const SCREENS = {
     SETTINGS: 'Settings',
     EDIT_PROFILE: 'EditProfile',
     SUBSCRIPTION: 'Subscription',
+    CHANGE_PASSWORD: 'ChangePassword',
+    PRIVACY_POLICY: 'PrivacyPolicy',
+    TERMS_OF_SERVICE: 'TermsOfService',
     
     // Insight screens
     INSIGHT_DETAILS: 'InsightDetails',
@@ -36,4 +39,6 @@ export const SCREENS = {
     CONNECTION_TEST: 'ConnectionTest',
     API_TEST: 'ApiTest',
     AUTH_TEST: 'AuthTest',
+    
+  
 };

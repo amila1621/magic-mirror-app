@@ -10,7 +10,7 @@ import {
   SafeAreaView,
   Alert
 } from 'react-native';
-import { useFocusEffect } from '@react-navigation/native';
+import { useFocusEffect, useNavigation } from '@react-navigation/native';
 import { COLORS } from '../../constants/colors';
 import { SCREENS } from '../../constants/routes';
 import { useAuthStore } from '../../store/zustand';
@@ -23,8 +23,10 @@ import {
   SettingsIcon,
   IDIcon
 } from '../../utils/MaterialIcons';
+import { AppHeader } from '../../components';
 
-const ProfileScreen = ({ navigation }) => {
+const ProfileScreen = () => {
+  const navigation = useNavigation();
   const { user: authUser, logout, updateUser } = useAuthStore();
   
   // Initialize local state with auth user data or fallback to default values
@@ -48,14 +50,19 @@ const ProfileScreen = ({ navigation }) => {
         // Also fetch user activity stats
         const profileData = await userApi.getProfile();
         const userData = profileData.data || profileData;
-        console.log('Profile data fetched:', userData);
+        
+        // Map subscription_type to subscription for frontend compatibility
+        const mappedUserData = {
+          ...userData,
+          subscription: userData.subscription_type || userData.subscription || 'free'
+        };
         
         // Ensure we update all user fields including activity data
         setUser(prevUser => ({
           ...prevUser,
-          ...userData,
+          ...mappedUserData,
         }));
-        updateUser(userData);
+        updateUser(mappedUserData);
         
         // Fetch fashion activity stats if not included in profile data
         if (!userData.analyzedOutfitsCount || !userData.savedOutfitsCount) {
@@ -120,16 +127,33 @@ const ProfileScreen = ({ navigation }) => {
   );
 
   // Toggle switch handler
-  const toggleSwitch = (setting) => {
+  const toggleSwitch = async (setting) => {
+    const newValue = !user[setting];
     const newUserData = {
       ...user,
-      [setting]: !user[setting]
+      [setting]: newValue
     };
     
+    // Update local state first for responsive UI
     setUser(newUserData);
     
     // Update in Zustand store
-    updateUser({ [setting]: !user[setting] });
+    updateUser({ [setting]: newValue });
+    
+    // Persist to backend
+    try {
+      // Use the updateProfile API to save the setting
+      await userApi.updateProfile({ [setting]: newValue });
+    } catch (error) {
+      // On error, revert the local state and show alert
+      console.error(`Error updating ${setting}:`, error);
+      setUser(prevUser => ({
+        ...prevUser,
+        [setting]: !newValue
+      }));
+      updateUser({ [setting]: !newValue });
+      Alert.alert('Settings Update Failed', `Failed to update ${setting}. Please try again later.`);
+    }
   };
 
   // Toggle style preference
@@ -191,16 +215,10 @@ const ProfileScreen = ({ navigation }) => {
 
   return (
     <SafeAreaView style={styles.container}>
-      <View style={styles.header}>
-        <TouchableOpacity 
-          style={styles.backButton}
-          onPress={() => navigation.goBack()}
-        >
-          <BackIcon size={24} color={COLORS.white} />
-        </TouchableOpacity>
-        <Text style={styles.headerTitle}>Profile</Text>
-        <View style={{ width: 30 }} />
-      </View>
+      <AppHeader
+        title="Profile"
+        onBackPress={() => navigation.goBack()}
+      />
 
       <ScrollView contentContainerStyle={styles.content}>
         {/* Profile Header */}
@@ -338,15 +356,24 @@ const ProfileScreen = ({ navigation }) => {
             />
           </View>
           
-          <TouchableOpacity style={styles.settingButton}>
+          <TouchableOpacity 
+            style={styles.settingButton}
+            onPress={() => navigation.getParent()?.navigate(SCREENS.CHANGE_PASSWORD)}
+          >
             <Text style={styles.settingButtonText}>Change Password</Text>
           </TouchableOpacity>
           
-          <TouchableOpacity style={styles.settingButton}>
+          <TouchableOpacity 
+            style={styles.settingButton}
+            onPress={() => navigation.getParent()?.navigate(SCREENS.PRIVACY_POLICY)}
+          >
             <Text style={styles.settingButtonText}>Privacy Policy</Text>
           </TouchableOpacity>
           
-          <TouchableOpacity style={styles.settingButton}>
+          <TouchableOpacity 
+            style={styles.settingButton}
+            onPress={() => navigation.getParent()?.navigate(SCREENS.TERMS_OF_SERVICE)}
+          >
             <Text style={styles.settingButtonText}>Terms of Service</Text>
           </TouchableOpacity>
         </View>

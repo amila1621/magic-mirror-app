@@ -21,6 +21,9 @@ use App\Http\Controllers\API\UserController;
 // Public routes
 Route::post('/auth/register', [AuthController::class, 'register']);
 Route::post('/auth/login', [AuthController::class, 'login']);
+Route::post('/auth/forgot-password', [AuthController::class, 'forgotPassword']);
+Route::post('/auth/reset-password', [AuthController::class, 'resetPassword']);
+Route::post('/auth/verify-reset-token', [AuthController::class, 'verifyResetToken']);
 Route::get('/ping', function() {
     return response()->json(['message' => 'pong', 'time' => now()]);
 });

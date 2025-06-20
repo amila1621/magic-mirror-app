@@ -107,3 +107,12 @@ export const LogoutIcon = ({ size = DEFAULT_SIZE, color = DEFAULT_COLOR, ...prop
 export const ShieldIcon = ({ size = DEFAULT_SIZE, color = DEFAULT_COLOR, ...props }) => (
   <Ionicons name="shield-checkmark" size={size} color={color} {...props} />
 );
+
+// History Screen Icons
+export const FilterIcon = ({ size = DEFAULT_SIZE, color = DEFAULT_COLOR, ...props }) => (
+  <Ionicons name="filter" size={size} color={color} {...props} />
+);
+
+export const CalendarIcon = ({ size = DEFAULT_SIZE, color = DEFAULT_COLOR, ...props }) => (
+  <Ionicons name="calendar" size={size} color={color} {...props} />
+);

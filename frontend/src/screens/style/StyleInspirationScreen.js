@@ -11,9 +11,9 @@ import {
   ActivityIndicator 
 } from 'react-native';
 import { COLORS } from '../../constants/colors';
-import { BackIcon } from '../../utils/Icons';
 import { fetchStyleInspiration } from '../../services/unsplashService';
 import { useAuthStore } from '../../store/zustand';
+import { AppHeader } from '../../components/common';
 
 const StyleInspirationScreen = ({ route, navigation }) => {
   // Extract the styleId and styleTitle from navigation params
@@ -108,17 +108,15 @@ const StyleInspirationScreen = ({ route, navigation }) => {
   );
 
   return (
-    <SafeAreaView style={styles.container}>
-      <View style={[styles.header, { marginTop: 40 }]}>
-        <TouchableOpacity 
-          style={styles.backButton}
-          onPress={() => navigation.goBack()}
-        >
-          <BackIcon size={24} color={COLORS.text.primary} />
-        </TouchableOpacity>
-        <Text style={styles.headerTitle}>{styleTitle || 'Style Inspiration'}</Text>
-        <View style={styles.placeholderRight} />
-      </View>
+    <View style={styles.container}>
+      <AppHeader
+        title={styleTitle || 'Style Inspiration'}
+        onBackPress={() => navigation.goBack()}
+        backgroundColor={COLORS.background}
+        titleColor={COLORS.text.primary}
+        backButtonColor={COLORS.text.primary}
+        safeAreaStyle={{ backgroundColor: COLORS.background }}
+      />
 
       {loading ? (
         <View style={styles.loadingContainer}>
@@ -141,7 +139,7 @@ const StyleInspirationScreen = ({ route, navigation }) => {
       <View style={styles.attributionFooter}>
         <Text style={styles.attributionText}>Images provided by Unsplash</Text>
       </View>
-    </SafeAreaView>
+    </View>
   );
 };
 
@@ -149,29 +147,6 @@ const styles = StyleSheet.create({
   container: {
     flex: 1,
     backgroundColor: COLORS.background,
-  },
-  header: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    paddingHorizontal: 20,
-    paddingVertical: 16,
-    borderBottomWidth: 1,
-    borderBottomColor: '#EFEFEF',
-  },
-  backButton: {
-    width: 40,
-    height: 40,
-    justifyContent: 'center',
-    alignItems: 'center',
-  },
-  headerTitle: {
-    fontSize: 18,
-    fontWeight: 'bold',
-    color: COLORS.text.primary,
-  },
-  placeholderRight: {
-    width: 40,
   },
   loadingContainer: {
     flex: 1,

@@ -310,7 +310,7 @@ class AIAnalysisService
      * Process and optimize the uploaded image.
      *
      * @param  \Illuminate\Http\UploadedFile  $image
-     * @return \Intervention\Image\Interfaces\ImageInterface
+     * @return \Intervention\Image\Interfaces\EncodedImageInterface
      */
     private function processImage(UploadedFile $image)
     {
@@ -335,7 +335,7 @@ class AIAnalysisService
     /**
      * Store the processed image and return the path.
      *
-     * @param  \Intervention\Image\Interfaces\ImageInterface  $processedImage
+     * @param  \Intervention\Image\Interfaces\EncodedImageInterface  $processedImage
      * @return string
      */
     private function storeImage($processedImage)
@@ -351,7 +351,7 @@ class AIAnalysisService
 
             // Store the image in the public disk
             // EncodedImage in Intervention v3 can be used directly as binary data
-            $saved = Storage::disk('public')->put($filename, $processedImage);
+            $saved = Storage::disk('public')->put($filename, (string) $processedImage);
 
             if (!$saved) {
                 throw new \Exception('Failed to save image to storage');
@@ -375,6 +375,14 @@ class AIAnalysisService
     {
         return [
             'insights' => [
+                'fit' => [
+                    'overall_assessment' => 'The outfit demonstrates good proportional fit with clothes that complement your body shape. The pieces sit well and create a flattering silhouette.',
+                    'details' => [
+                        'The top fits comfortably across the shoulders and chest',
+                        'The pants have appropriate length and waist placement',
+                        'Overall proportions work well together'
+                    ]
+                ],
                 'colors' => [
                     'primary' => 'Black',
                     'secondary' => ['White', 'Gray'],
@@ -406,6 +414,10 @@ class AIAnalysisService
                 ]
             ],
             'suggestions' => [
+                [
+                    'type' => 'fit_improvement',
+                    'text' => 'The current fit looks great! Consider tailoring for an even more polished appearance if needed.'
+                ],
                 [
                     'type' => 'improvement',
                     'text' => 'Consider adding a statement accessory like a bright-colored bag or bold jewelry for a pop of color.'

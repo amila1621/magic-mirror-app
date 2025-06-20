@@ -12,6 +12,8 @@ import {
 import { COLORS } from '../../constants/colors';
 import { BackIcon, HeartIcon, ShareIcon } from '../../utils/MaterialIcons';
 import outfitApi from '../../api/outfitApi';
+import { AppHeader } from '../../components';
+import { transformOutfitData } from '../../utils/outfitDataTransformer';
 
 const OutfitDetailsScreen = ({ route, navigation }) => {
   // Extract the outfitId from navigation params - support both 'id' and 'outfitId' for compatibility
@@ -42,8 +44,13 @@ const OutfitDetailsScreen = ({ route, navigation }) => {
       const outfitParam = route.params?.outfit;
       if (outfitParam) {
         console.log('Using outfit data from navigation params:', outfitParam);
-        setOutfit(outfitParam);
-        setIsFavorite(outfitParam.is_favorite);
+        
+        // Transform the data to ensure consistent structure
+        const transformedOutfit = transformOutfitData(outfitParam, { source: 'details' });
+        console.log('Transformed outfit data:', transformedOutfit);
+        
+        setOutfit(transformedOutfit);
+        setIsFavorite(transformedOutfit.is_favorite);
         setLoading(false);
         return;
       }
@@ -64,8 +71,13 @@ const OutfitDetailsScreen = ({ route, navigation }) => {
         }
         
         console.log('Parsed outfit data:', outfitData);
-        setOutfit(outfitData);
-        setIsFavorite(outfitData.is_favorite);
+        
+        // Transform the data to ensure consistent structure
+        const transformedOutfit = transformOutfitData(outfitData, { source: 'details' });
+        console.log('Transformed outfit data:', transformedOutfit);
+        
+        setOutfit(transformedOutfit);
+        setIsFavorite(transformedOutfit.is_favorite);
       } else {
         console.error('Invalid response format:', response);
         setError('Failed to load outfit details - invalid data format');
@@ -96,17 +108,11 @@ const OutfitDetailsScreen = ({ route, navigation }) => {
   if (loading) {
     return (
       <SafeAreaView style={styles.container}>
-        <View style={[styles.header, {marginTop: 30}]}>
-          <TouchableOpacity 
-            style={styles.backButton}
-            onPress={() => navigation.goBack()}
-          >
-            <BackIcon size={24} color={COLORS.primary} />
-          </TouchableOpacity>
-          <Text style={styles.headerTitle}>Outfit Details</Text>
-          <View style={styles.placeholderRight} />
-        </View>
-        
+        <AppHeader
+          title="Outfit Details"
+          onBackPress={() => navigation.goBack()}
+        />
+
         <View style={styles.loadingContainer}>
           <ActivityIndicator size="large" color={COLORS.primary} />
           <Text style={styles.loadingText}>Loading outfit details...</Text>
@@ -118,17 +124,11 @@ const OutfitDetailsScreen = ({ route, navigation }) => {
   if (error || !outfit) {
     return (
       <SafeAreaView style={styles.container}>
-         <View style={[styles.header, {marginTop: 30}]}>
-          <TouchableOpacity 
-            style={styles.backButton}
-            onPress={() => navigation.goBack()}
-          >
-            <BackIcon size={24} color={COLORS.primary} />
-          </TouchableOpacity>
-          <Text style={styles.headerTitle}>Outfit Details</Text>
-          <View style={styles.placeholderRight} />
-        </View>
-        
+       <AppHeader
+          title="Outfit Details"
+          onBackPress={() => navigation.goBack()}
+        />
+
         <View style={styles.errorContainer}>
           <Text style={styles.errorTitle}>Oops!</Text>
           <Text style={styles.errorMessage}>{error || 'Could not load outfit details'}</Text>
@@ -145,16 +145,10 @@ const OutfitDetailsScreen = ({ route, navigation }) => {
 
   return (
     <SafeAreaView style={styles.container}>
-      <View style={[styles.header, {marginTop: 30}]}>
-        <TouchableOpacity 
-          style={styles.backButton}
-          onPress={() => navigation.goBack()}
-        >
-          <BackIcon size={24} color={COLORS.primary} />
-        </TouchableOpacity>
-        <Text style={styles.headerTitle}>Outfit Details</Text>
-        <View style={styles.placeholderRight} />
-      </View>
+     <AppHeader
+       title="Outfit Details"
+       onBackPress={() => navigation.goBack()}
+     />
 
       <ScrollView contentContainerStyle={styles.scrollContent}>
         {/* Outfit Image */}
@@ -198,7 +192,7 @@ const OutfitDetailsScreen = ({ route, navigation }) => {
           {/* Style Insights */}
           {outfit.insights && (
             <View style={styles.section}>
-              <Text style={styles.sectionTitle}>Style Insights</Text>
+              {/* <Text style={styles.sectionTitle}>Style Insights</Text> */}
               
               {/* Parse insights data - handle both string and object formats */}
               {(() => {
@@ -226,10 +220,7 @@ const OutfitDetailsScreen = ({ route, navigation }) => {
                               Overall Assessment
                             </Text>
                             <Text style={styles.overallAssessmentText}>
-                              {insightsData.fit?.overall_assessment || 
-                                `This outfit creates a ${insightsData.style.vibe?.toLowerCase() || 'stylish'} impression, 
-                                suitable for ${insightsData.style.occasion?.toLowerCase() || 'everyday'} wear with a 
-                                ${insightsData.style.formality ? ` ${insightsData.style.formality.toLowerCase()}` : ' versatile'} appeal.`
+                              {insightsData.fit?.overall_assessment
                               }
                             </Text>
                           </View>
@@ -237,7 +228,7 @@ const OutfitDetailsScreen = ({ route, navigation }) => {
                           {/* Fit Details */}
                           {insightsData.fit && insightsData.fit.details && insightsData.fit.details.length > 0 && (
                             <View style={styles.fitDetailsContainer}>
-                              <Text style={styles.insightLabel}>Fit Details:</Text>
+                              <Text style={styles.insightLabel}>Fit Details</Text>
                               {insightsData.fit.details.map((detail, idx) => (
                                 <Text key={idx} style={styles.fitDetailItem}>
                                   • {detail}

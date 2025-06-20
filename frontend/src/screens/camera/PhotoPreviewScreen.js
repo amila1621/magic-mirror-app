@@ -2,10 +2,11 @@ import React, { useState } from 'react';
 import { View, Text, StyleSheet, TouchableOpacity, Image, ActivityIndicator, ScrollView, Alert } from 'react-native';
 import { COLORS } from '../../constants/colors';
 import { SCREENS } from '../../constants/routes';
-import { BackIcon, CheckIcon } from '../../utils/Icons';
+import { CheckIcon } from '../../utils/Icons';
 import { CommonActions } from '@react-navigation/native';
 import outfitApi from '../../api/outfitApi';
 import useAuthStore from '../../store/zustand/authStore';
+import { AppHeader } from '../../components/common';
 
 const PhotoPreviewScreen = ({ route, navigation }) => {
   const { photoUri, timestamp } = route.params || {};
@@ -86,20 +87,45 @@ const PhotoPreviewScreen = ({ route, navigation }) => {
         await new Promise(resolve => setTimeout(resolve, 500));
         
         // Navigate to the insights screen with the results
+        // Pass the complete analysis data to match OutfitDetailsScreen format
         navigation.navigate(SCREENS.INSIGHTS, { 
           analysisResults: {
             id: analysisData.id,
             image_url: analysisData.image_url,
+            created_at: analysisData.created_at || new Date().toISOString(),
+            is_favorite: analysisData.is_favorite || false,
+            insights: analysisData.insights || {
+              colors: {
+                primary: 'Unknown',
+                secondary: [],
+                harmony: 0
+              },
+              style: {
+                category: 'Unknown'
+              }
+            },
             colors: analysisData.insights?.colors || {
               primary: 'Unknown',
               secondary: [],
               harmony: 0
             },
             style: analysisData.insights?.style?.category || 'Unknown',
-            suggestions: Array.isArray(analysisData.suggestions) 
-              ? analysisData.suggestions.map(sugg => typeof sugg === 'object' ? sugg.text || String(sugg) : sugg)
-              : [],
-            occasion: occasion
+            suggestions: analysisData.suggestions || [],
+            tags: analysisData.tags || [],
+            occasion: occasion,
+            // Keep backward compatibility with the simplified format
+            _simplified: {
+              colors: analysisData.insights?.colors || {
+                primary: 'Unknown',
+                secondary: [],
+                harmony: 0
+              },
+              style: analysisData.insights?.style?.category || 'Unknown',
+              suggestions: Array.isArray(analysisData.suggestions) 
+                ? analysisData.suggestions.map(sugg => typeof sugg === 'object' ? sugg.text || String(sugg) : sugg)
+                : [],
+              occasion: occasion
+            }
           }
         });
       } else {
@@ -158,16 +184,10 @@ const PhotoPreviewScreen = ({ route, navigation }) => {
 
   return (
     <View style={styles.container}>
-      <View style={styles.header}>
-        <TouchableOpacity 
-          style={styles.backButton}
-          onPress={handleRetakePhoto}
-        >
-          <BackIcon size={24} color={COLORS.white} />
-        </TouchableOpacity>
-        <Text style={styles.headerTitle}>Preview</Text>
-        <View style={{ width: 30 }} />
-      </View>
+      <AppHeader
+        title="Preview"
+        onBackPress={handleRetakePhoto}
+      />
       
       <ScrollView contentContainerStyle={styles.content}>
         <View style={styles.imageContainer}>
@@ -182,9 +202,9 @@ const PhotoPreviewScreen = ({ route, navigation }) => {
               <Text style={styles.imagePlaceholderText}>No Photo Available</Text>
             </View>
           )}
-          <Text style={styles.timestampText}>
+          {/* <Text style={styles.timestampText}>
             {new Date(timestamp).toLocaleString()}
-          </Text>
+          </Text> */}
         </View>
         
         <View style={styles.occasionSection}>
@@ -259,35 +279,13 @@ const styles = StyleSheet.create({
     flex: 1,
     backgroundColor: COLORS.background,
   },
-  header: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    backgroundColor: COLORS.primary,
-    paddingTop: 60,
-    paddingBottom: 20,
-    paddingHorizontal: 20,
-  },
-  backButton: {
-    width: 30,
-  },
-  backButtonText: {
-    fontSize: 24,
-    color: COLORS.white,
-    fontWeight: 'bold',
-  },
-  headerTitle: {
-    fontSize: 18,
-    fontWeight: 'bold',
-    color: COLORS.white,
-  },
   content: {
     padding: 20,
   },
   imageContainer: {
     marginBottom: 24,
-    borderRadius: 16,
-    overflow: 'hidden',
+    borderRadius: 1,
+    overflow: '',
     // boxShadow: '0px 2px 4px rgba(0, 0, 0, 0.1)',
     elevation: 3,
   },

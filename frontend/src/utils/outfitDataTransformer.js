@@ -1,0 +1,171 @@
+/**
+ * Utility functions to standardize outfit data structure across different screens
+ * Handles both legacy and new data formats from API responses
+ */
+
+/**
+ * Transforms outfit data to a consistent format
+ * @param {Object} rawData - Raw outfit data from API or navigation params
+ * @param {Object} options - Transformation options
+ * @returns {Object} Standardized outfit data
+ */
+export const transformOutfitData = (rawData, options = {}) => {
+  if (!rawData) return null;
+
+  // Handle different data sources
+  const isFromInsights = options.source === 'insights';
+  const isFromDetails = options.source === 'details';
+
+  return {
+    // Basic properties
+    id: rawData.id,
+    image_url: rawData.image_url || rawData.image_path,
+    created_at: rawData.created_at,
+    is_favorite: rawData.is_favorite || false,
+    title: rawData.title,
+    
+    // Colors data - handle nested insights structure
+    colors: {
+      primary: rawData.insights?.colors?.primary || rawData.colors?.primary || 'Unknown',
+      secondary: Array.isArray(rawData.insights?.colors?.secondary) 
+        ? rawData.insights.colors.secondary 
+        : Array.isArray(rawData.colors?.secondary) 
+          ? rawData.colors.secondary 
+          : [],
+      harmony: rawData.insights?.colors?.harmony || rawData.colors?.harmony || 0,
+      harmony_rating: rawData.insights?.colors?.harmony_rating || rawData.colors?.harmony_rating || rawData.colors?.harmony || 0,
+      harmony_assessment: rawData.insights?.colors?.harmony_assessment || rawData.colors?.harmony_assessment,
+      palette: rawData.insights?.colors?.palette || rawData.colors?.palette
+    },
+    
+    // Style data - handle nested insights structure
+    style: {
+      category: rawData.insights?.style?.category || rawData.style?.category || rawData.style || 'Unknown',
+      formality: rawData.insights?.style?.formality || rawData.style?.formality,
+      occasion: rawData.insights?.style?.occasion || rawData.style?.occasion || rawData.occasion,
+      elements: rawData.insights?.style?.elements || rawData.style?.elements || []
+    },
+    
+    // Fit data
+    fit: rawData.insights?.fit || rawData.fit,
+    
+    // Suggestions - handle both array of strings and array of objects
+    suggestions: transformSuggestions(rawData.suggestions),
+    
+    // Trends data
+    trends: rawData.insights?.trends || rawData.trends || [],
+    
+    // Tags data - handle both string tags and object tags
+    tags: transformTags(rawData.tags),
+    
+    // Occasion
+    occasion: rawData.occasion,
+    
+    // Store full insights for backward compatibility
+    insights: rawData.insights,
+    
+    // Recommendations
+    recommendations: rawData.recommendations
+  };
+};
+
+/**
+ * Transforms suggestions data to handle both string and object formats
+ * @param {Array} suggestions - Raw suggestions array
+ * @returns {Array} Standardized suggestions array
+ */
+const transformSuggestions = (suggestions) => {
+  if (!Array.isArray(suggestions)) return [];
+  
+  return suggestions.map((suggestion, index) => {
+    if (typeof suggestion === 'string') {
+      return {
+        text: suggestion,
+        type: 'general',
+        index: index + 1
+      };
+    } else if (typeof suggestion === 'object' && suggestion !== null) {
+      return {
+        text: suggestion.text || String(suggestion),
+        type: suggestion.type || 'general',
+        index: index + 1,
+        ...suggestion // preserve any additional properties
+      };
+    }
+    return {
+      text: String(suggestion),
+      type: 'general',
+      index: index + 1
+    };
+  });
+};
+
+/**
+ * Transforms tags data to handle both string and object formats
+ * @param {Array} tags - Raw tags array
+ * @returns {Array} Standardized tags array
+ */
+const transformTags = (tags) => {
+  if (!Array.isArray(tags)) return [];
+  
+  return tags.map((tag, index) => {
+    if (typeof tag === 'string') {
+      return {
+        id: index,
+        name: tag,
+        type: 'auto-generated'
+      };
+    } else if (typeof tag === 'object' && tag !== null) {
+      return {
+        id: tag.id || index,
+        name: tag.name || String(tag),
+        type: tag.type || 'auto-generated',
+        ...tag // preserve any additional properties
+      };
+    }
+    return {
+      id: index,
+      name: String(tag),
+      type: 'auto-generated'
+    };
+  });
+};
+
+/**
+ * Creates a simplified data format for legacy compatibility
+ * @param {Object} transformedData - Standardized outfit data
+ * @returns {Object} Simplified data structure
+ */
+export const createSimplifiedFormat = (transformedData) => {
+  if (!transformedData) return null;
+  
+  return {
+    id: transformedData.id,
+    image_url: transformedData.image_url,
+    colors: transformedData.colors,
+    style: transformedData.style.category,
+    suggestions: transformedData.suggestions.map(s => s.text),
+    occasion: transformedData.occasion
+  };
+};
+
+/**
+ * Validates if outfit data has required fields
+ * @param {Object} outfitData - Outfit data to validate
+ * @returns {Boolean} True if data is valid
+ */
+export const validateOutfitData = (outfitData) => {
+  if (!outfitData || typeof outfitData !== 'object') return false;
+  
+  // Check for required fields
+  const hasId = outfitData.id !== undefined;
+  const hasImage = outfitData.image_url || outfitData.image_path;
+  
+  return hasId && hasImage;
+};
+
+export default {
+  transformOutfitData,
+  createSimplifiedFormat,
+  validateOutfitData
+};

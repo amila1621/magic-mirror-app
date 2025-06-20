@@ -11,8 +11,9 @@ import {
 } from 'react-native';
 import { COLORS } from '../../constants/colors';
 import { SCREENS } from '../../constants/routes'; // Import SCREENS constants
-import { BackIcon, FilterIcon, CalendarIcon } from '../../utils/MaterialIcons';
+import { FilterIcon, CalendarIcon } from '../../utils/Icons';
 import { userApi } from '../../api';
+import { AppHeader } from '../../components';
 
 const HistoryScreen = ({ navigation }) => {
   const [historyItems, setHistoryItems] = useState([]);
@@ -123,18 +124,15 @@ const HistoryScreen = ({ navigation }) => {
 
   return (
     <SafeAreaView style={styles.container}>
-      <View style={styles.header}>
-        <TouchableOpacity 
-          style={styles.backButton}
-          onPress={() => navigation.goBack()}
-        >
-          <BackIcon size={24} color={COLORS.white} />
-        </TouchableOpacity>
-        <Text style={styles.headerTitle}>Your History</Text>
-        <TouchableOpacity style={styles.filterButton}>
-          <FilterIcon size={24} color={COLORS.white} />
-        </TouchableOpacity>
-      </View>
+      <AppHeader
+        title="Your History"
+        onBackPress={() => navigation.goBack()}
+        rightComponent={
+          <TouchableOpacity style={styles.filterButton}>
+            <FilterIcon size={24} color={COLORS.white} />
+          </TouchableOpacity>
+        }
+      />
       
       <View style={styles.filterTabs}>
         <TouchableOpacity
@@ -196,26 +194,11 @@ const styles = StyleSheet.create({
     flex: 1,
     backgroundColor: COLORS.background,
   },
-  header: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    backgroundColor: COLORS.primary,
-    paddingTop: 50,
-    paddingBottom: 20,
-    paddingHorizontal: 20,
-  },
-  backButton: {
-    width: 30,
-  },
-  headerTitle: {
-    fontSize: 18,
-    fontWeight: 'bold',
-    color: COLORS.white,
-  },
   filterButton: {
-    width: 30,
-    alignItems: 'flex-end',
+    width: 40,
+    height: 40,
+    justifyContent: 'center',
+    alignItems: 'center',
   },
   filterTabs: {
     flexDirection: 'row',

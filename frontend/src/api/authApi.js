@@ -117,6 +117,39 @@ const authApi = {
       console.error('Get user data error:', error);
       return null;
     }
+  },
+
+  // Send forgot password email
+  forgotPassword: async (email) => {
+    try {
+      const response = await apiClient.post('/auth/forgot-password', { email });
+      return response;
+    } catch (error) {
+      console.error('Forgot password error:', error);
+      throw error;
+    }
+  },
+
+  // Reset password with token
+  resetPassword: async (resetData) => {
+    try {
+      const response = await apiClient.post('/auth/reset-password', resetData);
+      return response;
+    } catch (error) {
+      console.error('Reset password error:', error);
+      throw error;
+    }
+  },
+
+  // Verify reset token
+  verifyResetToken: async (token) => {
+    try {
+      const response = await apiClient.post('/auth/verify-reset-token', { token });
+      return response;
+    } catch (error) {
+      console.error('Verify reset token error:', error);
+      throw error;
+    }
   }
 };
 

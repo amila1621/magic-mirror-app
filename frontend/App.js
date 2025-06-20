@@ -13,6 +13,7 @@ import useAuthStore from './src/store/zustand/authStore';
 // Import screens
 import LoginScreen from './src/screens/auth/LoginScreen';
 import RegisterScreen from './src/screens/auth/RegisterScreen';
+import ForgotPasswordScreen from './src/screens/auth/ForgotPasswordScreen';
 import HomeScreen from './src/screens/HomeScreen';
 import CameraScreen from './src/screens/camera/CameraScreen';
 import PhotoPreviewScreen from './src/screens/camera/PhotoPreviewScreen';
@@ -29,6 +30,14 @@ import StyleInspirationScreen from './src/screens/style/StyleInspirationScreen';
 import ColorTrendsScreen from './src/screens/style/ColorTrendsScreen';
 import HistoryScreen from './src/screens/history/HistoryScreen';
 import LookbookScreen from './src/screens/outfit/LookbookScreen';
+
+// Import profile screens - ADD THESE
+import ChangePasswordScreen from './src/screens/profile/ChangePasswordScreen';
+import PrivacyPolicyScreen from './src/screens/profile/PrivacyPolicyScreen';
+import TermsOfServiceScreen from './src/screens/profile/TermsOfServiceScreen';
+
+// Import subscription screen
+import SubscriptionScreen from './src/screens/subscription/SubscriptionScreen';
 
 // Import Icons
 import { HomeIcon, CameraIcon, InsightsIcon, ProfileIcon } from './src/utils/MaterialIcons';
@@ -139,6 +148,7 @@ export default function App() {
                 <>
                   <Stack.Screen name={SCREENS.LOGIN} component={LoginScreen} />
                   <Stack.Screen name={SCREENS.REGISTER} component={RegisterScreen} />
+                  <Stack.Screen name={SCREENS.FORGOT_PASSWORD} component={ForgotPasswordScreen} />
                 </>
               ) : (
                 // Main app screens - only shown when logged in
@@ -154,12 +164,35 @@ export default function App() {
               <Stack.Screen name={SCREENS.API_TEST} component={ApiTestScreen} />
               <Stack.Screen name={SCREENS.AUTH_TEST} component={AuthTestScreen} />
               
-              {/* New Screens */}
+              {/* Existing New Screens */}
               <Stack.Screen name={SCREENS.OUTFIT_DETAILS} component={OutfitDetailsScreen} />
               <Stack.Screen name={SCREENS.STYLE_INSPIRATION} component={StyleInspirationScreen} />
               <Stack.Screen name={SCREENS.COLOR_TRENDS} component={ColorTrendsScreen} />
               <Stack.Screen name={SCREENS.HISTORY} component={HistoryScreen} />
               <Stack.Screen name={SCREENS.LOOKBOOK} component={LookbookScreen} />
+              
+              {/* ADD THESE THREE SCREENS */}
+              <Stack.Screen 
+                name={SCREENS.CHANGE_PASSWORD} 
+                component={ChangePasswordScreen}
+                options={{ title: 'Change Password' }}
+              />
+              <Stack.Screen 
+                name={SCREENS.PRIVACY_POLICY} 
+                component={PrivacyPolicyScreen}
+                options={{ title: 'Privacy Policy' }}
+              />
+              <Stack.Screen 
+                name={SCREENS.TERMS_OF_SERVICE} 
+                component={TermsOfServiceScreen}
+                options={{ title: 'Terms of Service' }}
+              />
+              <Stack.Screen 
+                name={SCREENS.SUBSCRIPTION} 
+                component={SubscriptionScreen}
+                options={{ title: 'Subscription' }}
+              />
+              
             </Stack.Navigator>
           </NavigationContainer>
         </AuthProvider>

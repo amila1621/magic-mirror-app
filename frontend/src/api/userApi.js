@@ -46,6 +46,17 @@ const userApi = {
     }
   },
   
+  // Change user password
+  changePassword: async (passwordData) => {
+    try {
+      const response = await apiClient.put('/user/password', passwordData);
+      return response;
+    } catch (error) {
+      console.error('Change password error:', error);
+      throw error;
+    }
+  },
+  
   // Get the user's fashion activity data
   getUserActivity: async () => {
     try {
