@@ -81,7 +81,7 @@ const LoginScreen = ({ navigation }) => {
         keyboardShouldPersistTaps="handled"
       >
         <View style={styles.header}>
-          <Text style={styles.appName}>Mirror Mirror</Text>
+          <Text style={styles.appName}>Magic Mirror</Text>
            <Text style={styles.mirrorPhrase}>Who's the Fairest of Them All?</Text>
           <Text style={styles.appSlogan}>Your AI-powered Fashion Analysis</Text>
         </View>
