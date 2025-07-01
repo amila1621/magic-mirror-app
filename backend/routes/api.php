@@ -3,6 +3,7 @@
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Route;
 use App\Http\Controllers\API\AuthController;
+use App\Http\Controllers\API\ChatController;
 use App\Http\Controllers\API\OutfitController;
 use App\Http\Controllers\API\SubscriptionController;
 use App\Http\Controllers\API\UserController;
@@ -95,4 +96,9 @@ Route::middleware('auth:sanctum')->group(function () {
     Route::get('/user/subscription', [SubscriptionController::class, 'status']);
     Route::post('/user/subscription', [SubscriptionController::class, 'subscribe']);
     Route::delete('/user/subscription', [SubscriptionController::class, 'cancel']);
+    
+    // Chat/AI Discussion routes
+    Route::post('/chat/discuss', [ChatController::class, 'discussOutfit']);
+    Route::get('/chat/starter/{outfitId}', [ChatController::class, 'getConversationStarter']);
+    Route::get('/chat/suggestions/{outfitId}', [ChatController::class, 'getQuickSuggestions']);
 });
