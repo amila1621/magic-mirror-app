@@ -9,6 +9,7 @@ import { SCREENS } from './src/constants/routes';
 import IconProvider from './src/utils/IconProvider';
 import AuthProvider from './src/utils/AuthProvider';
 import useAuthStore from './src/store/zustand/authStore';
+import ErrorBoundary from './src/components/ErrorBoundary';
 
 // Import screens
 import LoginScreen from './src/screens/auth/LoginScreen';
@@ -132,11 +133,12 @@ export default function App() {
   // Authentication has been re-enabled
   
   return (
-    <IconProvider>
-      <SafeAreaProvider>
-        <StatusBar style="auto" />
-        <AuthProvider>
-          <NavigationContainer>
+    <ErrorBoundary>
+      <IconProvider>
+        <SafeAreaProvider>
+          <StatusBar style="auto" />
+          <AuthProvider>
+            <NavigationContainer>
             <Stack.Navigator 
               initialRouteName={isLoggedIn ? "Main" : SCREENS.LOGIN}
               screenOptions={{
@@ -194,9 +196,10 @@ export default function App() {
               />
               
             </Stack.Navigator>
-          </NavigationContainer>
-        </AuthProvider>
-      </SafeAreaProvider>
-    </IconProvider>
+            </NavigationContainer>
+          </AuthProvider>
+        </SafeAreaProvider>
+      </IconProvider>
+    </ErrorBoundary>
   );
 }

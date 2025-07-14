@@ -23,6 +23,7 @@ import {
   StyleIcon,
   MoreIcon,
   ArrowRightIcon,
+  ChatIcon,
 } from "../../utils/MaterialIcons";
 import outfitApi from "../../api/outfitApi";
 import { AppHeader } from "../../components";
@@ -34,6 +35,7 @@ import {
   SuggestionsDetailsModal,
   TrendsDetailsModal,
 } from "../../components/modals";
+import { AIChatModal } from "../../components/chat";
 
 const { width: screenWidth } = Dimensions.get("window");
 
@@ -91,6 +93,7 @@ const InsightsScreen = ({ route, navigation }) => {
     styleDetails: false,
     suggestionsDetails: false,
     trendDetails: false,
+    chatModal: false,
   });
 
   // Selected data for modals
@@ -1027,6 +1030,18 @@ const InsightsScreen = ({ route, navigation }) => {
           </TouchableOpacity>
 
           <TouchableOpacity
+            style={styles.chatButton}
+            onPress={() => setModals(prev => ({ ...prev, chatModal: true }))}
+          >
+            <ChatIcon
+              size={18}
+              color={COLORS.white}
+              style={styles.actionButtonIcon}
+            />
+            <Text style={styles.chatButtonText}>Discuss with AI</Text>
+          </TouchableOpacity>
+
+          <TouchableOpacity
             style={styles.detailsButton}
             onPress={viewOutfitDetails}
           >
@@ -1888,6 +1903,14 @@ const InsightsScreen = ({ route, navigation }) => {
           </ScrollView>
         </View>
       </Modal>
+
+      {/* AI Chat Modal */}
+      <AIChatModal
+        visible={modals.chatModal}
+        onClose={() => setModals(prev => ({ ...prev, chatModal: false }))}
+        outfitId={safeAnalysisResults.id}
+        outfitData={safeAnalysisResults}
+      />
     </View>
   );
 };
@@ -2917,6 +2940,21 @@ const styles = StyleSheet.create({
     shadowRadius: 8,
     elevation: 6,
   },
+  chatButton: {
+    flex: 1,
+    backgroundColor: "#6366F1",
+    paddingVertical: 16,
+    borderRadius: 16,
+    alignItems: "center",
+    marginHorizontal: 4,
+    flexDirection: "row",
+    justifyContent: "center",
+    shadowColor: "#6366F1",
+    shadowOffset: { width: 0, height: 4 },
+    shadowOpacity: 0.3,
+    shadowRadius: 8,
+    elevation: 6,
+  },
   detailsButton: {
     flex: 1,
     backgroundColor: COLORS.white,
@@ -2938,6 +2976,11 @@ const styles = StyleSheet.create({
     marginRight: 8,
   },
   saveButtonText: {
+    color: COLORS.white,
+    fontSize: 16,
+    fontWeight: "bold",
+  },
+  chatButtonText: {
     color: COLORS.white,
     fontSize: 16,
     fontWeight: "bold",

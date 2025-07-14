@@ -11,9 +11,10 @@ import {
   Modal,
 } from 'react-native';
 import { COLORS } from '../../constants/colors';
-import { BackIcon, HeartIcon, ShareIcon, ColorLensIcon, TrendingUpIcon } from '../../utils/MaterialIcons';
+import { BackIcon, HeartIcon, ShareIcon, ColorLensIcon, TrendingUpIcon, ChatIcon } from '../../utils/MaterialIcons';
 import outfitApi from '../../api/outfitApi';
 import { AppHeader } from '../../components';
+import { AIChatModal } from '../../components/chat';
 import { transformOutfitData } from '../../utils/outfitDataTransformer';
 
 const OutfitDetailsScreen = ({ route, navigation }) => {
@@ -27,6 +28,7 @@ const OutfitDetailsScreen = ({ route, navigation }) => {
   const [isFavorite, setIsFavorite] = useState(false);
   const [showColorModal, setShowColorModal] = useState(false);
   const [showTrendsModal, setShowTrendsModal] = useState(false);
+  const [showChatModal, setShowChatModal] = useState(false);
 
   useEffect(() => {
     fetchOutfitDetails();
@@ -172,6 +174,13 @@ const OutfitDetailsScreen = ({ route, navigation }) => {
                 size={24} 
                 color={isFavorite ? '#FF3B30' : COLORS.white} 
               />
+            </TouchableOpacity>
+            
+            <TouchableOpacity 
+              style={styles.actionButton}
+              onPress={() => setShowChatModal(true)}
+            >
+              <ChatIcon size={24} color={COLORS.white} />
             </TouchableOpacity>
             
             <TouchableOpacity style={styles.actionButton}>
@@ -775,6 +784,14 @@ const OutfitDetailsScreen = ({ route, navigation }) => {
           </ScrollView>
         </SafeAreaView>
       </Modal>
+
+      {/* AI Chat Modal */}
+      <AIChatModal
+        visible={showChatModal}
+        onClose={() => setShowChatModal(false)}
+        outfitId={outfitIdentifier}
+        outfitData={outfit}
+      />
     </SafeAreaView>
   );
 };

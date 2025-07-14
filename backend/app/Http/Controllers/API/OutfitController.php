@@ -143,7 +143,7 @@ class OutfitController extends Controller
             
             return response()->json([
                 'success' => false,
-                'message' => 'Error analyzing outfit: ' . $e->getMessage()
+                'message' => 'Error analyzing outfit. Please try again.'
             ], 500);
         }
     }
@@ -188,7 +188,10 @@ class OutfitController extends Controller
      */
     public function show($id, Request $request)
     {
-        $outfit = $request->user()->outfits()->with('tags')->findOrFail($id);
+        $outfit = Outfit::with('tags')->findOrFail($id);
+        
+        // Check if user owns this outfit
+        $this->authorize('view', $outfit);
         
         // Properly decode JSON fields
         if (is_string($outfit->insights)) {
@@ -227,7 +230,10 @@ class OutfitController extends Controller
             ], 422);
         }
 
-        $outfit = $request->user()->outfits()->findOrFail($id);
+        $outfit = Outfit::findOrFail($id);
+        
+        // Check if user owns this outfit
+        $this->authorize('update', $outfit);
 
         // Update is_favorite if provided
         if ($request->has('is_favorite')) {
@@ -275,7 +281,10 @@ class OutfitController extends Controller
      */
     public function destroy($id, Request $request)
     {
-        $outfit = $request->user()->outfits()->findOrFail($id);
+        $outfit = Outfit::findOrFail($id);
+        
+        // Check if user owns this outfit
+        $this->authorize('delete', $outfit);
         
         // Delete the image file
         $imagePath = str_replace(Storage::disk('public')->url(''), '', $outfit->image_path);

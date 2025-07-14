@@ -27,11 +27,11 @@ class ChatController extends Controller
     {
         try {
             $validated = $request->validate([
-                'outfit_id' => 'required',  // Accept both string and numeric IDs
+                'outfit_id' => 'required|string|max:255',
                 'message' => 'required|string|max:1000',
                 'conversation_history' => 'array|max:20',
                 'conversation_history.*.role' => 'required|in:user,assistant',
-                'conversation_history.*.content' => 'required|string',
+                'conversation_history.*.content' => 'required|string|max:2000',
                 'outfit_data' => 'sometimes|array'
             ]);
 

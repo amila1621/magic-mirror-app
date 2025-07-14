@@ -117,3 +117,7 @@ export const FilterIcon = ({ size = DEFAULT_SIZE, color = DEFAULT_COLOR, ...prop
 export const CalendarIcon = ({ size = DEFAULT_SIZE, color = DEFAULT_COLOR, ...props }) => (
   <MaterialIcons name="calendar-today" size={size} color={color} {...props} />
 );
+
+export const ChatIcon = ({ size = DEFAULT_SIZE, color = DEFAULT_COLOR, ...props }) => (
+  <MaterialIcons name="chat" size={size} color={color} {...props} />
+);
