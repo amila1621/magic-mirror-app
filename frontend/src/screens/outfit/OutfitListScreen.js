@@ -1,7 +1,11 @@
-import React, { useState, useEffect } from 'react';
-import { View, Text, StyleSheet, FlatList, TouchableOpacity, ActivityIndicator } from 'react-native';
+import React, { useState, useEffect, useCallback } from 'react';
+import { View, Text, StyleSheet, TouchableOpacity, ActivityIndicator } from 'react-native';
 import ApiService from '../services/apiService';
 import { AppHeader } from '../../components';
+import OptimizedFlatList from '../../components/OptimizedFlatList';
+import OptimizedImage from '../../components/OptimizedImage';
+import { useMemoizedCallback } from '../../utils/memoization';
+import { COLORS } from '../../constants/colors';
 
 const OutfitListScreen = () => {
   const [outfits, setOutfits] = useState([]);
@@ -42,32 +46,49 @@ const OutfitListScreen = () => {
     fetchOutfits();
   };
 
-  // Render an outfit item
-  const renderOutfitItem = ({ item }) => (
+  // Render an outfit item with memoization
+  const renderOutfitItem = useMemoizedCallback(({ item }) => (
     <TouchableOpacity 
       style={styles.outfitItem}
       onPress={() => navigateToOutfitDetail(item._id)}
     >
-      <Text style={styles.outfitTitle}>{item.title}</Text>
-      <Text style={styles.outfitDescription}>{item.description}</Text>
-      {item.tags && item.tags.length > 0 && (
-        <View style={styles.tagsContainer}>
-          {item.tags.map(tag => (
-            <View key={tag} style={styles.tag}>
-              <Text style={styles.tagText}>{tag}</Text>
-            </View>
-          ))}
-        </View>
+      {item.image_url && (
+        <OptimizedImage 
+          source={{ uri: item.image_url }}
+          style={styles.outfitImage}
+          resizeMode="cover"
+        />
       )}
+      <View style={styles.outfitContent}>
+        <Text style={styles.outfitTitle}>{item.title}</Text>
+        <Text style={styles.outfitDescription}>{item.description}</Text>
+        {item.tags && item.tags.length > 0 && (
+          <View style={styles.tagsContainer}>
+            {item.tags.map(tag => (
+              <View key={tag} style={styles.tag}>
+                <Text style={styles.tagText}>{tag}</Text>
+              </View>
+            ))}
+          </View>
+        )}
+      </View>
     </TouchableOpacity>
-  );
+  ), [navigateToOutfitDetail]);
 
-  // Navigate to outfit detail screen (placeholder function)
-  const navigateToOutfitDetail = (outfitId) => {
+  // Navigate to outfit detail screen with memoization
+  const navigateToOutfitDetail = useMemoizedCallback((outfitId) => {
     console.log(`Navigate to outfit detail for ID: ${outfitId}`);
     // In a real app, you would use navigation:
     // navigation.navigate('OutfitDetail', { outfitId });
-  };
+  }, []);
+  
+  // Key extractor for FlatList performance
+  const keyExtractor = useMemoizedCallback((item) => item._id, []);
+  
+  // Function to extract image URLs for prefetching
+  const getPrefetchImageUrls = useMemoizedCallback((item) => {
+    return item.image_url ? [item.image_url] : [];
+  }, []);
 
   return (
     <View style={styles.container}>
@@ -91,13 +112,15 @@ const OutfitListScreen = () => {
           </TouchableOpacity>
         </View>
       ) : (
-        <FlatList
+        <OptimizedFlatList
           data={outfits}
           renderItem={renderOutfitItem}
-          keyExtractor={item => item._id}
+          keyExtractor={keyExtractor}
+          itemHeight={180}
           contentContainerStyle={styles.listContainer}
           onRefresh={handleRefresh}
           refreshing={loading}
+          prefetchImageUrls={getPrefetchImageUrls}
         />
       )}
     </View>
@@ -129,6 +152,18 @@ const styles = StyleSheet.create({
     shadowOpacity: 0.1,
     shadowRadius: 4,
     elevation: 2,
+    flexDirection: 'row',
+    height: 160,
+  },
+  outfitImage: {
+    width: 100,
+    height: 100,
+    borderRadius: 8,
+    marginRight: 12,
+  },
+  outfitContent: {
+    flex: 1,
+    justifyContent: 'space-between',
   },
   outfitTitle: {
     fontSize: 18,

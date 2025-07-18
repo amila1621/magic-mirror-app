@@ -5,10 +5,12 @@
     "version": "1.0.0",
     "orientation": "portrait",
     "icon": "./assets/icon.png",
+    "userInterfaceStyle": "light",
+    "scheme": "fashioninsight",
     "splash": {
       "image": "./assets/splash-icon.png",
       "resizeMode": "contain",
-      "backgroundColor": "#ffffff"
+      "backgroundColor": "#8B5CF6"
     },
     "updates": {
       "fallbackToCacheTimeout": 0
@@ -18,18 +20,57 @@
     ],
     "ios": {
       "supportsTablet": true,
-      "bundleIdentifier": "com.fashioninsight.app"
+      "bundleIdentifier": "com.fashioninsight.app",
+      "associatedDomains": [
+        "applinks:fashioninsight.app",
+        "applinks:*.fashioninsight.app"
+      ],
+      "infoPlist": {
+        "CFBundleURLTypes": [
+          {
+            "CFBundleURLName": "fashioninsight",
+            "CFBundleURLSchemes": [
+              "fashioninsight"
+            ]
+          }
+        ]
+      }
     },
     "android": {
       "adaptiveIcon": {
         "foregroundImage": "./assets/adaptive-icon.png",
-        "backgroundColor": "#FFFFFF"
+        "backgroundColor": "#8B5CF6"
       },
       "package": "com.fashioninsight.app",
-      "permissions": ["CAMERA"]
+      "permissions": [
+        "CAMERA"
+      ],
+      "intentFilters": [
+        {
+          "action": "VIEW",
+          "data": [
+            {
+              "scheme": "fashioninsight"
+            },
+            {
+              "scheme": "https",
+              "host": "fashioninsight.app"
+            },
+            {
+              "scheme": "https",
+              "host": "*.fashioninsight.app"
+            }
+          ],
+          "category": [
+            "BROWSABLE",
+            "DEFAULT"
+          ]
+        }
+      ]
     },
     "web": {
-      "favicon": "./assets/favicon.png"
+      "favicon": "./assets/favicon.png",
+      "bundler": "metro"
     },
     "sdkVersion": "53.0.0",
     "plugins": [
@@ -40,7 +81,13 @@
           "microphonePermission": "Allow $(PRODUCT_NAME) to access your microphone",
           "recordAudioAndroid": true
         }
-      ]
-    ]
+      ],
+      "expo-build-properties"
+    ],
+    "extra": {
+      "eas": {
+        "projectId": "your-project-id"
+      }
+    }
   }
 }

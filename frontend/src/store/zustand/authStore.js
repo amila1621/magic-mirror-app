@@ -1,6 +1,6 @@
 import { create } from 'zustand';
 import { persist } from 'zustand/middleware';
-import { zustandStorage } from '../../utils/storage';
+import secureZustandStorage from '../../utils/secureZustandStorage';
 
 // Create auth store with persistence
 const useAuthStore = create(
@@ -37,11 +37,20 @@ const useAuthStore = create(
         error 
       }),
       
-      logout: () => set({ 
-        isLoggedIn: false, 
-        user: null, 
-        token: null 
-      }),
+      logout: async () => {
+        // Clear secure storage
+        try {
+          await secureZustandStorage.removeItem('auth-storage');
+        } catch (error) {
+          console.error('Error clearing secure storage:', error);
+        }
+        
+        set({ 
+          isLoggedIn: false, 
+          user: null, 
+          token: null 
+        });
+      },
       
       registerStart: () => set({ 
         isLoading: true, 
@@ -87,7 +96,7 @@ const useAuthStore = create(
     }),
     {
       name: 'auth-storage',
-      storage: zustandStorage,
+      storage: secureZustandStorage,
     }
   )
 );

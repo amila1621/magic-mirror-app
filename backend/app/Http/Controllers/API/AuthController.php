@@ -11,6 +11,8 @@ use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Validator;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
+use App\Http\Requests\RegisterRequest;
+use App\Http\Requests\LoginRequest;
 
 class AuthController extends Controller
 {
@@ -20,23 +22,10 @@ class AuthController extends Controller
      * @param  \Illuminate\Http\Request  $request
      * @return \Illuminate\Http\Response
      */
-    public function register(Request $request)
+    public function register(RegisterRequest $request)
     {
-        $validator = Validator::make($request->all(), [
-            'name' => 'required|string|max:255',
-            'email' => 'required|string|email|max:255|unique:users',
-            'password' => 'required|string|min:8',
-            'gender' => 'nullable|string|in:male,female,other,prefer_not_to_say',
-        ]);
-
-        if ($validator->fails()) {
-            return response()->json([
-                'success' => false,
-                'message' => 'Validation error',
-                'errors' => $validator->errors()
-            ], 422);
-        }
-
+        // Request validation is handled by RegisterRequest
+        
         $user = User::create([
             'name' => $request->name,
             'email' => $request->email,
@@ -67,25 +56,14 @@ class AuthController extends Controller
      * @param  \Illuminate\Http\Request  $request
      * @return \Illuminate\Http\Response
      */
-    public function login(Request $request)
+    public function login(LoginRequest $request)
     {
-        $validator = Validator::make($request->all(), [
-            'email' => 'required|string|email',
-            'password' => 'required|string',
-        ]);
-
-        if ($validator->fails()) {
-            return response()->json([
-                'success' => false,
-                'message' => 'Validation error',
-                'errors' => $validator->errors()
-            ], 422);
-        }
-
+        // Request validation is handled by LoginRequest
+        
         if (!Auth::attempt($request->only('email', 'password'))) {
             return response()->json([
                 'success' => false,
-                'message' => 'Invalid login credentials'
+                'message' => 'Invalid credentials'
             ], 401);
         }
 
@@ -154,9 +132,7 @@ class AuthController extends Controller
             'success' => true,
             'message' => 'Password reset email sent successfully',
             'data' => [
-                'email' => $request->email,
-                // Only for demo/testing - remove this in production
-                'token' => $token 
+                'email' => $request->email
             ]
         ]);
     }
@@ -245,8 +221,11 @@ class AuthController extends Controller
             ], 422);
         }
 
-        // Find the password reset token by searching all tokens
-        $passwordResets = DB::table('password_reset_tokens')->get();
+        // Find the password reset token by email first, then verify token
+        $passwordResets = DB::table('password_reset_tokens')
+            ->where('email', $request->email)
+            ->orderBy('created_at', 'desc')
+            ->get();
         
         $validReset = null;
         foreach ($passwordResets as $reset) {

@@ -23,6 +23,7 @@ import {
   StyleIcon,
   MoreIcon,
   ArrowRightIcon,
+  ChatIcon,
 } from "../../utils/MaterialIcons";
 import outfitApi from "../../api/outfitApi";
 import { AppHeader } from "../../components";
@@ -34,6 +35,7 @@ import {
   SuggestionsDetailsModal,
   TrendsDetailsModal,
 } from "../../components/modals";
+import { AIChatModal } from "../../components/chat";
 
 const { width: screenWidth } = Dimensions.get("window");
 
@@ -91,6 +93,7 @@ const InsightsScreen = ({ route, navigation }) => {
     styleDetails: false,
     suggestionsDetails: false,
     trendDetails: false,
+    chatModal: false,
   });
 
   // Selected data for modals
@@ -151,8 +154,17 @@ const InsightsScreen = ({ route, navigation }) => {
 
   // Modal control functions
   const openModal = (type, data = null) => {
-    setSelectedData((prev) => ({ ...prev, [type]: data }));
-    setModals((prev) => ({ ...prev, [`${type}Details`]: true }));
+    console.log('openModal called with type:', type, 'data:', data);
+    setSelectedData((prev) => {
+      const newData = { ...prev, [type]: data };
+      console.log('Updated selectedData:', newData);
+      return newData;
+    });
+    setModals((prev) => {
+      const newModals = { ...prev, [`${type}Details`]: true };
+      console.log('Updated modals:', newModals);
+      return newModals;
+    });
   };
 
   const closeModal = (type) => {
@@ -638,6 +650,72 @@ const InsightsScreen = ({ route, navigation }) => {
     );
   };
 
+  // Compact Color Summary Component
+  const renderCompactColorSummary = () => {
+    const harmonyPercentage = Math.round(safeAnalysisResults.colors.harmony_rating * 100);
+    return (
+      <TouchableOpacity
+        style={styles.compactSummaryCard}
+        onPress={() =>
+          openModal("color", {
+            full: true,
+            colors: safeAnalysisResults.colors,
+            description: "Complete color analysis and harmony breakdown",
+          })
+        }
+      >
+        <View style={styles.compactSummaryIcon}>
+          <ColorLensIcon size={24} color={COLORS.mint} />
+        </View>
+        <View style={styles.compactSummaryContent}>
+          <Text style={styles.compactSummaryTitle}>Color Analysis</Text>
+          <Text style={styles.compactSummarySubtitle}>
+            {harmonyPercentage}% Harmony • {safeAnalysisResults.colors.primary}
+          </Text>
+        </View>
+        <View style={styles.compactSummaryAction}>
+          <Text style={styles.compactSummaryActionText}>View Details</Text>
+          <ArrowRightIcon size={16} color={COLORS.text.secondary} />
+        </View>
+      </TouchableOpacity>
+    );
+  };
+
+  // Compact Trends Summary Component
+  const renderCompactTrendsSummary = () => {
+    const trendsCount = safeAnalysisResults.trends?.length || 0;
+    const avgMatch = trendsCount > 0 
+      ? Math.round(safeAnalysisResults.trends.reduce((sum, trend) => sum + (trend.match * 100), 0) / trendsCount)
+      : 0;
+    
+    return (
+      <TouchableOpacity
+        style={styles.compactSummaryCard}
+        onPress={() =>
+          openModal("trend", {
+            all: true,
+            trends: safeAnalysisResults.trends,
+            description: "Complete trend analysis and matching insights",
+          })
+        }
+      >
+        <View style={styles.compactSummaryIcon}>
+          <TrendingUpIcon size={24} color={COLORS.accent} />
+        </View>
+        <View style={styles.compactSummaryContent}>
+          <Text style={styles.compactSummaryTitle}>Trend Matches</Text>
+          <Text style={styles.compactSummarySubtitle}>
+            {trendsCount} Trends • {avgMatch}% Avg Match
+          </Text>
+        </View>
+        <View style={styles.compactSummaryAction}>
+          <Text style={styles.compactSummaryActionText}>View Details</Text>
+          <ArrowRightIcon size={16} color={COLORS.text.secondary} />
+        </View>
+      </TouchableOpacity>
+    );
+  };
+
   return (
     <View style={styles.container}>
       <AppHeader
@@ -675,10 +753,13 @@ const InsightsScreen = ({ route, navigation }) => {
 
           <TouchableOpacity
             style={styles.statCard}
-            // onPress={() => openModal('color', {
-            //   harmony: safeAnalysisResults.colors.harmony_rating,
-            //   description: 'Color harmony indicates how well your colors complement each other'
-            // })}
+            onPress={() =>
+              openModal("color", {
+                full: true,
+                colors: safeAnalysisResults.colors,
+                description: "Complete color analysis and harmony breakdown",
+              })
+            }
           >
             {renderGraphicIcon("color", COLORS.mint)}
             <Text style={styles.statLabel}>Color Harmony</Text>
@@ -824,131 +905,6 @@ const InsightsScreen = ({ route, navigation }) => {
 
         {/* Style Profile Section */}
         <View style={styles.infographicSection}>
-          {/* <View style={styles.sectionHeader}> */}
-            {/* <View style={styles.sectionIconContainer}>
-              <StyleIcon size={20} color={COLORS.white} />
-            </View> */}
-            {/* <Text style={styles.sectionTitle}>Style Profile</Text> */}
-            {/* <TouchableOpacity
-              style={styles.sectionExpandButton}
-              onPress={() =>
-                openModal("style", {
-                  full: true,
-                  style: safeAnalysisResults.style,
-                  description:
-                    "Complete style profile and characteristics analysis",
-                })
-              }
-            >
-              <MoreIcon size={20} color={COLORS.text.secondary} />
-            </TouchableOpacity> */}
-          {/*    */}
-
-          {/* Primary Style Card */}
-          {/* <TouchableOpacity
-            style={styles.styleAssessmentCard}
-            onPress={() =>
-              openModal("style", {
-                category: safeAnalysisResults.style.category,
-                description:
-                  "Your primary style category based on outfit analysis",
-              })
-            }
-          >
-            <View style={styles.styleScoreContainer}>
-              <View style={styles.styleScoreBadge}>
-                <StyleIcon size={16} color={COLORS.white} />
-              </View>
-              <View style={styles.styleAssessmentContent}>
-                <Text style={styles.styleAssessmentText}>
-                  {safeAnalysisResults.style.category.replace(/_/g, " ")}
-                </Text>
-                <Text style={styles.styleAssessmentSubtext}>Primary Style</Text>
-                <View style={styles.styleCardHint}>
-                  <Text style={styles.tapText}>Tap to explore</Text>
-                  <ArrowRightIcon size={12} color={COLORS.primary} />
-                </View>
-              </View>
-            </View>
-          </TouchableOpacity> */}
-
-          {/* Individual Style Attribute Cards */}
-          {/* <View style={styles.styleDetailsGrid}> */}
-            {/* Color Harmony Card */}
-            {/* <TouchableOpacity
-              style={styles.styleDetailCard}
-              onPress={() =>
-                openModal("color", {
-                  harmony: safeAnalysisResults.colors.harmony_rating,
-                  description:
-                    "Color harmony indicates how well your colors complement each other",
-                })
-              }
-            >
-              <View style={styles.styleDetailIcon}>
-                <ColorLensIcon size={16} color={COLORS.mint} />
-              </View>
-              <View style={styles.styleDetailContent}>
-                <Text style={styles.styleDetailLabel}>Color Harmony</Text>
-                <Text style={styles.styleDetailValue}>
-                  {Math.round(safeAnalysisResults.colors.harmony_rating * 100)}%
-                </Text>
-              </View>
-              <ArrowRightIcon size={12} color={COLORS.text.secondary} />
-            </TouchableOpacity> */}
-
-            {/* Occasion Card */}
-            {/* <TouchableOpacity
-              style={styles.styleDetailCard}
-              onPress={() =>
-                openModal("style", {
-                  attribute: "Occasion",
-                  value:
-                    safeAnalysisResults.style.occasion ||
-                    safeAnalysisResults.occasion ||
-                    "Casual",
-                  description: "Best suited occasions for this style",
-                })
-              }
-            >
-              <View style={styles.styleDetailIcon}>
-                <CheckIcon size={16} color={COLORS.warning} />
-              </View>
-              <View style={styles.styleDetailContent}>
-                <Text style={styles.styleDetailLabel}>Occasion</Text>
-                <Text style={styles.styleDetailValue}>
-                  {safeAnalysisResults.style.occasion ||
-                    safeAnalysisResults.occasion ||
-                    "Casual"}
-                </Text>
-              </View>
-              <ArrowRightIcon size={12} color={COLORS.text.secondary} />
-            </TouchableOpacity> */}
-
-            {/* Formality Card */}
-            {/* <TouchableOpacity
-              style={styles.styleDetailCard}
-              onPress={() =>
-                openModal("style", {
-                  attribute: "Formality",
-                  value: safeAnalysisResults.style.formality || "Casual",
-                  description: "Formality level of your outfit style",
-                })
-              }
-            >
-              <View style={styles.styleDetailIcon}>
-                <TrendingUpIcon size={16} color={COLORS.accent} />
-              </View>
-              <View style={styles.styleDetailContent}>
-                <Text style={styles.styleDetailLabel}>Formality</Text>
-                <Text style={styles.styleDetailValue}>
-                  {safeAnalysisResults.style.formality || "Casual"}
-                </Text>
-              </View>
-              <ArrowRightIcon size={12} color={COLORS.text.secondary} />
-            </TouchableOpacity> */}
-          {/* </View> */}
-
           {/* Style Elements */}
           {safeAnalysisResults.style.elements &&
             safeAnalysisResults.style.elements.length > 0 && (
@@ -976,201 +932,36 @@ const InsightsScreen = ({ route, navigation }) => {
             )}
         </View>
 
-        {/* Color Analysis Section */}
-        <View style={styles.infographicSection}>
-          <View style={styles.sectionHeader}>
-            <View
-              style={[
-                styles.sectionIconContainer,
-                { backgroundColor: COLORS.mint },
-              ]}
-            >
-              <ColorLensIcon size={20} color={COLORS.white} />
-            </View>
-            <Text style={styles.sectionTitle}>Color Analysis</Text>
-            <TouchableOpacity
-              style={styles.sectionExpandButton}
-              onPress={() =>
-                openModal("color", {
-                  full: true,
-                  colors: safeAnalysisResults.colors,
-                  description: "Complete color analysis and harmony breakdown",
-                })
-              }
-            >
-              <MoreIcon size={20} color={COLORS.text.secondary} />
-            </TouchableOpacity>
-          </View>
-
-          {/* Color Harmony Assessment */}
-          {safeAnalysisResults.colors.harmony_assessment && (
-            <TouchableOpacity
-              style={styles.harmonyHighlight}
-              onPress={() =>
-                openModal("color", {
-                  assessment: safeAnalysisResults.colors.harmony_assessment,
-                  description: "AI assessment of your color choices",
-                })
-              }
-            >
-              <View style={styles.harmonyHighlightHeader}>
-                <Text style={styles.harmonyHighlightText}>
-                  {safeAnalysisResults.colors.harmony_assessment}
+       
+          <View style={styles.infographicSection}>
+            <View style={styles.sectionHeader}>
+              <View
+                style={[
+            styles.sectionIconContainer,
+            { backgroundColor: COLORS.success },
+                ]}
+              >
+                <CheckIcon size={20} color={COLORS.white} />
+              </View>
+              <View style={styles.sectionTitleContainer}>
+                <Text style={styles.sectionTitle}>Style Suggestions</Text>
+                <Text style={styles.sectionSubtitle}>
+            {safeAnalysisResults.suggestions?.length || 0} personalized recommendations
                 </Text>
-                <ArrowRightIcon size={16} color={COLORS.primary} />
               </View>
-            </TouchableOpacity>
-          )}
-
-          {/* Enhanced Color Harmony Score - Full Width */}
-          <View style={styles.enhancedHarmonyContainer}>
-            <TouchableOpacity
-              style={styles.harmonyScoreCardEnhanced}
-              onPress={() =>
-                openModal("color", {
-                  harmony: safeAnalysisResults.colors.harmony_rating,
-                  assessment: safeAnalysisResults.colors.harmony_assessment,
-                  description:
-                    "Color harmony measures how well your outfit colors work together",
-                })
-              }
-            >
-              <View style={styles.harmonyScoreContent}>
-                <View style={styles.harmonyScoreLeft}>
-                  {renderEnhancedHarmonyScore(
-                    safeAnalysisResults.colors.harmony_rating
-                  )}
-                </View>
-                <View style={styles.harmonyScoreRight}>
-                  <Text style={styles.harmonyScoreTitle}>Color Harmony</Text>
-                  <Text style={styles.harmonyScoreDescription}>
-                    {safeAnalysisResults.colors.harmony_rating >= 0.8
-                      ? "Excellent color coordination"
-                      : safeAnalysisResults.colors.harmony_rating >= 0.6
-                      ? "Good color balance"
-                      : safeAnalysisResults.colors.harmony_rating >= 0.4
-                      ? "Moderate harmony"
-                      : "Room for improvement"}
-                  </Text>
-                  <View style={styles.harmonyTapHint}>
-                    <Text style={styles.tapText}>
-                      Tap for detailed analysis
-                    </Text>
-                    <ArrowRightIcon size={12} color={COLORS.mint} />
-                  </View>
-                </View>
-              </View>
-            </TouchableOpacity>
-          </View>
-
-          {/* Color Palette - Separate Row */}
-          <View style={styles.colorPaletteSection}>
-            <TouchableOpacity
-              style={styles.paletteHeaderEnhanced}
-              onPress={() =>
-                openModal("color", {
-                  palette: safeAnalysisResults.colors.palette,
-                  colors: safeAnalysisResults.colors,
-                  description:
-                    "Your outfit color palette analysis and color psychology",
-                })
-              }
-            >
-              <View style={styles.paletteHeaderContent}>
-                <View style={styles.paletteHeaderLeft}>
-                  <Text style={styles.paletteTitle}>Color Palette</Text>
-                  {safeAnalysisResults.colors.palette && (
-                    <Text style={styles.paletteSubtitle}>
-                      {safeAnalysisResults.colors.palette}
-                    </Text>
-                  )}
-                </View>
-                <ArrowRightIcon size={16} color={COLORS.text.secondary} />
-              </View>
-            </TouchableOpacity>
-
-            <View style={styles.enhancedColorSwatchContainer}>
-              {/* Primary Color - Prominent Display */}
-              <View style={styles.primaryColorSection}>
-                <Text style={styles.colorSectionLabel}>Primary</Text>
-                <View style={styles.primaryColorDisplay}>
-                  {renderEnhancedColorChip(
-                    safeAnalysisResults.colors.primary,
-                    0,
-                    true
-                  )}
-                </View>
-              </View>
-
-              {/* Secondary Colors - Grid Layout */}
-              {safeAnalysisResults.colors.secondary &&
-                safeAnalysisResults.colors.secondary.length > 0 && (
-                  <View style={styles.secondaryColorSection}>
-                    <Text style={styles.colorSectionLabel}>
-                      Secondary Colors
-                    </Text>
-                    <View style={styles.secondaryColorsEnhancedGrid}>
-                      {safeAnalysisResults.colors.secondary
-                        .slice(0, 4)
-                        .map((color, index) =>
-                          renderEnhancedColorChip(color, index, false)
-                        )}
-                    </View>
-                  </View>
-                )}
+              <TouchableOpacity
+                style={styles.sectionExpandButton}
+                onPress={() =>
+            openModal("suggestion", {
+              all: safeAnalysisResults.suggestions,
+              description:
+                "Detailed styling recommendations based on your outfit analysis",
+            })
+                }
+              >
+                <MoreIcon size={20} color={COLORS.text.secondary} />
+              </TouchableOpacity>
             </View>
-          </View>
-        </View>
-
-        {/* Trend Match Section */}
-        {safeAnalysisResults.trends &&
-          safeAnalysisResults.trends.length > 0 && (
-            <View style={styles.infographicSection}>
-              <View style={styles.sectionHeader}>
-                <View
-                  style={[
-                    styles.sectionIconContainer,
-                    { backgroundColor: COLORS.accent },
-                  ]}
-                >
-                  <TrendingUpIcon size={20} color={COLORS.white} />
-                </View>
-                <Text style={styles.sectionTitle}>Trend Matches</Text>
-              </View>
-
-              <View style={styles.trendsContainer}>
-                {safeAnalysisResults.trends.map((trend, idx) =>
-                  renderTrendMatch(trend, idx)
-                )}
-              </View>
-            </View>
-          )}
-
-        {/* Enhanced Suggestions Section */}
-        <View style={styles.infographicSection}>
-          <View style={styles.sectionHeader}>
-            <View
-              style={[
-                styles.sectionIconContainer,
-                { backgroundColor: COLORS.success },
-              ]}
-            >
-              <CheckIcon size={20} color={COLORS.white} />
-            </View>
-            <Text style={styles.sectionTitle}>Style Suggestions</Text>
-            <TouchableOpacity
-              style={styles.sectionExpandButton}
-              onPress={() =>
-                openModal("suggestion", {
-                  all: safeAnalysisResults.suggestions,
-                  description:
-                    "Detailed styling recommendations based on your outfit analysis",
-                })
-              }
-            >
-              <MoreIcon size={20} color={COLORS.text.secondary} />
-            </TouchableOpacity>
-          </View>
 
           {/* Quick Tips Banner */}
           <View style={styles.quickTipsBanner}>
@@ -1192,43 +983,32 @@ const InsightsScreen = ({ route, navigation }) => {
           {/* Enhanced Suggestions Grid */}
           <View style={styles.enhancedSuggestionsContainer}>
             {safeAnalysisResults.suggestions &&
-              safeAnalysisResults.suggestions
-                .slice(0, 3)
-                .map((suggestion, index) =>
-                  renderEnhancedSuggestionCard(suggestion, index)
-                )}
-
-            {/* See All Suggestions Card */}
-            {safeAnalysisResults.suggestions &&
-              safeAnalysisResults.suggestions.length > 3 && (
-                <TouchableOpacity
-                  style={styles.seeAllSuggestionsCard}
-                  onPress={() =>
-                    openModal("suggestion", {
-                      all: safeAnalysisResults.suggestions,
-                      description:
-                        "View all styling suggestions with detailed explanations",
-                    })
-                  }
-                >
-                  <View style={styles.seeAllSuggestionsContent}>
-                    <View style={styles.seeAllSuggestionsLeft}>
-                      <Text style={styles.seeAllSuggestionsTitle}>
-                        View All Suggestions
-                      </Text>
-                      <Text style={styles.seeAllSuggestionsSubtitle}>
-                        +{safeAnalysisResults.suggestions.length - 3} more
-                        personalized tips
-                      </Text>
-                    </View>
-                    <View style={styles.seeAllSuggestionsRight}>
-                      <View style={styles.seeAllSuggestionsIconContainer}>
-                        <ArrowRightIcon size={18} color={COLORS.primary} />
-                      </View>
-                    </View>
-                  </View>
-                </TouchableOpacity>
+              safeAnalysisResults.suggestions.map((suggestion, index) =>
+                renderEnhancedSuggestionCard(suggestion, index)
               )}
+
+           
+          </View>
+        </View>
+
+        {/* Compact Analysis Section */}
+        <View style={styles.infographicSection}>
+          <View style={styles.sectionHeader}>
+            <View style={styles.sectionIconContainer}>
+              <CheckIcon size={20} color={COLORS.white} />
+            </View>
+            <Text style={styles.sectionTitle}>Additional Analysis</Text>
+          </View>
+
+          <View style={styles.compactAnalysisContainer}>
+            {/* Compact Color Analysis */}
+            {renderCompactColorSummary()}
+            
+            {/* Compact Trends Analysis */}
+            {safeAnalysisResults.trends &&
+              safeAnalysisResults.trends.length > 0 && 
+              renderCompactTrendsSummary()
+            }
           </View>
         </View>
 
@@ -1247,6 +1027,18 @@ const InsightsScreen = ({ route, navigation }) => {
             <Text style={styles.saveButtonText}>
               {saving ? "Saving..." : "Save to Lookbook"}
             </Text>
+          </TouchableOpacity>
+
+          <TouchableOpacity
+            style={styles.chatButton}
+            onPress={() => setModals(prev => ({ ...prev, chatModal: true }))}
+          >
+            <ChatIcon
+              size={18}
+              color={COLORS.white}
+              style={styles.actionButtonIcon}
+            />
+            <Text style={styles.chatButtonText}>Discuss with AI</Text>
           </TouchableOpacity>
 
           <TouchableOpacity
@@ -1278,23 +1070,145 @@ const InsightsScreen = ({ route, navigation }) => {
       <Modal
         visible={modals.colorDetails}
         animationType="slide"
-        presentationStyle="pageSheet"
+        presentationStyle="formSheet"
         onRequestClose={() => closeModal("color")}
       >
         <View style={styles.modalContainer}>
-          <View style={styles.modalHeader}>
-            <TouchableOpacity
-              style={styles.modalCloseButton}
-              onPress={() => closeModal("color")}
-            >
-              <Text style={styles.modalCloseText}>Done</Text>
-            </TouchableOpacity>
-            <Text style={styles.modalTitle}>Color Analysis</Text>
-            <View style={styles.modalHeaderSpacer} />
-          </View>
+          <View style={styles.modalDragIndicator} />
+          <AppHeader
+            title="Color Analysis"
+            onBackPress={() => closeModal("color")}
+            backgroundColor={COLORS.white}
+            titleColor={COLORS.text.primary}
+            backButtonColor={COLORS.primary}
+            style={styles.modalAppHeader}
+            showBackButton={false}
+            rightComponent={
+              <TouchableOpacity
+                style={styles.modalCloseButton}
+                onPress={() => closeModal("color")}
+              >
+                <Text style={styles.modalCloseButtonText}>✕</Text>
+              </TouchableOpacity>
+            }
+          />
 
           <ScrollView style={styles.modalContent}>
-            {selectedData.color && (
+            {selectedData.color?.full ? (
+              <View style={styles.modalDetailSection}>
+               
+
+                {/* Color Harmony Score */}
+                <View style={styles.modalColorHarmonySection}>
+                  <Text style={styles.modalSectionTitle}>Color Harmony</Text>
+                  <View style={styles.modalHarmonyDisplay}>
+                    {renderProgressRing(
+                      safeAnalysisResults.colors.harmony_rating * 100,
+                      120,
+                      12
+                    )}
+                    <View style={styles.modalHarmonyInfo}>
+                      <Text style={styles.modalHarmonyText}>
+                        Your color choices have{" "}
+                        {(safeAnalysisResults.colors.harmony_rating * 100) > 80
+                          ? "excellent"
+                          : (safeAnalysisResults.colors.harmony_rating * 100) > 60
+                          ? "good"
+                          : "moderate"}{" "}
+                        harmony
+                      </Text>
+                      <Text style={styles.modalHarmonyDescription}>
+                        {safeAnalysisResults.colors.harmony_assessment ||
+                          "Colors work well together to create a cohesive and visually appealing outfit."}
+                      </Text>
+                    </View>
+                  </View>
+                </View>
+
+                {/* Complete Palette Display */}
+                <View style={styles.modalPaletteSection}>
+                  <Text style={styles.modalSectionTitle}>
+                    Complete Color Palette
+                  </Text>
+                  <View style={styles.modalPaletteDisplay}>
+                    {safeAnalysisResults.colors.palette && (
+                      <Text style={styles.modalPaletteType}>
+                        {safeAnalysisResults.colors.palette}
+                      </Text>
+                    )}
+                    <View style={styles.modalPaletteGrid}>
+                      <View style={styles.modalPrimaryColorSection}>
+                        <Text style={styles.modalPaletteLabel}>Primary</Text>
+                        <View
+                          style={[
+                            styles.modalPaletteColor,
+                            {
+                              backgroundColor:
+                                safeAnalysisResults.colors.primary.toLowerCase(),
+                            },
+                          ]}
+                        />
+                        <Text style={styles.modalPaletteColorName}>
+                          {safeAnalysisResults.colors.primary}
+                        </Text>
+                      </View>
+                      {safeAnalysisResults.colors.secondary &&
+                        safeAnalysisResults.colors.secondary.length > 0 && (
+                          <View style={styles.modalSecondaryColorsSection}>
+                            <Text style={styles.modalPaletteLabel}>
+                              Secondary Colors
+                            </Text>
+                            <View style={styles.modalSecondaryGrid}>
+                              {safeAnalysisResults.colors.secondary
+                                .slice(0, 4)
+                                .map((color, index) => (
+                                  <View
+                                    key={index}
+                                    style={styles.modalSecondaryColorItem}
+                                  >
+                                    <View
+                                      style={[
+                                        styles.modalSecondaryColor,
+                                        {
+                                          backgroundColor:
+                                            color.toLowerCase(),
+                                        },
+                                      ]}
+                                    />
+                                    <Text
+                                      style={styles.modalSecondaryColorName}
+                                    >
+                                      {color}
+                                    </Text>
+                                  </View>
+                                ))}
+                            </View>
+                          </View>
+                        )}
+                    </View>
+                  </View>
+                </View>
+
+                {/* Color Harmony Improvement Tips */}
+                <View style={styles.modalHarmonyTips}>
+                  <Text style={styles.modalInfoLabel}>Improvement Tips</Text>
+                  <View style={styles.modalTipsList}>
+                    <Text style={styles.modalTipItem}>
+                      • Try adding a complementary accent color through
+                      accessories
+                    </Text>
+                    <Text style={styles.modalTipItem}>
+                      • Consider varying the saturation levels for more visual
+                      depth
+                    </Text>
+                    <Text style={styles.modalTipItem}>
+                      • Use the 60-30-10 rule: 60% dominant, 30% secondary, 10%
+                      accent
+                    </Text>
+                  </View>
+                </View>
+              </View>
+            ) : selectedData.color && (
               <View style={styles.modalDetailSection}>
                 {/* Individual Color Display */}
                 {selectedData.color.color && (
@@ -1380,47 +1294,6 @@ const InsightsScreen = ({ route, navigation }) => {
                     </View>
                   </View>
                 )}
-
-                {/* Color Analysis Cards */}
-                {/* <View style={styles.modalInfoCards}>
-                  <View style={styles.modalInfoCard}>
-                    <Text style={styles.modalInfoLabel}>Color Psychology</Text>
-                    <Text style={styles.modalInfoText}>
-                      {safeAnalysisResults.colors.primary === 'Navy Blue' ? 'Navy blue conveys trust, stability, and professionalism. Its a powerful color that suggests reliability and competence.' :
-                       safeAnalysisResults.colors.primary === 'White' ? 'White represents purity, cleanliness, and simplicity. It creates a fresh, crisp appearance and pairs well with any color.' :
-                       safeAnalysisResults.colors.primary === 'Black' ? 'Black symbolizes sophistication, elegance, and power. Its a versatile color that creates a timeless, chic appearance.' :
-                       safeAnalysisResults.colors.primary === 'Gray' || safeAnalysisResults.colors.primary === 'Grey' ? 'Gray represents balance, neutrality, and practicality. Its a sophisticated choice that works well as a base color.' :
-                       'This color adds personality and visual interest to your outfit while maintaining balance in your overall look.'}
-                    </Text>
-                  </View>
-                  
-                  <View style={styles.modalInfoCard}>
-                    <Text style={styles.modalInfoLabel}>Styling Recommendations</Text>
-                    <Text style={styles.modalInfoText}>
-                      {selectedData.color.isPrimary ? 
-                        `As your dominant color, ${safeAnalysisResults.colors.primary} should be the foundation of your outfit. Pair it with neutral or complementary accent colors to create depth and visual interest.` :
-                        'This accent color works perfectly to add contrast and visual appeal. Use it strategically in accessories or smaller garment pieces to avoid overwhelming your primary color.'}
-                    </Text>
-                  </View>
-                  
-                  {safeAnalysisResults.colors.harmony_assessment && (
-                    <View style={styles.modalInfoCard}>
-                      <Text style={styles.modalInfoLabel}>AI Color Assessment</Text>
-                      <Text style={styles.modalInfoText}>
-                        {safeAnalysisResults.colors.harmony_assessment}
-                      </Text>
-                    </View>
-                  )}
-                  
-                  <View style={styles.modalInfoCard}>
-                    <Text style={styles.modalInfoLabel}>Seasonal Considerations</Text>
-                    <Text style={styles.modalInfoText}>
-                      {safeAnalysisResults.colors.primary === 'Navy Blue' ? 'Navy blue is a year-round color that works especially well in fall and winter, but can be styled for spring and summer with lighter accessories.' :
-                       safeAnalysisResults.colors.primary === 'White' ? 'White is perfect for spring and summer, creating a fresh, cool appearance. In fall and winter, pair with warmer textures and layers.' :
-                       'This color palette works well across seasons when paired with appropriate textures and layering pieces.'}
-                    </Text>
-                  </View>
-                </View> */}
               </View>
             )}
 
@@ -1487,20 +1360,28 @@ const InsightsScreen = ({ route, navigation }) => {
       <Modal
         visible={modals.styleDetails}
         animationType="slide"
-        presentationStyle="pageSheet"
+        presentationStyle="formSheet"
         onRequestClose={() => closeModal("style")}
       >
         <View style={styles.modalContainer}>
-          <View style={styles.modalHeader}>
-            <TouchableOpacity
-              style={styles.modalCloseButton}
-              onPress={() => closeModal("style")}
-            >
-              <Text style={styles.modalCloseText}>Done</Text>
-            </TouchableOpacity>
-            <Text style={styles.modalTitle}>Style Analysis</Text>
-            <View style={styles.modalHeaderSpacer} />
-          </View>
+          <View style={styles.modalDragIndicator} />
+          <AppHeader
+            title="Style Analysis"
+            onBackPress={() => closeModal("style")}
+            backgroundColor={COLORS.white}
+            titleColor={COLORS.text.primary}
+            backButtonColor={COLORS.primary}
+            style={styles.modalAppHeader}
+            showBackButton={false}
+            rightComponent={
+              <TouchableOpacity
+                style={styles.modalCloseButton}
+                onPress={() => closeModal("style")}
+              >
+                <Text style={styles.modalCloseButtonText}>✕</Text>
+              </TouchableOpacity>
+            }
+          />
 
           <ScrollView style={styles.modalContent}>
             {selectedData.style && (
@@ -1646,26 +1527,31 @@ const InsightsScreen = ({ route, navigation }) => {
       <Modal
         visible={modals.suggestionsDetails}
         animationType="slide"
-        presentationStyle="pageSheet"
+        presentationStyle="formSheet"
         onRequestClose={() => closeModal("suggestion")}
       >
         <View style={styles.modalContainer}>
-          <View style={styles.modalHeader}>
-            <TouchableOpacity
-              style={styles.modalCloseButton}
-              onPress={() => closeModal("suggestion")}
-            >
-              <Text style={styles.modalCloseText}>Done</Text>
-            </TouchableOpacity>
-            <Text style={styles.modalTitle}>
-              {selectedData.suggestion?.category
-                ? `${selectedData.suggestion.category} Tips`
-                : "Style Suggestions"}
-            </Text>
-            <View style={styles.modalHeaderSpacer} />
-          </View>
+          <View style={styles.modalDragIndicator} />
+          <AppHeader
+            title={selectedData.suggestion?.category ? `${selectedData.suggestion.category} Tips` : "Style Suggestions"}
+            onBackPress={() => closeModal("suggestion")}
+            backgroundColor={COLORS.white}
+            titleColor={COLORS.text.primary}
+            backButtonColor={COLORS.primary}
+            style={styles.modalAppHeader}
+            showBackButton={false}
+            rightComponent={
+              <TouchableOpacity
+                style={styles.modalCloseButton}
+                onPress={() => closeModal("suggestion")}
+              >
+                <Text style={styles.modalCloseButtonText}>✕</Text>
+              </TouchableOpacity>
+            }
+          />
 
           <ScrollView style={styles.modalContent}>
+            {console.log('Modal selectedData.suggestion:', selectedData.suggestion)}
             {selectedData.suggestion?.all ? (
               <View style={styles.modalDetailSection}>
                 {/* Overview Card */}
@@ -1885,23 +1771,82 @@ const InsightsScreen = ({ route, navigation }) => {
       <Modal
         visible={modals.trendDetails}
         animationType="slide"
-        presentationStyle="pageSheet"
+        presentationStyle="formSheet"
         onRequestClose={() => closeModal("trend")}
       >
         <View style={styles.modalContainer}>
-          <View style={styles.modalHeader}>
-            <TouchableOpacity
-              style={styles.modalCloseButton}
-              onPress={() => closeModal("trend")}
-            >
-              <Text style={styles.modalCloseText}>Done</Text>
-            </TouchableOpacity>
-            <Text style={styles.modalTitle}>Trend Analysis</Text>
-            <View style={styles.modalHeaderSpacer} />
-          </View>
+          <View style={styles.modalDragIndicator} />
+          <AppHeader
+            title="Trend Analysis"
+            onBackPress={() => closeModal("trend")}
+            backgroundColor={COLORS.white}
+            titleColor={COLORS.text.primary}
+            backButtonColor={COLORS.primary}
+            style={styles.modalAppHeader}
+            showBackButton={false}
+            rightComponent={
+              <TouchableOpacity
+                style={styles.modalCloseButton}
+                onPress={() => closeModal("trend")}
+              >
+                <Text style={styles.modalCloseButtonText}>✕</Text>
+              </TouchableOpacity>
+            }
+          />
 
           <ScrollView style={styles.modalContent}>
-            {selectedData.trend?.trend ? (
+            {selectedData.trend?.all ? (
+              <View style={styles.modalDetailSection}>
+              
+
+                {/* Individual Trend Cards */}
+                <Text style={styles.modalSectionTitle}>
+                  All Trend Matches
+                </Text>
+                {selectedData.trend.trends.map((trend, index) => {
+                  const matchPercentage = Math.round(trend.match * 100);
+                  return (
+                    <View
+                      key={index}
+                      style={styles.modalTrendCard}
+                    >
+                      <View style={styles.modalTrendCardHeader}>
+                        <View style={styles.modalTrendNumber}>
+                          <Text style={styles.modalTrendNumberText}>
+                            {index + 1}
+                          </Text>
+                        </View>
+                        <View style={styles.modalTrendCardContent}>
+                          <Text style={styles.modalTrendCardTitle}>
+                            {trend.name.replace(/_/g, " ")}
+                          </Text>
+                          {trend.seasonality && (
+                            <Text style={styles.modalTrendCardSeason}>
+                              {trend.seasonality}
+                            </Text>
+                          )}
+                        </View>
+                        <View style={styles.modalTrendCardMatch}>
+                          <Text style={styles.modalTrendCardMatchText}>
+                            {matchPercentage}%
+                          </Text>
+                        </View>
+                      </View>
+                      <View style={styles.modalTrendProgressContainer}>
+                        <View style={styles.modalTrendProgressBar}>
+                          <View
+                            style={[
+                              styles.modalTrendProgressFill,
+                              { width: `${matchPercentage}%` },
+                            ]}
+                          />
+                        </View>
+                      </View>
+                    </View>
+                  );
+                })}
+              </View>
+            ) : selectedData.trend?.trend ? (
               <View style={styles.modalDetailSection}>
                 <View style={styles.modalTrendDisplay}>
                   <View style={styles.modalTrendIcon}>
@@ -1958,6 +1903,14 @@ const InsightsScreen = ({ route, navigation }) => {
           </ScrollView>
         </View>
       </Modal>
+
+      {/* AI Chat Modal */}
+      <AIChatModal
+        visible={modals.chatModal}
+        onClose={() => setModals(prev => ({ ...prev, chatModal: false }))}
+        outfitId={safeAnalysisResults.id}
+        outfitData={safeAnalysisResults}
+      />
     </View>
   );
 };
@@ -2987,6 +2940,21 @@ const styles = StyleSheet.create({
     shadowRadius: 8,
     elevation: 6,
   },
+  chatButton: {
+    flex: 1,
+    backgroundColor: "#6366F1",
+    paddingVertical: 16,
+    borderRadius: 16,
+    alignItems: "center",
+    marginHorizontal: 4,
+    flexDirection: "row",
+    justifyContent: "center",
+    shadowColor: "#6366F1",
+    shadowOffset: { width: 0, height: 4 },
+    shadowOpacity: 0.3,
+    shadowRadius: 8,
+    elevation: 6,
+  },
   detailsButton: {
     flex: 1,
     backgroundColor: COLORS.white,
@@ -3008,6 +2976,11 @@ const styles = StyleSheet.create({
     marginRight: 8,
   },
   saveButtonText: {
+    color: COLORS.white,
+    fontSize: 16,
+    fontWeight: "bold",
+  },
+  chatButtonText: {
     color: COLORS.white,
     fontSize: 16,
     fontWeight: "bold",
@@ -3205,6 +3178,806 @@ const styles = StyleSheet.create({
   statCardRight: {
     flex: 1,
     alignItems: "flex-start",
+  },
+
+  // Compact Analysis Components
+  compactAnalysisContainer: {
+    gap: 12,
+  },
+  compactSummaryCard: {
+    backgroundColor: COLORS.white,
+    borderRadius: 16,
+    padding: 16,
+    flexDirection: "row",
+    alignItems: "center",
+    shadowColor: "#000",
+    shadowOffset: {
+      width: 0,
+      height: 2,
+    },
+    shadowOpacity: 0.06,
+    shadowRadius: 8,
+    elevation: 2,
+  },
+  compactSummaryIcon: {
+    width: 48,
+    height: 48,
+    borderRadius: 24,
+    backgroundColor: "rgba(67, 160, 71, 0.1)",
+    justifyContent: "center",
+    alignItems: "center",
+    marginRight: 16,
+  },
+  compactSummaryContent: {
+    flex: 1,
+  },
+  compactSummaryTitle: {
+    fontSize: 16,
+    fontWeight: "600",
+    color: COLORS.text.primary,
+    marginBottom: 4,
+  },
+  compactSummarySubtitle: {
+    fontSize: 14,
+    color: COLORS.text.secondary,
+  },
+  compactSummaryAction: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 4,
+  },
+  compactSummaryActionText: {
+    fontSize: 14,
+    color: COLORS.primary,
+    fontWeight: "500",
+  },
+
+  // Modal Trends Styles
+  modalTrendsOverview: {
+    flexDirection: "row",
+    alignItems: "center",
+    backgroundColor: "rgba(156, 39, 176, 0.08)",
+    borderRadius: 20,
+    padding: 20,
+    marginBottom: 24,
+    borderLeftWidth: 5,
+    borderLeftColor: COLORS.accent,
+    shadowColor: "#000",
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.05,
+    shadowRadius: 8,
+    elevation: 2,
+  },
+  modalColorOverview: {
+    flexDirection: "row",
+    alignItems: "center",
+    backgroundColor: "rgba(0, 150, 136, 0.08)",
+    borderRadius: 20,
+    padding: 20,
+    marginBottom: 24,
+    borderLeftWidth: 5,
+    borderLeftColor: COLORS.mint,
+    shadowColor: "#000",
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.05,
+    shadowRadius: 8,
+    elevation: 2,
+  },
+  modalOverviewIcon: {
+    width: 56,
+    height: 56,
+    borderRadius: 28,
+    backgroundColor: "rgba(67, 160, 71, 0.15)",
+    justifyContent: "center",
+    alignItems: "center",
+    marginRight: 18,
+    shadowColor: "#000",
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.1,
+    shadowRadius: 4,
+    elevation: 2,
+  },
+  modalOverviewEmoji: {
+    fontSize: 28,
+  },
+  modalOverviewContent: {
+    flex: 1,
+  },
+  modalOverviewTitle: {
+    fontSize: 18,
+    fontWeight: "700",
+    color: COLORS.text.primary,
+    marginBottom: 4,
+  },
+  modalOverviewSubtitle: {
+    fontSize: 14,
+    color: COLORS.text.secondary,
+  },
+  modalColorHarmonySection: {
+    marginBottom: 24,
+  },
+
+  // Modal Container and Basic Styles
+  modalContainer: {
+    flex: 1,
+    backgroundColor: COLORS.white,
+    paddingTop: 8, // Add space for drag indicator
+    borderTopLeftRadius: 24,
+    borderTopRightRadius: 24,
+    shadowColor: "#000",
+    shadowOffset: { width: 0, height: -4 },
+    shadowOpacity: 0.1,
+    shadowRadius: 12,
+    elevation: 8,
+  },
+  modalAppHeader: {
+    borderBottomWidth: 1,
+    borderBottomColor: "rgba(0, 0, 0, 0.08)",
+    shadowColor: "#000",
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.05,
+    shadowRadius: 4,
+    elevation: 2,
+    backgroundColor: COLORS.white,
+    borderTopLeftRadius: 24,
+    borderTopRightRadius: 24,
+  },
+  modalCloseButton: {
+    width: 36,
+    height: 36,
+    borderRadius: 18,
+    backgroundColor: `${COLORS.text.secondary}10`,
+    alignItems: "center",
+    justifyContent: "center",
+    shadowColor: COLORS.text.secondary,
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.1,
+    shadowRadius: 4,
+    elevation: 2,
+    borderWidth: 1,
+    borderColor: "rgba(0, 0, 0, 0.05)",
+  },
+  modalCloseButtonText: {
+    fontSize: 20,
+    fontWeight: "600",
+    color: COLORS.text.secondary,
+    lineHeight: 20,
+  },
+  modalContent: {
+    flex: 1,
+    paddingHorizontal: 24,
+    paddingVertical: 20,
+    paddingBottom: 40, // Extra bottom padding for better scrolling
+    backgroundColor: COLORS.white,
+  },
+  modalDetailSection: {
+    marginBottom: 32,
+  },
+  modalSectionTitle: {
+    fontSize: 24,
+    fontWeight: "800",
+    color: COLORS.text.primary,
+    marginBottom: 20,
+    letterSpacing: 0.3,
+  },
+
+  // Modal Color Styles
+  modalColorDisplay: {
+    alignItems: "center",
+    padding: 32,
+    backgroundColor: "rgba(0, 150, 136, 0.05)",
+    borderRadius: 20,
+    marginBottom: 24,
+    borderWidth: 1,
+    borderColor: "rgba(0, 150, 136, 0.1)",
+  },
+  modalColorCircle: {
+    width: 80,
+    height: 80,
+    borderRadius: 40,
+    marginBottom: 16,
+    borderWidth: 3,
+    borderColor: COLORS.white,
+    shadowColor: "#000",
+    shadowOffset: { width: 0, height: 4 },
+    shadowOpacity: 0.15,
+    shadowRadius: 8,
+    elevation: 4,
+  },
+  modalColorName: {
+    fontSize: 24,
+    fontWeight: "700",
+    color: COLORS.text.primary,
+    marginBottom: 8,
+  },
+  modalColorDescription: {
+    fontSize: 16,
+    color: COLORS.text.secondary,
+    textAlign: "center",
+  },
+  modalPaletteSection: {
+    marginBottom: 24,
+  },
+  modalPaletteDisplay: {
+    backgroundColor: "rgba(0, 150, 136, 0.05)",
+    borderRadius: 20,
+    padding: 24,
+    borderWidth: 1,
+    borderColor: "rgba(0, 150, 136, 0.1)",
+  },
+  modalPaletteType: {
+    fontSize: 18,
+    fontWeight: "600",
+    color: COLORS.text.primary,
+    marginBottom: 16,
+    textAlign: "center",
+  },
+  modalPaletteGrid: {
+    gap: 20,
+  },
+  modalPrimaryColorSection: {
+    alignItems: "center",
+    paddingBottom: 20,
+    borderBottomWidth: 1,
+    borderBottomColor: "rgba(0, 0, 0, 0.1)",
+  },
+  modalPaletteLabel: {
+    fontSize: 14,
+    fontWeight: "600",
+    color: COLORS.text.secondary,
+    marginBottom: 12,
+    textTransform: "uppercase",
+    letterSpacing: 1,
+  },
+  modalPaletteColor: {
+    width: 60,
+    height: 60,
+    borderRadius: 30,
+    marginBottom: 8,
+    borderWidth: 2,
+    borderColor: COLORS.white,
+    shadowColor: "#000",
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.1,
+    shadowRadius: 4,
+    elevation: 2,
+  },
+  modalPaletteColorName: {
+    fontSize: 16,
+    fontWeight: "600",
+    color: COLORS.text.primary,
+  },
+  modalSecondaryColorsSection: {
+    alignItems: "center",
+  },
+  modalSecondaryGrid: {
+    flexDirection: "row",
+    flexWrap: "wrap",
+    justifyContent: "center",
+    gap: 16,
+  },
+  modalSecondaryColorItem: {
+    alignItems: "center",
+  },
+  modalSecondaryColor: {
+    width: 40,
+    height: 40,
+    borderRadius: 20,
+    marginBottom: 4,
+    borderWidth: 2,
+    borderColor: COLORS.white,
+    shadowColor: "#000",
+    shadowOffset: { width: 0, height: 1 },
+    shadowOpacity: 0.08,
+    shadowRadius: 2,
+    elevation: 1,
+  },
+  modalSecondaryColorName: {
+    fontSize: 12,
+    fontWeight: "500",
+    color: COLORS.text.secondary,
+    textAlign: "center",
+  },
+  modalHarmonyDisplay: {
+    alignItems: "center",
+    padding: 24,
+    backgroundColor: "rgba(76, 175, 80, 0.05)",
+    borderRadius: 16,
+    marginBottom: 20,
+  },
+  modalHarmonyInfo: {
+    alignItems: "center",
+    marginTop: 16,
+  },
+  modalHarmonyText: {
+    fontSize: 18,
+    fontWeight: "600",
+    color: COLORS.text.primary,
+    marginBottom: 8,
+    textAlign: "center",
+  },
+  modalHarmonyDescription: {
+    fontSize: 14,
+    color: COLORS.text.secondary,
+    textAlign: "center",
+    lineHeight: 20,
+  },
+  modalHarmonyTips: {
+    backgroundColor: "rgba(76, 175, 80, 0.05)",
+    borderRadius: 12,
+    padding: 16,
+  },
+  modalTipsList: {
+    gap: 8,
+  },
+  modalTipItem: {
+    fontSize: 14,
+    color: COLORS.text.primary,
+    lineHeight: 20,
+  },
+  modalInfoLabel: {
+    fontSize: 16,
+    fontWeight: "600",
+    color: COLORS.text.primary,
+    marginBottom: 8,
+  },
+  modalInfoText: {
+    fontSize: 14,
+    color: COLORS.text.secondary,
+    lineHeight: 20,
+  },
+  modalInfoCards: {
+    gap: 16,
+  },
+  modalInfoCard: {
+    backgroundColor: "rgba(255, 255, 255, 0.8)",
+    borderRadius: 16,
+    padding: 20,
+    borderLeftWidth: 4,
+    borderLeftColor: COLORS.primary,
+    shadowColor: "#000",
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.05,
+    shadowRadius: 8,
+    elevation: 2,
+  },
+
+  // Modal Style Styles
+  modalStyleDisplay: {
+    alignItems: "center",
+    padding: 32,
+    backgroundColor: "rgba(33, 150, 243, 0.05)",
+    borderRadius: 20,
+    marginBottom: 24,
+    borderWidth: 1,
+    borderColor: "rgba(33, 150, 243, 0.1)",
+  },
+  modalStyleIcon: {
+    width: 80,
+    height: 80,
+    borderRadius: 40,
+    backgroundColor: `${COLORS.primary}15`,
+    justifyContent: "center",
+    alignItems: "center",
+    marginBottom: 16,
+  },
+  modalStyleName: {
+    fontSize: 24,
+    fontWeight: "700",
+    color: COLORS.text.primary,
+    marginBottom: 8,
+    textAlign: "center",
+  },
+  modalStyleDescription: {
+    fontSize: 16,
+    color: COLORS.text.secondary,
+    textAlign: "center",
+  },
+  modalFitSection: {
+    backgroundColor: "rgba(76, 175, 80, 0.05)",
+    borderRadius: 16,
+    padding: 20,
+    marginBottom: 20,
+  },
+  modalFitHeader: {
+    flexDirection: "row",
+    alignItems: "center",
+    marginBottom: 16,
+  },
+  modalFitIcon: {
+    width: 40,
+    height: 40,
+    borderRadius: 20,
+    backgroundColor: COLORS.success,
+    justifyContent: "center",
+    alignItems: "center",
+    marginRight: 12,
+  },
+  modalFitTitle: {
+    fontSize: 18,
+    fontWeight: "600",
+    color: COLORS.text.primary,
+  },
+  modalFitAssessment: {
+    fontSize: 16,
+    color: COLORS.text.primary,
+    lineHeight: 22,
+    marginBottom: 16,
+  },
+  modalFitDetailsList: {
+    gap: 12,
+  },
+  modalFitDetailItem: {
+    flexDirection: "row",
+    alignItems: "flex-start",
+  },
+  modalFitDetailDot: {
+    width: 6,
+    height: 6,
+    borderRadius: 3,
+    backgroundColor: COLORS.success,
+    marginTop: 7,
+    marginRight: 12,
+  },
+  modalFitDetailText: {
+    flex: 1,
+    fontSize: 14,
+    color: COLORS.text.primary,
+    lineHeight: 20,
+  },
+  modalStyleElementsGrid: {
+    flexDirection: "row",
+    flexWrap: "wrap",
+    gap: 8,
+  },
+  modalStyleElementBadge: {
+    backgroundColor: `${COLORS.primary}15`,
+    paddingHorizontal: 12,
+    paddingVertical: 6,
+    borderRadius: 16,
+  },
+  modalStyleElementText: {
+    fontSize: 12,
+    fontWeight: "500",
+    color: COLORS.primary,
+  },
+
+  // Modal Suggestions Styles
+  modalSuggestionsOverview: {
+    flexDirection: "row",
+    alignItems: "center",
+    backgroundColor: "rgba(76, 175, 80, 0.08)",
+    borderRadius: 20,
+    padding: 20,
+    marginBottom: 24,
+    borderLeftWidth: 5,
+    borderLeftColor: COLORS.success,
+    shadowColor: "#000",
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.05,
+    shadowRadius: 8,
+    elevation: 2,
+  },
+  modalEnhancedSuggestionCard: {
+    backgroundColor: COLORS.white,
+    borderRadius: 16,
+    padding: 16,
+    marginBottom: 16,
+    shadowColor: "#000",
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.05,
+    shadowRadius: 8,
+    elevation: 2,
+    borderLeftWidth: 4,
+    borderLeftColor: COLORS.success,
+  },
+  modalSuggestionHeader: {
+    flexDirection: "row",
+    alignItems: "center",
+    marginBottom: 12,
+  },
+  modalSuggestionNumber: {
+    width: 32,
+    height: 32,
+    borderRadius: 16,
+    backgroundColor: COLORS.success,
+    justifyContent: "center",
+    alignItems: "center",
+    marginRight: 12,
+  },
+  modalSuggestionNumberText: {
+    fontSize: 14,
+    fontWeight: "600",
+    color: COLORS.white,
+  },
+  modalSuggestionCategoryBadge: {
+    flexDirection: "row",
+    alignItems: "center",
+    paddingHorizontal: 8,
+    paddingVertical: 4,
+    borderRadius: 12,
+    gap: 4,
+  },
+  modalSuggestionCategoryEmoji: {
+    fontSize: 14,
+  },
+  modalSuggestionCategoryText: {
+    fontSize: 12,
+    fontWeight: "600",
+  },
+  modalSuggestionContentEnhanced: {
+    flex: 1,
+  },
+  modalSuggestionText: {
+    fontSize: 14,
+    color: COLORS.text.primary,
+    lineHeight: 20,
+    marginBottom: 12,
+  },
+  modalSuggestionActions: {
+    flexDirection: "row",
+    justifyContent: "space-between",
+    alignItems: "center",
+  },
+  modalDifficultyIndicator: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 4,
+  },
+  modalDifficultyLabel: {
+    fontSize: 12,
+    color: COLORS.text.secondary,
+  },
+  modalDifficultyValue: {
+    fontSize: 12,
+    fontWeight: "600",
+    color: COLORS.success,
+  },
+  modalImpactIndicator: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 4,
+  },
+  modalImpactLabel: {
+    fontSize: 12,
+    color: COLORS.text.secondary,
+  },
+  modalImpactStars: {
+    flexDirection: "row",
+    gap: 2,
+  },
+  modalImpactStar: {
+    fontSize: 12,
+  },
+  modalSingleSuggestionHeader: {
+    flexDirection: "row",
+    alignItems: "center",
+    marginBottom: 20,
+    gap: 12,
+  },
+  modalSingleSuggestionBadge: {
+    backgroundColor: COLORS.success,
+    paddingHorizontal: 12,
+    paddingVertical: 6,
+    borderRadius: 16,
+  },
+  modalSingleSuggestionNumber: {
+    fontSize: 14,
+    fontWeight: "600",
+    color: COLORS.white,
+  },
+  modalSingleSuggestionCategory: {
+    backgroundColor: `${COLORS.success}15`,
+    paddingHorizontal: 12,
+    paddingVertical: 6,
+    borderRadius: 16,
+  },
+  modalSingleSuggestionCategoryText: {
+    fontSize: 14,
+    fontWeight: "600",
+    color: COLORS.success,
+  },
+  modalSuggestionDetail: {
+    gap: 20,
+  },
+  modalSuggestionDetailText: {
+    fontSize: 18,
+    fontWeight: "600",
+    color: COLORS.text.primary,
+    lineHeight: 24,
+  },
+  modalSuggestionDetailDescription: {
+    fontSize: 16,
+    color: COLORS.text.secondary,
+    lineHeight: 22,
+  },
+  modalSuggestionTips: {
+    backgroundColor: "rgba(76, 175, 80, 0.05)",
+    borderRadius: 12,
+    padding: 16,
+  },
+  modalActionSteps: {
+    backgroundColor: "rgba(33, 150, 243, 0.05)",
+    borderRadius: 12,
+    padding: 16,
+  },
+  modalStepsList: {
+    gap: 12,
+  },
+  modalStep: {
+    flexDirection: "row",
+    alignItems: "flex-start",
+  },
+  modalStepNumber: {
+    width: 24,
+    height: 24,
+    borderRadius: 12,
+    backgroundColor: COLORS.primary,
+    justifyContent: "center",
+    alignItems: "center",
+    marginRight: 12,
+  },
+  modalStepNumberText: {
+    fontSize: 12,
+    fontWeight: "600",
+    color: COLORS.white,
+  },
+  modalStepText: {
+    flex: 1,
+    fontSize: 14,
+    color: COLORS.text.primary,
+    lineHeight: 20,
+  },
+
+  // Modal Trend Styles  
+  modalTrendDisplay: {
+    alignItems: "center",
+    padding: 24,
+    backgroundColor: "rgba(156, 39, 176, 0.05)",
+    borderRadius: 16,
+    marginBottom: 20,
+  },
+  modalTrendIcon: {
+    width: 80,
+    height: 80,
+    borderRadius: 40,
+    backgroundColor: `${COLORS.accent}15`,
+    justifyContent: "center",
+    alignItems: "center",
+    marginBottom: 16,
+  },
+  modalTrendName: {
+    fontSize: 24,
+    fontWeight: "700",
+    color: COLORS.text.primary,
+    marginBottom: 8,
+    textAlign: "center",
+  },
+  modalTrendMatch: {
+    fontSize: 18,
+    fontWeight: "600",
+    color: COLORS.accent,
+    marginBottom: 8,
+  },
+  modalTrendDescription: {
+    fontSize: 16,
+    color: COLORS.text.secondary,
+    textAlign: "center",
+  },
+  modalTrendOverview: {
+    backgroundColor: "rgba(156, 39, 176, 0.05)",
+    borderRadius: 12,
+    padding: 16,
+  },
+  modalTrendCount: {
+    fontSize: 18,
+    fontWeight: "600",
+    color: COLORS.text.primary,
+    marginBottom: 8,
+  },
+  modalTrendOverviewText: {
+    fontSize: 14,
+    color: COLORS.text.secondary,
+    lineHeight: 20,
+  },
+  modalTrendCard: {
+    backgroundColor: COLORS.white,
+    borderRadius: 12,
+    padding: 16,
+    marginBottom: 12,
+    shadowColor: "#000",
+    shadowOffset: {
+      width: 0,
+      height: 1,
+    },
+    shadowOpacity: 0.05,
+    shadowRadius: 4,
+    elevation: 1,
+  },
+  modalTrendCardHeader: {
+    flexDirection: "row",
+    alignItems: "center",
+    marginBottom: 12,
+  },
+  modalTrendNumber: {
+    width: 32,
+    height: 32,
+    borderRadius: 16,
+    backgroundColor: COLORS.accent,
+    justifyContent: "center",
+    alignItems: "center",
+    marginRight: 12,
+  },
+  modalTrendNumberText: {
+    fontSize: 14,
+    fontWeight: "600",
+    color: COLORS.white,
+  },
+  modalTrendCardContent: {
+    flex: 1,
+  },
+  modalTrendCardTitle: {
+    fontSize: 16,
+    fontWeight: "600",
+    color: COLORS.text.primary,
+    marginBottom: 2,
+  },
+  modalTrendCardSeason: {
+    fontSize: 12,
+    color: COLORS.text.secondary,
+    textTransform: "capitalize",
+  },
+  modalTrendCardMatch: {
+    backgroundColor: `${COLORS.accent}15`,
+    paddingHorizontal: 8,
+    paddingVertical: 4,
+    borderRadius: 8,
+  },
+  modalTrendCardMatchText: {
+    fontSize: 14,
+    fontWeight: "600",
+    color: COLORS.accent,
+  },
+  modalTrendProgressContainer: {
+    height: 4,
+    backgroundColor: `${COLORS.accent}20`,
+    borderRadius: 2,
+    overflow: "hidden",
+  },
+  modalTrendProgressBar: {
+    height: "100%",
+    backgroundColor: `${COLORS.accent}20`,
+    borderRadius: 2,
+  },
+  modalTrendProgressFill: {
+    height: "100%",
+    backgroundColor: COLORS.accent,
+    borderRadius: 2,
+  },
+
+  // Modal Drag Indicator
+  modalDragIndicator: {
+    width: 48,
+    height: 5,
+    backgroundColor: "rgba(0, 0, 0, 0.15)",
+    borderRadius: 3,
+    alignSelf: "center",
+    marginTop: 16,
+    marginBottom: 12,
+  },
+
+  // Additional Modal Enhancement Styles
+  modalOverlay: {
+    flex: 1,
+    backgroundColor: "rgba(0, 0, 0, 0.5)",
+    justifyContent: "flex-end",
+  },
+  modalContentWrapper: {
+    backgroundColor: COLORS.white,
+    borderTopLeftRadius: 24,
+    borderTopRightRadius: 24,
+    maxHeight: "90%",
+    minHeight: "50%",
   },
 });
 

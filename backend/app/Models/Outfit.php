@@ -30,6 +30,8 @@ class Outfit extends Model
      */
     protected $casts = [
         'is_favorite' => 'boolean',
+        'insights' => 'array',
+        'suggestions' => 'array',
     ];
 
     /**

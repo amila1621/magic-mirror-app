@@ -1,11 +1,14 @@
 import apiClient from './apiClient';
+import AsyncStorage from '@react-native-async-storage/async-storage';
+import useAuthStore from '../store/zustand/authStore';
 
 // User API service for handling user profiles and subscriptions
 const userApi = {
   // Get the user's profile
-  getProfile: async () => {
+  getProfile: async (userId) => {
     try {
-      const response = await apiClient.get('/user/profile');
+      const endpoint = userId ? `/users/${userId}` : '/user/profile';
+      const response = await apiClient.get(endpoint);
       return response;
     } catch (error) {
       console.error('Get profile error:', error);
@@ -17,6 +20,16 @@ const userApi = {
   updateProfile: async (profileData) => {
     try {
       const response = await apiClient.put('/user/profile', profileData);
+      
+      // Update user data in storage if successful
+      if (response && response.user) {
+        await AsyncStorage.setItem('user_data', JSON.stringify(response.user));
+        
+        // Update Zustand store with updated user
+        const setUser = useAuthStore.getState().setUser;
+        setUser(response.user);
+      }
+      
       return response;
     } catch (error) {
       console.error('Update profile error:', error);
@@ -108,6 +121,169 @@ const userApi = {
       return response;
     } catch (error) {
       console.error('Cancel subscription error:', error);
+      throw error;
+    }
+  },
+
+  // Upload profile picture
+  uploadProfilePicture: async (imageData) => {
+    try {
+      const formData = new FormData();
+      formData.append('profile_picture', {
+        uri: imageData.uri,
+        type: imageData.type || 'image/jpeg',
+        name: imageData.name || 'profile.jpg',
+      });
+
+      const response = await apiClient.post('/user/profile/picture', formData, {
+        headers: {
+          'Content-Type': 'multipart/form-data',
+        },
+      });
+      
+      // Update user data in storage if successful
+      if (response && response.user) {
+        await AsyncStorage.setItem('user_data', JSON.stringify(response.user));
+        
+        // Update Zustand store with updated user
+        const setUser = useAuthStore.getState().setUser;
+        setUser(response.user);
+      }
+      
+      return response;
+    } catch (error) {
+      console.error('Upload profile picture error:', error);
+      throw error;
+    }
+  },
+
+  // Get user notifications
+  getNotifications: async (page = 1, limit = 20) => {
+    try {
+      const response = await apiClient.get(`/user/notifications?page=${page}&limit=${limit}`);
+      return response;
+    } catch (error) {
+      console.error('Get notifications error:', error);
+      throw error;
+    }
+  },
+
+  // Mark notification as read
+  markNotificationRead: async (notificationId) => {
+    try {
+      const response = await apiClient.put(`/user/notifications/${notificationId}/read`);
+      return response;
+    } catch (error) {
+      console.error('Mark notification read error:', error);
+      throw error;
+    }
+  },
+
+  // Get user's favorite outfits
+  getFavoriteOutfits: async (page = 1, limit = 20) => {
+    try {
+      const response = await apiClient.get(`/user/favorites?page=${page}&limit=${limit}`);
+      return response;
+    } catch (error) {
+      console.error('Get favorite outfits error:', error);
+      throw error;
+    }
+  },
+
+  // Add outfit to favorites
+  addToFavorites: async (outfitId) => {
+    try {
+      const response = await apiClient.post(`/user/favorites/${outfitId}`);
+      return response;
+    } catch (error) {
+      console.error('Add to favorites error:', error);
+      throw error;
+    }
+  },
+
+  // Remove outfit from favorites
+  removeFromFavorites: async (outfitId) => {
+    try {
+      const response = await apiClient.delete(`/user/favorites/${outfitId}`);
+      return response;
+    } catch (error) {
+      console.error('Remove from favorites error:', error);
+      throw error;
+    }
+  },
+
+  // Get user's saved collections
+  getCollections: async (page = 1, limit = 20) => {
+    try {
+      const response = await apiClient.get(`/user/collections?page=${page}&limit=${limit}`);
+      return response;
+    } catch (error) {
+      console.error('Get collections error:', error);
+      throw error;
+    }
+  },
+
+  // Create new collection
+  createCollection: async (collectionData) => {
+    try {
+      const response = await apiClient.post('/user/collections', collectionData);
+      return response;
+    } catch (error) {
+      console.error('Create collection error:', error);
+      throw error;
+    }
+  },
+
+  // Search users
+  searchUsers: async (query, page = 1, limit = 20) => {
+    try {
+      const response = await apiClient.get(`/users/search?q=${encodeURIComponent(query)}&page=${page}&limit=${limit}`);
+      return response;
+    } catch (error) {
+      console.error('Search users error:', error);
+      throw error;
+    }
+  },
+
+  // Get user's wardrobe
+  getWardrobe: async (category = null, page = 1, limit = 20) => {
+    try {
+      const query = category ? `?category=${category}&page=${page}&limit=${limit}` : `?page=${page}&limit=${limit}`;
+      const response = await apiClient.get(`/user/wardrobe${query}`);
+      return response;
+    } catch (error) {
+      console.error('Get wardrobe error:', error);
+      throw error;
+    }
+  },
+
+  // Add item to wardrobe
+  addToWardrobe: async (itemData) => {
+    try {
+      const response = await apiClient.post('/user/wardrobe', itemData);
+      return response;
+    } catch (error) {
+      console.error('Add to wardrobe error:', error);
+      throw error;
+    }
+  },
+
+  // Delete account
+  deleteAccount: async (confirmationData) => {
+    try {
+      const response = await apiClient.delete('/user/account', { data: confirmationData });
+      
+      // Clear local storage after successful deletion
+      await AsyncStorage.removeItem('auth_token');
+      await AsyncStorage.removeItem('user_data');
+      
+      // Update Zustand store
+      const logout = useAuthStore.getState().logout;
+      logout();
+      
+      return response;
+    } catch (error) {
+      console.error('Delete account error:', error);
       throw error;
     }
   }

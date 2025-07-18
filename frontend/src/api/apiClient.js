@@ -3,6 +3,12 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import { API_BASE_URL } from '@env';
 import useAuthStore from '../store/zustand/authStore';
 import { Platform } from 'react-native';
+import errorLogger from '../utils/errorLogger';
+
+// Enhanced debugging for network issues
+console.log('API_BASE_URL from env:', API_BASE_URL);
+console.log('Platform OS:', Platform.OS);
+console.log('Platform Constants:', Platform.constants);
 
 // DNS resolution failure error message to detect
 const DNS_ERROR_MESSAGE = "Unable to resolve host";
@@ -10,15 +16,17 @@ const DNS_ERROR_MESSAGE = "Unable to resolve host";
 // Determine if this is running on an emulator
 const isEmulator = Platform.OS === 'android' && Platform.constants?.isEmulator;
 
-// Fallback URLs in priority order with special handling for emulators
+// Fallback URLs in priority order with production URL as highest priority
 const API_URLS = [
-  API_BASE_URL, 
+  API_BASE_URL || 'https://mirror.dubaigulfwork.com/api', 
+  // Production URL as primary
+  'https://mirror.dubaigulfwork.com/api',
   // For Android emulators, use 10.0.2.2 which points to host machine's localhost
   ...(isEmulator ? 
     ['http://10.0.2.2:8888/api', 'http://10.0.2.2:8000/api'] : 
     ['http://localhost:8888/api', 'http://localhost:8000/api']),
-  // Production URL as lower priority since it's having DNS issues
-  'https://mirror.dubaigulfwork.com/api'
+  // Hardcoded fallback for your current setup
+  'http://192.168.121.94:8000/api'
 ];
 
 // Last successful URL to prioritize working connections
@@ -31,10 +39,16 @@ const getBaseUrl = () => {
     return lastSuccessfulUrl;
   }
   
+  console.log('Available API URLs:', API_URLS);
   for (const url of API_URLS) {
-    if (url) return url;
+    if (url) {
+      console.log('Selected API URL:', url);
+      return url;
+    }
   }
-  return 'http://localhost:8888/api';
+  const fallback = 'http://192.168.121.94:8000/api';
+  console.log('Using final fallback URL:', fallback);
+  return fallback;
 };
 
 // Create Axios instance with default config
@@ -113,10 +127,25 @@ apiClient.interceptors.response.use(
       console.log('Error response status:', error.response.status);
       enhancedError.responseData = error.response.data;
       enhancedError.status = error.response.status;
+      
+      // Log API error
+      errorLogger.logApiError(
+        error,
+        error.config?.url || 'Unknown endpoint',
+        error.config?.data || null,
+        error.response.data
+      );
     } else if (error.request) {
       // The request was made but no response was received
       console.log('Error request:', error.request);
       enhancedError.noResponse = true;
+      
+      // Log network error
+      errorLogger.logNetworkError(
+        error,
+        error.config?.url || 'Unknown URL',
+        error.config?.method?.toUpperCase() || 'GET'
+      );
       
       // Check if it's a DNS resolution error
       if (error.request._response && error.request._response.includes(DNS_ERROR_MESSAGE)) {

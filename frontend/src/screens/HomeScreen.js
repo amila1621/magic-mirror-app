@@ -5,7 +5,6 @@ import {
   StyleSheet,
   ScrollView,
   TouchableOpacity,
-  Image,
   FlatList,
   SafeAreaView,
   StatusBar,
@@ -24,6 +23,10 @@ import {
 import { fetchStyleInspiration } from '../services/unsplashService';
 import { PremiumBanner } from '../components/premium';
 import outfitApi from '../api/outfitApi';
+import OptimizedImage from '../components/OptimizedImage';
+import OptimizedFlatList from '../components/OptimizedFlatList';
+import { useMemoizedCallback, prefetchImages } from '../utils/memoization';
+import { useAccessibility } from '../hooks/useAccessibility';
 
 // Mock data for styles (will be fetched from real API when available)
 const STYLE_INSPIRATION = [
@@ -93,6 +96,7 @@ const STYLE_CATEGORIES = ['Minimalist', 'Bohemian', 'Streetwear', 'Classic', 'Pr
 const HomeScreen = ({ navigation }) => {
   const [isLoading, setIsLoading] = useState(true);
   const { user: profile } = useAuthStore();
+  const { isReduceMotion } = useAccessibility();
   const [styleInspirationData, setStyleInspirationData] = useState([]);
   const [styleInspirationPage, setStyleInspirationPage] = useState(1);
   const [loadingMoreStyles, setLoadingMoreStyles] = useState(false);
@@ -344,7 +348,7 @@ const HomeScreen = ({ navigation }) => {
     // We'll use a different approach instead of event listeners
   }, []);
 
-  const loadStyleInspirationData = useCallback(async (page) => {
+  const loadStyleInspirationData = useMemoizedCallback(async (page) => {
     // Start loading state
     setLoadingMoreStyles(true);
     
@@ -381,6 +385,12 @@ const HomeScreen = ({ navigation }) => {
         user: item.user.name,
         unsplashLink: item.links.html
       }));
+      
+      // Prefetch images for performance
+      const imageUrls = newItems.map(item => item.image.uri).filter(Boolean);
+      if (imageUrls.length > 0) {
+        prefetchImages(imageUrls, 3);
+      }
       
       // If no new items or we've reached the end of the data
       if (newItems.length === 0) {
@@ -421,21 +431,18 @@ const HomeScreen = ({ navigation }) => {
     }
   }, [loadingMoreStyles, styleInspirationEndReached, styleInspirationPage, loadStyleInspirationData]);
 
-  // Enhanced outfit card renderer with error handling for images
-  const renderOutfitCard = ({ item }) => (
+  // Enhanced outfit card renderer with optimization and memoization
+  const renderOutfitCard = useMemoizedCallback(({ item }) => (
     <TouchableOpacity 
       style={styles.outfitCard}
       onPress={() => navigation.navigate(SCREENS.OUTFIT_DETAILS, { outfitId: item.id })}
     >
-      <Image 
-        source={item.image} 
-        style={styles.outfitImage} 
+      <OptimizedImage
+        source={item.image}
+        style={styles.outfitImage}
         resizeMode="cover"
-        defaultSource={require('../assets/images/outfit-placeholder.png')}
-        onError={(e) => {
-          console.log('Image loading error for outfit:', item.id);
-          // The defaultSource above will handle this
-        }}
+        placeholder={require('../assets/images/outfit-placeholder.png')}
+        showLoading={true}
       />
       {item.isSaved && (
         <View style={styles.savedBadge}>
@@ -454,20 +461,25 @@ const HomeScreen = ({ navigation }) => {
         </View>
       </View>
     </TouchableOpacity>
-  );
+  ), [navigation]);
 
-  const renderStyleCard = ({ item }) => (
+  const renderStyleCard = useMemoizedCallback(({ item }) => (
     <TouchableOpacity 
       style={styles.styleCardVertical}
       onPress={() => navigation.navigate(SCREENS.STYLE_INSPIRATION, { styleId: item.id, styleTitle: item.title, unsplashLink: item.unsplashLink })}
     >
-      <Image source={item.image} style={styles.styleImageVertical} resizeMode="cover" />
+      <OptimizedImage
+        source={item.image}
+        style={styles.styleImageVertical}
+        resizeMode="cover"
+        showLoading={true}
+      />
       <View style={styles.styleGradientVertical}>
         <Text style={styles.styleTitleVertical}>{item.title}</Text>
         {item.user && <Text style={styles.styleUserText}>Photo by {item.user}</Text>}
       </View>
     </TouchableOpacity>
-  );
+  ), [navigation]);
 
   const renderColorTrend = ({ item }) => (
     <TouchableOpacity 
@@ -512,7 +524,7 @@ const HomeScreen = ({ navigation }) => {
             loadMoreStylesOnScroll();
           }
         }}
-        scrollEventThrottle={400} // Throttle the scroll event
+        scrollEventThrottle={isReduceMotion ? 100 : 400} // Adjust throttling based on accessibility
       >
         {/* Header */}
           <View style={[styles.header, { marginTop: 40 }]}>
@@ -648,13 +660,15 @@ const HomeScreen = ({ navigation }) => {
               ))}
             </View>
           ) : (
-            <FlatList
+            <OptimizedFlatList
               data={savedOutfits}
               keyExtractor={(item) => `saved-${item.id}`}
               renderItem={renderOutfitCard}
               horizontal
               showsHorizontalScrollIndicator={false}
               contentContainerStyle={styles.outfitList}
+              itemHeight={240}
+              prefetchImageUrls={(item) => item.image?.uri ? [item.image.uri] : []}
               ListEmptyComponent={
                 <View style={styles.emptyListContainer}>
                   <Text style={styles.emptyListText}>No saved outfits yet. Save outfits you like for inspiration!</Text>
@@ -696,7 +710,12 @@ const HomeScreen = ({ navigation }) => {
                     unsplashLink: item.unsplashLink
                   })}
                 >
-                  <Image source={item.image} style={styles.styleImageVertical} resizeMode="cover" />
+                  <OptimizedImage
+                    source={item.image}
+                    style={styles.styleImageVertical}
+                    resizeMode="cover"
+                    showLoading={true}
+                  />
                   <View style={styles.styleGradientVertical}>
                     <Text style={styles.styleTitleVertical}>{item.title}</Text>
                     {item.user && <Text style={styles.styleUserText}>Photo by {item.user}</Text>}

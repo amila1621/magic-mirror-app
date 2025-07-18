@@ -212,6 +212,232 @@ const outfitApi = {
         throw error;
       }
     });
+  },
+
+  // Analyze style from an image
+  analyzeStyle: async (imageData) => {
+    return retryRequest(async () => {
+      try {
+        const formData = new FormData();
+        
+        if (typeof imageData === 'string') {
+          // Image URI
+          const filename = imageData.split('/').pop();
+          const match = /\.(\w+)$/.exec(filename);
+          const type = match ? `image/${match[1]}` : 'image/jpeg';
+          
+          formData.append('image', {
+            uri: imageData,
+            name: filename,
+            type,
+          });
+        } else if (imageData.imageUri) {
+          // Object with imageUri
+          const filename = imageData.imageUri.split('/').pop();
+          const match = /\.(\w+)$/.exec(filename);
+          const type = match ? `image/${match[1]}` : 'image/jpeg';
+          
+          formData.append('image', {
+            uri: imageData.imageUri,
+            name: filename,
+            type,
+          });
+        }
+        
+        const authToken = useAuthStore.getState().token;
+        
+        const response = await apiClient.post('/outfits/analyze-style', formData, {
+          headers: {
+            'Content-Type': 'multipart/form-data',
+            'Authorization': `Bearer ${authToken}`,
+          },
+        });
+        
+        return response;
+      } catch (error) {
+        console.error('Style analysis error:', error);
+        throw error;
+      }
+    });
+  },
+
+  // Analyze colors from an image
+  analyzeColors: async (imageData) => {
+    return retryRequest(async () => {
+      try {
+        const formData = new FormData();
+        
+        if (typeof imageData === 'string') {
+          // Image URI
+          const filename = imageData.split('/').pop();
+          const match = /\.(\w+)$/.exec(filename);
+          const type = match ? `image/${match[1]}` : 'image/jpeg';
+          
+          formData.append('image', {
+            uri: imageData,
+            name: filename,
+            type,
+          });
+        } else if (imageData.imageUri) {
+          // Object with imageUri
+          const filename = imageData.imageUri.split('/').pop();
+          const match = /\.(\w+)$/.exec(filename);
+          const type = match ? `image/${match[1]}` : 'image/jpeg';
+          
+          formData.append('image', {
+            uri: imageData.imageUri,
+            name: filename,
+            type,
+          });
+        }
+        
+        const authToken = useAuthStore.getState().token;
+        
+        const response = await apiClient.post('/outfits/analyze-colors', formData, {
+          headers: {
+            'Content-Type': 'multipart/form-data',
+            'Authorization': `Bearer ${authToken}`,
+          },
+        });
+        
+        return response;
+      } catch (error) {
+        console.error('Color analysis error:', error);
+        throw error;
+      }
+    });
+  },
+
+  // Get outfit recommendations based on preferences
+  getRecommendations: async (preferences = {}) => {
+    return retryRequest(async () => {
+      try {
+        const response = await apiClient.post('/outfits/recommendations', preferences);
+        return response;
+      } catch (error) {
+        console.error('Get recommendations error:', error);
+        throw error;
+      }
+    });
+  },
+
+  // Get style trends
+  getStyleTrends: async (category = 'all') => {
+    return retryRequest(async () => {
+      try {
+        const response = await apiClient.get(`/outfits/trends?category=${category}`);
+        return response;
+      } catch (error) {
+        console.error('Get style trends error:', error);
+        throw error;
+      }
+    });
+  },
+
+  // Get color palette for outfit
+  getColorPalette: async (outfitId) => {
+    return retryRequest(async () => {
+      try {
+        const response = await apiClient.get(`/outfits/${outfitId}/colors`);
+        return response;
+      } catch (error) {
+        console.error('Get color palette error:', error);
+        throw error;
+      }
+    });
+  },
+
+  // Get outfit match score
+  getMatchScore: async (outfitId) => {
+    return retryRequest(async () => {
+      try {
+        const response = await apiClient.get(`/outfits/${outfitId}/match-score`);
+        return response;
+      } catch (error) {
+        console.error('Get match score error:', error);
+        throw error;
+      }
+    });
+  },
+
+  // Share outfit
+  shareOutfit: async (outfitId, shareData) => {
+    return retryRequest(async () => {
+      try {
+        const response = await apiClient.post(`/outfits/${outfitId}/share`, shareData);
+        return response;
+      } catch (error) {
+        console.error('Share outfit error:', error);
+        throw error;
+      }
+    });
+  },
+
+  // Get outfit history
+  getOutfitHistory: async (page = 1, limit = 20) => {
+    return retryRequest(async () => {
+      try {
+        const response = await apiClient.get(`/outfits/history?page=${page}&limit=${limit}`);
+        return response;
+      } catch (error) {
+        console.error('Get outfit history error:', error);
+        throw error;
+      }
+    });
+  },
+
+  // Search outfits
+  searchOutfits: async (query, filters = {}) => {
+    return retryRequest(async () => {
+      try {
+        const params = new URLSearchParams({
+          q: query,
+          ...filters
+        });
+        const response = await apiClient.get(`/outfits/search?${params}`);
+        return response;
+      } catch (error) {
+        console.error('Search outfits error:', error);
+        throw error;
+      }
+    });
+  },
+
+  // Get similar outfits
+  getSimilarOutfits: async (outfitId, limit = 10) => {
+    return retryRequest(async () => {
+      try {
+        const response = await apiClient.get(`/outfits/${outfitId}/similar?limit=${limit}`);
+        return response;
+      } catch (error) {
+        console.error('Get similar outfits error:', error);
+        throw error;
+      }
+    });
+  },
+
+  // Rate outfit
+  rateOutfit: async (outfitId, rating) => {
+    return retryRequest(async () => {
+      try {
+        const response = await apiClient.post(`/outfits/${outfitId}/rate`, { rating });
+        return response;
+      } catch (error) {
+        console.error('Rate outfit error:', error);
+        throw error;
+      }
+    });
+  },
+
+  // Clear outfit cache
+  clearCache: async () => {
+    try {
+      const keys = Object.values(CACHE_KEYS);
+      await AsyncStorage.multiRemove(keys);
+      console.log('Outfit cache cleared');
+    } catch (error) {
+      console.error('Error clearing outfit cache:', error);
+    }
   }
 };
 

@@ -7,6 +7,12 @@ import { SCREENS } from '../../constants/routes';
 
 import { CameraIcon, BackIcon, ImageIcon, ShieldIcon } from '../../utils/Icons';
 import { useFocusEffect } from '@react-navigation/native';
+import { 
+  ACCESSIBILITY_LABELS, 
+  ACCESSIBILITY_HINTS, 
+  ACCESSIBILITY_ROLES,
+  announceForAccessibility
+} from '../../utils/accessibility';
 
 
 
@@ -128,7 +134,8 @@ const CameraScreen = ({ navigation }) => {
           <ActivityIndicator 
             style={styles.permissionLoading} 
             size="large" 
-            color={COLORS.primary} 
+            color={COLORS.primary}
+            accessibilityLabel={ACCESSIBILITY_LABELS.LOADING}
           />
         </View>
         <Text style={styles.permissionTitle}>Initializing Camera</Text>
@@ -138,6 +145,9 @@ const CameraScreen = ({ navigation }) => {
         <TouchableOpacity 
           style={styles.cancelButton} 
           onPress={() => navigation.goBack()}
+          accessibilityLabel="Cancel"
+          accessibilityHint="Tap to go back"
+          accessibilityRole={ACCESSIBILITY_ROLES.BUTTON}
         >
           <Text style={styles.cancelButtonText}>Cancel</Text>
         </TouchableOpacity>
@@ -164,12 +174,18 @@ const CameraScreen = ({ navigation }) => {
         <TouchableOpacity 
           style={styles.permissionButton} 
           onPress={requestPermission}
+          accessibilityLabel="Allow camera access"
+          accessibilityHint="Tap to grant camera permissions for outfit analysis"
+          accessibilityRole={ACCESSIBILITY_ROLES.BUTTON}
         >
           <Text style={styles.permissionButtonText}>Allow Camera Access</Text>
         </TouchableOpacity>
         <TouchableOpacity 
           style={styles.cancelButton} 
           onPress={() => navigation.goBack()}
+          accessibilityLabel="Not now"
+          accessibilityHint="Tap to go back without granting camera access"
+          accessibilityRole={ACCESSIBILITY_ROLES.BUTTON}
         >
           <Text style={styles.cancelButtonText}>Not Now</Text>
         </TouchableOpacity>
@@ -186,11 +202,20 @@ const CameraScreen = ({ navigation }) => {
         facing={facing}
         ratio="16:9"
         active={isCameraActive}
+        accessibilityLabel="Camera viewfinder"
+        accessibilityHint="Camera preview for taking outfit photos"
+        accessibilityRole={ACCESSIBILITY_ROLES.IMAGE}
       />
 
       {/* Controls as siblings to the CameraView, not children */}
       <View style={styles.controlsContainer}>
-        <TouchableOpacity style={styles.backButton} onPress={() => navigation.goBack()}>
+        <TouchableOpacity 
+          style={styles.backButton} 
+          onPress={() => navigation.goBack()}
+          accessibilityLabel={ACCESSIBILITY_LABELS.BACK_BUTTON}
+          accessibilityHint={ACCESSIBILITY_HINTS.BACK_HINT}
+          accessibilityRole={ACCESSIBILITY_ROLES.BUTTON}
+        >
           <BackIcon size={24} color={COLORS.white} />
         </TouchableOpacity>
         
@@ -198,11 +223,24 @@ const CameraScreen = ({ navigation }) => {
           style={[styles.captureButton, isCapturing && styles.disabledButton]} 
           onPress={takePicture}
           disabled={isCapturing}
+          accessibilityLabel={ACCESSIBILITY_LABELS.TAKE_PHOTO}
+          accessibilityHint={ACCESSIBILITY_HINTS.TAKE_PHOTO_HINT}
+          accessibilityRole={ACCESSIBILITY_ROLES.BUTTON}
+          accessibilityState={{
+            disabled: isCapturing,
+            busy: isCapturing
+          }}
         >
           <View style={styles.captureButtonInner} />
         </TouchableOpacity>
         
-        <TouchableOpacity style={styles.galleryButton} onPress={pickImageFromGallery}>
+        <TouchableOpacity 
+          style={styles.galleryButton} 
+          onPress={pickImageFromGallery}
+          accessibilityLabel={ACCESSIBILITY_LABELS.UPLOAD_PHOTO}
+          accessibilityHint={ACCESSIBILITY_HINTS.UPLOAD_PHOTO_HINT}
+          accessibilityRole={ACCESSIBILITY_ROLES.BUTTON}
+        >
           <ImageIcon size={24} color={COLORS.white} />
         </TouchableOpacity>
       </View>
@@ -210,6 +248,9 @@ const CameraScreen = ({ navigation }) => {
       <TouchableOpacity 
         style={styles.flipButton} 
         onPress={toggleCameraFacing}
+        accessibilityLabel={`Switch to ${facing === 'back' ? 'front' : 'back'} camera`}
+        accessibilityHint="Tap to flip camera between front and back"
+        accessibilityRole={ACCESSIBILITY_ROLES.BUTTON}
       >
         <CameraIcon size={24} color={COLORS.white} />
       </TouchableOpacity>
