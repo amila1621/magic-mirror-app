@@ -1,24 +1,37 @@
 # Fashion Insight App
 
-A mobile application that provides AI-powered fashion analysis and recommendations. This project consists of a React Native frontend and Laravel backend.
+A React Native mobile application with Laravel backend that provides AI-powered fashion analysis and outfit recommendations.
 
-## Project Structure
+## 🚀 Features
+
+- **AI Fashion Analysis**: Powered by Claude AI for intelligent outfit recommendations
+- **Image Upload & Analysis**: Upload photos and get instant fashion insights
+- **User Authentication**: Secure registration and login system
+- **Outfit Management**: Save and manage your favorite outfits
+- **Style Preferences**: Personalized recommendations based on your style
+- **Real-time Chat**: AI-powered fashion advice and conversations
+
+## 🛠️ Tech Stack
+
+### Frontend (React Native)
+- **React Native** with Expo
+- **React Navigation** for routing
+- **Zustand** for state management
+- **Axios** for API calls
+- **React Native Elements** for UI components
+
+### Backend (Laravel)
+- **Laravel 12** with PHP 8.2
+- **MySQL** database
+- **Laravel Sanctum** for API authentication
+- **Claude AI** integration for fashion analysis
+- **AWS S3** for image storage
+
+## 📱 Project Structure
 
 - `frontend/` - React Native application built with Expo
 - `backend/` - Laravel API backend
-
-## Important Notes
-
-### Authentication Temporarily Disabled
-
-**Note:** Authentication has been temporarily disabled in the app for testing purposes. This allows you to access all app features without needing to log in. 
-
-To re-enable authentication:
-1. Open `frontend/App.js`
-2. Find the line `const isLoggedIn = true; // Temporarily set to true to bypass login`
-3. Replace it with `const isLoggedIn = useAuthStore(state => state.isLoggedIn);`
-
-This note is added for developers who may be wondering why they don't see a login screen when first launching the app.
+- `backend/deployment/` - AWS deployment scripts
 
 ## Prerequisites
 

@@ -150,6 +150,204 @@ const authApi = {
       console.error('Verify reset token error:', error);
       throw error;
     }
+  },
+
+  // Send email verification
+  sendEmailVerification: async () => {
+    try {
+      const response = await apiClient.post('/auth/send-email-verification');
+      return response;
+    } catch (error) {
+      console.error('Send email verification error:', error);
+      throw error;
+    }
+  },
+
+  // Verify email with token
+  verifyEmail: async (token) => {
+    try {
+      const response = await apiClient.post('/auth/verify-email', { token });
+      
+      // Update user data in storage if verification successful
+      if (response && response.user) {
+        await AsyncStorage.setItem('user_data', JSON.stringify(response.user));
+        
+        // Update Zustand store with verified user
+        const setUser = useAuthStore.getState().setUser;
+        setUser(response.user);
+      }
+      
+      return response;
+    } catch (error) {
+      console.error('Verify email error:', error);
+      throw error;
+    }
+  },
+
+  // Change password
+  changePassword: async (passwordData) => {
+    try {
+      const response = await apiClient.post('/auth/change-password', passwordData);
+      return response;
+    } catch (error) {
+      console.error('Change password error:', error);
+      throw error;
+    }
+  },
+
+  // Update user profile
+  updateProfile: async (profileData) => {
+    try {
+      const response = await apiClient.put('/auth/profile', profileData);
+      
+      // Update user data in storage if successful
+      if (response && response.user) {
+        await AsyncStorage.setItem('user_data', JSON.stringify(response.user));
+        
+        // Update Zustand store with updated user
+        const setUser = useAuthStore.getState().setUser;
+        setUser(response.user);
+      }
+      
+      return response;
+    } catch (error) {
+      console.error('Update profile error:', error);
+      throw error;
+    }
+  },
+
+  // Refresh authentication token
+  refreshToken: async () => {
+    try {
+      const response = await apiClient.post('/auth/refresh');
+      
+      // Update token in storage if successful
+      if (response && response.token) {
+        await AsyncStorage.setItem('auth_token', response.token);
+        
+        // Update Zustand store if user data is included
+        if (response.user) {
+          await AsyncStorage.setItem('user_data', JSON.stringify(response.user));
+          const setUser = useAuthStore.getState().setUser;
+          setUser(response.user);
+        }
+      }
+      
+      return response;
+    } catch (error) {
+      console.error('Refresh token error:', error);
+      throw error;
+    }
+  },
+
+  // Delete account
+  deleteAccount: async (confirmationData) => {
+    try {
+      const response = await apiClient.delete('/auth/account', { data: confirmationData });
+      
+      // Clear local storage after successful deletion
+      await AsyncStorage.removeItem('auth_token');
+      await AsyncStorage.removeItem('user_data');
+      
+      // Update Zustand store
+      const logout = useAuthStore.getState().logout;
+      logout();
+      
+      return response;
+    } catch (error) {
+      console.error('Delete account error:', error);
+      throw error;
+    }
+  },
+
+  // OAuth login (Google, Facebook, etc.)
+  oauthLogin: async (provider, oauthData) => {
+    try {
+      const response = await apiClient.post(`/auth/oauth/${provider}`, oauthData);
+      
+      // If successful, update auth state
+      if (response && response.token) {
+        // Store the auth token and user data
+        await AsyncStorage.setItem('auth_token', response.token);
+        await AsyncStorage.setItem('user_data', JSON.stringify(response.user));
+        
+        // Update Zustand store
+        const loginSuccess = useAuthStore.getState().loginSuccess;
+        loginSuccess({
+          user: response.user,
+          token: response.token
+        });
+      }
+      
+      return response;
+    } catch (error) {
+      console.error(`OAuth ${provider} login error:`, error);
+      throw error;
+    }
+  },
+
+  // Link OAuth account
+  linkOAuth: async (provider, oauthData) => {
+    try {
+      const response = await apiClient.post(`/auth/oauth/${provider}/link`, oauthData);
+      
+      // Update user data if successful
+      if (response && response.user) {
+        await AsyncStorage.setItem('user_data', JSON.stringify(response.user));
+        
+        // Update Zustand store
+        const setUser = useAuthStore.getState().setUser;
+        setUser(response.user);
+      }
+      
+      return response;
+    } catch (error) {
+      console.error(`Link OAuth ${provider} error:`, error);
+      throw error;
+    }
+  },
+
+  // Unlink OAuth account
+  unlinkOAuth: async (provider) => {
+    try {
+      const response = await apiClient.delete(`/auth/oauth/${provider}/unlink`);
+      
+      // Update user data if successful
+      if (response && response.user) {
+        await AsyncStorage.setItem('user_data', JSON.stringify(response.user));
+        
+        // Update Zustand store
+        const setUser = useAuthStore.getState().setUser;
+        setUser(response.user);
+      }
+      
+      return response;
+    } catch (error) {
+      console.error(`Unlink OAuth ${provider} error:`, error);
+      throw error;
+    }
+  },
+
+  // Get user sessions
+  getSessions: async () => {
+    try {
+      const response = await apiClient.get('/auth/sessions');
+      return response;
+    } catch (error) {
+      console.error('Get sessions error:', error);
+      throw error;
+    }
+  },
+
+  // Revoke session
+  revokeSession: async (sessionId) => {
+    try {
+      const response = await apiClient.delete(`/auth/sessions/${sessionId}`);
+      return response;
+    } catch (error) {
+      console.error('Revoke session error:', error);
+      throw error;
+    }
   }
 };
 

@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { 
   View, 
   Text, 
@@ -9,7 +9,8 @@ import {
   KeyboardAvoidingView,
   Platform,
   Alert,
-  ActivityIndicator
+  ActivityIndicator,
+  Keyboard
 } from 'react-native';
 import { COLORS } from '../../constants/colors';
 import { SCREENS } from '../../constants/routes';
@@ -30,6 +31,8 @@ const RegisterScreen = ({ navigation }) => {
     confirmPassword: false,
     gender: false
   });
+  const [keyboardHeight, setKeyboardHeight] = useState(0);
+  const scrollViewRef = useRef(null);
   
   // Use Zustand auth store
   const { 
@@ -39,6 +42,22 @@ const RegisterScreen = ({ navigation }) => {
     registerSuccess, 
     registerFailure 
   } = useAuthStore();
+
+  // Handle keyboard events to prevent layout jumping
+  useEffect(() => {
+    const keyboardDidShowListener = Keyboard.addListener('keyboardDidShow', (e) => {
+      setKeyboardHeight(e.endCoordinates.height);
+    });
+    
+    const keyboardDidHideListener = Keyboard.addListener('keyboardDidHide', () => {
+      setKeyboardHeight(0);
+    });
+
+    return () => {
+      keyboardDidShowListener.remove();
+      keyboardDidHideListener.remove();
+    };
+  }, []);
 
   // Enhanced validation functions
   const validateName = (name) => {
@@ -290,12 +309,19 @@ const RegisterScreen = ({ navigation }) => {
   return (
     <KeyboardAvoidingView
       style={[styles.container, { marginTop: 40 }]}
-      behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
+      behavior={Platform.OS === 'ios' ? 'padding' : undefined}
       keyboardVerticalOffset={Platform.OS === 'ios' ? 50 : 0}
     >
       <ScrollView 
-        contentContainerStyle={styles.scrollContent}
+        ref={scrollViewRef}
+        contentContainerStyle={[
+          styles.scrollContent,
+          { paddingBottom: Math.max(100, keyboardHeight / 2) }
+        ]}
         showsVerticalScrollIndicator={false}
+        keyboardShouldPersistTaps="handled"
+        keyboardDismissMode="interactive"
+        enableOnAndroid={true}
       >
         <View style={styles.header}>
           <Text style={styles.title}>Create Account</Text>
@@ -422,6 +448,7 @@ const RegisterScreen = ({ navigation }) => {
                   errors.gender && touched.gender && styles.inputError
                 ]}
                 onPress={() => handleGenderChange('male')}
+                activeOpacity={0.8}
                 accessible={true}
                 accessibilityLabel="Male gender option"
                 accessibilityRole="button"
@@ -437,6 +464,7 @@ const RegisterScreen = ({ navigation }) => {
                   errors.gender && touched.gender && styles.inputError
                 ]}
                 onPress={() => handleGenderChange('female')}
+                activeOpacity={0.8}
                 accessible={true}
                 accessibilityLabel="Female gender option"
                 accessibilityRole="button"
@@ -452,6 +480,7 @@ const RegisterScreen = ({ navigation }) => {
                   errors.gender && touched.gender && styles.inputError
                 ]}
                 onPress={() => handleGenderChange('other')}
+                activeOpacity={0.8}
                 accessible={true}
                 accessibilityLabel="Other gender option"
                 accessibilityRole="button"
@@ -467,6 +496,7 @@ const RegisterScreen = ({ navigation }) => {
                   errors.gender && touched.gender && styles.inputError
                 ]}
                 onPress={() => handleGenderChange('prefer_not_to_say')}
+                activeOpacity={0.8}
                 accessible={true}
                 accessibilityLabel="Prefer not to say gender option"
                 accessibilityRole="button"
@@ -533,7 +563,8 @@ const styles = StyleSheet.create({
   scrollContent: {
     flexGrow: 1,
     paddingTop: 60,
-    paddingBottom: 40,
+    paddingBottom: 100,
+    minHeight: '100%',
   },
   header: {
     paddingHorizontal: 24,
@@ -590,17 +621,19 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     flexWrap: 'wrap',
     marginTop: 8,
+    justifyContent: 'space-between',
   },
   genderOption: {
-    flex: 1,
-    minWidth: '45%',
+    width: '48%',
     alignItems: 'center',
+    justifyContent: 'center',
     paddingVertical: 12,
+    paddingHorizontal: 8,
     borderRadius: 12,
     borderWidth: 1,
     borderColor: COLORS.lightGray,
-    marginHorizontal: 4,
     marginBottom: 8,
+    minHeight: 44,
   },
   selectedGender: {
     backgroundColor: COLORS.primary,

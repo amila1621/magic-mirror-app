@@ -16,6 +16,12 @@ import { SCREENS } from '../../constants/routes';
 import { useAuthStore } from '../../store/zustand';
 import { EyeIcon, EyeSlashIcon } from '../../utils/MaterialIcons';
 import { authApi } from '../../api';
+import { 
+  ACCESSIBILITY_LABELS, 
+  ACCESSIBILITY_HINTS, 
+  ACCESSIBILITY_ROLES,
+  announceForAccessibility
+} from '../../utils/accessibility';
 
 const LoginScreen = ({ navigation }) => {
   const [email, setEmail] = useState('');
@@ -91,7 +97,12 @@ const LoginScreen = ({ navigation }) => {
           <Text style={styles.subtitle}>Sign in to continue</Text>
           
           {error && (
-            <View style={styles.errorContainer}>
+            <View 
+              style={styles.errorContainer}
+              accessibilityRole={ACCESSIBILITY_ROLES.ALERT}
+              accessibilityLabel={ACCESSIBILITY_LABELS.ERROR_MESSAGE}
+              accessibilityLiveRegion="polite"
+            >
               <Text style={styles.errorText}>{error}</Text>
             </View>
           )}
@@ -106,6 +117,11 @@ const LoginScreen = ({ navigation }) => {
               keyboardType="email-address"
               autoCapitalize="none"
               autoCorrect={false}
+              accessibilityLabel={ACCESSIBILITY_LABELS.EMAIL_INPUT}
+              accessibilityHint={ACCESSIBILITY_HINTS.EMAIL_HINT}
+              accessibilityRole={ACCESSIBILITY_ROLES.TEXT}
+              returnKeyType="next"
+              autoComplete="email"
             />
           </View>
           
@@ -120,11 +136,20 @@ const LoginScreen = ({ navigation }) => {
                 onChangeText={setPassword}
                 autoCapitalize="none"
                 autoCorrect={false}
+                accessibilityLabel={ACCESSIBILITY_LABELS.PASSWORD_INPUT}
+                accessibilityHint={ACCESSIBILITY_HINTS.PASSWORD_HINT}
+                accessibilityRole={ACCESSIBILITY_ROLES.TEXT}
+                returnKeyType="go"
+                autoComplete="password"
+                onSubmitEditing={handleLogin}
               />
               <TouchableOpacity
                 style={styles.eyeButton}
                 onPress={() => setShowPassword(!showPassword)}
                 pointerEvents="auto"
+                accessibilityLabel={showPassword ? 'Hide password' : 'Show password'}
+                accessibilityHint={showPassword ? 'Tap to hide password' : 'Tap to show password'}
+                accessibilityRole={ACCESSIBILITY_ROLES.BUTTON}
               >
                 {showPassword ? <EyeIcon /> : <EyeSlashIcon />}
               </TouchableOpacity>
@@ -135,6 +160,9 @@ const LoginScreen = ({ navigation }) => {
             style={styles.forgotPasswordButton}
             onPress={() => navigation.navigate(SCREENS.FORGOT_PASSWORD)}
             pointerEvents="auto"
+            accessibilityLabel={ACCESSIBILITY_LABELS.FORGOT_PASSWORD_BUTTON}
+            accessibilityHint="Tap to reset your password"
+            accessibilityRole={ACCESSIBILITY_ROLES.BUTTON}
           >
             <Text style={styles.forgotPasswordText}>Forgot Password?</Text>
           </TouchableOpacity>
@@ -147,9 +175,20 @@ const LoginScreen = ({ navigation }) => {
             onPress={handleLogin}
             disabled={isLoading || !email || !password}
             pointerEvents={isLoading || !email || !password ? 'none' : 'auto'}
+            accessibilityLabel={ACCESSIBILITY_LABELS.LOGIN_BUTTON}
+            accessibilityHint={ACCESSIBILITY_HINTS.LOGIN_HINT}
+            accessibilityRole={ACCESSIBILITY_ROLES.BUTTON}
+            accessibilityState={{
+              disabled: isLoading || !email || !password,
+              busy: isLoading
+            }}
           >
             {isLoading ? (
-              <ActivityIndicator color={COLORS.white} size="small" />
+              <ActivityIndicator 
+                color={COLORS.white} 
+                size="small"
+                accessibilityLabel={ACCESSIBILITY_LABELS.LOADING}
+              />
             ) : (
               <Text style={styles.loginButtonText}>Sign In</Text>
             )}
@@ -165,6 +204,9 @@ const LoginScreen = ({ navigation }) => {
             style={styles.socialButton}
             onPress={() => Alert.alert('Coming Soon', 'Google Sign In will be available soon!')}
             pointerEvents="auto"
+            accessibilityLabel="Continue with Google"
+            accessibilityHint="Tap to sign in with Google account"
+            accessibilityRole={ACCESSIBILITY_ROLES.BUTTON}
           >
             <Text style={styles.socialButtonText}>Continue with Google</Text>
           </TouchableOpacity>
@@ -174,6 +216,9 @@ const LoginScreen = ({ navigation }) => {
             <TouchableOpacity
               onPress={() => navigation.navigate(SCREENS.REGISTER)}
               pointerEvents="auto"
+              accessibilityLabel={ACCESSIBILITY_LABELS.REGISTER_BUTTON}
+              accessibilityHint={ACCESSIBILITY_HINTS.REGISTER_HINT}
+              accessibilityRole={ACCESSIBILITY_ROLES.BUTTON}
             >
               <Text style={styles.registerLink}>Sign Up</Text>
             </TouchableOpacity>

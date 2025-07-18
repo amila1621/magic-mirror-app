@@ -16,17 +16,17 @@ const DNS_ERROR_MESSAGE = "Unable to resolve host";
 // Determine if this is running on an emulator
 const isEmulator = Platform.OS === 'android' && Platform.constants?.isEmulator;
 
-// Fallback URLs in priority order with special handling for emulators
+// Fallback URLs in priority order with production URL as highest priority
 const API_URLS = [
-  API_BASE_URL, 
+  API_BASE_URL || 'https://mirror.dubaigulfwork.com/api', 
+  // Production URL as primary
+  'https://mirror.dubaigulfwork.com/api',
   // For Android emulators, use 10.0.2.2 which points to host machine's localhost
   ...(isEmulator ? 
     ['http://10.0.2.2:8888/api', 'http://10.0.2.2:8000/api'] : 
     ['http://localhost:8888/api', 'http://localhost:8000/api']),
   // Hardcoded fallback for your current setup
-  'http://192.168.121.94:8000/api',
-  // Production URL as lower priority since it's having DNS issues
-  'https://mirror.dubaigulfwork.com/api'
+  'http://192.168.121.94:8000/api'
 ];
 
 // Last successful URL to prioritize working connections
