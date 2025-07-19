@@ -379,9 +379,17 @@ class AuthController extends Controller
         }
 
         try {
+            \Log::info('Starting Google OAuth verification', [
+                'client_id' => config('services.google.client_id'),
+                'token_length' => strlen($request->id_token)
+            ]);
+            
             // Verify the ID token with Google
             $client = new GoogleClient(['client_id' => config('services.google.client_id')]);
+            \Log::info('Google Client created successfully');
+            
             $payload = $client->verifyIdToken($request->id_token);
+            \Log::info('Token verification completed', ['payload_exists' => !empty($payload)]);
             
             if (!$payload) {
                 return response()->json([
