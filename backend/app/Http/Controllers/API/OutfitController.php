@@ -50,18 +50,26 @@ class OutfitController extends Controller
 
     public function analyze(Request $request)
     {
-        Log::info('Analyze endpoint called', [
-            'has_image' => $request->hasFile('image'),
-            'request_data' => $request->except(['image']),
-        ]);
+        Log::info('=== ANALYZE ENDPOINT CALLED ===');
         
+        return response()->json([
+            'success' => false,
+            'message' => 'Analyze endpoint reached - debugging mode',
+            'debug' => [
+                'has_image' => $request->hasFile('image'),
+                'content_type' => $request->header('Content-Type'),
+                'method' => $request->method()
+            ]
+        ], 200);
+    }
+
+    public function analyzeBackup(Request $request)
+    {
         try {
-            Log::info('Starting validation...');
             $validator = Validator::make($request->all(), [
                 'image' => 'required|image|mimes:jpeg,png,jpg|max:5120', // 5MB max
                 'occasion' => 'nullable|string|max:255',
             ]);
-            Log::info('Validation completed');
 
             if ($validator->fails()) {
                 return response()->json([
