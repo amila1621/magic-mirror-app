@@ -35,6 +35,13 @@ class Outfit extends Model
     ];
 
     /**
+     * The accessors to append to the model's array form.
+     *
+     * @var array
+     */
+    protected $appends = ['image_url'];
+
+    /**
      * Get the user that owns the outfit.
      */
     public function user()
@@ -56,5 +63,23 @@ class Outfit extends Model
     public function feedback()
     {
         return $this->hasMany(Feedback::class);
+    }
+
+    /**
+     * Get the full URL for the outfit image.
+     */
+    public function getImageUrlAttribute()
+    {
+        if (!$this->image_path) {
+            return null;
+        }
+        
+        // If the image_path already contains the full URL, return it
+        if (str_starts_with($this->image_path, 'http')) {
+            return $this->image_path;
+        }
+        
+        // Otherwise, construct the full URL using Laravel's storage URL helper
+        return \Illuminate\Support\Facades\Storage::disk('public')->url($this->image_path);
     }
 }

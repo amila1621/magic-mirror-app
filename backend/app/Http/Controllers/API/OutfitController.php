@@ -123,7 +123,7 @@ class OutfitController extends Controller
                 'success' => true,
                 'data' => [
                     'id' => $outfit->id,
-                    'image_url' => $outfit->image_path,
+                    'image_url' => $outfit->image_url,
                     // Flatten the insights structure to make frontend access easier
                     'colors' => $insights->colors ?? null,
                     'style' => $insights->style ?? null,
