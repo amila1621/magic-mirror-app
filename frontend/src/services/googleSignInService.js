@@ -18,6 +18,7 @@ class GoogleSignInService {
         forceCodeForRefreshToken: GOOGLE_CONFIG.forceCodeForRefreshToken,
         accountName: GOOGLE_CONFIG.accountName,
         profileImageSize: GOOGLE_CONFIG.profileImageSize,
+        offlineAccess: true, // This ensures we get an ID token
       });
       this.isConfigured = true;
       console.log('Google Sign-In configured successfully');
@@ -48,13 +49,20 @@ class GoogleSignInService {
       // Get user info
       const userInfo = await GoogleSignin.signIn();
       
-      console.log('Google Sign-In successful:', userInfo);
+      console.log('🔵 Google Sign-In successful:', userInfo);
+      
+      // Extract data from the response structure
+      const data = userInfo.data || userInfo;
+      
+      console.log('🔵 ID Token:', data.idToken ? 'Present' : 'Missing');
+      console.log('🔵 Access Token:', data.accessToken ? 'Present' : 'Missing');
+      console.log('🔵 User:', data.user ? 'Present' : 'Missing');
       
       return {
         success: true,
-        user: userInfo.user,
-        idToken: userInfo.idToken,
-        accessToken: userInfo.accessToken,
+        user: data.user,
+        idToken: data.idToken,
+        accessToken: data.accessToken,
       };
     } catch (error) {
       console.error('Google Sign-In error:', error);

@@ -10,9 +10,11 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Facades\Validator;
 use Illuminate\Support\Facades\Log;
+use Illuminate\Foundation\Auth\Access\AuthorizesRequests;
 
 class OutfitController extends Controller
 {
+    use AuthorizesRequests;
     /**
      * The AI analysis service instance.
      *
@@ -188,10 +190,18 @@ class OutfitController extends Controller
      */
     public function show($id, Request $request)
     {
-        $outfit = Outfit::with('tags')->findOrFail($id);
-        
-        // Check if user owns this outfit
-        $this->authorize('view', $outfit);
+        try {
+            $outfit = Outfit::with('tags')->find($id);
+            
+            if (!$outfit) {
+                return response()->json([
+                    'success' => false,
+                    'message' => 'Outfit not found'
+                ], 404);
+            }
+            
+            // Check if user owns this outfit
+            $this->authorize('view', $outfit);
         
         // Properly decode JSON fields
         if (is_string($outfit->insights)) {
@@ -205,6 +215,21 @@ class OutfitController extends Controller
             'success' => true,
             'data' => $outfit
         ]);
+
+        } catch (\Exception $e) {
+            Log::error('Outfit Show Error: ' . $e->getMessage(), [
+                'file' => $e->getFile(),
+                'line' => $e->getLine(),
+                'outfit_id' => $id,
+                'user_id' => $request->user()->id ?? 'unknown',
+                'trace' => $e->getTraceAsString()
+            ]);
+            
+            return response()->json([
+                'success' => false,
+                'message' => 'Error retrieving outfit. Please try again.'
+            ], 500);
+        }
     }
 
     /**
@@ -216,24 +241,32 @@ class OutfitController extends Controller
      */
     public function update($id, Request $request)
     {
-        $validator = Validator::make($request->all(), [
-            'is_favorite' => 'nullable|boolean',
-            'tags' => 'nullable|array',
-            'tags.*' => 'string|max:255',
-        ]);
+        try {
+            $validator = Validator::make($request->all(), [
+                'is_favorite' => 'nullable|boolean',
+                'tags' => 'nullable|array',
+                'tags.*' => 'string|max:255',
+            ]);
 
-        if ($validator->fails()) {
-            return response()->json([
-                'success' => false,
-                'message' => 'Validation error',
-                'errors' => $validator->errors()
-            ], 422);
-        }
+            if ($validator->fails()) {
+                return response()->json([
+                    'success' => false,
+                    'message' => 'Validation error',
+                    'errors' => $validator->errors()
+                ], 422);
+            }
 
-        $outfit = Outfit::findOrFail($id);
-        
-        // Check if user owns this outfit
-        $this->authorize('update', $outfit);
+            $outfit = Outfit::find($id);
+            
+            if (!$outfit) {
+                return response()->json([
+                    'success' => false,
+                    'message' => 'Outfit not found'
+                ], 404);
+            }
+            
+            // Check if user owns this outfit
+            $this->authorize('update', $outfit);
 
         // Update is_favorite if provided
         if ($request->has('is_favorite')) {
@@ -270,6 +303,21 @@ class OutfitController extends Controller
             'success' => true,
             'data' => $outfit
         ]);
+
+        } catch (\Exception $e) {
+            Log::error('Outfit Update Error: ' . $e->getMessage(), [
+                'file' => $e->getFile(),
+                'line' => $e->getLine(),
+                'outfit_id' => $id,
+                'user_id' => $request->user()->id ?? 'unknown',
+                'trace' => $e->getTraceAsString()
+            ]);
+            
+            return response()->json([
+                'success' => false,
+                'message' => 'Error updating outfit. Please try again.'
+            ], 500);
+        }
     }
 
     /**

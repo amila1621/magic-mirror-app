@@ -82,13 +82,26 @@ const LoginScreen = ({ navigation }) => {
     setGoogleLoading(true);
     
     try {
+      console.log('🔵 Starting Google Sign-In...');
       const result = await googleSignInService.signIn();
       
+      console.log('🔵 Google Sign-In result:', result);
+      
       if (result.success) {
+        console.log('🔵 Google Sign-In successful, ID Token:', result.idToken ? 'Present' : 'Missing');
+        
+        if (!result.idToken) {
+          console.error('🔴 No ID token received from Google Sign-In');
+          Alert.alert('Google Sign-in Failed', 'No authentication token received. Please try again.');
+          return;
+        }
+        
         // Send the Google ID token to your backend
         const googleAuthData = {
           id_token: result.idToken,  // Use snake_case as expected by backend
         };
+        
+        console.log('🔵 Sending OAuth data to backend:', googleAuthData);
         
         // Call your backend OAuth API
         const response = await authApi.oauthLogin('google', googleAuthData);
