@@ -128,6 +128,7 @@ Route::get('/debug/routes', function() {
 });
 
 // Temporarily move analyze route outside auth for testing
+Route::get('/outfits/test', [OutfitController::class, 'test']);
 Route::post('/outfits/analyze', [OutfitController::class, 'analyze']);
 
 // Protected routes

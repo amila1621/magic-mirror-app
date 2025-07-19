@@ -28,9 +28,9 @@ class OutfitController extends Controller
      * @param  \App\Services\AIAnalysisService  $aiAnalysisService
      * @return void
      */
-    public function __construct(AIAnalysisService $aiAnalysisService)
+    public function __construct(AIAnalysisService $aiAnalysisService = null)
     {
-        $this->aiAnalysisService = $aiAnalysisService;
+        $this->aiAnalysisService = $aiAnalysisService ?? app(AIAnalysisService::class);
     }
 
     /**
@@ -39,6 +39,15 @@ class OutfitController extends Controller
      * @param  \Illuminate\Http\Request  $request
      * @return \Illuminate\Http\Response
      */
+    public function test()
+    {
+        return response()->json([
+            'success' => true,
+            'message' => 'OutfitController is accessible',
+            'service' => $this->aiAnalysisService ? 'loaded' : 'null'
+        ]);
+    }
+
     public function analyze(Request $request)
     {
         Log::info('Analyze endpoint called', [
