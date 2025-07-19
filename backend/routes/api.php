@@ -64,6 +64,47 @@ Route::get('/debug/google-client', function() {
     }
 });
 
+// Debug Google Token Verification endpoint
+Route::post('/debug/google-token', function(Illuminate\Http\Request $request) {
+    try {
+        \Log::info('Debug Google Token Request:', [
+            'id_token' => $request->id_token ? 'present' : 'missing',
+            'token_length' => $request->id_token ? strlen($request->id_token) : 0
+        ]);
+        
+        $client = new \Google\Client(['client_id' => config('services.google.client_id')]);
+        $payload = $client->verifyIdToken($request->id_token);
+        
+        if ($payload) {
+            \Log::info('Google Token Verification Success:', ['payload' => $payload]);
+            return response()->json([
+                'status' => 'success',
+                'payload' => $payload,
+                'user_email' => $payload['email'] ?? 'not found'
+            ]);
+        } else {
+            \Log::warning('Google Token Verification Failed: Invalid token');
+            return response()->json([
+                'status' => 'failed',
+                'error' => 'Token verification returned null'
+            ], 401);
+        }
+    } catch (\Exception $e) {
+        \Log::error('Google Token Debug Error:', [
+            'error' => $e->getMessage(),
+            'file' => $e->getFile(),
+            'line' => $e->getLine()
+        ]);
+        
+        return response()->json([
+            'status' => 'error',
+            'error' => $e->getMessage(),
+            'file' => $e->getFile(),
+            'line' => $e->getLine()
+        ], 500);
+    }
+});
+
 // Debug route to show all registered routes
 Route::get('/debug/routes', function() {
     $routes = collect(\Route::getRoutes())->map(function ($route) {
