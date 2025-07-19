@@ -441,6 +441,8 @@ class AuthController extends Controller
             \Log::error('Google authentication error:', [
                 'error' => $e->getMessage(),
                 'trace' => $e->getTraceAsString(),
+                'line' => $e->getLine(),
+                'file' => $e->getFile(),
             ]);
             
             return response()->json([
@@ -448,8 +450,10 @@ class AuthController extends Controller
                 'message' => 'Google authentication failed: ' . $e->getMessage(),
                 'error_details' => [
                     'file' => $e->getFile(),
-                    'line' => $e->getLine()
-                ]
+                    'line' => $e->getLine(),
+                    'trace' => $e->getTraceAsString()
+                ],
+                'debug_token' => substr($request->id_token, 0, 50) . '...'
             ], 500);
         }
     }
