@@ -45,6 +45,25 @@ Route::get('/status', function() {
     ]);
 });
 
+// Debug Google Client endpoint
+Route::get('/debug/google-client', function() {
+    try {
+        $client = new \Google\Client(['client_id' => config('services.google.client_id')]);
+        return response()->json([
+            'status' => 'success',
+            'google_client' => 'available',
+            'client_id' => config('services.google.client_id'),
+            'google_client_secret_set' => !empty(config('services.google.client_secret'))
+        ]);
+    } catch (\Exception $e) {
+        return response()->json([
+            'status' => 'error',
+            'error' => $e->getMessage(),
+            'trace' => $e->getTraceAsString()
+        ], 500);
+    }
+});
+
 // Debug route to show all registered routes
 Route::get('/debug/routes', function() {
     $routes = collect(\Route::getRoutes())->map(function ($route) {
