@@ -17,12 +17,42 @@ class UserController extends Controller
      */
     public function profile(Request $request)
     {
-        return response()->json([
-            'success' => true,
-            'message' => 'Profile endpoint reached',
-            'user_id' => $request->user() ? $request->user()->id : 'no user',
-            'debug' => 'Simple test response'
-        ]);
+        try {
+            $user = $request->user();
+            
+            // Return basic user data without relationships first
+            $userData = [
+                'id' => $user->id,
+                'name' => $user->name,
+                'email' => $user->email,
+                'subscription_type' => $user->subscription_type,
+                'gender' => $user->gender,
+                'avatar' => $user->avatar,
+                'email_verified_at' => $user->email_verified_at,
+                'created_at' => $user->created_at,
+                'updated_at' => $user->updated_at,
+            ];
+            
+            // Try to add stylePreference if it exists
+            try {
+                $stylePreference = $user->stylePreference;
+                $userData['style_preference'] = $stylePreference;
+            } catch (\Exception $e) {
+                // If stylePreference fails, just set it to null
+                $userData['style_preference'] = null;
+            }
+            
+            return response()->json([
+                'success' => true,
+                'data' => $userData
+            ]);
+        } catch (\Exception $e) {
+            return response()->json([
+                'success' => false,
+                'message' => 'Server Error',
+                'error' => $e->getMessage()
+            ], 500);
+        }
     }
 
     /**
