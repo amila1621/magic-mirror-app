@@ -365,22 +365,79 @@ class AuthController extends Controller
      */
     public function googleLogin(Request $request)
     {
-        try {
-            return response()->json([
-                'success' => true,
-                'message' => 'Debug: Google login endpoint reached successfully',
-                'request_data' => [
-                    'has_id_token' => !empty($request->id_token),
-                    'token_length' => $request->id_token ? strlen($request->id_token) : 0,
-                    'client_id_configured' => !empty(config('services.google.client_id'))
-                ]
-            ]);
-        } catch (\Exception $e) {
+        $validator = Validator::make($request->all(), [
+            'id_token' => 'required|string',
+        ]);
+
+        if ($validator->fails()) {
             return response()->json([
                 'success' => false,
-                'message' => 'Debug error: ' . $e->getMessage(),
-                'file' => $e->getFile(),
-                'line' => $e->getLine()
+                'message' => 'Validation error',
+                'errors' => $validator->errors()
+            ], 422);
+        }
+
+        try {
+            // Verify the ID token with Google
+            $client = new \Google\Client(['client_id' => config('services.google.client_id')]);
+            $payload = $client->verifyIdToken($request->id_token);
+            
+            if (!$payload) {
+                return response()->json([
+                    'success' => false,
+                    'message' => 'Invalid Google ID token'
+                ], 401);
+            }
+
+            $googleId = $payload['sub'];
+            $email = $payload['email'];
+            $name = $payload['name'];
+            $avatar = $payload['picture'] ?? null;
+
+            // Check if user already exists
+            $user = User::where('email', $email)->first();
+            
+            if ($user) {
+                // Update existing user with Google ID if not set
+                if (!$user->google_id) {
+                    $user->update([
+                        'google_id' => $googleId,
+                        'avatar' => $avatar,
+                        'email_verified_at' => now(),
+                    ]);
+                }
+            } else {
+                // Create new user
+                $user = User::create([
+                    'name' => $name,
+                    'email' => $email,
+                    'google_id' => $googleId,
+                    'avatar' => $avatar,
+                    'email_verified_at' => now(),
+                    'subscription_type' => 'free',
+                    'password' => Hash::make(Str::random(24)),
+                ]);
+            }
+
+            // Generate token
+            $token = $user->createToken('auth_token')->plainTextToken;
+
+            return response()->json([
+                'success' => true,
+                'message' => 'Successfully authenticated with Google',
+                'user' => $user,
+                'token' => $token,
+            ]);
+
+        } catch (\Exception $e) {
+            \Log::error('Google authentication error:', [
+                'error' => $e->getMessage(),
+                'trace' => $e->getTraceAsString(),
+            ]);
+            
+            return response()->json([
+                'success' => false,
+                'message' => 'Google authentication failed: ' . $e->getMessage()
             ], 500);
         }
     }
