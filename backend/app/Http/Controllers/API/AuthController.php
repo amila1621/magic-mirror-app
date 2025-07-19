@@ -389,16 +389,51 @@ class AuthController extends Controller
                 ], 401);
             }
 
-            // Return token verification success for now - simplified
+            // Extract user information from the verified token
+            $googleId = $payload['sub'];
+            $email = $payload['email'];
+            $name = $payload['name'];
+            $avatar = $payload['picture'] ?? null;
+            $emailVerified = $payload['email_verified'] ?? false;
+            
+            // Check if user already exists
+            $user = User::where('email', $email)->first();
+            
+            if ($user) {
+                // Update existing user with Google ID if not set
+                if (!$user->google_id) {
+                    $user->update([
+                        'google_id' => $googleId,
+                        'avatar' => $avatar,
+                        'email_verified_at' => $emailVerified ? now() : null,
+                    ]);
+                }
+            } else {
+                // Create new user
+                $user = User::create([
+                    'name' => $name,
+                    'email' => $email,
+                    'google_id' => $googleId,
+                    'avatar' => $avatar,
+                    'email_verified_at' => $emailVerified ? now() : null,
+                    'subscription_type' => 'free',
+                    'password' => Hash::make(Str::random(24)), // Random password for OAuth users
+                ]);
+
+                // Create empty style preferences for the new user
+                StylePreference::create([
+                    'user_id' => $user->id,
+                ]);
+            }
+
+            // Generate authentication token
+            $token = $user->createToken('auth_token')->plainTextToken;
+
             return response()->json([
                 'success' => true,
-                'message' => 'Google token verified successfully',
-                'debug_payload' => [
-                    'google_id' => $payload['sub'],
-                    'email' => $payload['email'],
-                    'name' => $payload['name'],
-                    'verified' => $payload['email_verified'] ?? false
-                ]
+                'message' => 'Successfully authenticated with Google',
+                'user' => $user,
+                'token' => $token,
             ]);
 
         } catch (\Exception $e) {
