@@ -1,6 +1,6 @@
 module.exports = {
   testEnvironment: 'jsdom',
-  setupFilesAfterEnv: ['<rootDir>/jest-setup-simple.js'],
+  setupFilesAfterEnv: ['<rootDir>/jest-setup.js'],
   testPathIgnorePatterns: [
     '<rootDir>/node_modules/',
     '<rootDir>/.expo/',
@@ -16,5 +16,8 @@ module.exports = {
     '!src/**/*.test.{js,jsx}',
     '!src/**/*.spec.{js,jsx}',
     '!src/**/index.js',
+  ],
+  transformIgnorePatterns: [
+    'node_modules/(?!(react-native|@react-native|react-native-vector-icons|react-native-keychain|@react-native-async-storage|expo|expo-.*|@expo/.*|react-navigation|@react-navigation/.*|phosphor-react-native|zustand)/)'
   ],
 };
