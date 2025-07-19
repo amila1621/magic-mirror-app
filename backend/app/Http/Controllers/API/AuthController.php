@@ -13,6 +13,7 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 use App\Http\Requests\RegisterRequest;
 use App\Http\Requests\LoginRequest;
+use Laravel\Socialite\Facades\Socialite;
 
 class AuthController extends Controller
 {
@@ -257,5 +258,180 @@ class AuthController extends Controller
                 'email' => $validReset->email
             ]
         ]);
+    }
+
+    /**
+     * Redirect to Google OAuth
+     *
+     * @return \Illuminate\Http\Response
+     */
+    public function redirectToGoogle()
+    {
+        try {
+            $redirectUrl = Socialite::driver('google')->redirect()->getTargetUrl();
+            
+            return response()->json([
+                'success' => true,
+                'redirect_url' => $redirectUrl
+            ]);
+        } catch (\Exception $e) {
+            return response()->json([
+                'success' => false,
+                'message' => 'Failed to initialize Google OAuth'
+            ], 500);
+        }
+    }
+
+    /**
+     * Handle Google OAuth callback and authenticate user
+     *
+     * @param  \Illuminate\Http\Request  $request
+     * @return \Illuminate\Http\Response
+     */
+    public function handleGoogleCallback(Request $request)
+    {
+        try {
+            // Get the authorization code from the request
+            $code = $request->get('code');
+            
+            if (!$code) {
+                return response()->json([
+                    'success' => false,
+                    'message' => 'Authorization code not provided'
+                ], 400);
+            }
+
+            // Get user info from Google
+            $googleUser = Socialite::driver('google')->stateless()->user();
+            
+            // Check if user already exists
+            $user = User::where('email', $googleUser->getEmail())->first();
+            
+            if ($user) {
+                // Update existing user with Google ID if not set
+                if (!$user->google_id) {
+                    $user->update([
+                        'google_id' => $googleUser->getId(),
+                        'avatar' => $googleUser->getAvatar(),
+                    ]);
+                }
+            } else {
+                // Create new user
+                $user = User::create([
+                    'name' => $googleUser->getName(),
+                    'email' => $googleUser->getEmail(),
+                    'google_id' => $googleUser->getId(),
+                    'avatar' => $googleUser->getAvatar(),
+                    'email_verified_at' => now(),
+                    'subscription_type' => 'free',
+                    'password' => Hash::make(Str::random(24)), // Random password for OAuth users
+                ]);
+
+                // Create empty style preferences for the user
+                StylePreference::create([
+                    'user_id' => $user->id,
+                ]);
+            }
+
+            // Generate token
+            $token = $user->createToken('auth_token')->plainTextToken;
+
+            return response()->json([
+                'success' => true,
+                'message' => 'Successfully authenticated with Google',
+                'user' => $user,
+                'token' => $token,
+            ]);
+
+        } catch (\Exception $e) {
+            return response()->json([
+                'success' => false,
+                'message' => 'Google authentication failed: ' . $e->getMessage()
+            ], 500);
+        }
+    }
+
+    /**
+     * Handle mobile Google OAuth login with ID token
+     *
+     * @param  \Illuminate\Http\Request  $request
+     * @return \Illuminate\Http\Response
+     */
+    public function googleLogin(Request $request)
+    {
+        $validator = Validator::make($request->all(), [
+            'id_token' => 'required|string',
+        ]);
+
+        if ($validator->fails()) {
+            return response()->json([
+                'success' => false,
+                'message' => 'Validation error',
+                'errors' => $validator->errors()
+            ], 422);
+        }
+
+        try {
+            // Verify the ID token with Google
+            $client = new \Google_Client(['client_id' => config('services.google.client_id')]);
+            $payload = $client->verifyIdToken($request->id_token);
+            
+            if (!$payload) {
+                return response()->json([
+                    'success' => false,
+                    'message' => 'Invalid Google ID token'
+                ], 401);
+            }
+
+            $googleId = $payload['sub'];
+            $email = $payload['email'];
+            $name = $payload['name'];
+            $avatar = $payload['picture'] ?? null;
+
+            // Check if user already exists
+            $user = User::where('email', $email)->first();
+            
+            if ($user) {
+                // Update existing user with Google ID if not set
+                if (!$user->google_id) {
+                    $user->update([
+                        'google_id' => $googleId,
+                        'avatar' => $avatar,
+                    ]);
+                }
+            } else {
+                // Create new user
+                $user = User::create([
+                    'name' => $name,
+                    'email' => $email,
+                    'google_id' => $googleId,
+                    'avatar' => $avatar,
+                    'email_verified_at' => now(),
+                    'subscription_type' => 'free',
+                    'password' => Hash::make(Str::random(24)), // Random password for OAuth users
+                ]);
+
+                // Create empty style preferences for the user
+                StylePreference::create([
+                    'user_id' => $user->id,
+                ]);
+            }
+
+            // Generate token
+            $token = $user->createToken('auth_token')->plainTextToken;
+
+            return response()->json([
+                'success' => true,
+                'message' => 'Successfully authenticated with Google',
+                'user' => $user,
+                'token' => $token,
+            ]);
+
+        } catch (\Exception $e) {
+            return response()->json([
+                'success' => false,
+                'message' => 'Google authentication failed: ' . $e->getMessage()
+            ], 500);
+        }
     }
 }

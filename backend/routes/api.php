@@ -25,6 +25,11 @@ Route::post('/auth/login', [AuthController::class, 'login']);
 Route::post('/auth/forgot-password', [AuthController::class, 'forgotPassword']);
 Route::post('/auth/reset-password', [AuthController::class, 'resetPassword']);
 Route::post('/auth/verify-reset-token', [AuthController::class, 'verifyResetToken']);
+
+// Google OAuth routes
+Route::get('/auth/google/redirect', [AuthController::class, 'redirectToGoogle']);
+Route::get('/auth/google/callback', [AuthController::class, 'handleGoogleCallback']);
+Route::post('/auth/oauth/google', [AuthController::class, 'googleLogin']);
 Route::get('/ping', function() {
     return response()->json(['message' => 'pong', 'time' => now()]);
 });

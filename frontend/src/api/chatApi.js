@@ -5,7 +5,7 @@ const chatApi = {
   chatWithAI: async (outfitId, message, chatHistory = []) => {
     try {
       const response = await apiClient.post('/chat/discuss', {
-        outfit_id: outfitId,
+        outfit_id: String(outfitId),
         message,
         conversation_history: chatHistory
       });
@@ -20,7 +20,7 @@ const chatApi = {
   discussOutfit: async (outfitId, message, conversationHistory = [], outfitData = null) => {
     try {
       const response = await apiClient.post('/chat/discuss', {
-        outfit_id: outfitId,
+        outfit_id: String(outfitId),
         message,
         conversation_history: conversationHistory,
         outfit_data: outfitData
