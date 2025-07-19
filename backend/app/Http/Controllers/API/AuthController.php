@@ -344,6 +344,12 @@ class AuthController extends Controller
             ]);
 
         } catch (\Exception $e) {
+            \Log::error('Google authentication error:', [
+                'error' => $e->getMessage(),
+                'trace' => $e->getTraceAsString(),
+                'token_provided' => !empty($request->id_token)
+            ]);
+            
             return response()->json([
                 'success' => false,
                 'message' => 'Google authentication failed: ' . $e->getMessage()
@@ -372,11 +378,15 @@ class AuthController extends Controller
         }
 
         try {
+            // Log the incoming token for debugging
+            \Log::info('Google ID Token received:', ['token_length' => strlen($request->id_token), 'token_start' => substr($request->id_token, 0, 50)]);
+            
             // Verify the ID token with Google
             $client = new \Google_Client(['client_id' => config('services.google.client_id')]);
             $payload = $client->verifyIdToken($request->id_token);
             
             if (!$payload) {
+                \Log::error('Google ID token verification failed: Invalid token');
                 return response()->json([
                     'success' => false,
                     'message' => 'Invalid Google ID token'
@@ -428,6 +438,12 @@ class AuthController extends Controller
             ]);
 
         } catch (\Exception $e) {
+            \Log::error('Google authentication error:', [
+                'error' => $e->getMessage(),
+                'trace' => $e->getTraceAsString(),
+                'token_provided' => !empty($request->id_token)
+            ]);
+            
             return response()->json([
                 'success' => false,
                 'message' => 'Google authentication failed: ' . $e->getMessage()
