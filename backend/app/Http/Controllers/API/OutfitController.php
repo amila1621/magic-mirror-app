@@ -420,14 +420,18 @@ class OutfitController extends Controller
             $tagNames[] = $trend['name'];
         }
         
-        // Create tags and attach to outfit
+        // Create tags and attach to outfit (avoid duplicates)
+        $tagIds = [];
         foreach ($tagNames as $tagName) {
             $tag = Tag::firstOrCreate([
                 'name' => strtolower($tagName),
                 'type' => 'auto-generated'
             ]);
             
-            $outfit->tags()->attach($tag->id);
+            $tagIds[] = $tag->id;
         }
+        
+        // Use syncWithoutDetaching to avoid duplicate constraint violations
+        $outfit->tags()->syncWithoutDetaching($tagIds);
     }
 }
