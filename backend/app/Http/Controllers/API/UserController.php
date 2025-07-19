@@ -17,52 +17,12 @@ class UserController extends Controller
      */
     public function profile(Request $request)
     {
-        try {
-            $user = $request->user();
-            
-            // Add debugging to check subscription_type
-            \Log::info('User profile data:', [
-                'user_id' => $user->id,
-                'subscription_type' => $user->subscription_type,
-                'name' => $user->name,
-                'email' => $user->email
-            ]);
-            
-            // Try to load stylePreference with error handling
-            try {
-                $user = $user->load('stylePreference');
-                \Log::info('StylePreference loaded successfully');
-            } catch (\Exception $e) {
-                \Log::error('StylePreference loading failed:', [
-                    'error' => $e->getMessage(),
-                    'file' => $e->getFile(),
-                    'line' => $e->getLine()
-                ]);
-                // Continue without stylePreference if it fails
-            }
-            
-            return response()->json([
-                'success' => true,
-                'data' => $user
-            ]);
-        } catch (\Exception $e) {
-            \Log::error('Profile endpoint error:', [
-                'error' => $e->getMessage(),
-                'file' => $e->getFile(),
-                'line' => $e->getLine(),
-                'trace' => $e->getTraceAsString()
-            ]);
-            
-            return response()->json([
-                'success' => false,
-                'message' => 'Server Error',
-                'debug' => [
-                    'error' => $e->getMessage(),
-                    'file' => $e->getFile(),
-                    'line' => $e->getLine()
-                ]
-            ], 500);
-        }
+        return response()->json([
+            'success' => true,
+            'message' => 'Profile endpoint reached',
+            'user_id' => $request->user() ? $request->user()->id : 'no user',
+            'debug' => 'Simple test response'
+        ]);
     }
 
     /**
