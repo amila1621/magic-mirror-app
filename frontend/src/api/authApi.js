@@ -265,8 +265,11 @@ const authApi = {
     try {
       const response = await apiClient.post(`/auth/oauth/${provider}`, oauthData);
       
+      console.log('🔵 OAuth backend response:', JSON.stringify(response, null, 2));
+      
       // If successful, update auth state
       if (response && response.token) {
+        console.log('🔵 Token found, updating auth state...');
         // Store the auth token and user data
         await AsyncStorage.setItem('auth_token', response.token);
         await AsyncStorage.setItem('user_data', JSON.stringify(response.user));
@@ -277,6 +280,9 @@ const authApi = {
           user: response.user,
           token: response.token
         });
+        console.log('🔵 Auth state updated successfully');
+      } else {
+        console.log('🔴 No token in response:', response);
       }
       
       return response;

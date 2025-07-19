@@ -58,13 +58,8 @@ const LoginScreen = ({ navigation }) => {
       const response = await authApi.login({ email, password });
       
       // If we reach here, login was successful (authApi handles store updates)
-      // Navigate to main app after a very small delay to ensure state updates
-      setTimeout(() => {
-        navigation.reset({
-          index: 0,
-          routes: [{ name: "Main" }],
-        });
-      }, 0);
+      // The RootNavigator will automatically handle navigation based on auth state
+      console.log('🔵 Login successful, auth state updated, RootNavigator will handle navigation automatically');
     } catch (error) {
       // Display error message
       let errorMessage = 'Login failed. Please check your credentials and try again.';
@@ -106,13 +101,8 @@ const LoginScreen = ({ navigation }) => {
         // Call your backend OAuth API
         const response = await authApi.oauthLogin('google', googleAuthData);
         
-        // Wait a moment for auth state to update, then navigate
-        setTimeout(() => {
-          navigation.reset({
-            index: 0,
-            routes: [{ name: "Main" }],
-          });
-        }, 100);
+        console.log('🔵 OAuth API response:', response ? 'Success' : 'Failed');
+        console.log('🔵 Auth state updated, RootNavigator will handle navigation automatically');
       } else {
         // Handle Google Sign-in error
         Alert.alert('Google Sign-in Failed', result.error || 'Please try again');

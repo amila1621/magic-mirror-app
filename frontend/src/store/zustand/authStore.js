@@ -17,12 +17,15 @@ const useAuthStore = create(
       loginStart: () => set({ isLoading: true, error: null }),
       
       loginSuccess: (userData) => {
+        console.log('🔵 Auth store loginSuccess called with:', JSON.stringify(userData, null, 2));
+        
         // Map subscription_type to subscription for frontend compatibility
         const mappedUser = {
           ...userData.user,
           subscription: userData.user?.subscription_type || userData.user?.subscription || 'free'
         };
         
+        console.log('🔵 Setting auth state: isLoggedIn = true');
         set({ 
           isLoading: false, 
           isLoggedIn: true, 
@@ -30,6 +33,7 @@ const useAuthStore = create(
           token: userData.token, 
           error: null 
         });
+        console.log('🔵 Auth state set successfully');
       },
       
       loginFailure: (error) => set({ 

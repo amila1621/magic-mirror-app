@@ -261,13 +261,8 @@ const RegisterScreen = ({ navigation }) => {
         // If we get here, registration was successful (authApi updates the store)
         registerSuccess();
         
-        // Navigate to main app after a very short delay to ensure state update completes
-        setTimeout(() => {
-          navigation.reset({
-            index: 0,
-            routes: [{ name: "Main" }],
-          });
-        }, 0);
+        // The RootNavigator will automatically handle navigation based on auth state
+        console.log('🔵 Registration successful, auth state updated, RootNavigator will handle navigation automatically');
       } catch (error) {
         // Handle registration errors
         let errorMessage = 'Registration failed. Please try again.';
