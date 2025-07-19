@@ -389,44 +389,16 @@ class AuthController extends Controller
                 ], 401);
             }
 
-            $googleId = $payload['sub'];
-            $email = $payload['email'];
-            $name = $payload['name'];
-            $avatar = $payload['picture'] ?? null;
-
-            // Check if user already exists
-            $user = User::where('email', $email)->first();
-            
-            if ($user) {
-                // Update existing user with Google ID if not set
-                if (!$user->google_id) {
-                    $user->update([
-                        'google_id' => $googleId,
-                        'avatar' => $avatar,
-                        'email_verified_at' => now(),
-                    ]);
-                }
-            } else {
-                // Create new user
-                $user = User::create([
-                    'name' => $name,
-                    'email' => $email,
-                    'google_id' => $googleId,
-                    'avatar' => $avatar,
-                    'email_verified_at' => now(),
-                    'subscription_type' => 'free',
-                    'password' => Hash::make(Str::random(24)),
-                ]);
-            }
-
-            // Generate token
-            $token = $user->createToken('auth_token')->plainTextToken;
-
+            // Return token verification success for now - simplified
             return response()->json([
                 'success' => true,
-                'message' => 'Successfully authenticated with Google',
-                'user' => $user,
-                'token' => $token,
+                'message' => 'Google token verified successfully',
+                'debug_payload' => [
+                    'google_id' => $payload['sub'],
+                    'email' => $payload['email'],
+                    'name' => $payload['name'],
+                    'verified' => $payload['email_verified'] ?? false
+                ]
             ]);
 
         } catch (\Exception $e) {
@@ -437,7 +409,11 @@ class AuthController extends Controller
             
             return response()->json([
                 'success' => false,
-                'message' => 'Google authentication failed: ' . $e->getMessage()
+                'message' => 'Google authentication failed: ' . $e->getMessage(),
+                'error_details' => [
+                    'file' => $e->getFile(),
+                    'line' => $e->getLine()
+                ]
             ], 500);
         }
     }
