@@ -382,7 +382,7 @@ class AuthController extends Controller
             \Log::info('Google ID Token received:', ['token_length' => strlen($request->id_token), 'token_start' => substr($request->id_token, 0, 50)]);
             
             // Verify the ID token with Google
-            $client = new \Google_Client(['client_id' => config('services.google.client_id')]);
+            $client = new \Google\Client(['client_id' => config('services.google.client_id')]);
             $payload = $client->verifyIdToken($request->id_token);
             
             if (!$payload) {

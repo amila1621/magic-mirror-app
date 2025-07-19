@@ -28,6 +28,9 @@ class User extends Authenticatable
         'daily_analysis_count',
         'subscription_ends_at',
         'gender',
+        'google_id',
+        'avatar',
+        'email_verified_at',
     ];
 
     /**
