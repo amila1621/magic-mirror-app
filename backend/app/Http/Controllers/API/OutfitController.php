@@ -55,7 +55,7 @@ class OutfitController extends Controller
 
             // Check if user has reached their daily analysis limit (for free tier)
             $user = $request->user();
-            if ($user->hasReachedDailyLimit()) {
+            if ($user && $user->hasReachedDailyLimit()) {
                 return response()->json([
                     'success' => false,
                     'message' => 'Daily analysis limit reached for free tier. Please upgrade to premium for unlimited analyses.',
@@ -93,11 +93,13 @@ class OutfitController extends Controller
             }
             
             // Increment the user's analysis count
-            $user->incrementAnalysisCount();
+            if ($user) {
+                $user->incrementAnalysisCount();
+            }
 
             // Create outfit record - using manual instantiation to control JSON encoding
             $outfit = new Outfit();
-            $outfit->user_id = $user->id;
+            $outfit->user_id = $user ? $user->id : null;
             $outfit->image_path = $analysisResult['image_path'];
             $outfit->occasion = $request->occasion;
             
