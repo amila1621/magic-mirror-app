@@ -75,7 +75,7 @@ class Outfit extends Model
         }
         
         // If the image_path already contains the full URL, return it
-        if (str_starts_with($this->image_path, 'http')) {
+        if (strpos($this->image_path, 'http') === 0) {
             return $this->image_path;
         }
         
