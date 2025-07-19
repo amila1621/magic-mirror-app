@@ -87,9 +87,7 @@ const LoginScreen = ({ navigation }) => {
       if (result.success) {
         // Send the Google ID token to your backend
         const googleAuthData = {
-          idToken: result.idToken,
-          accessToken: result.accessToken,
-          user: result.user,
+          id_token: result.idToken,  // Use snake_case as expected by backend
         };
         
         // Call your backend OAuth API
