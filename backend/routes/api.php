@@ -127,9 +127,8 @@ Route::get('/debug/routes', function() {
     ]);
 });
 
-// Temporarily move analyze route outside auth for testing
+// Test route (can remain outside auth)
 Route::get('/outfits/test', [OutfitController::class, 'test']);
-Route::post('/outfits/analyze', [OutfitController::class, 'analyze']);
 
 // Protected routes
 Route::middleware('auth:sanctum')->group(function () {
@@ -147,6 +146,9 @@ Route::middleware('auth:sanctum')->group(function () {
     // Style preferences routes
     Route::get('/user/style-preferences', [UserController::class, 'getStylePreferences']);
     Route::put('/user/style-preferences', [UserController::class, 'updateStylePreferences']);
+    
+    // Outfit analysis route (requires authentication)
+    Route::post('/outfits/analyze', [OutfitController::class, 'analyze']);
     
     // Other outfit routes (no limits)
     Route::get('/outfits', [OutfitController::class, 'index']);
