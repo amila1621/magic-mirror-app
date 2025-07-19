@@ -14,6 +14,7 @@ use Illuminate\Support\Str;
 use App\Http\Requests\RegisterRequest;
 use App\Http\Requests\LoginRequest;
 use Laravel\Socialite\Facades\Socialite;
+use Google\Client as GoogleClient;
 
 class AuthController extends Controller
 {
@@ -379,7 +380,7 @@ class AuthController extends Controller
 
         try {
             // Verify the ID token with Google
-            $client = new \Google\Client(['client_id' => config('services.google.client_id')]);
+            $client = new GoogleClient(['client_id' => config('services.google.client_id')]);
             $payload = $client->verifyIdToken($request->id_token);
             
             if (!$payload) {
