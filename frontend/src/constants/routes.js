@@ -37,8 +37,6 @@ export const SCREENS = {
     
     // Test screens
     CONNECTION_TEST: 'ConnectionTest',
-    API_TEST: 'ApiTest',
-    AUTH_TEST: 'AuthTest',
     
   
 };

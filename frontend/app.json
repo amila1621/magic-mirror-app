@@ -82,7 +82,13 @@
           "recordAudioAndroid": true
         }
       ],
-      "expo-build-properties"
+      "expo-build-properties",
+      [
+        "@react-native-google-signin/google-signin",
+        {
+          "iosUrlScheme": "com.googleusercontent.apps.409596592529-qsho3b4thhckvjkcirdge428gtb00307"
+        }
+      ]
     ],
     "extra": {
       "eas": {

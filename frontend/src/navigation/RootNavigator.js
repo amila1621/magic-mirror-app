@@ -22,9 +22,6 @@ import SubscriptionScreen from '../screens/subscription/SubscriptionScreen';
 
 // Import test screens
 import ConnectionTestScreen from '../screens/ConnectionTestScreen';
-import ApiTestScreen from '../screens/test/ApiTestScreen';
-import AuthTestScreen from '../screens/test/AuthTestScreen';
-import ZustandTestScreen from '../screens/ZustandTestScreen';
 
 const RootStack = createNativeStackNavigator();
 
@@ -77,9 +74,6 @@ const RootNavigator = () => {
         
         {/* Test screens - always available */}
         <RootStack.Screen name={SCREENS.CONNECTION_TEST} component={ConnectionTestScreen} />
-        <RootStack.Screen name={SCREENS.API_TEST} component={ApiTestScreen} />
-        <RootStack.Screen name={SCREENS.AUTH_TEST} component={AuthTestScreen} />
-        <RootStack.Screen name="ZustandTest" component={ZustandTestScreen} />
       </RootStack.Navigator>
     </NavigationContainer>
   );

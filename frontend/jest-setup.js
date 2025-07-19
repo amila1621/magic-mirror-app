@@ -1,5 +1,8 @@
 // Setup for React Native Testing Library
 
+// Define __DEV__ for testing environment
+global.__DEV__ = true;
+
 // Mock react-native-keychain
 jest.mock('react-native-keychain', () => ({
   setInternetCredentials: jest.fn(() => Promise.resolve(true)),

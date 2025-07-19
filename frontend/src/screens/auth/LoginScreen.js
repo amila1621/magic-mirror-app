@@ -22,11 +22,13 @@ import {
   ACCESSIBILITY_ROLES,
   announceForAccessibility
 } from '../../utils/accessibility';
+import googleSignInService from '../../services/googleSignInService';
 
 const LoginScreen = ({ navigation }) => {
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
+  const [googleLoading, setGoogleLoading] = useState(false);
   
   // Replace Redux hooks with Zustand
   const { isLoading, error, loginStart, loginSuccess, loginFailure } = useAuthStore();
@@ -73,6 +75,40 @@ const LoginScreen = ({ navigation }) => {
       
       loginFailure(errorMessage);
       Alert.alert('Login Failed', errorMessage);
+    }
+  };
+
+  const handleGoogleSignIn = async () => {
+    setGoogleLoading(true);
+    
+    try {
+      const result = await googleSignInService.signIn();
+      
+      if (result.success) {
+        // Send the Google ID token to your backend
+        const googleAuthData = {
+          idToken: result.idToken,
+          accessToken: result.accessToken,
+          user: result.user,
+        };
+        
+        // Call your backend OAuth API
+        const response = await authApi.oauthLogin('google', googleAuthData);
+        
+        // Navigate to main app
+        navigation.reset({
+          index: 0,
+          routes: [{ name: "Main" }],
+        });
+      } else {
+        // Handle Google Sign-in error
+        Alert.alert('Google Sign-in Failed', result.error || 'Please try again');
+      }
+    } catch (error) {
+      console.error('Google Sign-in error:', error);
+      Alert.alert('Google Sign-in Failed', 'An error occurred. Please try again.');
+    } finally {
+      setGoogleLoading(false);
     }
   };
 
@@ -201,14 +237,27 @@ const LoginScreen = ({ navigation }) => {
           </View>
           
           <TouchableOpacity
-            style={styles.socialButton}
-            onPress={() => Alert.alert('Coming Soon', 'Google Sign In will be available soon!')}
-            pointerEvents="auto"
+            style={[styles.socialButton, googleLoading && styles.disabledButton]}
+            onPress={handleGoogleSignIn}
+            disabled={googleLoading}
+            pointerEvents={googleLoading ? 'none' : 'auto'}
             accessibilityLabel="Continue with Google"
             accessibilityHint="Tap to sign in with Google account"
             accessibilityRole={ACCESSIBILITY_ROLES.BUTTON}
+            accessibilityState={{
+              disabled: googleLoading,
+              busy: googleLoading
+            }}
           >
-            <Text style={styles.socialButtonText}>Continue with Google</Text>
+            {googleLoading ? (
+              <ActivityIndicator 
+                color={COLORS.deepTeal} 
+                size="small"
+                accessibilityLabel="Loading Google Sign-in"
+              />
+            ) : (
+              <Text style={styles.socialButtonText}>Continue with Google</Text>
+            )}
           </TouchableOpacity>
           
           <View style={styles.registerContainer}>
