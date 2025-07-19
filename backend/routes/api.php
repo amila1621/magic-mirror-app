@@ -65,7 +65,7 @@ Route::get('/debug/google-client', function() {
 });
 
 // Debug Google Token Verification endpoint
-Route::post('/debug/google-token', function(Illuminate\Http\Request $request) {
+Route::post('/debug/google-token', function(\Illuminate\Http\Request $request) {
     try {
         \Log::info('Debug Google Token Request:', [
             'id_token' => $request->id_token ? 'present' : 'missing',
