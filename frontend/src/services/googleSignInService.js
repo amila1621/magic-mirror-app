@@ -50,15 +50,19 @@ class GoogleSignInService {
       const userInfo = await GoogleSignin.signIn();
       
       console.log('🔵 Google Sign-In successful:', userInfo);
-      console.log('🔵 ID Token:', userInfo.idToken ? 'Present' : 'Missing');
-      console.log('🔵 Access Token:', userInfo.accessToken ? 'Present' : 'Missing');
-      console.log('🔵 User:', userInfo.user ? 'Present' : 'Missing');
+      
+      // Extract data from the response structure
+      const data = userInfo.data || userInfo;
+      
+      console.log('🔵 ID Token:', data.idToken ? 'Present' : 'Missing');
+      console.log('🔵 Access Token:', data.accessToken ? 'Present' : 'Missing');
+      console.log('🔵 User:', data.user ? 'Present' : 'Missing');
       
       return {
         success: true,
-        user: userInfo.user,
-        idToken: userInfo.idToken,
-        accessToken: userInfo.accessToken,
+        user: data.user,
+        idToken: data.idToken,
+        accessToken: data.accessToken,
       };
     } catch (error) {
       console.error('Google Sign-In error:', error);
