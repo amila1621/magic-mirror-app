@@ -67,6 +67,9 @@ Route::get('/debug/routes', function() {
     ]);
 });
 
+// Temporarily move analyze route outside auth for testing
+Route::post('/outfits/analyze', [OutfitController::class, 'analyze']);
+
 // Protected routes
 Route::middleware('auth:sanctum')->group(function () {
     // Auth routes
@@ -83,12 +86,6 @@ Route::middleware('auth:sanctum')->group(function () {
     // Style preferences routes
     Route::get('/user/style-preferences', [UserController::class, 'getStylePreferences']);
     Route::put('/user/style-preferences', [UserController::class, 'updateStylePreferences']);
-    
-    // Routes with subscription limits - temporarily disabled middleware for testing
-    // Route::middleware('subscription-limit')->group(function () {
-        // Outfit analysis route (limited to 1/day for free users)
-        Route::post('/outfits/analyze', [OutfitController::class, 'analyze']);
-    // });
     
     // Other outfit routes (no limits)
     Route::get('/outfits', [OutfitController::class, 'index']);
