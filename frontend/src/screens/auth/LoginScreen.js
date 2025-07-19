@@ -106,11 +106,13 @@ const LoginScreen = ({ navigation }) => {
         // Call your backend OAuth API
         const response = await authApi.oauthLogin('google', googleAuthData);
         
-        // Navigate to main app
-        navigation.reset({
-          index: 0,
-          routes: [{ name: "Main" }],
-        });
+        // Wait a moment for auth state to update, then navigate
+        setTimeout(() => {
+          navigation.reset({
+            index: 0,
+            routes: [{ name: "Main" }],
+          });
+        }, 100);
       } else {
         // Handle Google Sign-in error
         Alert.alert('Google Sign-in Failed', result.error || 'Please try again');

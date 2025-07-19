@@ -378,26 +378,24 @@ class AuthController extends Controller
         }
 
         try {
-            // Log the incoming token for debugging
-            \Log::info('Google ID Token received:', ['token_length' => strlen($request->id_token), 'token_start' => substr($request->id_token, 0, 50)]);
-            
             // Verify the ID token with Google
-            $client = new \Google_Client(['client_id' => config('services.google.client_id')]);
+            $client = new \Google\Client(['client_id' => config('services.google.client_id')]);
             $payload = $client->verifyIdToken($request->id_token);
             
             if (!$payload) {
-                \Log::error('Google ID token verification failed: Invalid token');
                 return response()->json([
                     'success' => false,
                     'message' => 'Invalid Google ID token'
                 ], 401);
             }
 
+            // Extract user information from the verified token
             $googleId = $payload['sub'];
             $email = $payload['email'];
             $name = $payload['name'];
             $avatar = $payload['picture'] ?? null;
-
+            $emailVerified = $payload['email_verified'] ?? false;
+            
             // Check if user already exists
             $user = User::where('email', $email)->first();
             
@@ -407,6 +405,7 @@ class AuthController extends Controller
                     $user->update([
                         'google_id' => $googleId,
                         'avatar' => $avatar,
+                        'email_verified_at' => $emailVerified ? now() : null,
                     ]);
                 }
             } else {
@@ -416,18 +415,18 @@ class AuthController extends Controller
                     'email' => $email,
                     'google_id' => $googleId,
                     'avatar' => $avatar,
-                    'email_verified_at' => now(),
+                    'email_verified_at' => $emailVerified ? now() : null,
                     'subscription_type' => 'free',
                     'password' => Hash::make(Str::random(24)), // Random password for OAuth users
                 ]);
 
-                // Create empty style preferences for the user
+                // Create empty style preferences for the new user
                 StylePreference::create([
                     'user_id' => $user->id,
                 ]);
             }
 
-            // Generate token
+            // Generate authentication token
             $token = $user->createToken('auth_token')->plainTextToken;
 
             return response()->json([
@@ -441,12 +440,15 @@ class AuthController extends Controller
             \Log::error('Google authentication error:', [
                 'error' => $e->getMessage(),
                 'trace' => $e->getTraceAsString(),
-                'token_provided' => !empty($request->id_token)
             ]);
             
             return response()->json([
                 'success' => false,
-                'message' => 'Google authentication failed: ' . $e->getMessage()
+                'message' => 'Google authentication failed: ' . $e->getMessage(),
+                'error_details' => [
+                    'file' => $e->getFile(),
+                    'line' => $e->getLine()
+                ]
             ], 500);
         }
     }
