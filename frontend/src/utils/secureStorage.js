@@ -11,11 +11,9 @@ class SecureStorage {
    */
   static async setItem(key, value) {
     try {
-      const result = await Keychain.setInternetCredentials(
-        `${SERVICE_NAME}_${key}`,
-        key,
-        value
-      );
+      const result = await Keychain.setGenericPassword(key, value, {
+        service: `${SERVICE_NAME}_${key}`
+      });
       return result !== false;
     } catch (error) {
       console.error('SecureStorage setItem error:', error);
@@ -30,9 +28,9 @@ class SecureStorage {
    */
   static async getItem(key) {
     try {
-      const credentials = await Keychain.getInternetCredentials(
-        `${SERVICE_NAME}_${key}`
-      );
+      const credentials = await Keychain.getGenericPassword({
+        service: `${SERVICE_NAME}_${key}`
+      });
       
       if (credentials && credentials.password) {
         return credentials.password;
@@ -51,12 +49,24 @@ class SecureStorage {
    */
   static async removeItem(key) {
     try {
-      const result = await Keychain.resetInternetCredentials(
-        `${SERVICE_NAME}_${key}`
-      );
+      // Use resetGenericPassword instead of resetInternetCredentials
+      // as it might be more compatible
+      const result = await Keychain.resetGenericPassword({
+        service: `${SERVICE_NAME}_${key}`
+      });
       return result !== false;
     } catch (error) {
       console.error('SecureStorage removeItem error:', error);
+      
+      // If the specific item doesn't exist, that's actually success
+      if (error.message && (
+        error.message.includes('not found') || 
+        error.message.includes('not exist') ||
+        error.message.includes('No password found')
+      )) {
+        return true;
+      }
+      
       return false;
     }
   }

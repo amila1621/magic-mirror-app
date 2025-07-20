@@ -28,7 +28,6 @@ class RegisterRequest extends FormRequest
                 'string',
                 'max:255',
                 'min:2',
-                'regex:/^[a-zA-Z\s\'-]+$/', // Only letters, spaces, hyphens, and apostrophes
             ],
             'email' => [
                 'required',
@@ -41,11 +40,7 @@ class RegisterRequest extends FormRequest
                 'required',
                 'string',
                 'confirmed',
-                Password::min(8)
-                    ->mixedCase()
-                    ->numbers()
-                    ->symbols()
-                    ->uncompromised(),
+                'min:8',
             ],
             'gender' => [
                 'sometimes',

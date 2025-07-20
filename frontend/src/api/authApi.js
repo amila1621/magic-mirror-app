@@ -265,18 +265,30 @@ const authApi = {
     try {
       const response = await apiClient.post(`/auth/oauth/${provider}`, oauthData);
       
-      // If successful, update auth state
+      console.log('🔵 OAuth backend response:', JSON.stringify(response, null, 2));
+      
+      // If successful, update auth state (but only if gender selection is not needed)
       if (response && response.token) {
-        // Store the auth token and user data
+        console.log('🔵 Token found, checking if gender selection is needed...');
+        
+        // Always store the auth token and user data
         await AsyncStorage.setItem('auth_token', response.token);
         await AsyncStorage.setItem('user_data', JSON.stringify(response.user));
         
-        // Update Zustand store
-        const loginSuccess = useAuthStore.getState().loginSuccess;
-        loginSuccess({
-          user: response.user,
-          token: response.token
-        });
+        // Only update Zustand store (which triggers navigation) if gender selection is not needed
+        if (!response.needs_gender_selection) {
+          console.log('🔵 No gender selection needed, updating auth state...');
+          const loginSuccess = useAuthStore.getState().loginSuccess;
+          loginSuccess({
+            user: response.user,
+            token: response.token
+          });
+          console.log('🔵 Auth state updated successfully');
+        } else {
+          console.log('🔵 Gender selection needed, deferring auth state update until gender is selected');
+        }
+      } else {
+        console.log('🔴 No token in response:', response);
       }
       
       return response;
@@ -296,8 +308,8 @@ const authApi = {
         await AsyncStorage.setItem('user_data', JSON.stringify(response.user));
         
         // Update Zustand store
-        const setUser = useAuthStore.getState().setUser;
-        setUser(response.user);
+        const updateUser = useAuthStore.getState().updateUser;
+        updateUser(response.user);
       }
       
       return response;
@@ -317,8 +329,8 @@ const authApi = {
         await AsyncStorage.setItem('user_data', JSON.stringify(response.user));
         
         // Update Zustand store
-        const setUser = useAuthStore.getState().setUser;
-        setUser(response.user);
+        const updateUser = useAuthStore.getState().updateUser;
+        updateUser(response.user);
       }
       
       return response;
@@ -346,6 +358,27 @@ const authApi = {
       return response;
     } catch (error) {
       console.error('Revoke session error:', error);
+      throw error;
+    }
+  },
+
+  // Update user gender
+  updateGender: async (gender) => {
+    try {
+      const response = await apiClient.put('/user/gender', { gender });
+      
+      // Update user data if successful
+      if (response && response.user) {
+        await AsyncStorage.setItem('user_data', JSON.stringify(response.user));
+        
+        // Update Zustand store
+        const updateUser = useAuthStore.getState().updateUser;
+        updateUser(response.user);
+      }
+      
+      return response;
+    } catch (error) {
+      console.error('Update gender error:', error);
       throw error;
     }
   }

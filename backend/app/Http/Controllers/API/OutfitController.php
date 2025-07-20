@@ -28,9 +28,9 @@ class OutfitController extends Controller
      * @param  \App\Services\AIAnalysisService  $aiAnalysisService
      * @return void
      */
-    public function __construct(AIAnalysisService $aiAnalysisService)
+    public function __construct(AIAnalysisService $aiAnalysisService = null)
     {
-        $this->aiAnalysisService = $aiAnalysisService;
+        $this->aiAnalysisService = $aiAnalysisService ?? app(AIAnalysisService::class);
     }
 
     /**
@@ -39,6 +39,15 @@ class OutfitController extends Controller
      * @param  \Illuminate\Http\Request  $request
      * @return \Illuminate\Http\Response
      */
+    public function test()
+    {
+        return response()->json([
+            'success' => true,
+            'message' => 'OutfitController is accessible',
+            'service' => $this->aiAnalysisService ? 'loaded' : 'null'
+        ]);
+    }
+
     public function analyze(Request $request)
     {
         try {
@@ -411,14 +420,18 @@ class OutfitController extends Controller
             $tagNames[] = $trend['name'];
         }
         
-        // Create tags and attach to outfit
+        // Create tags and attach to outfit (avoid duplicates)
+        $tagIds = [];
         foreach ($tagNames as $tagName) {
             $tag = Tag::firstOrCreate([
                 'name' => strtolower($tagName),
                 'type' => 'auto-generated'
             ]);
             
-            $outfit->tags()->attach($tag->id);
+            $tagIds[] = $tag->id;
         }
+        
+        // Use syncWithoutDetaching to avoid duplicate constraint violations
+        $outfit->tags()->syncWithoutDetaching($tagIds);
     }
 }

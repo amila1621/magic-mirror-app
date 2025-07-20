@@ -11,6 +11,7 @@ import {
   ActivityIndicator,
   Alert
 } from 'react-native';
+import AsyncStorage from '@react-native-async-storage/async-storage';
 import { COLORS } from '../../constants/colors';
 import { SCREENS } from '../../constants/routes';
 import { useAuthStore } from '../../store/zustand';
@@ -23,12 +24,15 @@ import {
   announceForAccessibility
 } from '../../utils/accessibility';
 import googleSignInService from '../../services/googleSignInService';
+import GenderSelectionModal from '../../components/GenderSelectionModal';
 
 const LoginScreen = ({ navigation }) => {
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
   const [googleLoading, setGoogleLoading] = useState(false);
+  const [showGenderModal, setShowGenderModal] = useState(false);
+  const [pendingUser, setPendingUser] = useState(null);
   
   // Replace Redux hooks with Zustand
   const { isLoading, error, loginStart, loginSuccess, loginFailure } = useAuthStore();
@@ -58,13 +62,8 @@ const LoginScreen = ({ navigation }) => {
       const response = await authApi.login({ email, password });
       
       // If we reach here, login was successful (authApi handles store updates)
-      // Navigate to main app after a very small delay to ensure state updates
-      setTimeout(() => {
-        navigation.reset({
-          index: 0,
-          routes: [{ name: "Main" }],
-        });
-      }, 0);
+      // The RootNavigator will automatically handle navigation based on auth state
+      console.log('🔵 Login successful, auth state updated, RootNavigator will handle navigation automatically');
     } catch (error) {
       // Display error message
       let errorMessage = 'Login failed. Please check your credentials and try again.';
@@ -106,13 +105,20 @@ const LoginScreen = ({ navigation }) => {
         // Call your backend OAuth API
         const response = await authApi.oauthLogin('google', googleAuthData);
         
-        // Wait a moment for auth state to update, then navigate
-        setTimeout(() => {
-          navigation.reset({
-            index: 0,
-            routes: [{ name: "Main" }],
-          });
-        }, 100);
+        console.log('🔵 OAuth API response:', JSON.stringify(response, null, 2));
+        console.log('🔵 Response needs_gender_selection:', response?.needs_gender_selection);
+        console.log('🔵 Response user gender:', response?.user?.gender);
+        
+        // Check if gender selection is needed
+        if (response && response.needs_gender_selection) {
+          console.log('🔵 Gender selection needed, showing modal');
+          setPendingUser(response.user);
+          setShowGenderModal(true);
+          // Don't navigate yet, wait for gender selection
+        } else {
+          console.log('🔵 No gender selection needed or user already has gender');
+          console.log('🔵 Auth state updated, RootNavigator will handle navigation automatically');
+        }
       } else {
         // Handle Google Sign-in error
         Alert.alert('Google Sign-in Failed', result.error || 'Please try again');
@@ -123,6 +129,46 @@ const LoginScreen = ({ navigation }) => {
     } finally {
       setGoogleLoading(false);
     }
+  };
+
+  const handleGenderSelected = async (gender) => {
+    console.log('🔵 Gender selected:', gender);
+    
+    // Now that gender is selected, complete the login process
+    if (pendingUser) {
+      console.log('🔵 Completing login process after gender selection...');
+      const token = await AsyncStorage.getItem('auth_token');
+      
+      // Update auth state to trigger navigation
+      loginSuccess({
+        user: { ...pendingUser, gender: gender },
+        token: token
+      });
+      console.log('🔵 Login completed with gender selection');
+    }
+    
+    setShowGenderModal(false);
+    setPendingUser(null);
+  };
+
+  const handleGenderModalClose = async () => {
+    console.log('🔵 Gender modal closed without selection');
+    
+    // User skipped gender selection but should still be logged in
+    if (pendingUser) {
+      console.log('🔵 Completing login process without gender selection...');
+      const token = await AsyncStorage.getItem('auth_token');
+      
+      // Update auth state to trigger navigation
+      loginSuccess({
+        user: pendingUser,
+        token: token
+      });
+      console.log('🔵 Login completed without gender selection');
+    }
+    
+    setShowGenderModal(false);
+    setPendingUser(null);
   };
 
   return (
@@ -287,6 +333,14 @@ const LoginScreen = ({ navigation }) => {
           </View>
         </View>
       </ScrollView>
+
+      {/* Gender Selection Modal */}
+      <GenderSelectionModal
+        visible={showGenderModal}
+        onClose={handleGenderModalClose}
+        onGenderSelected={handleGenderSelected}
+        userName={pendingUser?.name || 'there'}
+      />
     </KeyboardAvoidingView>
   );
 };

@@ -17,20 +17,42 @@ class UserController extends Controller
      */
     public function profile(Request $request)
     {
-        $user = $request->user()->load('stylePreference');
-        
-        // Add debugging to check subscription_type
-        \Log::info('User profile data:', [
-            'user_id' => $user->id,
-            'subscription_type' => $user->subscription_type,
-            'name' => $user->name,
-            'email' => $user->email
-        ]);
-        
-        return response()->json([
-            'success' => true,
-            'data' => $user
-        ]);
+        try {
+            $user = $request->user();
+            
+            // Return basic user data without relationships first
+            $userData = [
+                'id' => $user->id,
+                'name' => $user->name,
+                'email' => $user->email,
+                'subscription_type' => $user->subscription_type,
+                'gender' => $user->gender,
+                'avatar' => $user->avatar,
+                'email_verified_at' => $user->email_verified_at,
+                'created_at' => $user->created_at,
+                'updated_at' => $user->updated_at,
+            ];
+            
+            // Try to add stylePreference if it exists
+            try {
+                $stylePreference = $user->stylePreference;
+                $userData['style_preference'] = $stylePreference;
+            } catch (\Exception $e) {
+                // If stylePreference fails, just set it to null
+                $userData['style_preference'] = null;
+            }
+            
+            return response()->json([
+                'success' => true,
+                'data' => $userData
+            ]);
+        } catch (\Exception $e) {
+            return response()->json([
+                'success' => false,
+                'message' => 'Server Error',
+                'error' => $e->getMessage()
+            ], 500);
+        }
     }
 
     /**
@@ -229,6 +251,37 @@ class UserController extends Controller
         return response()->json([
             'success' => true,
             'data' => $historyItems
+        ]);
+    }
+
+    /**
+     * Update the authenticated user's gender.
+     *
+     * @param  \Illuminate\Http\Request  $request
+     * @return \Illuminate\Http\Response
+     */
+    public function updateGender(Request $request)
+    {
+        $validator = Validator::make($request->all(), [
+            'gender' => 'required|string|in:male,female,other,prefer_not_to_say',
+        ]);
+
+        if ($validator->fails()) {
+            return response()->json([
+                'success' => false,
+                'message' => 'Validation error',
+                'errors' => $validator->errors()
+            ], 422);
+        }
+
+        $user = $request->user();
+        $user->gender = $request->gender;
+        $user->save();
+
+        return response()->json([
+            'success' => true,
+            'message' => 'Gender updated successfully',
+            'user' => $user
         ]);
     }
 }

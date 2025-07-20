@@ -21,3 +21,6 @@ yarn-error.log
 /.nova
 /.vscode
 /.zed
+
+# Debugging documentation
+DEBUGGING_500_ERRORS_COMPREHENSIVE.md

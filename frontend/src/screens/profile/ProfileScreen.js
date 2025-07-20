@@ -192,20 +192,15 @@ const ProfileScreen = () => {
               // Then update the auth state
               logout();
               
-              // Finally navigate to login screen
-              navigation.reset({
-                index: 0,
-                routes: [{ name: SCREENS.LOGIN }],
-              });
+              // RootNavigator will automatically handle navigation to Auth stack
+              console.log('🔵 Logout successful, RootNavigator will handle navigation automatically');
             } catch (error) {
               console.error('Logout error:', error);
               
               // Even if API call fails, still logout locally
               logout();
-              navigation.reset({
-                index: 0,
-                routes: [{ name: SCREENS.LOGIN }],
-              });
+              // RootNavigator will automatically handle navigation to Auth stack
+              console.log('🔵 Logout (after error) successful, RootNavigator will handle navigation automatically');
             }
           }
         }

@@ -14,6 +14,7 @@ use Illuminate\Support\Str;
 use App\Http\Requests\RegisterRequest;
 use App\Http\Requests\LoginRequest;
 use Laravel\Socialite\Facades\Socialite;
+use Google\Client as GoogleClient;
 
 class AuthController extends Controller
 {
@@ -358,6 +359,50 @@ class AuthController extends Controller
     }
 
     /**
+     * Change user password
+     *
+     * @param  \Illuminate\Http\Request  $request
+     * @return \Illuminate\Http\Response
+     */
+    public function changePassword(Request $request)
+    {
+        $validator = Validator::make($request->all(), [
+            'current_password' => 'required|string',
+            'password' => 'required|string|min:8|confirmed',
+        ]);
+
+        if ($validator->fails()) {
+            return response()->json([
+                'success' => false,
+                'message' => 'Validation error',
+                'errors' => $validator->errors()
+            ], 422);
+        }
+
+        $user = $request->user();
+
+        // Check if current password is correct
+        if (!Hash::check($request->current_password, $user->password)) {
+            return response()->json([
+                'success' => false,
+                'message' => 'Current password is incorrect',
+                'errors' => [
+                    'current_password' => ['The current password is incorrect.']
+                ]
+            ], 422);
+        }
+
+        // Update password
+        $user->password = Hash::make($request->password);
+        $user->save();
+
+        return response()->json([
+            'success' => true,
+            'message' => 'Password changed successfully'
+        ]);
+    }
+
+    /**
      * Handle mobile Google OAuth login with ID token
      *
      * @param  \Illuminate\Http\Request  $request
@@ -378,9 +423,17 @@ class AuthController extends Controller
         }
 
         try {
+            \Log::info('Starting Google OAuth verification', [
+                'client_id' => config('services.google.client_id'),
+                'token_length' => strlen($request->id_token)
+            ]);
+            
             // Verify the ID token with Google
-            $client = new \Google\Client(['client_id' => config('services.google.client_id')]);
+            $client = new GoogleClient(['client_id' => config('services.google.client_id')]);
+            \Log::info('Google Client created successfully');
+            
             $payload = $client->verifyIdToken($request->id_token);
+            \Log::info('Token verification completed', ['payload_exists' => !empty($payload)]);
             
             if (!$payload) {
                 return response()->json([
@@ -389,12 +442,18 @@ class AuthController extends Controller
                 ], 401);
             }
 
+            // Log the full payload to understand available fields
+            \Log::info('Google Token Payload Fields', ['available_fields' => array_keys($payload)]);
+            \Log::info('Google Token Payload Data', $payload);
+            
             // Extract user information from the verified token
             $googleId = $payload['sub'];
             $email = $payload['email'];
             $name = $payload['name'];
-            $avatar = $payload['picture'] ?? null;
             $emailVerified = $payload['email_verified'] ?? false;
+            
+            // Check for gender information (rarely available in ID tokens)
+            $gender = $payload['gender'] ?? null;
             
             // Check if user already exists
             $user = User::where('email', $email)->first();
@@ -402,23 +461,35 @@ class AuthController extends Controller
             if ($user) {
                 // Update existing user with Google ID if not set
                 if (!$user->google_id) {
-                    $user->update([
+                    $updateData = [
                         'google_id' => $googleId,
-                        'avatar' => $avatar,
                         'email_verified_at' => $emailVerified ? now() : null,
-                    ]);
+                    ];
+                    
+                    // Only set gender if provided and user doesn't have one
+                    if ($gender && !$user->gender) {
+                        $updateData['gender'] = $gender;
+                    }
+                    
+                    $user->update($updateData);
                 }
             } else {
                 // Create new user
-                $user = User::create([
+                $userData = [
                     'name' => $name,
                     'email' => $email,
                     'google_id' => $googleId,
-                    'avatar' => $avatar,
                     'email_verified_at' => $emailVerified ? now() : null,
                     'subscription_type' => 'free',
                     'password' => Hash::make(Str::random(24)), // Random password for OAuth users
-                ]);
+                ];
+                
+                // Add gender if available from Google
+                if ($gender) {
+                    $userData['gender'] = $gender;
+                }
+                
+                $user = User::create($userData);
 
                 // Create empty style preferences for the new user
                 StylePreference::create([
@@ -434,12 +505,15 @@ class AuthController extends Controller
                 'message' => 'Successfully authenticated with Google',
                 'user' => $user,
                 'token' => $token,
+                'needs_gender_selection' => empty($user->gender), // Flag to indicate if gender selection is needed
             ]);
 
         } catch (\Exception $e) {
             \Log::error('Google authentication error:', [
                 'error' => $e->getMessage(),
                 'trace' => $e->getTraceAsString(),
+                'line' => $e->getLine(),
+                'file' => $e->getFile(),
             ]);
             
             return response()->json([
@@ -447,8 +521,10 @@ class AuthController extends Controller
                 'message' => 'Google authentication failed: ' . $e->getMessage(),
                 'error_details' => [
                     'file' => $e->getFile(),
-                    'line' => $e->getLine()
-                ]
+                    'line' => $e->getLine(),
+                    'trace' => $e->getTraceAsString()
+                ],
+                'debug_token' => substr($request->id_token, 0, 50) . '...'
             ], 500);
         }
     }

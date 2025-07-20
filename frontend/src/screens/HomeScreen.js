@@ -9,7 +9,9 @@ import {
   SafeAreaView,
   StatusBar,
   ActivityIndicator,
-  Linking
+  Linking,
+  Dimensions,
+  RefreshControl
 } from 'react-native';
 import { COLORS } from '../constants/colors';
 import { SCREENS } from '../constants/routes';
@@ -95,12 +97,48 @@ const STYLE_CATEGORIES = ['Minimalist', 'Bohemian', 'Streetwear', 'Classic', 'Pr
 
 const HomeScreen = ({ navigation }) => {
   const [isLoading, setIsLoading] = useState(true);
+  const [refreshing, setRefreshing] = useState(false);
   const { user: profile } = useAuthStore();
   const { isReduceMotion } = useAccessibility();
-  const [styleInspirationData, setStyleInspirationData] = useState([]);
+  
+  // Get screen dimensions for responsive design
+  const { width: screenWidth } = Dimensions.get('window');
+  
+  // Calculate responsive dimensions
+  const getResponsiveDimensions = () => {
+    const isTablet = screenWidth >= 768;
+    const isLargePhone = screenWidth >= 414;
+    
+    return {
+      // Action cards: smaller on phones, bigger on tablets
+      actionCardWidth: isTablet ? '30%' : '32%',
+      actionCardHeight: isTablet ? 160 : (isLargePhone ? 150 : 140),
+      
+      // Outfit cards: responsive width
+      outfitCardWidth: isTablet ? 320 : (isLargePhone ? 300 : 280),
+      outfitImageHeight: isTablet ? 200 : (isLargePhone ? 190 : 180),
+      
+      // Style cards: more responsive for different screens
+      styleCardWidth: isTablet ? '48%' : '48%',
+      styleImageHeight: isTablet ? 200 : (isLargePhone ? 180 : 160),
+      
+      // Typography scaling
+      greetingFontSize: isTablet ? 28 : (isLargePhone ? 26 : 24),
+      sectionTitleSize: isTablet ? 22 : (isLargePhone ? 21 : 20),
+      quickActionTitleSize: isTablet ? 22 : (isLargePhone ? 21 : 20),
+      
+      // Spacing adjustments
+      horizontalPadding: isTablet ? 32 : (isLargePhone ? 24 : 20),
+      sectionSpacing: isTablet ? 32 : (isLargePhone ? 28 : 24)
+    };
+  };
+  
+  const responsiveDims = getResponsiveDimensions();
+  const [styleInspirationData, setStyleInspirationData] = useState(STYLE_INSPIRATION.slice(0, 4)); // Initialize with fallback data
   const [styleInspirationPage, setStyleInspirationPage] = useState(1);
-  const [loadingMoreStyles, setLoadingMoreStyles] = useState(false);
+  const [loadingMoreStyles, setLoadingMoreStyles] = useState(true); // Start with loading true
   const [styleInspirationEndReached, setStyleInspirationEndReached] = useState(false);
+  
   const [featuredOutfits, setFeaturedOutfits] = useState([]);
   const [savedOutfits, setSavedOutfits] = useState([]);
   const [loadingOutfits, setLoadingOutfits] = useState(true);
@@ -113,7 +151,15 @@ const HomeScreen = ({ navigation }) => {
     // Load initial data
     fetchUserOutfits();
     fetchSavedOutfits();
-    loadStyleInspirationData(1);
+    
+    // Load style inspiration with immediate fallback if needed
+    loadStyleInspirationData(1).catch(() => {
+      // Ensure we have at least some data to show
+      if (STYLE_INSPIRATION.length > 0) {
+        const fallbackData = STYLE_INSPIRATION.slice(0, ITEMS_PER_PAGE);
+        setStyleInspirationData(fallbackData);
+      }
+    });
   }, []);
 
   // Fetch real user outfits from the API
@@ -184,12 +230,6 @@ const HomeScreen = ({ navigation }) => {
       setLoadingSaved(true);
       setSavedOutfitsError(null);
       
-      // Force fallback data in development environment for visual testing
-      if (__DEV__ && Math.random() > 0.3) { // 70% chance to use fallback in dev mode for testing
-        console.log('DEV MODE: Using fallback saved outfits for testing');
-        _useFallbackSavedOutfits();
-        return;
-      }
       
       const response = await outfitApi.getLookbook();
       console.log('Lookbook API response:', response); // Debug logging
@@ -257,69 +297,24 @@ const HomeScreen = ({ navigation }) => {
           console.log('Setting saved outfits:', formattedSaved.length, 'items');
           setSavedOutfits(formattedSaved);
         } else {
-          // No outfits found - use fallback demo data
-          console.log('No saved outfits found in API response, using fallback data');
-          _useFallbackSavedOutfits();
+          // No outfits found
+          console.log('No saved outfits found in API response');
+          setSavedOutfits([]);
         }
       } else {
-        // Empty response - use fallback demo data
-        console.log('Empty API response, using fallback data');
-        _useFallbackSavedOutfits();
+        // Empty response
+        console.log('Empty API response');
+        setSavedOutfits([]);
       }
     } catch (error) {
       console.error('Error fetching saved outfits:', error);
       setSavedOutfitsError('Failed to load your saved outfits.');
-      // Use fallback demo data when API fails
-      console.log('API error occurred, using fallback data');
-      _useFallbackSavedOutfits();
+      setSavedOutfits([]);
     } finally {
       setLoadingSaved(false);
     }
   };
   
-  // Function to load fallback saved outfits when API fails or returns empty
-  const _useFallbackSavedOutfits = () => {
-    console.log('Using fallback saved outfits');
-    
-    // Import the image directly to ensure it exists
-    const placeholderImg = require('../assets/images/outfit-placeholder.png');
-    
-    const demoSavedOutfits = [
-      {
-        id: 'saved-demo-1',
-        title: 'Summer Party Outfit',
-        description: 'Perfect for casual summer parties and outdoor events',
-        image: placeholderImg, // Use the local image reference directly
-        matchScore: 92,
-        created_at: new Date().toISOString(),
-        isSaved: true
-      },
-      {
-        id: 'saved-demo-2',
-        title: 'Business Casual',
-        description: 'Professional look with modern touches',
-        image: placeholderImg, // Use the local image reference directly
-        matchScore: 88,
-        created_at: new Date().toISOString(),
-        isSaved: true
-      },
-      {
-        id: 'saved-demo-3',
-        title: 'Weekend Brunch',
-        description: 'Stylish and comfortable for weekend outings',
-        image: placeholderImg, // Use the local image reference directly
-        matchScore: 85,
-        created_at: new Date().toISOString(),
-        isSaved: true
-      }
-    ];
-    
-    // Make sure we're actually setting the saved outfits
-    setTimeout(() => {
-      console.log('Setting fallback outfits:', demoSavedOutfits);
-      setSavedOutfits(demoSavedOutfits);
-    }, 500);
-  };
 
   useEffect(() => {
     // Set loading to false when either both are done loading or after a timeout
@@ -342,13 +337,33 @@ const HomeScreen = ({ navigation }) => {
     }
   };
 
+  // Pull-to-refresh function
+  const onRefresh = useCallback(async () => {
+    setRefreshing(true);
+    try {
+      // Reset page state
+      setStyleInspirationPage(1);
+      setStyleInspirationEndReached(false);
+      
+      // Refresh all data
+      await Promise.all([
+        fetchSavedOutfits(),
+        loadStyleInspirationData(1, true) // true for refresh
+      ]);
+    } catch (error) {
+      console.error('Error refreshing data:', error);
+    } finally {
+      setRefreshing(false);
+    }
+  }, []);
+
   useEffect(() => {
     // Add scroll event listener to the main ScrollView
     const scrollViewRef = React.createRef();
     // We'll use a different approach instead of event listeners
   }, []);
 
-  const loadStyleInspirationData = useMemoizedCallback(async (page) => {
+  const loadStyleInspirationData = useMemoizedCallback(async (page, refresh = false) => {
     // Start loading state
     setLoadingMoreStyles(true);
     
@@ -400,7 +415,7 @@ const HomeScreen = ({ navigation }) => {
       }
       
       // Update state with new items
-      if (page === 1) {
+      if (page === 1 || refresh) {
         setStyleInspirationData(newItems);
       } else {
         setStyleInspirationData(prevData => [...prevData, ...newItems]);
@@ -410,20 +425,23 @@ const HomeScreen = ({ navigation }) => {
       
     } catch (error) {
       console.error('Error fetching style inspiration:', error);
+      
       // Fallback to mock data in case of error
       const startIndex = (page - 1) * ITEMS_PER_PAGE;
       const endIndex = startIndex + ITEMS_PER_PAGE;
       const newItems = STYLE_INSPIRATION.slice(startIndex, endIndex);
       
-      if (page === 1) {
+      if (page === 1 || refresh) {
         setStyleInspirationData(newItems);
       } else {
         setStyleInspirationData(prevData => [...prevData, ...newItems]);
       }
+      
+      setStyleInspirationPage(page);
     } finally {
       setLoadingMoreStyles(false);
     }
-  }, [profile?.gender]);
+  }, [profile?.gender, ITEMS_PER_PAGE]);
 
   const handleLoadMoreStyles = useCallback(() => {
     if (!loadingMoreStyles && !styleInspirationEndReached) {
@@ -434,12 +452,16 @@ const HomeScreen = ({ navigation }) => {
   // Enhanced outfit card renderer with optimization and memoization
   const renderOutfitCard = useMemoizedCallback(({ item }) => (
     <TouchableOpacity 
-      style={styles.outfitCard}
+      style={[styles.outfitCard, {
+        width: responsiveDims.outfitCardWidth
+      }]}
       onPress={() => navigation.navigate(SCREENS.OUTFIT_DETAILS, { outfitId: item.id })}
     >
       <OptimizedImage
         source={item.image}
-        style={styles.outfitImage}
+        style={[styles.outfitImage, {
+          height: responsiveDims.outfitImageHeight
+        }]}
         resizeMode="cover"
         placeholder={require('../assets/images/outfit-placeholder.png')}
         showLoading={true}
@@ -465,12 +487,20 @@ const HomeScreen = ({ navigation }) => {
 
   const renderStyleCard = useMemoizedCallback(({ item }) => (
     <TouchableOpacity 
-      style={styles.styleCardVertical}
-      onPress={() => navigation.navigate(SCREENS.STYLE_INSPIRATION, { styleId: item.id, styleTitle: item.title, unsplashLink: item.unsplashLink })}
+      style={[styles.styleCardVertical, {
+        width: responsiveDims.styleCardWidth
+      }]}
+      onPress={() => navigation.navigate(SCREENS.STYLE_INSPIRATION, { 
+        styleId: item.id, 
+        styleTitle: item.title, 
+        unsplashLink: item.unsplashLink 
+      })}
     >
       <OptimizedImage
         source={item.image}
-        style={styles.styleImageVertical}
+        style={[styles.styleImageVertical, {
+          height: responsiveDims.styleImageHeight
+        }]}
         resizeMode="cover"
         showLoading={true}
       />
@@ -479,7 +509,7 @@ const HomeScreen = ({ navigation }) => {
         {item.user && <Text style={styles.styleUserText}>Photo by {item.user}</Text>}
       </View>
     </TouchableOpacity>
-  ), [navigation]);
+  ), [navigation, responsiveDims]);
 
   const renderColorTrend = ({ item }) => (
     <TouchableOpacity 
@@ -516,6 +546,14 @@ const HomeScreen = ({ navigation }) => {
       
       <ScrollView 
         showsVerticalScrollIndicator={false}
+        refreshControl={
+          <RefreshControl 
+            refreshing={refreshing} 
+            onRefresh={onRefresh}
+            colors={[COLORS.primary]}
+            tintColor={COLORS.primary}
+          />
+        }
         onScroll={({ nativeEvent }) => {
           // Check if we've scrolled near the bottom
           const { layoutMeasurement, contentOffset, contentSize } = nativeEvent;
@@ -527,9 +565,14 @@ const HomeScreen = ({ navigation }) => {
         scrollEventThrottle={isReduceMotion ? 100 : 400} // Adjust throttling based on accessibility
       >
         {/* Header */}
-          <View style={[styles.header, { marginTop: 40 }]}>
+          <View style={[styles.header, { 
+            marginTop: 40,
+            paddingHorizontal: responsiveDims.horizontalPadding 
+          }]}>
             <View>
-              <Text style={styles.greeting}>Hello, {profile?.name || 'Fashion Lover'}!</Text>
+              <Text style={[styles.greeting, { 
+                fontSize: responsiveDims.greetingFontSize 
+              }]}>Hello, {profile?.name || 'Fashion Lover'}!</Text>
               <Text style={styles.subGreeting}>Let's explore your style today</Text>
             </View>
             <TouchableOpacity 
@@ -542,15 +585,20 @@ const HomeScreen = ({ navigation }) => {
             </TouchableOpacity>
           </View>
           
-          {/* Banner - Premium Promotion */}
-          <PremiumBanner />
-          
           {/* Quick Actions */}
-          <View style={styles.quickActionsSection}>
-            <Text style={styles.quickActionsTitle}>Quick Actions</Text>
+          <View style={[styles.quickActionsSection, { 
+            marginHorizontal: responsiveDims.horizontalPadding,
+            marginBottom: responsiveDims.sectionSpacing 
+          }]}>
+            <Text style={[styles.quickActionsTitle, { 
+              fontSize: responsiveDims.quickActionTitleSize 
+            }]}>Quick Actions</Text>
             <View style={styles.quickActionsGrid}>
               <TouchableOpacity 
-                style={[styles.actionCard, styles.primaryActionCard]}
+                style={[styles.actionCard, styles.primaryActionCard, {
+                  width: responsiveDims.actionCardWidth,
+                  height: responsiveDims.actionCardHeight
+                }]}
                 onPress={() => navigation.navigate(SCREENS.CAMERA)}
               >
                 <View style={[styles.actionIconContainer, styles.primaryAction]}>
@@ -561,7 +609,10 @@ const HomeScreen = ({ navigation }) => {
               </TouchableOpacity>
               
               <TouchableOpacity 
-                style={styles.actionCard}
+                style={[styles.actionCard, {
+                  width: responsiveDims.actionCardWidth,
+                  height: responsiveDims.actionCardHeight
+                }]}
                 onPress={() => navigation.navigate(SCREENS.LOOKBOOK)}
               >
                 <View style={[styles.actionIconContainer, styles.secondaryAction]}>
@@ -571,8 +622,11 @@ const HomeScreen = ({ navigation }) => {
               </TouchableOpacity>
               
               <TouchableOpacity 
-                style={styles.actionCard}
-                onPress={() => navigation.navigate(SCREENS.INSIGHTS)}
+                style={[styles.actionCard, {
+                  width: responsiveDims.actionCardWidth,
+                  height: responsiveDims.actionCardHeight
+                }]}
+                onPress={() => navigation.navigate(SCREENS.GENERAL_INSIGHTS)}
               >
                 <View style={[styles.actionIconContainer, styles.tertiaryAction]}>
                   <StyleIcon />
@@ -581,6 +635,9 @@ const HomeScreen = ({ navigation }) => {
               </TouchableOpacity>
             </View>
           </View>
+          
+          {/* Banner - Premium Promotion */}
+          <PremiumBanner />
           
           {/* Your Outfits Section */}
         {/* <View style={styles.section}>
@@ -633,9 +690,13 @@ const HomeScreen = ({ navigation }) => {
         </View> */}
         
         {/* Saved Outfits Section */}
-        <View style={styles.section}>
-          <View style={styles.sectionHeader}>
-            <Text style={styles.sectionTitle}>Your Saved Outfits</Text>
+        <View style={[styles.section, { marginBottom: responsiveDims.sectionSpacing }]}>
+          <View style={[styles.sectionHeader, {
+            paddingHorizontal: responsiveDims.horizontalPadding
+          }]}>
+            <Text style={[styles.sectionTitle, {
+              fontSize: responsiveDims.sectionTitleSize
+            }]}>Your Saved Outfits</Text>
             <TouchableOpacity 
               style={styles.seeAllButton}
               onPress={() => navigation.navigate(SCREENS.LOOKBOOK, { filter: 'saved' })}
@@ -666,8 +727,10 @@ const HomeScreen = ({ navigation }) => {
               renderItem={renderOutfitCard}
               horizontal
               showsHorizontalScrollIndicator={false}
-              contentContainerStyle={styles.outfitList}
-              itemHeight={240}
+              contentContainerStyle={[styles.outfitList, {
+                paddingLeft: responsiveDims.horizontalPadding
+              }]}
+              itemHeight={responsiveDims.outfitImageHeight + 60} // Add padding for text
               prefetchImageUrls={(item) => item.image?.uri ? [item.image.uri] : []}
               ListEmptyComponent={
                 <View style={styles.emptyListContainer}>
@@ -685,9 +748,13 @@ const HomeScreen = ({ navigation }) => {
         </View>
         
         {/* Style Inspiration Section */}
-        <View style={styles.section}>
-          <View style={styles.sectionHeader}>
-            <Text style={styles.sectionTitle}>Style Inspiration</Text>
+        <View style={[styles.section, { marginBottom: responsiveDims.sectionSpacing }]}>
+          <View style={[styles.sectionHeader, {
+            paddingHorizontal: responsiveDims.horizontalPadding
+          }]}>
+            <Text style={[styles.sectionTitle, {
+              fontSize: responsiveDims.sectionTitleSize
+            }]}>Style Inspiration</Text>
             <TouchableOpacity 
               style={styles.seeAllButton}
               onPress={() => navigation.navigate(SCREENS.STYLE_INSPIRATION, { styleTitle: 'Fashion' })}
@@ -697,46 +764,41 @@ const HomeScreen = ({ navigation }) => {
             </TouchableOpacity>
           </View>
           
-          <View style={styles.styleGridContainer}>
-            {/* Render the styles in a grid using regular Views instead of FlatList */}
-            <View style={styles.styleGridRow}>
-              {styleInspirationData.map((item, index) => (
-                <TouchableOpacity 
-                  key={item.id}
-                  style={styles.styleCardVertical}
-                  onPress={() => navigation.navigate(SCREENS.STYLE_INSPIRATION, { 
-                    styleId: item.id,
-                    styleTitle: item.title,
-                    unsplashLink: item.unsplashLink
-                  })}
-                >
-                  <OptimizedImage
-                    source={item.image}
-                    style={styles.styleImageVertical}
-                    resizeMode="cover"
-                    showLoading={true}
-                  />
-                  <View style={styles.styleGradientVertical}>
-                    <Text style={styles.styleTitleVertical}>{item.title}</Text>
-                    {item.user && <Text style={styles.styleUserText}>Photo by {item.user}</Text>}
-                  </View>
-                </TouchableOpacity>
-              ))}
+          
+          {styleInspirationData.length > 0 ? (
+            <FlatList
+              data={styleInspirationData}
+              renderItem={renderStyleCard}
+              keyExtractor={(item) => item.id}
+              numColumns={2}
+              columnWrapperStyle={styles.styleGridRow}
+              contentContainerStyle={[styles.styleListVertical, {
+                paddingHorizontal: responsiveDims.horizontalPadding
+              }]}
+              showsVerticalScrollIndicator={false}
+              scrollEnabled={false} // Disable FlatList scrolling since it's inside ScrollView
+              ListFooterComponent={() => (
+                <View>
+                  {/* Loading indicator */}
+                  {loadingMoreStyles && (
+                    <View style={styles.styleLoadingFooter}>
+                      <ActivityIndicator size="small" color={COLORS.primary} />
+                      <Text style={styles.loadingText}>Loading more styles...</Text>
+                    </View>
+                  )}
+                  
+                  {/* End of list message */}
+                  {styleInspirationEndReached && styleInspirationData.length > 0 && (
+                    <Text style={styles.endOfListText}>You've seen all available styles</Text>
+                  )}
+                </View>
+              )}
+            />
+          ) : (
+            <View style={styles.emptyListContainer}>
+              <Text style={styles.emptyListText}>No style inspiration available</Text>
             </View>
-            
-            {/* Loading indicator */}
-            {loadingMoreStyles && (
-              <View style={styles.styleLoadingFooter}>
-                <ActivityIndicator size="small" color={COLORS.primary} />
-                <Text style={styles.loadingMoreText}>Loading more styles...</Text>
-              </View>
-            )}
-            
-            {/* End of list message */}
-            {styleInspirationEndReached && styleInspirationData.length > 0 && (
-              <Text style={styles.endOfListText}>You've seen all available styles</Text>
-            )}
-          </View>
+          )}
         </View>
         
         {/* Color Trends Section */}
