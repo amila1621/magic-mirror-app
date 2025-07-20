@@ -141,6 +141,9 @@ temp/
 *.md
 !README.md
 
+# Local debugging documentation (keep private)
+DEBUGGING_500_ERRORS.md
+
 # Temporary and test files
 *-test.js
 *-test.html

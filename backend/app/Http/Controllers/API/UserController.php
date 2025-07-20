@@ -253,4 +253,35 @@ class UserController extends Controller
             'data' => $historyItems
         ]);
     }
+
+    /**
+     * Update the authenticated user's gender.
+     *
+     * @param  \Illuminate\Http\Request  $request
+     * @return \Illuminate\Http\Response
+     */
+    public function updateGender(Request $request)
+    {
+        $validator = Validator::make($request->all(), [
+            'gender' => 'required|string|in:male,female,other,prefer_not_to_say',
+        ]);
+
+        if ($validator->fails()) {
+            return response()->json([
+                'success' => false,
+                'message' => 'Validation error',
+                'errors' => $validator->errors()
+            ], 422);
+        }
+
+        $user = $request->user();
+        $user->gender = $request->gender;
+        $user->save();
+
+        return response()->json([
+            'success' => true,
+            'message' => 'Gender updated successfully',
+            'user' => $user
+        ]);
+    }
 }

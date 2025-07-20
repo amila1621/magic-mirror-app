@@ -121,3 +121,20 @@ export const CalendarIcon = ({ size = DEFAULT_SIZE, color = DEFAULT_COLOR, ...pr
 export const ChatIcon = ({ size = DEFAULT_SIZE, color = DEFAULT_COLOR, ...props }) => (
   <MaterialIcons name="chat" size={size} color={color} {...props} />
 );
+
+// Gender Icons
+export const MaleIcon = ({ size = DEFAULT_SIZE, color = DEFAULT_COLOR, ...props }) => (
+  <MaterialIcons name="man" size={size} color={color} {...props} />
+);
+
+export const FemaleIcon = ({ size = DEFAULT_SIZE, color = DEFAULT_COLOR, ...props }) => (
+  <MaterialIcons name="woman" size={size} color={color} {...props} />
+);
+
+export const GenderIcon = ({ size = DEFAULT_SIZE, color = DEFAULT_COLOR, ...props }) => (
+  <MaterialIcons name="people" size={size} color={color} {...props} />
+);
+
+export const PrivacyIcon = ({ size = DEFAULT_SIZE, color = DEFAULT_COLOR, ...props }) => (
+  <MaterialIcons name="privacy-tip" size={size} color={color} {...props} />
+);

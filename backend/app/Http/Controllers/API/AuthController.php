@@ -398,12 +398,18 @@ class AuthController extends Controller
                 ], 401);
             }
 
+            // Log the full payload to understand available fields
+            \Log::info('Google Token Payload Fields', ['available_fields' => array_keys($payload)]);
+            \Log::info('Google Token Payload Data', $payload);
+            
             // Extract user information from the verified token
             $googleId = $payload['sub'];
             $email = $payload['email'];
             $name = $payload['name'];
-            $avatar = $payload['picture'] ?? null;
             $emailVerified = $payload['email_verified'] ?? false;
+            
+            // Check for gender information (rarely available in ID tokens)
+            $gender = $payload['gender'] ?? null;
             
             // Check if user already exists
             $user = User::where('email', $email)->first();
@@ -411,23 +417,35 @@ class AuthController extends Controller
             if ($user) {
                 // Update existing user with Google ID if not set
                 if (!$user->google_id) {
-                    $user->update([
+                    $updateData = [
                         'google_id' => $googleId,
-                        'avatar' => $avatar,
                         'email_verified_at' => $emailVerified ? now() : null,
-                    ]);
+                    ];
+                    
+                    // Only set gender if provided and user doesn't have one
+                    if ($gender && !$user->gender) {
+                        $updateData['gender'] = $gender;
+                    }
+                    
+                    $user->update($updateData);
                 }
             } else {
                 // Create new user
-                $user = User::create([
+                $userData = [
                     'name' => $name,
                     'email' => $email,
                     'google_id' => $googleId,
-                    'avatar' => $avatar,
                     'email_verified_at' => $emailVerified ? now() : null,
                     'subscription_type' => 'free',
                     'password' => Hash::make(Str::random(24)), // Random password for OAuth users
-                ]);
+                ];
+                
+                // Add gender if available from Google
+                if ($gender) {
+                    $userData['gender'] = $gender;
+                }
+                
+                $user = User::create($userData);
 
                 // Create empty style preferences for the new user
                 StylePreference::create([
@@ -443,6 +461,7 @@ class AuthController extends Controller
                 'message' => 'Successfully authenticated with Google',
                 'user' => $user,
                 'token' => $token,
+                'needs_gender_selection' => empty($user->gender), // Flag to indicate if gender selection is needed
             ]);
 
         } catch (\Exception $e) {

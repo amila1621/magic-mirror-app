@@ -138,6 +138,7 @@ Route::middleware('auth:sanctum')->group(function () {
     // User profile routes
     Route::get('/user/profile', [UserController::class, 'profile']);
     Route::put('/user/profile', [UserController::class, 'updateProfile']);
+    Route::put('/user/gender', [UserController::class, 'updateGender']);
     
     // User activity route
     Route::get('/user/activity', [UserController::class, 'getUserActivity']);
