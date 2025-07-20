@@ -11,11 +11,11 @@ class SecureStorage {
    */
   static async setItem(key, value) {
     try {
-      const result = await Keychain.setInternetCredentials({
-        server: `${SERVICE_NAME}_${key}`,
-        username: key,
-        password: value
-      });
+      const result = await Keychain.setInternetCredentials(
+        `${SERVICE_NAME}_${key}`,
+        key,
+        value
+      );
       return result !== false;
     } catch (error) {
       console.error('SecureStorage setItem error:', error);
@@ -30,9 +30,9 @@ class SecureStorage {
    */
   static async getItem(key) {
     try {
-      const credentials = await Keychain.getInternetCredentials({
-        server: `${SERVICE_NAME}_${key}`
-      });
+      const credentials = await Keychain.getInternetCredentials(
+        `${SERVICE_NAME}_${key}`
+      );
       
       if (credentials && credentials.password) {
         return credentials.password;
@@ -51,13 +51,25 @@ class SecureStorage {
    */
   static async removeItem(key) {
     try {
-      const result = await Keychain.resetInternetCredentials({
-        server: `${SERVICE_NAME}_${key}`
-      });
+      // Try the newer API first (v10+)
+      const result = await Keychain.resetInternetCredentials(
+        `${SERVICE_NAME}_${key}`,
+        {}
+      );
       return result !== false;
     } catch (error) {
-      console.error('SecureStorage removeItem error:', error);
-      return false;
+      console.error('SecureStorage removeItem error (trying fallback):', error);
+      
+      // Fallback to older API if the new one fails
+      try {
+        const result = await Keychain.resetInternetCredentials(
+          `${SERVICE_NAME}_${key}`
+        );
+        return result !== false;
+      } catch (fallbackError) {
+        console.error('SecureStorage removeItem fallback error:', fallbackError);
+        return false;
+      }
     }
   }
 
