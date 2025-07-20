@@ -401,10 +401,19 @@ class OutfitController extends Controller
     {
         $tagNames = [];
         
-        // Add color tags
-        $tagNames[] = $analysis['insights']['colors']['primary'];
-        foreach ($analysis['insights']['colors']['secondary'] as $color) {
-            $tagNames[] = $color;
+        // Add color tags - handle both old and new format
+        if (isset($analysis['insights']['colors']['primary']['name'])) {
+            // New format with hex codes
+            $tagNames[] = $analysis['insights']['colors']['primary']['name'];
+            foreach ($analysis['insights']['colors']['secondary'] as $color) {
+                $tagNames[] = $color['name'];
+            }
+        } else {
+            // Old format (for backward compatibility)
+            $tagNames[] = $analysis['insights']['colors']['primary'];
+            foreach ($analysis['insights']['colors']['secondary'] as $color) {
+                $tagNames[] = $color;
+            }
         }
         
         // Add style category tag

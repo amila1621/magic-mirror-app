@@ -165,8 +165,20 @@ class AIAnalysisService
                     ]
                 },
                 "colors": {
-                    "primary": "color_name",
-                    "secondary": ["color1", "color2"],
+                    "primary": {
+                        "name": "color_name",
+                        "hex": "#hexcode"
+                    },
+                    "secondary": [
+                        {
+                            "name": "color1", 
+                            "hex": "#hexcode1"
+                        },
+                        {
+                            "name": "color2", 
+                            "hex": "#hexcode2"
+                        }
+                    ],
                     "palette": "color_palette_description",
                     "harmony_rating": 0.85,
                     "harmony_assessment": "brief assessment of color harmony"
@@ -384,8 +396,20 @@ class AIAnalysisService
                     ]
                 ],
                 'colors' => [
-                    'primary' => 'Black',
-                    'secondary' => ['White', 'Gray'],
+                    'primary' => [
+                        'name' => 'Black',
+                        'hex' => '#000000'
+                    ],
+                    'secondary' => [
+                        [
+                            'name' => 'White',
+                            'hex' => '#FFFFFF'
+                        ],
+                        [
+                            'name' => 'Gray',
+                            'hex' => '#808080'
+                        ]
+                    ],
                     'palette' => 'Monochrome',
                     'harmony' => 0.9
                 ],
