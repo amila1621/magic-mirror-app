@@ -438,6 +438,20 @@ const outfitApi = {
     } catch (error) {
       console.error('Error clearing outfit cache:', error);
     }
+  },
+
+  // Get user's analysis history for personalized insights
+  // Note: This endpoint doesn't exist yet on the backend, so we'll simulate it
+  getUserAnalysisHistory: async () => {
+    // Simulate API response - in future this should call actual endpoint
+    // return retryRequest(async () => {
+    //   const response = await apiClient.get('/outfits/user/history');
+    //   // ... API logic
+    // }, 'user_analysis_history');
+    
+    // For now, return empty array to avoid 404 errors
+    console.log('getUserAnalysisHistory: Backend endpoint not implemented yet');
+    return [];
   }
 };
 

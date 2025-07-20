@@ -24,6 +24,7 @@ export const SCREENS = {
     
     // Insight screens
     INSIGHT_DETAILS: 'InsightDetails',
+    GENERAL_INSIGHTS: 'GeneralInsights',
     TREND_REPORTS: 'TrendReports',
     
     // Saved outfits and history

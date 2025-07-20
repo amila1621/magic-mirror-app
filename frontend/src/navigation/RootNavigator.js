@@ -19,6 +19,7 @@ import ChangePasswordScreen from '../screens/profile/ChangePasswordScreen';
 import PrivacyPolicyScreen from '../screens/profile/PrivacyPolicyScreen';
 import TermsOfServiceScreen from '../screens/profile/TermsOfServiceScreen';
 import SubscriptionScreen from '../screens/subscription/SubscriptionScreen';
+import GeneralInsightsScreen from '../screens/insights/GeneralInsightsScreen';
 
 // Import test screens
 import ConnectionTestScreen from '../screens/ConnectionTestScreen';
@@ -65,6 +66,7 @@ const RootNavigator = () => {
             <RootStack.Screen name={SCREENS.COLOR_TRENDS} component={ColorTrendsScreen} />
             <RootStack.Screen name={SCREENS.HISTORY} component={HistoryScreen} />
             <RootStack.Screen name={SCREENS.LOOKBOOK} component={LookbookScreen} />
+            <RootStack.Screen name={SCREENS.GENERAL_INSIGHTS} component={GeneralInsightsScreen} />
             <RootStack.Screen name={SCREENS.CHANGE_PASSWORD} component={ChangePasswordScreen} />
             <RootStack.Screen name={SCREENS.PRIVACY_POLICY} component={PrivacyPolicyScreen} />
             <RootStack.Screen name={SCREENS.TERMS_OF_SERVICE} component={TermsOfServiceScreen} />
