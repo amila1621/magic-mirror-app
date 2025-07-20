@@ -134,6 +134,7 @@ Route::get('/outfits/test', [OutfitController::class, 'test']);
 Route::middleware('auth:sanctum')->group(function () {
     // Auth routes
     Route::post('/auth/logout', [AuthController::class, 'logout']);
+    Route::post('/auth/change-password', [AuthController::class, 'changePassword']);
     
     // User profile routes
     Route::get('/user/profile', [UserController::class, 'profile']);
