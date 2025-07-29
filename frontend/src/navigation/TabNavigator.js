@@ -6,7 +6,7 @@ import { HomeIcon, CameraIcon, InsightsIcon, ProfileIcon } from '../utils/Materi
 
 // Import screens
 import HomeScreen from '../screens/HomeScreen';
-import GeneralInsightsScreen from '../screens/insights/GeneralInsightsScreen';
+import InsightsStackNavigator from './InsightsStackNavigator';
 import ProfileScreen from '../screens/profile/ProfileScreen';
 import CameraStackNavigator from './CameraStackNavigator';
 
@@ -54,7 +54,7 @@ const TabNavigator = () => {
       />
       <Tab.Screen 
         name={SCREENS.INSIGHTS} 
-        component={GeneralInsightsScreen}
+        component={InsightsStackNavigator}
         options={{
           tabBarLabel: 'Insights',
           tabBarIcon: ({ color, size }) => (

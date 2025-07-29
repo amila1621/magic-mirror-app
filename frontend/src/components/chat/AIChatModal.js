@@ -64,10 +64,10 @@ const AIChatModal = ({
       console.error('Failed to initialize chat:', error);
       console.log('Error response data:', error.responseData);
       console.log('Error response status:', error.status);
-      // Set default welcome message
+      // Set default welcome message with persona
       setMessages([{
         role: 'assistant',
-        content: "Hi! I'm here to help you understand your outfit analysis and answer any fashion questions you have. What would you like to know?",
+        content: "Hey there! 👋 I'm Maya, your personal style advisor. I've just finished analyzing your outfit and I have to say, there are some really interesting style choices here! What caught your eye about this look?",
         timestamp: new Date()
       }]);
     } finally {
@@ -89,11 +89,13 @@ const AIChatModal = ({
     setLoading(true);
 
     try {
-      // Prepare conversation history for API
-      const conversationHistory = messages.map(msg => ({
-        role: msg.role,
-        content: msg.content
-      }));
+      // Prepare conversation history for API - filter out empty messages
+      const conversationHistory = messages
+        .filter(msg => msg.content && msg.content.trim().length > 0)
+        .map(msg => ({
+          role: msg.role,
+          content: msg.content.trim()
+        }));
 
       const response = await chatApi.discussOutfit(
         outfitId,
@@ -105,7 +107,7 @@ const AIChatModal = ({
       if (response?.success) {
         const aiMessage = {
           role: 'assistant',
-          content: response.response,
+          content: processMayaResponse(response.response),
           timestamp: new Date()
         };
         setMessages(prev => [...prev, aiMessage]);
@@ -127,17 +129,17 @@ const AIChatModal = ({
       console.log('Error response status:', error.status);
       console.log('Request was sent to:', `/chat/discuss with outfit_id: ${outfitId}`);
       
-      let errorContent = 'I apologize, but I\'m having trouble right now. Please try again in a moment.';
+      let errorContent = 'Oops! 😅 I seem to be having a moment here. Mind giving me a second to collect my thoughts?';
       
-      // Handle different types of errors
+      // Handle different types of errors with personality
       if (error.status === 422) {
-        errorContent = 'There was a validation error. Please try refreshing the app.';
+        errorContent = 'Hmm, something seems off with that request. Could you try refreshing and asking again?';
       } else if (error.status === 500) {
-        errorContent = 'I\'m experiencing technical difficulties. Please try again in a moment.';
+        errorContent = 'Ugh, I\'m having some technical hiccups right now! 🤦‍♀️ Give me a moment and try again?';
       } else if (error.status === 401) {
-        errorContent = 'You need to be logged in to use the chat feature. Please log in and try again.';
+        errorContent = 'It looks like you\'ll need to log in first before we can chat about your fabulous style! 💫';
       } else if (!error.response && !error.responseData) {
-        errorContent = 'Unable to connect to the server. Please check your internet connection.';
+        errorContent = 'I can\'t seem to reach my style database right now. Check your connection and let\'s try again! 📱';
       }
       
       const errorMessage = {
@@ -149,8 +151,8 @@ const AIChatModal = ({
       setMessages(prev => [...prev, errorMessage]);
       
       Alert.alert(
-        'Connection Error',
-        'Unable to connect to AI assistant. Please check your connection and try again.'
+        'Maya Cannot Connect',
+        'Maya is having trouble connecting right now. Check your internet and we will get back to chatting about your style!'
       );
     } finally {
       setLoading(false);
@@ -168,10 +170,41 @@ const AIChatModal = ({
     });
   };
 
+  // Process Maya's response to ensure it's conversational and focused
+  const processMayaResponse = (response) => {
+    if (!response) return response;
+    
+    // Count question marks to detect multiple questions
+    const questionMarks = (response.match(/\?/g) || []).length;
+    
+    // If response has more than 2 questions, focus on the first one
+    if (questionMarks > 2) {
+      // Split by sentences and find the first question
+      const sentences = response.split(/[.!]/);
+      const firstQuestion = sentences.find(sentence => sentence.includes('?'));
+      
+      if (firstQuestion) {
+        const cleanQuestion = firstQuestion.trim();
+        return cleanQuestion + " Let's start with that - I'd love to hear your thoughts! 😊";
+      }
+    }
+    
+    // If response has bullet points or lists, focus on the main message
+    if (response.includes('\\n-') || response.includes('\\n1.') || response.includes('\\n•')) {
+      const mainMessage = response.split(/\\n[-1•]/)[0].trim();
+      if (mainMessage.includes('?')) {
+        return mainMessage + " What do you think about that? 🤔";
+      }
+      return mainMessage + " What's your take on this? 😊";
+    }
+    
+    return response;
+  };
+
   const resetChat = () => {
     setMessages([{
       role: 'assistant',
-      content: "Hi! I'm here to help you understand your outfit analysis and answer any fashion questions you have. What would you like to know?",
+      content: "Hey! 👋 Maya here again. I'm always excited to talk style with you! What's on your fashion mind today?",
       timestamp: new Date()
     }]);
     setInputText('');
@@ -193,9 +226,9 @@ const AIChatModal = ({
         <View style={styles.header}>
           <View style={styles.headerLeft}>
             <View style={styles.aiIndicator}>
-              <Ionicons name="sparkles" size={16} color={COLORS.white} />
+              <Text style={styles.aiAvatar}>M</Text>
             </View>
-            <Text style={styles.headerTitle}>Fashion AI Assistant</Text>
+            <Text style={styles.headerTitle}>Maya - Your Style Advisor</Text>
           </View>
           <View style={styles.headerRight}>
             <TouchableOpacity 
@@ -223,7 +256,7 @@ const AIChatModal = ({
           {isInitializing ? (
             <View style={styles.initializingContainer}>
               <ActivityIndicator size="small" color={COLORS.primary} />
-              <Text style={styles.initializingText}>Setting up your fashion advisor...</Text>
+              <Text style={styles.initializingText}>Maya is getting familiar with your style...</Text>
             </View>
           ) : (
             messages.map((message, index) => (
@@ -261,7 +294,7 @@ const AIChatModal = ({
             <View style={[styles.messageContainer, styles.aiMessage]}>
               <View style={[styles.messageBubble, styles.aiBubble, styles.loadingBubble]}>
                 <ActivityIndicator size="small" color={COLORS.primary} />
-                <Text style={styles.loadingText}>AI is thinking...</Text>
+                <Text style={styles.loadingText}>Maya is thinking...</Text>
               </View>
             </View>
           )}
@@ -270,7 +303,7 @@ const AIChatModal = ({
         {/* Quick Suggestions */}
         {quickSuggestions.length > 0 && messages.length <= 2 && !loading && (
           <View style={styles.suggestionsContainer}>
-            <Text style={styles.suggestionsTitle}>Quick Questions:</Text>
+            <Text style={styles.suggestionsTitle}>Maya suggests asking:</Text>
             <ScrollView horizontal showsHorizontalScrollIndicator={false}>
               {quickSuggestions.map((suggestion, index) => (
                 <TouchableOpacity
@@ -294,7 +327,7 @@ const AIChatModal = ({
               style={styles.textInput}
               value={inputText}
               onChangeText={setInputText}
-              placeholder="Ask about your outfit analysis..."
+              placeholder="What's on your style mind? 💭"
               placeholderTextColor={COLORS.text.secondary}
               multiline
               maxLength={1000}
@@ -344,13 +377,18 @@ const styles = StyleSheet.create({
     alignItems: 'center',
   },
   aiIndicator: {
-    width: 28,
-    height: 28,
-    borderRadius: 14,
+    width: 32,
+    height: 32,
+    borderRadius: 16,
     backgroundColor: COLORS.primary,
     justifyContent: 'center',
     alignItems: 'center',
     marginRight: 8,
+  },
+  aiAvatar: {
+    color: COLORS.white,
+    fontSize: 16,
+    fontWeight: 'bold',
   },
   headerTitle: {
     fontSize: 18,

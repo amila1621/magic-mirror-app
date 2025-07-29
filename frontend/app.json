@@ -43,7 +43,12 @@
       },
       "package": "com.fashioninsight.app",
       "permissions": [
-        "CAMERA"
+        "CAMERA",
+        "RECEIVE_BOOT_COMPLETED",
+        "VIBRATE",
+        "WAKE_LOCK",
+        "android.permission.CAMERA",
+        "android.permission.RECORD_AUDIO"
       ],
       "intentFilters": [
         {
@@ -82,6 +87,17 @@
           "recordAudioAndroid": true
         }
       ],
+      [
+        "expo-notifications",
+        {
+          "icon": "./assets/icon.png",
+          "color": "#8B5CF6",
+          "sounds": [
+            "./assets/notification-sound.wav"
+          ],
+          "mode": "production"
+        }
+      ],
       "expo-build-properties",
       [
         "@react-native-google-signin/google-signin",
@@ -92,8 +108,9 @@
     ],
     "extra": {
       "eas": {
-        "projectId": "your-project-id"
+        "projectId": "7415b5c5-02f8-406a-a004-29bd3e8ccd12"
       }
-    }
+    },
+    "owner": "amila1021"
   }
 }

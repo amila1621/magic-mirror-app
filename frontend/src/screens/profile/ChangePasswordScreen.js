@@ -14,7 +14,7 @@ import {
 } from 'react-native';
 import { COLORS } from '../../constants/colors';
 import { EyeIcon, EyeSlashIcon } from '../../utils/MaterialIcons';
-import { userApi } from '../../api';
+import { authApi } from '../../api';
 import { AppHeader } from '../../components/common';
 
 const ChangePasswordScreen = ({ navigation }) => {
@@ -57,7 +57,7 @@ const ChangePasswordScreen = ({ navigation }) => {
     
     try {
       // Call API to change password
-      await userApi.changePassword({
+      await authApi.changePassword({
         current_password: currentPassword,
         password: newPassword,
         password_confirmation: confirmPassword

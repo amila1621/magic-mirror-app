@@ -26,6 +26,7 @@ import {
   ChatIcon,
 } from "../../utils/MaterialIcons";
 import outfitApi from "../../api/outfitApi";
+import { withRateLimit } from "../../utils/rateLimiter";
 import { AppHeader } from "../../components";
 import { useAuthStore } from "../../store/zustand";
 import { transformOutfitData } from "../../utils/outfitDataTransformer";
@@ -36,57 +37,52 @@ import {
   TrendsDetailsModal,
 } from "../../components/modals";
 import { AIChatModal } from "../../components/chat";
+import ErrorBoundary from "../../components/ErrorBoundary";
+
+// Content sanitization helper
+const sanitizeText = (text) => {
+  if (!text || typeof text !== 'string') return '';
+  
+  // Basic HTML entity encoding to prevent XSS
+  return text
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#x27;')
+    .replace(/\//g, '&#x2F;')
+    .trim();
+};
+
+// Safe array access helper
+const safeArrayAccess = (arr, index, defaultValue = '') => {
+  if (!Array.isArray(arr) || index < 0 || index >= arr.length) {
+    return defaultValue;
+  }
+  return arr[index];
+};
 
 const { width: screenWidth } = Dimensions.get("window");
 
 const InsightsScreen = ({ route, navigation }) => {
-  // Get the analysis results from navigation params with proper error handling
-  const { analysisResults } = route.params || {};
-  console.log("Analysis Results:", analysisResults);
+  // Input validation helper - made more lenient to allow various data structures
+  const validateAnalysisResults = (data) => {
+    if (!data || typeof data !== 'object') return false;
+    
+    // Basic structure check - at least one of the main data types should exist
+    const hasValidStructure = 
+      (data.style && typeof data.style === 'object') ||
+      (data.colors && typeof data.colors === 'object') ||
+      (data.insights && typeof data.insights === 'object') ||
+      (data.suggestions && Array.isArray(data.suggestions));
+    
+    return hasValidStructure;
+  };
 
-  // Handle missing or incomplete data
-  if (!analysisResults) {
-    // Navigate back if no analysis data is provided
-    useEffect(() => {
-      Alert.alert(
-        "No Analysis Data",
-        "No outfit analysis data was found. Please try analyzing an outfit first.",
-        [{ text: "OK", onPress: () => navigation.goBack() }]
-      );
-    }, [navigation]);
-
-    return null; // or a loading screen
-  }
-
-  // Transform the analysis results to a consistent format
-  const transformedData = transformOutfitData(analysisResults, {
-    source: "insights",
-  });
-  console.log(
-    "Transformed Analysis Results in InsightsScreen:",
-    transformedData
-  );
-
-  if (!transformedData) {
-    useEffect(() => {
-      Alert.alert(
-        "Invalid Data",
-        "The outfit analysis data is invalid. Please try analyzing an outfit again.",
-        [{ text: "OK", onPress: () => navigation.goBack() }]
-      );
-    }, [navigation]);
-
-    return null;
-  }
-
-  // Use the transformed data with safe fallbacks
-  const safeAnalysisResults = transformedData;
-
+  // State must be defined at component top level (Rules of Hooks)
   const [saving, setSaving] = useState(false);
-
-  // State for expanded suggestion cards
   const [expandedCards, setExpandedCards] = useState(new Set());
-
+  
   // Modal states for detailed views
   const [modals, setModals] = useState({
     colorDetails: false,
@@ -104,6 +100,71 @@ const InsightsScreen = ({ route, navigation }) => {
     trend: null,
   });
 
+  // State for card scroll indicator
+  const [currentCardIndex, setCurrentCardIndex] = useState(0);
+
+  // Get the analysis results from navigation params with proper error handling
+  const { analysisResults } = route.params || {};
+
+  // Debug logging in development only
+  if (__DEV__) {
+    console.log('InsightsScreen - analysisResults:', analysisResults);
+    if (analysisResults) {
+      console.log('InsightsScreen - validation result:', validateAnalysisResults(analysisResults));
+      if (!validateAnalysisResults(analysisResults)) {
+        console.log('InsightsScreen - style exists:', !!analysisResults.style);
+        console.log('InsightsScreen - colors exists:', !!analysisResults.colors);
+        if (analysisResults.style) {
+          console.log('InsightsScreen - style.category:', analysisResults.style.category);
+        }
+        if (analysisResults.colors) {
+          console.log('InsightsScreen - colors.harmony_rating:', analysisResults.colors.harmony_rating, typeof analysisResults.colors.harmony_rating);
+          console.log('InsightsScreen - colors.primary:', analysisResults.colors.primary);
+        }
+      }
+    }
+  }
+
+  // Handle missing data with useEffect hook
+  useEffect(() => {
+    if (!analysisResults || !validateAnalysisResults(analysisResults)) {
+      Alert.alert(
+        "Invalid Data",
+        "The outfit analysis data is invalid or corrupted. Please try analyzing an outfit again.",
+        [{ text: "OK", onPress: () => navigation.goBack() }]
+      );
+    }
+  }, [analysisResults, navigation]);
+
+  // Transform the analysis results to a consistent format
+  const transformedData = analysisResults ? transformOutfitData(analysisResults, {
+    source: "insights",
+  }) : null;
+
+  // Debug logging for transformation in development only
+  if (__DEV__) {
+    console.log('InsightsScreen - transformedData:', transformedData);
+  }
+
+  // Handle transformation failure with useEffect hook
+  useEffect(() => {
+    if (analysisResults && validateAnalysisResults(analysisResults) && !transformedData) {
+      Alert.alert(
+        "Invalid Data",
+        "The outfit analysis data could not be processed. Please try analyzing an outfit again.",
+        [{ text: "OK", onPress: () => navigation.goBack() }]
+      );
+    }
+  }, [analysisResults, transformedData, navigation]);
+
+  // Early return after all hooks have been called
+  if (!analysisResults || !validateAnalysisResults(analysisResults) || !transformedData) {
+    return null;
+  }
+
+  // Use the transformed data with safe fallbacks
+  const safeAnalysisResults = transformedData;
+
   // Function to toggle expanded state of suggestion cards
   const toggleCardExpansion = (cardIndex) => {
     setExpandedCards((prev) => {
@@ -117,11 +178,27 @@ const InsightsScreen = ({ route, navigation }) => {
     });
   };
 
+  // Rate-limited save function
+  const rateLimitedSaveToLookbook = withRateLimit(
+    outfitApi.saveToLookbook,
+    {
+      maxRequests: 5, // 5 saves per minute
+      windowMs: 60000,
+      keyGenerator: () => 'saveToLookbook',
+      onRateLimited: (timeUntilReset) => {
+        Alert.alert(
+          "Too Many Requests", 
+          `Please wait ${Math.ceil(timeUntilReset / 1000)} seconds before saving again.`
+        );
+      }
+    }
+  );
+
   // Function to save outfit to lookbook
   const saveLookbook = async () => {
     setSaving(true);
     try {
-      await outfitApi.saveToLookbook(safeAnalysisResults);
+      await rateLimitedSaveToLookbook(safeAnalysisResults);
       Alert.alert("Success", "Outfit saved to lookbook!", [
         {
           text: "View Lookbook",
@@ -130,8 +207,18 @@ const InsightsScreen = ({ route, navigation }) => {
         { text: "OK", style: "cancel" },
       ]);
     } catch (error) {
-      console.error(error);
-      Alert.alert("Error", "Failed to save outfit. Please try again.");
+      // Log error securely without exposing sensitive data
+      if (__DEV__) {
+        console.error(error);
+      }
+      // Show appropriate error message
+      const errorMessage = error.message.includes('Rate limit exceeded') 
+        ? error.message 
+        : "Failed to save outfit. Please try again.";
+      
+      if (!error.message.includes('Rate limit exceeded')) {
+        Alert.alert("Error", errorMessage);
+      }
     } finally {
       setSaving(false);
     }
@@ -154,17 +241,8 @@ const InsightsScreen = ({ route, navigation }) => {
 
   // Modal control functions
   const openModal = (type, data = null) => {
-    console.log('openModal called with type:', type, 'data:', data);
-    setSelectedData((prev) => {
-      const newData = { ...prev, [type]: data };
-      console.log('Updated selectedData:', newData);
-      return newData;
-    });
-    setModals((prev) => {
-      const newModals = { ...prev, [`${type}Details`]: true };
-      console.log('Updated modals:', newModals);
-      return newModals;
-    });
+    setSelectedData((prev) => ({ ...prev, [type]: data }));
+    setModals((prev) => ({ ...prev, [`${type}Details`]: true }));
   };
 
   const closeModal = (type) => {
@@ -393,7 +471,7 @@ const InsightsScreen = ({ route, navigation }) => {
           <View
             style={[
               styles.enhancedColorChipCircle,
-              { backgroundColor: color.toLowerCase() },
+              { backgroundColor: getValidColor(color) },
               isPrimary && styles.primaryEnhancedSize,
             ]}
           />
@@ -402,7 +480,7 @@ const InsightsScreen = ({ route, navigation }) => {
               style={[
                 styles.enhancedColorChipGlow,
                 {
-                  backgroundColor: `${color.toLowerCase()}30`,
+                  backgroundColor: `${getValidColor(color)}30`,
                 },
               ]}
             />
@@ -424,140 +502,94 @@ const InsightsScreen = ({ route, navigation }) => {
     );
   };
 
-  // Enhanced suggestion card with improved UX design
-  const renderEnhancedSuggestionCard = (suggestion, index) => {
-    const suggestionText =
-      typeof suggestion === "object"
-        ? suggestion.text || String(suggestion)
-        : suggestion;
-    const isExpanded = expandedCards.has(index);
-
-    // Extract key action words for better categorization
-    const getSuggestionCategory = (text) => {
-      const lowerText = text.toLowerCase();
-      if (lowerText.includes("color") || lowerText.includes("shade"))
-        return { icon: "🎨", label: "Color", color: COLORS.mint };
-      if (lowerText.includes("fit") || lowerText.includes("size"))
-        return { icon: "📏", label: "Fit", color: COLORS.warning };
-      if (lowerText.includes("accessory") || lowerText.includes("jewelry"))
-        return { icon: "💎", label: "Accessories", color: COLORS.accent };
-      if (lowerText.includes("style") || lowerText.includes("look"))
-        return { icon: "✨", label: "Style", color: COLORS.primary };
-      return { icon: "💡", label: "General", color: COLORS.success };
-    };
-
-    // Split long text into digestible parts
-    const getPreviewText = (text) => {
-      const words = text.split(" ");
-      if (words.length <= 12) return text;
-      return words.slice(0, 12).join(" ") + "...";
-    };
-
-    const category = getSuggestionCategory(suggestionText);
-    const previewText = getPreviewText(suggestionText);
-    const hasMoreText = suggestionText.length > previewText.length;
-    const displayText = isExpanded ? suggestionText : previewText;
-
-    return (
-      <TouchableOpacity
-        key={index}
-        style={styles.enhancedSuggestionCard}
-        onPress={() =>
-          openModal("suggestion", {
-            suggestion: suggestionText,
-            index: index + 1,
-            category: category.label,
-            description: "Tap to see detailed explanation and styling tips",
-          })
-        }
-      >
-        {/* Priority Indicator */}
-        <View
-          style={[
-            styles.suggestionPriorityIndicator,
-            { backgroundColor: category.color },
-          ]}
-        >
-          <Text style={styles.suggestionPriorityText}>{index + 1}</Text>
-        </View>
-
-        {/* Card Content */}
-        <View style={styles.enhancedSuggestionContent}>
-          {/* Category Header */}
-          <View style={styles.suggestionCategoryHeader}>
-            <View
-              style={[
-                styles.suggestionCategoryIcon,
-                { backgroundColor: `${category.color}15` },
-              ]}
-            >
-              <Text style={styles.suggestionCategoryEmoji}>
-                {category.icon}
-              </Text>
-            </View>
-            <Text
-              style={[
-                styles.suggestionCategoryLabel,
-                { color: category.color },
-              ]}
-            >
-              {category.label}
-            </Text>
-            <View style={styles.suggestionDifficultyBadge}>
-              <Text style={styles.suggestionDifficultyText}>Easy</Text>
-            </View>
-          </View>
-
-          {/* Main Content */}
-          <View style={styles.suggestionMainContent}>
-            <Text style={styles.enhancedSuggestionText}>{displayText}</Text>
-
-            {hasMoreText && (
-              <TouchableOpacity
-                style={styles.readMoreButton}
-                onPress={(e) => {
-                  e.stopPropagation(); // Prevent triggering the card's onPress
-                  toggleCardExpansion(index);
-                }}
-              >
-                <Text style={styles.readMoreText}>
-                  {isExpanded ? "Read less" : "Read more"}
-                </Text>
-                <ArrowRightIcon
-                  size={12}
-                  color={COLORS.primary}
-                  style={isExpanded ? { transform: [{ rotate: "90deg" }] } : {}}
-                />
-              </TouchableOpacity>
-            )}
-          </View>
-
-          {/* Action Footer */}
-          <View style={styles.suggestionActionFooter}>
-            <View style={styles.suggestionImpactIndicator}>
-              <View style={styles.impactDots}>
-                <View style={[styles.impactDot, styles.impactDotActive]} />
-                <View style={[styles.impactDot, styles.impactDotActive]} />
-                <View
-                  style={[
-                    styles.impactDot,
-                    index < 2
-                      ? styles.impactDotActive
-                      : styles.impactDotInactive,
-                  ]}
-                />
-              </View>
-              <Text style={styles.impactLabel}>Impact</Text>
-            </View>
-
-            <TouchableOpacity style={styles.tryItButton}>
-              <Text style={styles.tryItButtonText}>Try it</Text>
-            </TouchableOpacity>
-          </View>
-        </View>
-      </TouchableOpacity>
-    );
+  // Helper function to get color from hex or convert color names to valid CSS colors
+  const getValidColor = (colorName, hexCode = null) => {
+    // Sanitize inputs
+    const sanitizedColorName = sanitizeText(colorName);
+    const sanitizedHexCode = hexCode ? sanitizeText(hexCode) : null;
+    
+    // If we have a hex code, validate and use it directly
+    if (sanitizedHexCode && /^#[0-9A-Fa-f]{6}$/.test(sanitizedHexCode)) {
+      return sanitizedHexCode;
+    }
+    
+    // Otherwise convert color name to hex
+    return convertColorNameToHex(sanitizedColorName);
   };
+
+  // Helper function to convert color names to valid CSS colors
+  const convertColorNameToHex = (colorName) => {
+    if (!colorName) return COLORS.gray;
+    
+    // Sanitize the color name
+    const sanitizedColorName = sanitizeText(colorName);
+    
+    // If it's already a valid hex color, return it
+    if (/^#[0-9A-Fa-f]{6}$/.test(sanitizedColorName)) return sanitizedColorName;
+    
+    // Convert common color names to hex values
+    const colorMap = {
+      'black': '#000000',
+      'white': '#FFFFFF',
+      'red': '#FF0000',
+      'green': '#008000',
+      'blue': '#0000FF',
+      'yellow': '#FFFF00',
+      'orange': '#FFA500',
+      'purple': '#800080',
+      'pink': '#FFC0CB',
+      'brown': '#A52A2A',
+      'gray': '#808080',
+      'grey': '#808080',
+      'navy': '#000080',
+      'lime': '#00FF00',
+      'cyan': '#00FFFF',
+      'magenta': '#FF00FF',
+      'silver': '#C0C0C0',
+      'gold': '#FFD700',
+      'beige': '#F5F5DC',
+      'ivory': '#FFFFF0',
+      'khaki': '#F0E68C',
+      'lavender': '#E6E6FA',
+      'maroon': '#800000',
+      'olive': '#808000',
+      'salmon': '#FA8072',
+      'tan': '#D2B48C',
+      'teal': '#008080',
+      'turquoise': '#40E0D0',
+      'violet': '#EE82EE',
+      'coral': '#FF7F50',
+      'crimson': '#DC143C',
+      'indigo': '#4B0082',
+      'mint': '#98FB98',
+      'peach': '#FFCBA4',
+      'plum': '#DDA0DD',
+      'rose': '#FF007F',
+      'sky': '#87CEEB',
+      'forest': '#228B22',
+      'cream': '#FFFDD0',
+      'chocolate': '#D2691E'
+    };
+    
+    // Try to find the color in our map (case insensitive)
+    const lowerColorName = sanitizedColorName.toLowerCase().trim();
+    
+    // Check for exact matches first
+    if (colorMap[lowerColorName]) {
+      return colorMap[lowerColorName];
+    }
+    
+    // Check for partial matches (e.g., "dark blue" -> "blue")
+    for (const [key, value] of Object.entries(colorMap)) {
+      if (lowerColorName.includes(key)) {
+        return value;
+      }
+    }
+    
+    // If no match found, return a default color
+    return COLORS.gray;
+  };
+
 
   // Helper function to render color chips with enhanced design
   const renderColorChip = (color, index, isPrimary = false) => {
@@ -579,7 +611,7 @@ const InsightsScreen = ({ route, navigation }) => {
           <View
             style={[
               styles.colorChipCircle,
-              { backgroundColor: color.toLowerCase() },
+              { backgroundColor: getValidColor(color) },
               isPrimary && styles.primaryColorSize,
             ]}
           />
@@ -650,78 +682,30 @@ const InsightsScreen = ({ route, navigation }) => {
     );
   };
 
-  // Compact Color Summary Component
-  const renderCompactColorSummary = () => {
-    const harmonyPercentage = Math.round(safeAnalysisResults.colors.harmony_rating * 100);
-    return (
-      <TouchableOpacity
-        style={styles.compactSummaryCard}
-        onPress={() =>
-          openModal("color", {
-            full: true,
-            colors: safeAnalysisResults.colors,
-            description: "Complete color analysis and harmony breakdown",
-          })
-        }
-      >
-        <View style={styles.compactSummaryIcon}>
-          <ColorLensIcon size={24} color={COLORS.mint} />
-        </View>
-        <View style={styles.compactSummaryContent}>
-          <Text style={styles.compactSummaryTitle}>Color Analysis</Text>
-          <Text style={styles.compactSummarySubtitle}>
-            {harmonyPercentage}% Harmony • {safeAnalysisResults.colors.primary}
-          </Text>
-        </View>
-        <View style={styles.compactSummaryAction}>
-          <Text style={styles.compactSummaryActionText}>View Details</Text>
-          <ArrowRightIcon size={16} color={COLORS.text.secondary} />
-        </View>
-      </TouchableOpacity>
-    );
-  };
-
-  // Compact Trends Summary Component
-  const renderCompactTrendsSummary = () => {
-    const trendsCount = safeAnalysisResults.trends?.length || 0;
-    const avgMatch = trendsCount > 0 
-      ? Math.round(safeAnalysisResults.trends.reduce((sum, trend) => sum + (trend.match * 100), 0) / trendsCount)
-      : 0;
-    
-    return (
-      <TouchableOpacity
-        style={styles.compactSummaryCard}
-        onPress={() =>
-          openModal("trend", {
-            all: true,
-            trends: safeAnalysisResults.trends,
-            description: "Complete trend analysis and matching insights",
-          })
-        }
-      >
-        <View style={styles.compactSummaryIcon}>
-          <TrendingUpIcon size={24} color={COLORS.accent} />
-        </View>
-        <View style={styles.compactSummaryContent}>
-          <Text style={styles.compactSummaryTitle}>Trend Matches</Text>
-          <Text style={styles.compactSummarySubtitle}>
-            {trendsCount} Trends • {avgMatch}% Avg Match
-          </Text>
-        </View>
-        <View style={styles.compactSummaryAction}>
-          <Text style={styles.compactSummaryActionText}>View Details</Text>
-          <ArrowRightIcon size={16} color={COLORS.text.secondary} />
-        </View>
-      </TouchableOpacity>
-    );
-  };
 
   return (
-    <View style={styles.container}>
-      <AppHeader
-        title="Outfit Analysis"
-        onBackPress={() => navigation.goBack()}
-      />
+    <ErrorBoundary 
+      name="InsightsScreen"
+      showBackButton={true}
+      onGoBack={() => navigation.goBack()}
+    >
+      <View style={styles.container}>
+        <AppHeader
+          title="Outfit Analysis"
+          onBackPress={() => navigation.goBack()}
+          rightComponent={
+            <TouchableOpacity
+              style={styles.headerSaveButton}
+              onPress={saveLookbook}
+              disabled={saving}
+            >
+              <HeartIcon
+                size={24}
+                color={saving ? COLORS.gray : COLORS.white}
+              />
+            </TouchableOpacity>
+          }
+        />
 
       <ScrollView
         contentContainerStyle={styles.content}
@@ -797,239 +781,139 @@ const InsightsScreen = ({ route, navigation }) => {
             </TouchableOpacity>
             </View>
 
-            <View style={styles.statsContainer}>
-              <TouchableOpacity
-                style={[styles.statCard, styles.statCardHorizontal]}
-                // onPress={() =>
-                //   openModal("style", {
-                //     attribute: "Occasion",
-                //     value:
-                //       safeAnalysisResults.style.occasion ||
-                //       safeAnalysisResults.occasion ||
-                //       "Casual",
-                //     description: "Best suited occasions for your outfit style",
-                //   })
-                // }
-                >
-                <View style={styles.statCardLeft}>
-                  {renderGraphicIcon("trend", COLORS.warning)}
+
+        {/* Horizontal Card Container - Style Profile & Suggestions */}
+        <ScrollView 
+          horizontal={true}
+          showsHorizontalScrollIndicator={false}
+          contentContainerStyle={styles.mainHorizontalScrollContainer}
+          style={styles.mainHorizontalScroll}
+          pagingEnabled={false}
+          snapToInterval={screenWidth - 80 + 20}
+          decelerationRate="fast"
+          onMomentumScrollEnd={(event) => {
+            const cardWidth = screenWidth - 80 + 20; // card width + margins
+            const index = Math.round(event.nativeEvent.contentOffset.x / cardWidth);
+            setCurrentCardIndex(index);
+          }}
+        >
+          {/* Style Profile Card */}
+          {safeAnalysisResults.fit && (
+            <View style={styles.mainCard}>
+              <View style={styles.sectionHeader}>
+                <View style={styles.sectionIconContainer}>
+                  <CheckIcon size={20} color={COLORS.white} />
                 </View>
-                <View style={styles.statCardRight}>
-                  <Text style={[styles.statLabel, { textAlign: 'left' }]}>Occasion</Text>
-                  <Text style={[styles.statValue, { textAlign: 'left' }]}>
-                  {(
-                    safeAnalysisResults.style.occasion ||
-                    safeAnalysisResults.occasion ||
-                    "Casual"
-                  )
-                    .charAt(0)
-                    .toUpperCase() +
-                    (
-                    safeAnalysisResults.style.occasion ||
-                    safeAnalysisResults.occasion ||
-                    "Casual"
-                    ).slice(1)}
-                  </Text>
-                </View>
-                </TouchableOpacity>
+                <Text style={styles.sectionTitle}>Style Profile</Text>
               </View>
 
-              {/* Fit Assessment Section */}
-        {safeAnalysisResults.fit && (
-          <View style={styles.infographicSection}>
+              <TouchableOpacity
+                style={styles.fitAssessmentCard}
+              >
+                <View style={styles.fitScoreContainer}>
+                  <View style={styles.fitAssessmentContent}>
+                    <Text style={styles.cardParagraph}>
+                      {safeAnalysisResults.fit.overall_assessment}
+                    </Text>
+                  </View>
+                </View>
+              </TouchableOpacity>
+
+              {safeAnalysisResults.fit?.details &&
+                safeAnalysisResults.fit.details.length > 0 && (
+                  <View style={styles.fitDetailsGrid}>
+                    {safeAnalysisResults.fit.details.map((detail, idx) => (
+                      <TouchableOpacity
+                        key={idx}
+                        style={styles.fitDetailCard}
+                      >
+                        <View style={styles.fitDetailIcon}></View>
+                        <Text style={styles.cardParagraph}>{detail}</Text>
+                      </TouchableOpacity>
+                    ))}
+                  </View>
+                )}
+            </View>
+          )}
+
+          {/* Style Suggestions Card */}
+          <View style={styles.mainCard}>
             <View style={styles.sectionHeader}>
               <View style={styles.sectionIconContainer}>
                 <CheckIcon size={20} color={COLORS.white} />
               </View>
-              <Text style={styles.sectionTitle}>Style Profile</Text>
-              {/* <TouchableOpacity
-                style={styles.sectionExpandButton}
-                onPress={() =>
-                  openModal("style", {
-                    fit: safeAnalysisResults.fit,
-                    description: "Detailed fit analysis and recommendations",
-                  })
-                }
-              >
-                <MoreIcon size={20} color={COLORS.text.secondary} />
-              </TouchableOpacity> */}
-            </View>
-
-            <TouchableOpacity
-              style={styles.fitAssessmentCard}
-              // onPress={() =>
-              //   openModal("style", {
-              //     assessment: safeAnalysisResults.fit.overall_assessment,
-              //     description:
-              //       "Overall fit quality assessment based on AI analysis",
-              //   })
-              // }
-            >
-              <View style={styles.fitScoreContainer}>
-                <View style={styles.fitAssessmentContent}>
-                  <Text style={styles.fitAssessmentText}>
-                    {safeAnalysisResults.fit.overall_assessment}
-                  </Text>
-                  {/* <View style={styles.fitCardHint}>
-                    <Text style={styles.tapText}>Tap for analysis</Text>
-                    <ArrowRightIcon size={12} color={COLORS.success} />
-                  </View> */}
-                </View>
-              </View>
-            </TouchableOpacity>
-
-            {safeAnalysisResults.fit.details &&
-              safeAnalysisResults.fit.details.length > 0 && (
-                <View style={styles.fitDetailsGrid}>
-                  {safeAnalysisResults.fit.details.map((detail, idx) => (
-                    <TouchableOpacity
-                      key={idx}
-                      style={styles.fitDetailCard}
-                      // onPress={() =>
-                      //   openModal("style", {
-                      //     fitDetail: detail,
-                      //     description:
-                      //       "Specific fit observation and recommendation",
-                      //   })
-                      // }
-                    >
-                      <View style={styles.fitDetailIcon}></View>
-                      <Text style={styles.fitDetailText}>{detail}</Text>
-                      {/* <ArrowRightIcon size={12} color={COLORS.text.secondary} /> */}
-                    </TouchableOpacity>
-                  ))}
-                </View>
-              )}
-          </View>
-        )}
-
-        {/* Style Profile Section */}
-        <View style={styles.infographicSection}>
-          {/* Style Elements */}
-          {safeAnalysisResults.style.elements &&
-            safeAnalysisResults.style.elements.length > 0 && (
-              <View style={styles.elementsSection}>
-                <Text style={styles.subsectionTitle}>Key Elements</Text>
-                <View style={styles.elementsGrid}>
-                  {safeAnalysisResults.style.elements.map((element, idx) => (
-                    <TouchableOpacity
-                      key={idx}
-                      style={styles.elementTag}
-                      onPress={() =>
-                        openModal("style", {
-                          element: element,
-                          description: `This element contributes to your ${safeAnalysisResults.style.category} style`,
-                        })
-                      }
-                    >
-                      <Text style={styles.elementText}>
-                        {element.replace(/_/g, " ")}
-                      </Text>
-                    </TouchableOpacity>
-                  ))}
-                </View>
-              </View>
-            )}
-        </View>
-
-       
-          <View style={styles.infographicSection}>
-            <View style={styles.sectionHeader}>
-              <View
-                style={[
-            styles.sectionIconContainer,
-            { backgroundColor: COLORS.success },
-                ]}
-              >
-                <CheckIcon size={20} color={COLORS.white} />
-              </View>
-              <View style={styles.sectionTitleContainer}>
-                <Text style={styles.sectionTitle}>Style Suggestions</Text>
-                <Text style={styles.sectionSubtitle}>
-            {safeAnalysisResults.suggestions?.length || 0} personalized recommendations
-                </Text>
-              </View>
+              <Text style={styles.sectionTitle}>Style Suggestions</Text>
               <TouchableOpacity
                 style={styles.sectionExpandButton}
                 onPress={() =>
-            openModal("suggestion", {
-              all: safeAnalysisResults.suggestions,
-              description:
-                "Detailed styling recommendations based on your outfit analysis",
-            })
+                  openModal("suggestion", {
+                    all: safeAnalysisResults.suggestions,
+                    description: "Detailed styling recommendations based on your outfit analysis",
+                  })
                 }
               >
                 <MoreIcon size={20} color={COLORS.text.secondary} />
               </TouchableOpacity>
             </View>
-
-          {/* Quick Tips Banner */}
-          <View style={styles.quickTipsBanner}>
-            <View style={styles.quickTipsIcon}>
-              <Text style={styles.quickTipsEmoji}>💡</Text>
-            </View>
-            <View style={styles.quickTipsContent}>
-              <Text style={styles.quickTipsTitle}>Quick Style Tips</Text>
-              <Text style={styles.quickTipsSubtitle}>
-                {safeAnalysisResults.suggestions?.length || 0} personalized
-                recommendations
-              </Text>
-            </View>
-            <View style={styles.quickTipsBadge}>
-              <Text style={styles.quickTipsBadgeText}>AI</Text>
-            </View>
-          </View>
-
-          {/* Enhanced Suggestions Grid */}
-          <View style={styles.enhancedSuggestionsContainer}>
-            {safeAnalysisResults.suggestions &&
-              safeAnalysisResults.suggestions.map((suggestion, index) =>
-                renderEnhancedSuggestionCard(suggestion, index)
-              )}
-
-           
-          </View>
-        </View>
-
-        {/* Compact Analysis Section */}
-        <View style={styles.infographicSection}>
-          <View style={styles.sectionHeader}>
-            <View style={styles.sectionIconContainer}>
-              <CheckIcon size={20} color={COLORS.white} />
-            </View>
-            <Text style={styles.sectionTitle}>Additional Analysis</Text>
-          </View>
-
-          <View style={styles.compactAnalysisContainer}>
-            {/* Compact Color Analysis */}
-            {renderCompactColorSummary()}
             
-            {/* Compact Trends Analysis */}
-            {safeAnalysisResults.trends &&
-              safeAnalysisResults.trends.length > 0 && 
-              renderCompactTrendsSummary()
-            }
+            <View style={styles.simpleSuggestionsContainer}>
+              {safeAnalysisResults.suggestions &&
+                safeAnalysisResults.suggestions.map((suggestion, index) => {
+                  const suggestionText =
+                    typeof suggestion === "object"
+                      ? suggestion.text || String(suggestion)
+                      : suggestion;
+                  const sanitizedText = sanitizeText(suggestionText);
+
+                  return (
+                    <TouchableOpacity
+                      key={index}
+                      style={styles.simpleSuggestionCard}
+                      onPress={() =>
+                        openModal("suggestion", {
+                          suggestion: sanitizedText,
+                          index: index + 1,
+                          description: "Detailed styling recommendation",
+                        })
+                      }
+                    >
+                      <Text style={styles.cardParagraph}>{sanitizedText}</Text>
+                    </TouchableOpacity>
+                  );
+                })
+              }
+            </View>
           </View>
+        </ScrollView>
+
+        {/* Card Indicator Dots */}
+        <View style={styles.cardIndicatorContainer}>
+          {[0, 1].map((index) => (
+            <View
+              key={index}
+              style={[
+                styles.cardIndicatorDot,
+                currentCardIndex === index && styles.cardIndicatorDotActive
+              ]}
+            />
+          ))}
         </View>
 
-        {/* Save & Share Buttons */}
-        <View style={styles.actionButtons}>
+        {/* Ask the Mirror Button after Cards */}
+        <View style={styles.askMirrorSection}>
           <TouchableOpacity
-            style={styles.saveButton}
-            onPress={saveLookbook}
-            disabled={saving}
+            style={styles.askMirrorButton}
+            onPress={() => setModals(prev => ({ ...prev, chatModal: true }))}
           >
-            <HeartIcon
-              size={18}
-              color={COLORS.white}
-              style={styles.actionButtonIcon}
-            />
-            <Text style={styles.saveButtonText}>
-              {saving ? "Saving..." : "Save to Lookbook"}
-            </Text>
+            <Text style={styles.askMirrorButtonText}>Chat with Maya 💬</Text>
+            <Text style={styles.askMirrorButtonSubtext}>Your personal style advisor is ready to talk!</Text>
           </TouchableOpacity>
+        </View>
 
-          <TouchableOpacity
+
+        {/* Action Buttons */}
+        <View style={styles.actionButtons}>
+          {/* <TouchableOpacity
             style={styles.chatButton}
             onPress={() => setModals(prev => ({ ...prev, chatModal: true }))}
           >
@@ -1039,7 +923,7 @@ const InsightsScreen = ({ route, navigation }) => {
               style={styles.actionButtonIcon}
             />
             <Text style={styles.chatButtonText}>Discuss with AI</Text>
-          </TouchableOpacity>
+          </TouchableOpacity> */}
 
           <TouchableOpacity
             style={styles.detailsButton}
@@ -1053,14 +937,14 @@ const InsightsScreen = ({ route, navigation }) => {
             <Text style={styles.detailsButtonText}>View Full Details</Text>
           </TouchableOpacity>
 
-          <TouchableOpacity style={styles.shareButton}>
+          {/* <TouchableOpacity style={styles.shareButton}>
             <ShareIcon
               size={18}
               color={COLORS.text.primary}
               style={styles.actionButtonIcon}
             />
             <Text style={styles.shareButtonText}>Share Results</Text>
-          </TouchableOpacity>
+          </TouchableOpacity> */}
         </View>
       </ScrollView>
 
@@ -1143,8 +1027,10 @@ const InsightsScreen = ({ route, navigation }) => {
                           style={[
                             styles.modalPaletteColor,
                             {
-                              backgroundColor:
-                                safeAnalysisResults.colors.primary.toLowerCase(),
+                              backgroundColor: getValidColor(
+                                safeAnalysisResults.colors.primary, 
+                                safeAnalysisResults.colors.primaryHex
+                              ),
                             },
                           ]}
                         />
@@ -1170,8 +1056,10 @@ const InsightsScreen = ({ route, navigation }) => {
                                       style={[
                                         styles.modalSecondaryColor,
                                         {
-                                          backgroundColor:
-                                            color.toLowerCase(),
+                                          backgroundColor: getValidColor(
+                                            color, 
+                                            safeAnalysisResults.colors.secondaryHex?.[index]
+                                          ),
                                         },
                                       ]}
                                     />
@@ -1248,8 +1136,10 @@ const InsightsScreen = ({ route, navigation }) => {
                             style={[
                               styles.modalPaletteColor,
                               {
-                                backgroundColor:
-                                  safeAnalysisResults.colors.primary.toLowerCase(),
+                                backgroundColor: getValidColor(
+                                  safeAnalysisResults.colors.primary, 
+                                  safeAnalysisResults.colors.primaryHex
+                                ),
                               },
                             ]}
                           />
@@ -1275,8 +1165,10 @@ const InsightsScreen = ({ route, navigation }) => {
                                         style={[
                                           styles.modalSecondaryColor,
                                           {
-                                            backgroundColor:
-                                              color.toLowerCase(),
+                                            backgroundColor: getValidColor(
+                                              color, 
+                                              safeAnalysisResults.colors.secondaryHex?.[index]
+                                            ),
                                           },
                                         ]}
                                       />
@@ -1551,7 +1443,6 @@ const InsightsScreen = ({ route, navigation }) => {
           />
 
           <ScrollView style={styles.modalContent}>
-            {console.log('Modal selectedData.suggestion:', selectedData.suggestion)}
             {selectedData.suggestion?.all ? (
               <View style={styles.modalDetailSection}>
                 {/* Overview Card */}
@@ -1912,6 +1803,7 @@ const InsightsScreen = ({ route, navigation }) => {
         outfitData={safeAnalysisResults}
       />
     </View>
+    </ErrorBoundary>
   );
 };
 
@@ -2049,9 +1941,9 @@ const styles = StyleSheet.create({
   },
   fitAssessmentText: {
     flex: 1,
-    fontSize: 16,
-    color: COLORS.text.primary,
-    lineHeight: 24,
+    fontSize: 14,
+    color: COLORS.text.secondary,
+    lineHeight: 20,
   },
   fitDetailsGrid: {
     flexDirection: "row",
@@ -2079,7 +1971,7 @@ const styles = StyleSheet.create({
   fitDetailText: {
     flex: 1,
     fontSize: 14,
-    color: COLORS.text.primary,
+    color: COLORS.text.secondary,
     lineHeight: 20,
   },
 
@@ -3978,6 +3870,122 @@ const styles = StyleSheet.create({
     borderTopRightRadius: 24,
     maxHeight: "90%",
     minHeight: "50%",
+  },
+  // Ask the Mirror Button Styles
+  askMirrorSection: {
+    marginTop: 16,
+    marginBottom: 24,
+    paddingHorizontal: 16,
+  },
+  askMirrorButton: {
+    backgroundColor: COLORS.primary,
+    borderRadius: 12,
+    paddingVertical: 14,
+    paddingHorizontal: 24,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  askMirrorButtonText: {
+    fontSize: 16,
+    fontWeight: '600',
+    color: COLORS.white,
+  },
+  askMirrorButtonSubtext: {
+    fontSize: 12,
+    fontWeight: '400',
+    color: COLORS.white,
+    opacity: 0.8,
+    marginTop: 2,
+  },
+  simpleSectionHeader: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    marginBottom: 16,
+    paddingHorizontal: 4,
+  },
+  simpleSuggestionsContainer: {
+    flexDirection: 'column',
+    gap: 8,
+  },
+  simpleSuggestionCard: {
+    backgroundColor: COLORS.white,
+    borderRadius: 12,
+    padding: 16,
+    borderWidth: 1,
+    borderColor: COLORS.lightGray,
+    shadowColor: COLORS.black,
+    shadowOffset: {
+      width: 0,
+      height: 1,
+    },
+    shadowOpacity: 0.05,
+    shadowRadius: 2,
+    elevation: 1,
+  },
+  simpleSuggestionText: {
+    fontSize: 14,
+    color: COLORS.text.secondary,
+    lineHeight: 20,
+  },
+
+  // Main Horizontal Cards Styles
+  mainHorizontalScroll: {
+    marginBottom: 20,
+    paddingTop: 8, // Space for top shadows
+    paddingBottom: 12, // Space for bottom shadows
+  },
+  mainHorizontalScrollContainer: {
+    paddingLeft: 12, // Space for left shadows
+    paddingRight: 32, // Space for right shadows
+    paddingVertical: 4, // Additional vertical padding for shadows
+  },
+  mainCard: {
+    backgroundColor: COLORS.white,
+    borderRadius: 20,
+    padding: 20,
+    marginRight: 16,
+    marginLeft: 4, // Extra margin for left shadow
+    width: screenWidth - 80, // Adjusted for padding and margins
+    shadowColor: COLORS.black,
+    shadowOffset: { width: 0, height: 4 },
+    shadowOpacity: 0.08,
+    shadowRadius: 12,
+    elevation: 4,
+  },
+  cardParagraph: {
+    fontSize: 14,
+    color: COLORS.text.secondary,
+    lineHeight: 20,
+    textAlign: 'left',
+  },
+
+  // Card Indicator Styles
+  cardIndicatorContainer: {
+    flexDirection: 'row',
+    justifyContent: 'center',
+    alignItems: 'center',
+    marginTop: 12,
+    marginBottom: 8,
+  },
+  cardIndicatorDot: {
+    width: 8,
+    height: 8,
+    borderRadius: 4,
+    backgroundColor: COLORS.lightGray,
+    marginHorizontal: 4,
+  },
+  cardIndicatorDotActive: {
+    backgroundColor: COLORS.primary,
+    width: 20,
+    borderRadius: 10,
+  },
+  headerSaveButton: {
+    width: 40,
+    height: 40,
+    justifyContent: 'center',
+    alignItems: 'center',
+    borderRadius: 20,
   },
 });
 

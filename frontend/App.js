@@ -1,8 +1,9 @@
 import React from 'react';
-import { StatusBar } from 'expo-status-bar';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import IconProvider from './src/utils/IconProvider';
 import AuthProvider from './src/utils/AuthProvider';
+import NotificationProvider from './src/utils/NotificationProvider';
+import { ThemeProvider } from './src/utils/ThemeContext';
 import ErrorBoundary from './src/components/ErrorBoundary';
 import { RootNavigator } from './src/navigation';
 import { FocusProvider } from './src/components/FocusManager';
@@ -13,9 +14,12 @@ export default function App() {
       <FocusProvider>
         <IconProvider>
           <SafeAreaProvider>
-            <StatusBar style="auto" />
             <AuthProvider>
-              <RootNavigator />
+              <ThemeProvider>
+                <NotificationProvider>
+                  <RootNavigator />
+                </NotificationProvider>
+              </ThemeProvider>
             </AuthProvider>
           </SafeAreaProvider>
         </IconProvider>

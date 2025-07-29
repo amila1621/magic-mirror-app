@@ -89,7 +89,9 @@ const PhotoPreviewScreen = ({ route, navigation }) => {
         // Navigate to the insights screen with the results
         // Pass the complete analysis data to match OutfitDetailsScreen format
         navigation.navigate(SCREENS.INSIGHTS, { 
-          analysisResults: {
+          screen: 'OutfitAnalysis',
+          params: {
+            analysisResults: {
             id: analysisData.id,
             image_url: analysisData.image_url,
             created_at: analysisData.created_at || new Date().toISOString(),
@@ -127,6 +129,7 @@ const PhotoPreviewScreen = ({ route, navigation }) => {
               occasion: occasion
             }
           }
+        }
         });
       } else {
         // Handle analysis failure

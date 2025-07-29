@@ -15,15 +15,17 @@ class ErrorBoundary extends React.Component {
   }
 
   componentDidCatch(error, errorInfo) {
-    // Log error details
-    console.error('Error Boundary caught an error:', error, errorInfo);
+    // Only log in development
+    if (__DEV__) {
+      console.error('Error Boundary caught an error:', error, errorInfo);
+    }
     
     this.setState({
       error: error,
       errorInfo: errorInfo
     });
 
-    // Log to error logger
+    // Log to error logger (sanitize sensitive data)
     errorLogger.logComponentError(
       error,
       this.props.name || 'ErrorBoundary',

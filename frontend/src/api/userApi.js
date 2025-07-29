@@ -1,5 +1,6 @@
 import apiClient from './apiClient';
 import AsyncStorage from '@react-native-async-storage/async-storage';
+import { Platform } from 'react-native';
 import useAuthStore from '../store/zustand/authStore';
 
 // User API service for handling user profiles and subscriptions
@@ -286,7 +287,35 @@ const userApi = {
       console.error('Delete account error:', error);
       throw error;
     }
-  }
+  },
+
+  // Push notification related APIs
+  
+  // Update push token
+  updatePushToken: async (pushToken) => {
+    try {
+      const response = await apiClient.put('/user/push-token', { 
+        push_token: pushToken,
+        platform: Platform.OS 
+      });
+      return response;
+    } catch (error) {
+      console.error('Update push token error:', error);
+      throw error;
+    }
+  },
+
+  // Remove push token
+  removePushToken: async () => {
+    try {
+      const response = await apiClient.delete('/user/push-token');
+      return response;
+    } catch (error) {
+      console.error('Remove push token error:', error);
+      throw error;
+    }
+  },
+
 };
 
 export default userApi;

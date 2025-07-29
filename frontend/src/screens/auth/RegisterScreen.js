@@ -1,3 +1,26 @@
+/**
+ * RegisterScreen.js
+ * 
+ * User registration screen with comprehensive form validation, real-time feedback,
+ * and accessibility features. Includes Terms of Service and Privacy Policy links.
+ * 
+ * Features:
+ * - Real-time validation for all form fields
+ * - Password strength indicator
+ * - Gender selection with multiple options
+ * - Keyboard-aware scrolling and layout
+ * - Accessibility support
+ * - Terms of Service and Privacy Policy navigation
+ * - Error handling and user feedback
+ * 
+ * @component RegisterScreen
+ * @requires React, react-native
+ * @requires ../../constants/colors - App color scheme
+ * @requires ../../constants/routes - Navigation route constants
+ * @requires ../../store/zustand - Global state management
+ * @requires ../../api - Authentication API services
+ */
+
 import React, { useState, useEffect, useRef } from 'react';
 import { 
   View, 
@@ -528,21 +551,30 @@ const RegisterScreen = ({ navigation }) => {
           </View>
 
           <View style={styles.termsContainer}>
-            <Text style={styles.termsText}>
-              By creating an account, you agree to our{' '}
-              <Text 
-                style={styles.termsLink}
+            <View style={styles.termsTextContainer}>
+              <Text style={styles.termsText}>By creating an account, you agree to our </Text>
+              <TouchableOpacity 
                 onPress={() => navigation.navigate(SCREENS.TERMS_OF_SERVICE)}
+                accessible={true}
+                accessibilityRole="button"
+                accessibilityLabel="Terms of Service"
+                accessibilityHint="Tap to view Terms of Service"
+                style={styles.termsLinkButton}
               >
-                Terms of Service
-              </Text> and{' '}
-              <Text 
-                style={styles.termsLink}
+                <Text style={styles.termsLink}>Terms of Service</Text>
+              </TouchableOpacity>
+              <Text style={styles.termsText}> and </Text>
+              <TouchableOpacity 
                 onPress={() => navigation.navigate(SCREENS.PRIVACY_POLICY)}
+                accessible={true}
+                accessibilityRole="button"
+                accessibilityLabel="Privacy Policy"
+                accessibilityHint="Tap to view Privacy Policy"
+                style={styles.termsLinkButton}
               >
-                Privacy Policy
-              </Text>
-            </Text>
+                <Text style={styles.termsLink}>Privacy Policy</Text>
+              </TouchableOpacity>
+            </View>
           </View>
         </View>
       </ScrollView>
@@ -676,16 +708,35 @@ const styles = StyleSheet.create({
   },
   termsContainer: {
     paddingHorizontal: 16,
+    paddingVertical: 16,
+    marginTop: 8,
+    backgroundColor: COLORS.lightGray + '30', // Subtle background to highlight terms
+    borderRadius: 12,
+    borderWidth: 1,
+    borderColor: COLORS.lightGray,
+  },
+  termsTextContainer: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    justifyContent: 'center',
+    alignItems: 'center',
   },
   termsText: {
     fontSize: 14,
-    color: COLORS.text.tertiary,
-    textAlign: 'center',
-    lineHeight: 20,
+    color: COLORS.text.secondary,
+    lineHeight: 22,
+  },
+  termsLinkButton: {
+    paddingVertical: 2,
+    paddingHorizontal: 4,
+    borderRadius: 4,
   },
   termsLink: {
     color: COLORS.primary,
-    fontWeight: '500',
+    fontWeight: '600',
+    fontSize: 14,
+    lineHeight: 22,
+    textDecorationLine: 'underline',
   },
 });
 
