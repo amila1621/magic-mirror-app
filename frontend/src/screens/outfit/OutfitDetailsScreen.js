@@ -380,6 +380,196 @@ const OutfitDetailsScreen = ({ route, navigation }) => {
               </View>
             </View>
           )}
+
+          {/* Enhanced Insights - Overall Appeal & Confidence */}
+          {outfit.insights && (() => {
+            let insightsData = outfit.insights;
+            if (typeof insightsData === 'string') {
+              try {
+                insightsData = JSON.parse(insightsData);
+              } catch (e) {
+                console.log('Error parsing insights JSON:', e);
+                return null;
+              }
+            }
+
+            return insightsData.overall_appeal ? (
+              <View style={styles.section}>
+                <Text style={styles.sectionTitle}>Overall Appeal</Text>
+                
+                {/* Confidence Rating */}
+                {insightsData.overall_appeal.confidence_rating && (
+                  <View style={styles.ratingContainer}>
+                    <Text style={styles.ratingLabel}>Confidence Rating</Text>
+                    <View style={styles.ratingBarContainer}>
+                      <View style={styles.ratingBar}>
+                        <View 
+                          style={[
+                            styles.ratingFill,
+                            { width: `${insightsData.overall_appeal.confidence_rating * 100}%` }
+                          ]}
+                        />
+                      </View>
+                      <Text style={styles.ratingText}>
+                        {Math.round(insightsData.overall_appeal.confidence_rating * 100)}%
+                      </Text>
+                    </View>
+                  </View>
+                )}
+                
+                {/* Flattering Assessment */}
+                {insightsData.overall_appeal.flattering_assessment && (
+                  <View style={styles.assessmentCard}>
+                    <Text style={styles.assessmentText}>
+                      {insightsData.overall_appeal.flattering_assessment}
+                    </Text>
+                  </View>
+                )}
+                
+                {/* Standout Positives */}
+                {insightsData.overall_appeal.standout_positives && (
+                  <View style={styles.positivesSection}>
+                    <Text style={styles.positivesTitle}>✨ What Works Great:</Text>
+                    {insightsData.overall_appeal.standout_positives.map((positive, index) => (
+                      <View key={index} style={styles.positiveItem}>
+                        <Text style={styles.positiveText}>✓ {positive}</Text>
+                      </View>
+                    ))}
+                  </View>
+                )}
+                
+                {/* First Impression */}
+                {insightsData.overall_appeal.first_impression && (
+                  <View style={styles.impressionCard}>
+                    <Text style={styles.impressionLabel}>First Impression:</Text>
+                    <Text style={styles.impressionText}>
+                      "{insightsData.overall_appeal.first_impression}"
+                    </Text>
+                  </View>
+                )}
+              </View>
+            ) : null;
+          })()}
+
+          {/* Body Flattering Analysis */}
+          {outfit.insights && (() => {
+            let insightsData = outfit.insights;
+            if (typeof insightsData === 'string') {
+              try {
+                insightsData = JSON.parse(insightsData);
+              } catch (e) {
+                return null;
+              }
+            }
+
+            return insightsData.body_flattering ? (
+              <View style={styles.section}>
+                <Text style={styles.sectionTitle}>Body Flattering Analysis</Text>
+                
+                {/* Silhouette Rating */}
+                {insightsData.body_flattering.silhouette_rating && (
+                  <View style={styles.ratingContainer}>
+                    <Text style={styles.ratingLabel}>Silhouette Score</Text>
+                    <View style={styles.ratingBarContainer}>
+                      <View style={styles.ratingBar}>
+                        <View 
+                          style={[
+                            styles.ratingFill,
+                            { width: `${insightsData.body_flattering.silhouette_rating * 100}%` }
+                          ]}
+                        />
+                      </View>
+                      <Text style={styles.ratingText}>
+                        {Math.round(insightsData.body_flattering.silhouette_rating * 100)}%
+                      </Text>
+                    </View>
+                  </View>
+                )}
+                
+                {/* Proportions Assessment */}
+                {insightsData.body_flattering.proportions_assessment && (
+                  <View style={styles.assessmentCard}>
+                    <Text style={styles.assessmentText}>
+                      {insightsData.body_flattering.proportions_assessment}
+                    </Text>
+                  </View>
+                )}
+                
+                {/* Features Enhanced */}
+                {insightsData.body_flattering.enhances_features && (
+                  <View style={styles.featuresSection}>
+                    <Text style={styles.featuresTitle}>💫 Enhances Your:</Text>
+                    {insightsData.body_flattering.enhances_features.map((feature, index) => (
+                      <View key={index} style={styles.featureItem}>
+                        <Text style={styles.featureText}>• {feature}</Text>
+                      </View>
+                    ))}
+                  </View>
+                )}
+              </View>
+            ) : null;
+          })()}
+
+          {/* Occasion Appropriateness */}
+          {outfit.insights && (() => {
+            let insightsData = outfit.insights;
+            if (typeof insightsData === 'string') {
+              try {
+                insightsData = JSON.parse(insightsData);
+              } catch (e) {
+                return null;
+              }
+            }
+
+            return insightsData.occasion_appropriateness ? (
+              <View style={styles.section}>
+                <Text style={styles.sectionTitle}>Occasion Suitability</Text>
+                
+                {/* Appropriateness Rating */}
+                {insightsData.occasion_appropriateness.appropriateness_rating && (
+                  <View style={styles.ratingContainer}>
+                    <Text style={styles.ratingLabel}>Appropriateness Score</Text>
+                    <View style={styles.ratingBarContainer}>
+                      <View style={styles.ratingBar}>
+                        <View 
+                          style={[
+                            styles.ratingFill,
+                            { width: `${insightsData.occasion_appropriateness.appropriateness_rating * 100}%` }
+                          ]}
+                        />
+                      </View>
+                      <Text style={styles.ratingText}>
+                        {Math.round(insightsData.occasion_appropriateness.appropriateness_rating * 100)}%
+                      </Text>
+                    </View>
+                  </View>
+                )}
+                
+                {/* Suitable Occasions */}
+                {insightsData.occasion_appropriateness.suitable_occasions && (
+                  <View style={styles.occasionsContainer}>
+                    <Text style={styles.occasionsTitle}>🎯 Perfect For:</Text>
+                    <View style={styles.occasionTagsContainer}>
+                      {insightsData.occasion_appropriateness.suitable_occasions.map((occasion, index) => (
+                        <View key={index} style={styles.occasionTag}>
+                          <Text style={styles.occasionTagText}>{occasion}</Text>
+                        </View>
+                      ))}
+                    </View>
+                  </View>
+                )}
+                
+                {/* Context Notes */}
+                {insightsData.occasion_appropriateness.context_notes && (
+                  <View style={styles.assessmentCard}>
+                    <Text style={styles.assessmentText}>
+                      {insightsData.occasion_appropriateness.context_notes}
+                    </Text>
+                  </View>
+                )}
+              </View>
+            ) : null;
+          })()}
           
           {/* Suggestions Section */}
           {outfit.suggestions && (
@@ -1771,6 +1961,148 @@ const styles = StyleSheet.create({
     color: COLORS.text.secondary,
     textAlign: 'center',
     lineHeight: 20,
+  },
+  
+  // Enhanced Insights Styles
+  ratingContainer: {
+    marginBottom: 16,
+  },
+  ratingLabel: {
+    fontSize: 12,
+    fontWeight: '600',
+    color: COLORS.text.secondary,
+    marginBottom: 8,
+    textTransform: 'uppercase',
+    letterSpacing: 0.5,
+  },
+  ratingBarContainer: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 12,
+  },
+  ratingBar: {
+    flex: 1,
+    height: 8,
+    backgroundColor: COLORS.lightGray,
+    borderRadius: 4,
+    overflow: 'hidden',
+  },
+  ratingFill: {
+    height: '100%',
+    backgroundColor: COLORS.success,
+    borderRadius: 4,
+  },
+  ratingText: {
+    fontSize: 14,
+    fontWeight: 'bold',
+    color: COLORS.success,
+    minWidth: 40,
+  },
+  assessmentCard: {
+    backgroundColor: COLORS.backgroundSecondary,
+    padding: 16,
+    borderRadius: 12,
+    marginBottom: 16,
+    borderLeftWidth: 4,
+    borderLeftColor: COLORS.primary,
+  },
+  assessmentText: {
+    fontSize: 16,
+    color: COLORS.text.primary,
+    lineHeight: 24,
+    fontStyle: 'italic',
+  },
+  positivesSection: {
+    backgroundColor: COLORS.success + '15',
+    padding: 16,
+    borderRadius: 12,
+    marginBottom: 16,
+    borderWidth: 1,
+    borderColor: COLORS.success + '30',
+  },
+  positivesTitle: {
+    fontSize: 14,
+    fontWeight: 'bold',
+    color: COLORS.success,
+    marginBottom: 12,
+  },
+  positiveItem: {
+    marginBottom: 6,
+  },
+  positiveText: {
+    fontSize: 14,
+    color: COLORS.success,
+    lineHeight: 20,
+  },
+  impressionCard: {
+    backgroundColor: COLORS.primary + '10',
+    padding: 16,
+    borderRadius: 12,
+    marginBottom: 16,
+    alignItems: 'center',
+  },
+  impressionLabel: {
+    fontSize: 12,
+    fontWeight: '600',
+    color: COLORS.primary,
+    marginBottom: 8,
+    textTransform: 'uppercase',
+  },
+  impressionText: {
+    fontSize: 18,
+    fontWeight: '600',
+    color: COLORS.primary,
+    textAlign: 'center',
+    fontStyle: 'italic',
+  },
+  featuresSection: {
+    backgroundColor: COLORS.primary + '15',
+    padding: 16,
+    borderRadius: 12,
+    marginBottom: 16,
+    borderWidth: 1,
+    borderColor: COLORS.primary + '30',
+  },
+  featuresTitle: {
+    fontSize: 14,
+    fontWeight: 'bold',
+    color: COLORS.primary,
+    marginBottom: 12,
+  },
+  featureItem: {
+    marginBottom: 6,
+  },
+  featureText: {
+    fontSize: 14,
+    color: COLORS.text.primary,
+    lineHeight: 20,
+  },
+  occasionsContainer: {
+    marginBottom: 16,
+  },
+  occasionsTitle: {
+    fontSize: 14,
+    fontWeight: 'bold',
+    color: COLORS.text.primary,
+    marginBottom: 12,
+  },
+  occasionTagsContainer: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: 8,
+  },
+  occasionTag: {
+    backgroundColor: COLORS.backgroundSecondary,
+    paddingHorizontal: 12,
+    paddingVertical: 6,
+    borderRadius: 16,
+    borderWidth: 1,
+    borderColor: COLORS.lightGray,
+  },
+  occasionTagText: {
+    fontSize: 12,
+    fontWeight: '500',
+    color: COLORS.text.primary,
   },
 });
 

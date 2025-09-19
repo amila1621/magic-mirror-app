@@ -76,6 +76,19 @@ const extractSecondaryColorsHex = (rawData) => {
 };
 
 /**
+ * Safely converts value to string, ensuring null/undefined become default value
+ * @param {any} value - Value to convert
+ * @param {string} defaultValue - Default value if input is null/undefined
+ * @returns {string} Safe string value
+ */
+const safeStringify = (value, defaultValue = 'Unknown') => {
+  if (value === null || value === undefined) {
+    return defaultValue;
+  }
+  return String(value);
+};
+
+/**
  * Transforms outfit data to a consistent format
  * @param {Object} rawData - Raw outfit data from API or navigation params
  * @param {Object} options - Transformation options
@@ -110,7 +123,7 @@ export const transformOutfitData = (rawData, options = {}) => {
     
     // Style data - handle nested insights structure
     style: {
-      category: rawData.insights?.style?.category || rawData.style?.category || rawData.style || 'Unknown',
+      category: safeStringify(rawData.insights?.style?.category || rawData.style?.category || rawData.style, 'Unknown'),
       formality: rawData.insights?.style?.formality || rawData.style?.formality,
       occasion: rawData.insights?.style?.occasion || rawData.style?.occasion || rawData.occasion,
       elements: rawData.insights?.style?.elements || rawData.style?.elements || []

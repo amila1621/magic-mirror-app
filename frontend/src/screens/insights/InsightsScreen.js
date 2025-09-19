@@ -650,7 +650,7 @@ const InsightsScreen = ({ route, navigation }) => {
           </View>
           <View style={styles.trendInfo}>
             <Text style={styles.trendTitle}>
-              {trend.name.replace(/_/g, " ")}
+              {(trend.name || 'Unknown').replace(/_/g, " ")}
             </Text>
             {trend.seasonality && (
               <Text style={styles.trendSeason}>{trend.seasonality}</Text>
@@ -723,7 +723,7 @@ const InsightsScreen = ({ route, navigation }) => {
             {renderGraphicIcon("style", COLORS.primary)}
             <Text style={styles.statLabel}>Style</Text>
             <Text style={styles.statValue}>
-              {safeAnalysisResults.style.category
+              {(safeAnalysisResults.style.category || 'Unknown')
                 .replace(/_/g, " ")
                 .split(" ")
                 .map((word) => word.charAt(0).toUpperCase() + word.slice(1))
@@ -781,6 +781,236 @@ const InsightsScreen = ({ route, navigation }) => {
             </TouchableOpacity>
             </View>
 
+        {/* Visual Progress Bars Section */}
+        <View style={styles.progressBarsContainer}>
+          <Text style={styles.progressBarsTitle}>Quick Insights</Text>
+          
+          {/* Check if we have any quick insights data */}
+          {(() => {
+            const hasOverallAppeal = safeAnalysisResults.overall_appeal?.confidence_rating;
+            const hasBodyFlattering = safeAnalysisResults.body_flattering?.silhouette_rating;
+            const hasOccasionData = safeAnalysisResults.occasion_appropriateness?.appropriateness_rating;
+            const hasQuickInsights = hasOverallAppeal || hasBodyFlattering || hasOccasionData;
+
+            if (!hasQuickInsights) {
+              return (
+                <View style={styles.noDataContainer}>
+                  <Text style={styles.noDataEmoji}>📊</Text>
+                  <Text style={styles.noDataText}>
+                    Quick insights will appear here once detailed analysis is complete
+                  </Text>
+                  <Text style={styles.noDataSubtext}>
+                    Check back for appeal ratings, body flattering analysis, and occasion suitability
+                  </Text>
+                </View>
+              );
+            }
+
+            return (
+              <>
+                {/* Overall Appeal Bar */}
+                {hasOverallAppeal && (
+                  <View style={styles.progressBarItem}>
+                    <View style={styles.progressBarHeader}>
+                      <View style={styles.progressBarIconContainer}>
+                        <Text style={styles.progressBarEmoji}>✨</Text>
+                      </View>
+                      <View style={styles.progressBarLabelContainer}>
+                        <Text style={styles.progressBarLabel}>Overall Appeal</Text>
+                        <Text style={styles.progressBarValue}>
+                          {Math.round(safeAnalysisResults.overall_appeal.confidence_rating * 100)}%
+                        </Text>
+                      </View>
+                    </View>
+                    <View style={styles.progressBarTrack}>
+                      <View 
+                        style={[
+                          styles.progressBarFill,
+                          styles.progressBarFillAppeal,
+                          { width: `${safeAnalysisResults.overall_appeal.confidence_rating * 100}%` }
+                        ]}
+                      />
+                    </View>
+                    {safeAnalysisResults.overall_appeal.flattering_assessment && (
+                      <Text style={styles.progressBarDescription} numberOfLines={2}>
+                        {safeAnalysisResults.overall_appeal.flattering_assessment}
+                      </Text>
+                    )}
+                  </View>
+                )}
+
+                {/* Body Flattering Bar */}
+                {hasBodyFlattering && (
+                  <View style={styles.progressBarItem}>
+                    <View style={styles.progressBarHeader}>
+                      <View style={styles.progressBarIconContainer}>
+                        <Text style={styles.progressBarEmoji}>💫</Text>
+                      </View>
+                      <View style={styles.progressBarLabelContainer}>
+                        <Text style={styles.progressBarLabel}>Body Flattering</Text>
+                        <Text style={styles.progressBarValue}>
+                          {Math.round(safeAnalysisResults.body_flattering.silhouette_rating * 100)}%
+                        </Text>
+                      </View>
+                    </View>
+                    <View style={styles.progressBarTrack}>
+                      <View 
+                        style={[
+                          styles.progressBarFill,
+                          styles.progressBarFillBody,
+                          { width: `${safeAnalysisResults.body_flattering.silhouette_rating * 100}%` }
+                        ]}
+                      />
+                    </View>
+                    {safeAnalysisResults.body_flattering.proportions_assessment && (
+                      <Text style={styles.progressBarDescription} numberOfLines={2}>
+                        {safeAnalysisResults.body_flattering.proportions_assessment}
+                      </Text>
+                    )}
+                  </View>
+                )}
+
+                {/* Occasion Suitability Bar */}
+                {hasOccasionData && (
+                  <View style={styles.progressBarItem}>
+                    <View style={styles.progressBarHeader}>
+                      <View style={styles.progressBarIconContainer}>
+                        <Text style={styles.progressBarEmoji}>🎯</Text>
+                      </View>
+                      <View style={styles.progressBarLabelContainer}>
+                        <Text style={styles.progressBarLabel}>Occasion Suitability</Text>
+                        <Text style={styles.progressBarValue}>
+                          {Math.round(safeAnalysisResults.occasion_appropriateness.appropriateness_rating * 100)}%
+                        </Text>
+                      </View>
+                    </View>
+                    <View style={styles.progressBarTrack}>
+                      <View 
+                        style={[
+                          styles.progressBarFill,
+                          styles.progressBarFillOccasion,
+                          { width: `${safeAnalysisResults.occasion_appropriateness.appropriateness_rating * 100}%` }
+                        ]}
+                      />
+                    </View>
+                    {safeAnalysisResults.occasion_appropriateness.context_notes && (
+                      <Text style={styles.progressBarDescription} numberOfLines={2}>
+                        {safeAnalysisResults.occasion_appropriateness.context_notes}
+                      </Text>
+                    )}
+                  </View>
+                )}
+              </>
+            );
+          })()}
+        </View>
+
+        {/* Enhanced Quick Summary */}
+        <View style={styles.quickSummaryContainer}>
+          <Text style={styles.quickSummaryTitle}>Quick Overview</Text>
+          
+          <View style={styles.enhancedStatsRow}>
+            {/* Confidence Rating */}
+            {safeAnalysisResults.overall_appeal?.confidence_rating && (
+              <View style={styles.enhancedStatCard}>
+                <View style={styles.enhancedStatIcon}>
+                  <Text style={styles.enhancedStatEmoji}>✨</Text>
+                </View>
+                <Text style={styles.enhancedStatLabel}>Confidence</Text>
+                <Text style={styles.enhancedStatValue}>
+                  {Math.round(safeAnalysisResults.overall_appeal.confidence_rating * 100)}%
+                </Text>
+                <View style={styles.miniRatingBar}>
+                  <View 
+                    style={[
+                      styles.miniRatingFill,
+                      { width: `${safeAnalysisResults.overall_appeal.confidence_rating * 100}%` }
+                    ]}
+                  />
+                </View>
+              </View>
+            )}
+
+            {/* Body Flattering Score */}
+            {safeAnalysisResults.body_flattering?.silhouette_rating && (
+              <View style={styles.enhancedStatCard}>
+                <View style={styles.enhancedStatIcon}>
+                  <Text style={styles.enhancedStatEmoji}>💫</Text>
+                </View>
+                <Text style={styles.enhancedStatLabel}>Flattering</Text>
+                <Text style={styles.enhancedStatValue}>
+                  {Math.round(safeAnalysisResults.body_flattering.silhouette_rating * 100)}%
+                </Text>
+                <View style={styles.miniRatingBar}>
+                  <View 
+                    style={[
+                      styles.miniRatingFill,
+                      { width: `${safeAnalysisResults.body_flattering.silhouette_rating * 100}%` }
+                    ]}
+                  />
+                </View>
+              </View>
+            )}
+
+            {/* Occasion Appropriateness */}
+            {safeAnalysisResults.occasion_appropriateness?.appropriateness_rating && (
+              <View style={styles.enhancedStatCard}>
+                <View style={styles.enhancedStatIcon}>
+                  <Text style={styles.enhancedStatEmoji}>🎯</Text>
+                </View>
+                <Text style={styles.enhancedStatLabel}>Occasion</Text>
+                <Text style={styles.enhancedStatValue}>
+                  {Math.round(safeAnalysisResults.occasion_appropriateness.appropriateness_rating * 100)}%
+                </Text>
+                <View style={styles.miniRatingBar}>
+                  <View 
+                    style={[
+                      styles.miniRatingFill,
+                      { width: `${safeAnalysisResults.occasion_appropriateness.appropriateness_rating * 100}%` }
+                    ]}
+                  />
+                </View>
+              </View>
+            )}
+          </View>
+
+          {/* Quick Highlights */}
+          <View style={styles.quickHighlights}>
+            {/* First Impression */}
+            {safeAnalysisResults.overall_appeal?.first_impression && (
+              <View style={styles.highlightCard}>
+                <Text style={styles.highlightLabel}>First Impression</Text>
+                <Text style={styles.highlightText} numberOfLines={2}>
+                  "{safeAnalysisResults.overall_appeal.first_impression}"
+                </Text>
+              </View>
+            )}
+
+            {/* Top Suggestion */}
+            {Array.isArray(safeAnalysisResults.suggestions) && 
+             safeAnalysisResults.suggestions.find(s => s.priority === 'high') && (
+              <View style={styles.highlightCard}>
+                <Text style={styles.highlightLabel}>Quick Win 🔥</Text>
+                <Text style={styles.highlightText} numberOfLines={2}>
+                  {safeAnalysisResults.suggestions.find(s => s.priority === 'high')?.text || 
+                   safeAnalysisResults.suggestions.find(s => s.priority === 'high')}
+                </Text>
+              </View>
+            )}
+          </View>
+
+          {/* Call to Action */}
+          <TouchableOpacity 
+            style={styles.viewMoreButton}
+            onPress={() => navigation.navigate(SCREENS.OUTFIT_DETAILS, {
+              outfitId: safeAnalysisResults.id,
+              outfit: safeAnalysisResults
+            })}
+          >
+            <Text style={styles.viewMoreText}>View Complete Analysis</Text>
+            <ArrowRightIcon size={16} color={COLORS.white} />
+          </TouchableOpacity>
+        </View>
 
         {/* Horizontal Card Container - Style Profile & Suggestions */}
         <ScrollView 
@@ -811,7 +1041,7 @@ const InsightsScreen = ({ route, navigation }) => {
                 style={styles.fitAssessmentCard}
               >
                 <View style={styles.fitScoreContainer}>
-                  <View style={styles.fitAssessmentContent}>
+                  <View style={styles.fitAssessmentText}>
                     <Text style={styles.cardParagraph}>
                       {safeAnalysisResults.fit.overall_assessment}
                     </Text>
@@ -1285,7 +1515,7 @@ const InsightsScreen = ({ route, navigation }) => {
                       <StyleIcon size={48} color={COLORS.primary} />
                     </View>
                     <Text style={styles.modalStyleName}>
-                      {selectedData.style.category.replace(/_/g, " ")}
+                      {(selectedData.style.category || 'Unknown').replace(/_/g, " ")}
                     </Text>
                     <Text style={styles.modalStyleDescription}>
                       {selectedData.style.description ||
@@ -1368,7 +1598,7 @@ const InsightsScreen = ({ route, navigation }) => {
                                 style={styles.modalStyleElementBadge}
                               >
                                 <Text style={styles.modalStyleElementText}>
-                                  {element.replace(/_/g, " ")}
+                                  {(element || 'Unknown').replace(/_/g, " ")}
                                 </Text>
                               </View>
                             )
@@ -1385,7 +1615,8 @@ const InsightsScreen = ({ route, navigation }) => {
                         safeAnalysisResults.occasion) &&
                         `Perfect for ${(
                           safeAnalysisResults.style.occasion ||
-                          safeAnalysisResults.occasion
+                          safeAnalysisResults.occasion ||
+                          'casual'
                         ).replace(/_/g, " ")} occasions. `}
                       {safeAnalysisResults.style.formality &&
                         `Formality level: ${safeAnalysisResults.style.formality}.`}
@@ -1709,7 +1940,7 @@ const InsightsScreen = ({ route, navigation }) => {
                         </View>
                         <View style={styles.modalTrendCardContent}>
                           <Text style={styles.modalTrendCardTitle}>
-                            {trend.name.replace(/_/g, " ")}
+                            {(trend.name || 'Unknown').replace(/_/g, " ")}
                           </Text>
                           {trend.seasonality && (
                             <Text style={styles.modalTrendCardSeason}>
@@ -1744,7 +1975,7 @@ const InsightsScreen = ({ route, navigation }) => {
                     <TrendingUpIcon size={48} color={COLORS.accent} />
                   </View>
                   <Text style={styles.modalTrendName}>
-                    {selectedData.trend.trend.name.replace(/_/g, " ")}
+                    {(selectedData.trend.trend.name || 'Unknown').replace(/_/g, " ")}
                   </Text>
                   <Text style={styles.modalTrendMatch}>
                     {selectedData.trend.matchPercentage}% Match
@@ -3986,6 +4217,226 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     alignItems: 'center',
     borderRadius: 20,
+  },
+
+  // Enhanced Quick Summary Styles
+  quickSummaryContainer: {
+    backgroundColor: COLORS.white,
+    borderRadius: 16,
+    padding: 20,
+    marginHorizontal: 16,
+    marginBottom: 20,
+    shadowColor: COLORS.black,
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.06,
+    shadowRadius: 8,
+    elevation: 3,
+  },
+  quickSummaryTitle: {
+    fontSize: 18,
+    fontWeight: 'bold',
+    color: COLORS.text.primary,
+    marginBottom: 16,
+    textAlign: 'center',
+  },
+  enhancedStatsRow: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    marginBottom: 20,
+    gap: 12,
+  },
+  enhancedStatCard: {
+    flex: 1,
+    backgroundColor: COLORS.backgroundSecondary,
+    borderRadius: 12,
+    padding: 16,
+    alignItems: 'center',
+    borderWidth: 1,
+    borderColor: COLORS.gray[100],
+  },
+  enhancedStatIcon: {
+    marginBottom: 8,
+  },
+  enhancedStatEmoji: {
+    fontSize: 24,
+  },
+  enhancedStatLabel: {
+    fontSize: 12,
+    fontWeight: '600',
+    color: COLORS.text.secondary,
+    marginBottom: 4,
+    textTransform: 'uppercase',
+    letterSpacing: 0.5,
+  },
+  enhancedStatValue: {
+    fontSize: 20,
+    fontWeight: 'bold',
+    color: COLORS.primary,
+    marginBottom: 8,
+  },
+  miniRatingBar: {
+    width: '100%',
+    height: 4,
+    backgroundColor: COLORS.gray[200],
+    borderRadius: 2,
+    overflow: 'hidden',
+  },
+  miniRatingFill: {
+    height: '100%',
+    backgroundColor: COLORS.success,
+    borderRadius: 2,
+  },
+  quickHighlights: {
+    flexDirection: 'row',
+    gap: 12,
+    marginBottom: 20,
+  },
+  highlightCard: {
+    flex: 1,
+    backgroundColor: COLORS.primary + '10',
+    borderRadius: 12,
+    padding: 12,
+    borderWidth: 1,
+    borderColor: COLORS.primary + '20',
+  },
+  highlightLabel: {
+    fontSize: 11,
+    fontWeight: '600',
+    color: COLORS.primary,
+    marginBottom: 6,
+    textTransform: 'uppercase',
+    letterSpacing: 0.5,
+  },
+  highlightText: {
+    fontSize: 13,
+    color: COLORS.text.primary,
+    lineHeight: 18,
+    fontStyle: 'italic',
+  },
+  viewMoreButton: {
+    backgroundColor: COLORS.primary,
+    borderRadius: 12,
+    paddingVertical: 16,
+    paddingHorizontal: 20,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 8,
+  },
+  viewMoreText: {
+    fontSize: 16,
+    fontWeight: '600',
+    color: COLORS.white,
+  },
+
+  // Progress Bars Section Styles
+  progressBarsContainer: {
+    backgroundColor: COLORS.white,
+    borderRadius: 16,
+    padding: 20,
+    marginHorizontal: 16,
+    marginBottom: 20,
+    shadowColor: COLORS.black,
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.06,
+    shadowRadius: 8,
+    elevation: 3,
+  },
+  progressBarsTitle: {
+    fontSize: 18,
+    fontWeight: 'bold',
+    color: COLORS.text.primary,
+    marginBottom: 20,
+    textAlign: 'center',
+  },
+  progressBarItem: {
+    marginBottom: 20,
+  },
+  progressBarHeader: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    marginBottom: 12,
+  },
+  progressBarIconContainer: {
+    width: 40,
+    height: 40,
+    borderRadius: 20,
+    backgroundColor: COLORS.backgroundSecondary,
+    justifyContent: 'center',
+    alignItems: 'center',
+    marginRight: 12,
+  },
+  progressBarEmoji: {
+    fontSize: 20,
+  },
+  progressBarLabelContainer: {
+    flex: 1,
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+  },
+  progressBarLabel: {
+    fontSize: 16,
+    fontWeight: '600',
+    color: COLORS.text.primary,
+  },
+  progressBarValue: {
+    fontSize: 18,
+    fontWeight: 'bold',
+    color: COLORS.primary,
+  },
+  progressBarTrack: {
+    height: 10,
+    backgroundColor: COLORS.gray[200],
+    borderRadius: 5,
+    overflow: 'hidden',
+    marginBottom: 8,
+  },
+  progressBarFill: {
+    height: '100%',
+    borderRadius: 5,
+  },
+  progressBarFillAppeal: {
+    backgroundColor: COLORS.success,
+  },
+  progressBarFillBody: {
+    backgroundColor: COLORS.primary,
+  },
+  progressBarFillOccasion: {
+    backgroundColor: COLORS.accent,
+  },
+  progressBarDescription: {
+    fontSize: 14,
+    color: COLORS.text.secondary,
+    lineHeight: 20,
+    fontStyle: 'italic',
+  },
+  
+  // No Data Container Styles
+  noDataContainer: {
+    alignItems: 'center',
+    paddingVertical: 40,
+    paddingHorizontal: 20,
+  },
+  noDataEmoji: {
+    fontSize: 48,
+    marginBottom: 16,
+    opacity: 0.6,
+  },
+  noDataText: {
+    fontSize: 16,
+    fontWeight: '600',
+    color: COLORS.text.primary,
+    textAlign: 'center',
+    marginBottom: 8,
+    lineHeight: 24,
+  },
+  noDataSubtext: {
+    fontSize: 14,
+    color: COLORS.text.secondary,
+    textAlign: 'center',
+    lineHeight: 20,
+    opacity: 0.8,
   },
 });
 

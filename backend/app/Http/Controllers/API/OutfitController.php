@@ -137,9 +137,11 @@ class OutfitController extends Controller
                     'image_url' => $outfit->image_url,
                     // Flatten the insights structure to make frontend access easier
                     'colors' => $insights->colors ?? null,
-                    'style' => $insights->style ?? null,
-                    'fit' => $insights->fit ?? null,
+                    'style' => $insights->style ?? $insights->style_personality ?? null,
+                    'fit' => $insights->fit ?? $insights->body_flattering ?? null,
                     'trends' => $insights->trends ?? [],
+                    'overall_appeal' => $insights->overall_appeal ?? null,
+                    'occasion_appropriateness' => $insights->occasion_appropriateness ?? null,
                     'suggestions' => $suggestions ?? [],
                     // Also keep the original nested structure for backward compatibility
                     'insights' => $insights,
@@ -216,15 +218,45 @@ class OutfitController extends Controller
         
         // Properly decode JSON fields
         if (is_string($outfit->insights)) {
-            $outfit->insights = json_decode($outfit->insights);
+            $outfit->insights = json_decode($outfit->insights, true); // true for associative array
         }
         if (is_string($outfit->suggestions)) {
-            $outfit->suggestions = json_decode($outfit->suggestions);
+            $outfit->suggestions = json_decode($outfit->suggestions, true); // true for associative array
         }
+
+        // Create enhanced response with flattened insights structure (same as analyzeOutfit)
+        $insights = $outfit->insights ?? [];
+        $suggestions = $outfit->suggestions ?? [];
+        
+        $enhancedOutfit = [
+            'id' => $outfit->id,
+            'image_url' => $outfit->image_url,
+            'created_at' => $outfit->created_at,
+            'updated_at' => $outfit->updated_at,
+            'is_favorite' => $outfit->is_favorite,
+            'title' => $outfit->title,
+            
+            // Flatten the insights structure to make frontend access easier
+            'colors' => $insights['colors'] ?? null,
+            'style' => $insights['style'] ?? $insights['style_personality'] ?? null,
+            'fit' => $insights['fit'] ?? $insights['body_flattering'] ?? null,
+            'trends' => $insights['trends'] ?? [],
+            'overall_appeal' => $insights['overall_appeal'] ?? null,
+            'body_flattering' => $insights['body_flattering'] ?? null,
+            'occasion_appropriateness' => $insights['occasion_appropriateness'] ?? null,
+            'style_personality' => $insights['style_personality'] ?? null,
+            'suggestions' => $suggestions ?? [],
+            
+            // Also keep the original nested structure for backward compatibility
+            'insights' => $insights,
+            
+            // Include tags
+            'tags' => $outfit->tags
+        ];
 
         return response()->json([
             'success' => true,
-            'data' => $outfit
+            'data' => $enhancedOutfit
         ]);
 
         } catch (\Exception $e) {
@@ -416,17 +448,29 @@ class OutfitController extends Controller
             }
         }
         
-        // Add style category tag
-        $tagNames[] = $analysis['insights']['style']['category'];
-        
-        // Add style element tags
-        foreach ($analysis['insights']['style']['elements'] as $element) {
-            $tagNames[] = $element;
+        // Add style category tag - handle both old and new format
+        if (isset($analysis['insights']['style_personality']['style_category'])) {
+            // New format
+            $tagNames[] = $analysis['insights']['style_personality']['style_category'];
+        } elseif (isset($analysis['insights']['style']['category'])) {
+            // Old format (for backward compatibility)
+            $tagNames[] = $analysis['insights']['style']['category'];
         }
         
-        // Add trend tags
-        foreach ($analysis['insights']['trends'] as $trend) {
-            $tagNames[] = $trend['name'];
+        // Add style element tags - handle both old and new format
+        if (isset($analysis['insights']['style']['elements'])) {
+            // Old format
+            foreach ($analysis['insights']['style']['elements'] as $element) {
+                $tagNames[] = $element;
+            }
+        }
+        
+        // Add trend tags - handle both old and new format
+        if (isset($analysis['insights']['trends'])) {
+            // Old format
+            foreach ($analysis['insights']['trends'] as $trend) {
+                $tagNames[] = $trend['name'];
+            }
         }
         
         // Create tags and attach to outfit (avoid duplicates)

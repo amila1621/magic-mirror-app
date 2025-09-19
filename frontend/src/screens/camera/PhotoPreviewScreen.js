@@ -106,12 +106,20 @@ const PhotoPreviewScreen = ({ route, navigation }) => {
                 category: 'Unknown'
               }
             },
-            colors: analysisData.insights?.colors || {
+            // Enhanced insights data - pass the nested structure from insights
+            overall_appeal: analysisData.insights?.overall_appeal || analysisData.overall_appeal,
+            body_flattering: analysisData.insights?.body_flattering || analysisData.body_flattering,
+            occasion_appropriateness: analysisData.insights?.occasion_appropriateness || analysisData.occasion_appropriateness,
+            style_personality: analysisData.insights?.style_personality || analysisData.style_personality,
+            // Flattened data for backward compatibility
+            colors: analysisData.colors || analysisData.insights?.colors || {
               primary: 'Unknown',
               secondary: [],
-              harmony: 0
+              harmony_rating: 0
             },
-            style: analysisData.insights?.style?.category || 'Unknown',
+            style: analysisData.style || analysisData.insights?.style || {
+              category: analysisData.insights?.style?.category || analysisData.insights?.style_personality?.style_category || 'Unknown'
+            },
             suggestions: analysisData.suggestions || [],
             tags: analysisData.tags || [],
             occasion: occasion,
