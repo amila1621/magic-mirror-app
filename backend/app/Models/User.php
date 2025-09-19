@@ -97,7 +97,7 @@ class User extends Authenticatable
 
         // For free users, check if they've used their daily analysis
         if ($this->last_analysis_date && $this->last_analysis_date->isToday()) {
-            return $this->daily_analysis_count >= 10;
+            return $this->daily_analysis_count >= 20;
         }
 
         // Reset counter if it's a new day
