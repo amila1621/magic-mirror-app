@@ -905,7 +905,7 @@ const InsightsScreen = ({ route, navigation }) => {
             style={styles.askMirrorButton}
             onPress={() => setModals(prev => ({ ...prev, chatModal: true }))}
           >
-            <Text style={styles.askMirrorButtonText}>Chat with Maya 💬</Text>
+            <Text style={styles.askMirrorButtonText}>Ask the Mirror</Text>
             <Text style={styles.askMirrorButtonSubtext}>Your personal style advisor is ready to talk!</Text>
           </TouchableOpacity>
         </View>
