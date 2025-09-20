@@ -135,14 +135,20 @@ class OutfitController extends Controller
                 'data' => [
                     'id' => $outfit->id,
                     'image_url' => $outfit->image_url,
+                    'created_at' => $outfit->created_at,
+                    'is_favorite' => $outfit->is_favorite,
+                    'title' => $outfit->title,
                     // Flatten the insights structure to make frontend access easier
                     'colors' => $insights->colors ?? null,
                     'style' => $insights->style ?? $insights->style_personality ?? null,
                     'fit' => $insights->fit ?? $insights->body_flattering ?? null,
                     'trends' => $insights->trends ?? [],
                     'overall_appeal' => $insights->overall_appeal ?? null,
+                    'body_flattering' => $insights->body_flattering ?? null,
                     'occasion_appropriateness' => $insights->occasion_appropriateness ?? null,
+                    'style_personality' => $insights->style_personality ?? null,
                     'suggestions' => $suggestions ?? [],
+                    'occasion' => $outfit->occasion,
                     // Also keep the original nested structure for backward compatibility
                     'insights' => $insights,
                 ]

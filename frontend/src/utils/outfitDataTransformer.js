@@ -117,7 +117,7 @@ export const transformOutfitData = (rawData, options = {}) => {
       secondaryHex: extractSecondaryColorsHex(rawData),
       harmony: rawData.insights?.colors?.harmony || rawData.colors?.harmony || 0,
       harmony_rating: rawData.insights?.colors?.harmony_rating || rawData.colors?.harmony_rating || rawData.colors?.harmony || 0,
-      harmony_assessment: rawData.insights?.colors?.harmony_assessment || rawData.colors?.harmony_assessment,
+      harmony_assessment: rawData.insights?.colors?.harmony_assessment || rawData.insights?.colors?.color_confidence || rawData.colors?.harmony_assessment || rawData.colors?.color_confidence,
       palette: rawData.insights?.colors?.palette || rawData.colors?.palette
     },
     
@@ -143,6 +143,12 @@ export const transformOutfitData = (rawData, options = {}) => {
     
     // Occasion
     occasion: rawData.occasion,
+    
+    // Quick Insights fields - handle both flattened and nested structures
+    overall_appeal: rawData.overall_appeal || rawData.insights?.overall_appeal,
+    body_flattering: rawData.body_flattering || rawData.insights?.body_flattering,
+    occasion_appropriateness: rawData.occasion_appropriateness || rawData.insights?.occasion_appropriateness,
+    style_personality: rawData.style_personality || rawData.insights?.style_personality,
     
     // Store full insights for backward compatibility
     insights: rawData.insights,
