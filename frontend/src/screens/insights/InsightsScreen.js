@@ -25,6 +25,9 @@ import {
   MoreIcon,
   ArrowRightIcon,
   ChatIcon,
+  SparkleIcon,
+  FullBodyIcon,
+  TargetIcon,
 } from "../../utils/MaterialIcons";
 import outfitApi from "../../api/outfitApi";
 import { withRateLimit } from "../../utils/rateLimiter";
@@ -307,8 +310,8 @@ const InsightsScreen = ({ route, navigation }) => {
       },
       color: {
         icon: ColorLensIcon,
-        background: `${COLORS.mint}15`,
-        border: `${COLORS.mint}30`,
+        background: `${color}15`,
+        border: `${color}30`,
       },
       trend: {
         icon: TrendingUpIcon,
@@ -374,15 +377,8 @@ const InsightsScreen = ({ route, navigation }) => {
     const circumference = radius * 2 * Math.PI;
     const strokeDashoffset = circumference - (percentage / 100) * circumference;
 
-    // Dynamic color based on score
-    const getScoreColor = (score) => {
-      if (score >= 0.8) return COLORS.success;
-      if (score >= 0.6) return COLORS.mint;
-      if (score >= 0.4) return COLORS.warning;
-      return COLORS.error;
-    };
-
-    const scoreColor = getScoreColor(score);
+    // Use primary color for consistency
+    const scoreColor = COLORS.primary;
 
     return (
       <View style={styles.enhancedProgressContainer}>
@@ -738,7 +734,7 @@ const InsightsScreen = ({ route, navigation }) => {
               })
             }
           >
-            {renderGraphicIcon("color", COLORS.mint)}
+            {renderGraphicIcon("color", COLORS.primary)}
             <Text style={styles.statLabel}>Color Harmony</Text>
             <Text style={styles.statValue}>
               {Math.round(safeAnalysisResults.colors.harmony_rating * 100)}%
@@ -776,7 +772,7 @@ const InsightsScreen = ({ route, navigation }) => {
             if (!hasQuickInsights) {
               return (
                 <View style={styles.noDataContainer}>
-                  <Text style={styles.noDataEmoji}></Text>
+                  <SparkleIcon size={48} color={COLORS.lightGray} />
                   <Text style={styles.noDataText}>
                     Quick insights will appear here once detailed analysis is complete
                   </Text>
@@ -794,7 +790,7 @@ const InsightsScreen = ({ route, navigation }) => {
                   <View style={styles.progressBarItem}>
                     <View style={styles.progressBarHeader}>
                       <View style={styles.progressBarIconContainer}>
-                        <Text style={styles.progressBarEmoji}>✨</Text>
+                        <SparkleIcon size={20} color={COLORS.success} />
                       </View>
                       <View style={styles.progressBarLabelContainer}>
                         <Text style={styles.progressBarLabel}>Overall Appeal</Text>
@@ -813,7 +809,7 @@ const InsightsScreen = ({ route, navigation }) => {
                       />
                     </View>
                     {safeAnalysisResults.overall_appeal.flattering_assessment && (
-                      <Text style={styles.progressBarDescription} numberOfLines={2}>
+                      <Text style={styles.progressBarDescription}>
                         {safeAnalysisResults.overall_appeal.flattering_assessment}
                       </Text>
                     )}
@@ -825,7 +821,7 @@ const InsightsScreen = ({ route, navigation }) => {
                   <View style={styles.progressBarItem}>
                     <View style={styles.progressBarHeader}>
                       <View style={styles.progressBarIconContainer}>
-                        <Text style={styles.progressBarEmoji}>💫</Text>
+                        <FullBodyIcon size={20} color={COLORS.primary} />
                       </View>
                       <View style={styles.progressBarLabelContainer}>
                         <Text style={styles.progressBarLabel}>Body Flattering</Text>
@@ -844,7 +840,7 @@ const InsightsScreen = ({ route, navigation }) => {
                       />
                     </View>
                     {safeAnalysisResults.body_flattering.proportions_assessment && (
-                      <Text style={styles.progressBarDescription} numberOfLines={2}>
+                      <Text style={styles.progressBarDescription}>
                         {safeAnalysisResults.body_flattering.proportions_assessment}
                       </Text>
                     )}
@@ -856,7 +852,7 @@ const InsightsScreen = ({ route, navigation }) => {
                   <View style={styles.progressBarItem}>
                     <View style={styles.progressBarHeader}>
                       <View style={styles.progressBarIconContainer}>
-                        <Text style={styles.progressBarEmoji}>🎯</Text>
+                        <TargetIcon size={20} color={COLORS.accent} />
                       </View>
                       <View style={styles.progressBarLabelContainer}>
                         <Text style={styles.progressBarLabel}>Occasion Suitability</Text>
@@ -875,7 +871,7 @@ const InsightsScreen = ({ route, navigation }) => {
                       />
                     </View>
                     {safeAnalysisResults.occasion_appropriateness.context_notes && (
-                      <Text style={styles.progressBarDescription} numberOfLines={2}>
+                      <Text style={styles.progressBarDescription}>
                         {safeAnalysisResults.occasion_appropriateness.context_notes}
                       </Text>
                     )}
@@ -898,7 +894,7 @@ const InsightsScreen = ({ route, navigation }) => {
             {safeAnalysisResults.overall_appeal?.first_impression && (
               <View style={styles.highlightCard}>
                 <Text style={styles.highlightLabel}>First Impression</Text>
-                <Text style={styles.highlightText} numberOfLines={2}>
+                <Text style={styles.highlightText}>
                   "{safeAnalysisResults.overall_appeal.first_impression}"
                 </Text>
               </View>
@@ -909,7 +905,7 @@ const InsightsScreen = ({ route, navigation }) => {
              safeAnalysisResults.suggestions.length > 0 && (
               <View style={styles.highlightCard}>
                 <Text style={styles.highlightLabel}>Quick Win </Text>
-                <Text style={styles.highlightText} numberOfLines={2}>
+                <Text style={styles.highlightText}>
                   {safeAnalysisResults.suggestions.find(s => s.priority === 'high')?.text || 
                    safeAnalysisResults.suggestions[0]?.text || 
                    (typeof safeAnalysisResults.suggestions[0] === 'string' ? safeAnalysisResults.suggestions[0] : '')}
@@ -1012,7 +1008,8 @@ const InsightsScreen = ({ route, navigation }) => {
                     {renderProgressRing(
                       safeAnalysisResults.colors.harmony_rating * 100,
                       120,
-                      12
+                      12,
+                      COLORS.primary
                     )}
                     <View style={styles.modalHarmonyInfo}>
                      
@@ -1229,7 +1226,8 @@ const InsightsScreen = ({ route, navigation }) => {
                     selectedData.color.percentage ||
                       safeAnalysisResults.colors.harmony_rating * 100,
                     120,
-                    12
+                    12,
+                    COLORS.primary
                   )}
                   <View style={styles.modalHarmonyInfo}>
                     <Text style={styles.modalHarmonyText}>
@@ -1885,7 +1883,7 @@ const styles = StyleSheet.create({
   statValue: {
     fontSize: 13,
     fontWeight: "bold",
-    color: COLORS.text.primary,
+    color: COLORS.primary,
     marginBottom: 4,
     textAlign: "center",
   },
@@ -4174,9 +4172,6 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     marginRight: 12,
   },
-  progressBarEmoji: {
-    fontSize: 20,
-  },
   progressBarLabelContainer: {
     flex: 1,
     flexDirection: 'row',
@@ -4225,11 +4220,6 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     paddingVertical: 40,
     paddingHorizontal: 20,
-  },
-  noDataEmoji: {
-    fontSize: 48,
-    marginBottom: 16,
-    opacity: 0.6,
   },
   noDataText: {
     fontSize: 16,

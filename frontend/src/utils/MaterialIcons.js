@@ -1,5 +1,5 @@
 import React from 'react';
-import MaterialIcons from 'react-native-vector-icons/MaterialIcons';
+import { MaterialIcons } from '@expo/vector-icons';
 import { COLORS } from '../constants/colors';
 
 // Default icon size and colors
@@ -137,4 +137,17 @@ export const GenderIcon = ({ size = DEFAULT_SIZE, color = DEFAULT_COLOR, ...prop
 
 export const PrivacyIcon = ({ size = DEFAULT_SIZE, color = DEFAULT_COLOR, ...props }) => (
   <MaterialIcons name="privacy-tip" size={size} color={color} {...props} />
+);
+
+// Analysis Icons
+export const SparkleIcon = ({ size = DEFAULT_SIZE, color = DEFAULT_COLOR, ...props }) => (
+  <MaterialIcons name="auto-awesome" size={size} color={color} {...props} />
+);
+
+export const TargetIcon = ({ size = DEFAULT_SIZE, color = DEFAULT_COLOR, ...props }) => (
+  <MaterialIcons name="gps-fixed" size={size} color={color} {...props} />
+);
+
+export const FullBodyIcon = ({ size = DEFAULT_SIZE, color = DEFAULT_COLOR, ...props }) => (
+  <MaterialIcons name="accessibility" size={size} color={color} {...props} />
 );
