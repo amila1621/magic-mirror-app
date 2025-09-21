@@ -1,16 +1,16 @@
 {
   "expo": {
-    "name": "Fashion Insight App",
-    "slug": "fashion-insight-app",
+    "name": "Magic Mirror",
+    "slug": "magic-mirror",
     "version": "1.0.0",
     "orientation": "portrait",
-    "icon": "./assets/icon.png",
+    "icon": "./assets/images/icon.png",
     "userInterfaceStyle": "light",
     "scheme": "fashioninsight",
     "splash": {
-      "image": "./assets/splash-icon.png",
+      "image": "./assets/images/splash-icon.png",
       "resizeMode": "contain",
-      "backgroundColor": "#8B5CF6"
+      "backgroundColor": "#FFFFFF"
     },
     "updates": {
       "fallbackToCacheTimeout": 0
@@ -38,8 +38,8 @@
     },
     "android": {
       "adaptiveIcon": {
-        "foregroundImage": "./assets/adaptive-icon.png",
-        "backgroundColor": "#8B5CF6"
+        "foregroundImage": "./assets/images/adaptive-icon.png",
+        "backgroundColor": "#FFFFFF"
       },
       "package": "com.fashioninsight.app",
       "permissions": [
@@ -90,11 +90,9 @@
       [
         "expo-notifications",
         {
-          "icon": "./assets/icon.png",
+          "icon": "./assets/images/icon.png",
           "color": "#8B5CF6",
-          "sounds": [
-            "./assets/notification-sound.wav"
-          ],
+          "sounds": [],
           "mode": "production"
         }
       ],

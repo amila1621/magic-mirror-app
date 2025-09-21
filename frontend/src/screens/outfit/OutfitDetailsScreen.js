@@ -11,7 +11,7 @@ import {
   Modal,
 } from 'react-native';
 import { COLORS } from '../../constants/colors';
-import { BackIcon, HeartIcon, ShareIcon, ColorLensIcon, TrendingUpIcon, ChatIcon } from '../../utils/MaterialIcons';
+import { BackIcon, HeartIcon, ShareIcon, ColorLensIcon, TrendingUpIcon, ChatIcon, FullBodyIcon } from '../../utils/MaterialIcons';
 import outfitApi from '../../api/outfitApi';
 import { AppHeader } from '../../components';
 import { AIChatModal } from '../../components/chat';
@@ -26,9 +26,9 @@ const OutfitDetailsScreen = ({ route, navigation }) => {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
   const [isFavorite, setIsFavorite] = useState(false);
-  const [showColorModal, setShowColorModal] = useState(false);
   const [showTrendsModal, setShowTrendsModal] = useState(false);
   const [showChatModal, setShowChatModal] = useState(false);
+
 
   useEffect(() => {
     fetchOutfitDetails();
@@ -296,42 +296,19 @@ const OutfitDetailsScreen = ({ route, navigation }) => {
                       </View>
                     )}
                     
+
+                    {/* First Impression */}
+                    {insightsData.overall_appeal && insightsData.overall_appeal.first_impression && (
+                      <View style={styles.impressionCard}>
+                        <Text style={styles.impressionLabel}>First Impression:</Text>
+                        <Text style={styles.impressionText}>
+                          "{insightsData.overall_appeal.first_impression}"
+                        </Text>
+                      </View>
+                    )}
+
                     {/* Quick Analysis Buttons */}
                     <View style={styles.quickAnalysisContainer}>
-                      {/* Color Analysis Button */}
-                      {insightsData.colors && (
-                        <TouchableOpacity 
-                          style={[styles.analysisButton, styles.colorAnalysisButton]}
-                          onPress={() => setShowColorModal(true)}
-                        >
-                          <View style={styles.analysisButtonContent}>
-                            <View style={styles.analysisIconContainer}>
-                              <View style={styles.colorIconWrapper}>
-                                <ColorLensIcon size={20} color={COLORS.white} />
-                                <View style={styles.colorPreviewMini}>
-                                  <View style={[styles.colorDotMini, { backgroundColor: insightsData.colors.primary || COLORS.primary }]} />
-                                  {insightsData.colors.secondary?.[0] && (
-                                    <View style={[styles.colorDotMini, { backgroundColor: insightsData.colors.secondary[0] }]} />
-                                  )}
-                                </View>
-                              </View>
-                            </View>
-                            <View style={styles.analysisButtonText}>
-                              <Text style={styles.analysisButtonTitle}>Color Analysis</Text>
-                              <Text style={styles.analysisButtonSubtitle}>
-                                {insightsData.colors.harmony_rating ? 
-                                  `${Math.round(insightsData.colors.harmony_rating * 100)}% Harmony` : 
-                                  'View Color Details'
-                                }
-                              </Text>
-                            </View>
-                            <View style={styles.analysisButtonIndicator}>
-                              <Text style={styles.indicatorText}>→</Text>
-                            </View>
-                          </View>
-                        </TouchableOpacity>
-                      )}
-
                       {/* Trends Analysis Button */}
                       {insightsData.trends && insightsData.trends.length > 0 && (
                         <TouchableOpacity 
@@ -394,33 +371,36 @@ const OutfitDetailsScreen = ({ route, navigation }) => {
             }
 
             return insightsData.overall_appeal ? (
-              <View style={styles.section}>
-                <Text style={styles.sectionTitle}>Overall Appeal</Text>
-                
-                {/* Confidence Rating */}
-                {insightsData.overall_appeal.confidence_rating && (
-                  <View style={styles.ratingContainer}>
-                    <Text style={styles.ratingLabel}>Confidence Rating</Text>
-                    <View style={styles.ratingBarContainer}>
-                      <View style={styles.ratingBar}>
-                        <View 
-                          style={[
-                            styles.ratingFill,
-                            { width: `${insightsData.overall_appeal.confidence_rating * 100}%` }
-                          ]}
-                        />
-                      </View>
-                      <Text style={styles.ratingText}>
+              <View style={styles.overallAppealCard}>
+                <View style={styles.cardHeader}>
+                  <Text style={styles.cardTitle}>Overall Appeal</Text>
+                  {insightsData.overall_appeal.confidence_rating && (
+                    <View style={styles.confidenceBadge}>
+                      <Text style={styles.confidenceText}>
                         {Math.round(insightsData.overall_appeal.confidence_rating * 100)}%
                       </Text>
+                    </View>
+                  )}
+                </View>
+                
+                {/* Confidence Progress Bar */}
+                {insightsData.overall_appeal.confidence_rating && (
+                  <View style={styles.cardProgressContainer}>
+                    <View style={styles.cardProgressBar}>
+                      <View 
+                        style={[
+                          styles.cardProgressFill,
+                          { width: `${insightsData.overall_appeal.confidence_rating * 100}%` }
+                        ]}
+                      />
                     </View>
                   </View>
                 )}
                 
-                {/* Flattering Assessment */}
+                {/* Assessment Content */}
                 {insightsData.overall_appeal.flattering_assessment && (
-                  <View style={styles.assessmentCard}>
-                    <Text style={styles.assessmentText}>
+                  <View style={styles.cardContent}>
+                    <Text style={styles.cardContentText}>
                       {insightsData.overall_appeal.flattering_assessment}
                     </Text>
                   </View>
@@ -428,25 +408,23 @@ const OutfitDetailsScreen = ({ route, navigation }) => {
                 
                 {/* Standout Positives */}
                 {insightsData.overall_appeal.standout_positives && (
-                  <View style={styles.positivesSection}>
-                    <Text style={styles.positivesTitle}>✨ What Works Great:</Text>
-                    {insightsData.overall_appeal.standout_positives.map((positive, index) => (
-                      <View key={index} style={styles.positiveItem}>
-                        <Text style={styles.positiveText}>✓ {positive}</Text>
+                  <View style={styles.cardPositives}>
+                    <Text style={styles.cardPositivesTitle}>What Works Great</Text>
+                    {insightsData.overall_appeal.standout_positives.slice(0, 3).map((positive, index) => (
+                      <View key={index} style={styles.cardPositiveItem}>
+                        <Text style={styles.cardPositiveText}>{positive}</Text>
                       </View>
                     ))}
                   </View>
                 )}
                 
-                {/* First Impression */}
-                {insightsData.overall_appeal.first_impression && (
-                  <View style={styles.impressionCard}>
-                    <Text style={styles.impressionLabel}>First Impression:</Text>
-                    <Text style={styles.impressionText}>
-                      "{insightsData.overall_appeal.first_impression}"
-                    </Text>
-                  </View>
-                )}
+                {/* Human Illustration */}
+                <View style={styles.cardIllustration}>
+                  <FullBodyIcon 
+                    size={28} 
+                    color={COLORS.primary + '25'} 
+                  />
+                </View>
               </View>
             ) : null;
           })()}
@@ -463,33 +441,36 @@ const OutfitDetailsScreen = ({ route, navigation }) => {
             }
 
             return insightsData.body_flattering ? (
-              <View style={styles.section}>
-                <Text style={styles.sectionTitle}>Body Flattering Analysis</Text>
-                
-                {/* Silhouette Rating */}
-                {insightsData.body_flattering.silhouette_rating && (
-                  <View style={styles.ratingContainer}>
-                    <Text style={styles.ratingLabel}>Silhouette Score</Text>
-                    <View style={styles.ratingBarContainer}>
-                      <View style={styles.ratingBar}>
-                        <View 
-                          style={[
-                            styles.ratingFill,
-                            { width: `${insightsData.body_flattering.silhouette_rating * 100}%` }
-                          ]}
-                        />
-                      </View>
-                      <Text style={styles.ratingText}>
+              <View style={styles.overallAppealCard}>
+                <View style={styles.cardHeader}>
+                  <Text style={styles.cardTitle}>Body Flattering Analysis</Text>
+                  {insightsData.body_flattering.silhouette_rating && (
+                    <View style={styles.confidenceBadge}>
+                      <Text style={styles.confidenceText}>
                         {Math.round(insightsData.body_flattering.silhouette_rating * 100)}%
                       </Text>
+                    </View>
+                  )}
+                </View>
+                
+                {/* Silhouette Progress Bar */}
+                {insightsData.body_flattering.silhouette_rating && (
+                  <View style={styles.cardProgressContainer}>
+                    <View style={styles.cardProgressBar}>
+                      <View 
+                        style={[
+                          styles.cardProgressFill,
+                          { width: `${insightsData.body_flattering.silhouette_rating * 100}%` }
+                        ]}
+                      />
                     </View>
                   </View>
                 )}
                 
                 {/* Proportions Assessment */}
                 {insightsData.body_flattering.proportions_assessment && (
-                  <View style={styles.assessmentCard}>
-                    <Text style={styles.assessmentText}>
+                  <View style={styles.cardContent}>
+                    <Text style={styles.cardContentText}>
                       {insightsData.body_flattering.proportions_assessment}
                     </Text>
                   </View>
@@ -497,11 +478,11 @@ const OutfitDetailsScreen = ({ route, navigation }) => {
                 
                 {/* Features Enhanced */}
                 {insightsData.body_flattering.enhances_features && (
-                  <View style={styles.featuresSection}>
-                    <Text style={styles.featuresTitle}>💫 Enhances Your:</Text>
+                  <View style={styles.cardPositives}>
+                    <Text style={styles.cardPositivesTitle}>Enhances Your</Text>
                     {insightsData.body_flattering.enhances_features.map((feature, index) => (
-                      <View key={index} style={styles.featureItem}>
-                        <Text style={styles.featureText}>• {feature}</Text>
+                      <View key={index} style={styles.cardPositiveItem}>
+                        <Text style={styles.cardPositiveText}>{feature}</Text>
                       </View>
                     ))}
                   </View>
@@ -522,49 +503,50 @@ const OutfitDetailsScreen = ({ route, navigation }) => {
             }
 
             return insightsData.occasion_appropriateness ? (
-              <View style={styles.section}>
-                <Text style={styles.sectionTitle}>Occasion Suitability</Text>
-                
-                {/* Appropriateness Rating */}
-                {insightsData.occasion_appropriateness.appropriateness_rating && (
-                  <View style={styles.ratingContainer}>
-                    <Text style={styles.ratingLabel}>Appropriateness Score</Text>
-                    <View style={styles.ratingBarContainer}>
-                      <View style={styles.ratingBar}>
-                        <View 
-                          style={[
-                            styles.ratingFill,
-                            { width: `${insightsData.occasion_appropriateness.appropriateness_rating * 100}%` }
-                          ]}
-                        />
-                      </View>
-                      <Text style={styles.ratingText}>
+              <View style={styles.overallAppealCard}>
+                <View style={styles.cardHeader}>
+                  <Text style={styles.cardTitle}>Occasion Suitability</Text>
+                  {insightsData.occasion_appropriateness.appropriateness_rating && (
+                    <View style={styles.confidenceBadge}>
+                      <Text style={styles.confidenceText}>
                         {Math.round(insightsData.occasion_appropriateness.appropriateness_rating * 100)}%
                       </Text>
                     </View>
-                  </View>
-                )}
+                  )}
+                </View>
                 
-                {/* Suitable Occasions */}
-                {insightsData.occasion_appropriateness.suitable_occasions && (
-                  <View style={styles.occasionsContainer}>
-                    <Text style={styles.occasionsTitle}>🎯 Perfect For:</Text>
-                    <View style={styles.occasionTagsContainer}>
-                      {insightsData.occasion_appropriateness.suitable_occasions.map((occasion, index) => (
-                        <View key={index} style={styles.occasionTag}>
-                          <Text style={styles.occasionTagText}>{occasion}</Text>
-                        </View>
-                      ))}
+                {/* Appropriateness Progress Bar */}
+                {insightsData.occasion_appropriateness.appropriateness_rating && (
+                  <View style={styles.cardProgressContainer}>
+                    <View style={styles.cardProgressBar}>
+                      <View 
+                        style={[
+                          styles.cardProgressFill,
+                          { width: `${insightsData.occasion_appropriateness.appropriateness_rating * 100}%` }
+                        ]}
+                      />
                     </View>
                   </View>
                 )}
                 
                 {/* Context Notes */}
                 {insightsData.occasion_appropriateness.context_notes && (
-                  <View style={styles.assessmentCard}>
-                    <Text style={styles.assessmentText}>
+                  <View style={styles.cardContent}>
+                    <Text style={styles.cardContentText}>
                       {insightsData.occasion_appropriateness.context_notes}
                     </Text>
+                  </View>
+                )}
+                
+                {/* Suitable Occasions */}
+                {insightsData.occasion_appropriateness.suitable_occasions && (
+                  <View style={styles.cardPositives}>
+                    <Text style={styles.cardPositivesTitle}>Perfect For</Text>
+                    {insightsData.occasion_appropriateness.suitable_occasions.map((occasion, index) => (
+                      <View key={index} style={styles.cardPositiveItem}>
+                        <Text style={styles.cardPositiveText}>{occasion}</Text>
+                      </View>
+                    ))}
                   </View>
                 )}
               </View>
@@ -573,8 +555,10 @@ const OutfitDetailsScreen = ({ route, navigation }) => {
           
           {/* Suggestions Section */}
           {outfit.suggestions && (
-            <View style={styles.section}>
-              <Text style={styles.sectionTitle}>Style Suggestions</Text>
+            <View style={styles.overallAppealCard}>
+              <View style={styles.cardHeader}>
+                <Text style={styles.cardTitle}>Style Suggestions</Text>
+              </View>
               
               {(() => {
                 let suggestionsData = outfit.suggestions;
@@ -595,7 +579,7 @@ const OutfitDetailsScreen = ({ route, navigation }) => {
                 
                 if (Array.isArray(suggestionsData)) {
                   return (
-                    <View style={styles.suggestionsContainer}>
+                    <View style={styles.cardPositives}>
                       {suggestionsData.map((suggestion, index) => {
                         const suggestionText = typeof suggestion === 'object' 
                           ? suggestion.text || String(suggestion) 
@@ -606,57 +590,10 @@ const OutfitDetailsScreen = ({ route, navigation }) => {
                           : 'improvement';
                           
                         return (
-                          <View 
-                            key={index} 
-                            style={[
-                              styles.suggestionCard,
-                              suggestionType === 'improvement' 
-                                ? styles.improvementCard 
-                                : suggestionType === 'complement' 
-                                  ? styles.complementCard 
-                                  : styles.neutralCard
-                            ]}
-                          >
-                            <View style={styles.suggestionHeader}>
-                              <View 
-                                style={[
-                                  styles.suggestionTypeIndicator,
-                                  suggestionType === 'improvement' 
-                                    ? styles.improvementIndicator 
-                                    : suggestionType === 'complement' 
-                                      ? styles.complementIndicator 
-                                      : styles.neutralIndicator
-                                ]}
-                              />
-                              <Text 
-                                style={[
-                                  styles.suggestionTypeText,
-                                  suggestionType === 'improvement' 
-                                    ? styles.improvementText 
-                                    : suggestionType === 'complement' 
-                                      ? styles.complementText 
-                                      : styles.neutralText
-                                ]}
-                              >
-                                {suggestionType === 'improvement' 
-                                  ? 'Improvement' 
-                                  : suggestionType === 'complement' 
-                                    ? 'Complement' 
-                                    : 'Suggestion'}
-                              </Text>
-                            </View>
-                            <Text style={styles.suggestionText}>
+                          <View key={index} style={[styles.cardPositiveItem, { paddingBottom: 8 }]}>
+                            <Text style={[styles.cardPositiveText, { color: COLORS.text.primary }]}>
                               {suggestionText}
                             </Text>
-                            <View style={styles.suggestionFooter}>
-                              <Text style={styles.suggestionTip}>
-                                {suggestionType === 'improvement' 
-                                  ? 'Try this to elevate your look' 
-                                  : suggestionType === 'complement' 
-                                    ? 'This works well with your style' 
-                                    : 'Consider this style tip'}
-                              </Text>
-                            </View>
                           </View>
                         );
                       })}
@@ -675,26 +612,34 @@ const OutfitDetailsScreen = ({ route, navigation }) => {
           
           {/* Recommendations */}
           {outfit.recommendations && (
-            <View style={styles.section}>
-              <Text style={styles.sectionTitle}>Recommendations</Text>
-              <Text style={styles.recommendationsText}>
-                {outfit.recommendations}
-              </Text>
+            <View style={styles.overallAppealCard}>
+              <View style={styles.cardHeader}>
+                <Text style={styles.cardTitle}>Recommendations</Text>
+              </View>
+              <View style={styles.cardContent}>
+                <Text style={styles.cardContentText}>
+                  {outfit.recommendations}
+                </Text>
+              </View>
             </View>
           )}
           
           {/* Tags */}
           {outfit.tags && outfit.tags.length > 0 && (
-            <View style={styles.section}>
-              <Text style={styles.sectionTitle}>Tags</Text>
-              <View style={styles.tagsContainer}>
-                {outfit.tags.map((tag, index) => (
-                  <View key={index} style={styles.tag}>
-                    <Text style={styles.tagText}>
-                      {typeof tag === 'string' ? tag : tag.name || `Tag ${index + 1}`}
-                    </Text>
-                  </View>
-                ))}
+            <View style={styles.overallAppealCard}>
+              <View style={styles.cardHeader}>
+                <Text style={styles.cardTitle}>Tags</Text>
+              </View>
+              <View style={styles.cardContent}>
+                <View style={styles.tagsContainer}>
+                  {outfit.tags.map((tag, index) => (
+                    <View key={index} style={styles.tag}>
+                      <Text style={styles.tagText}>
+                        {typeof tag === 'string' ? tag : tag.name || `Tag ${index + 1}`}
+                      </Text>
+                    </View>
+                  ))}
+                </View>
               </View>
             </View>
           )}
@@ -703,16 +648,16 @@ const OutfitDetailsScreen = ({ route, navigation }) => {
 
       {/* Color Analysis Modal */}
       <Modal
-        visible={showColorModal}
+        visible={false}
         animationType="slide"
         presentationStyle="pageSheet"
-        onRequestClose={() => setShowColorModal(false)}
+        onRequestClose={() => {}}
       >
         <SafeAreaView style={styles.modalContainer}>
           <View style={[styles.modalHeader, styles.colorModalHeader]}>
             <TouchableOpacity 
               style={styles.modalBackButton}
-              onPress={() => setShowColorModal(false)}
+              onPress={() => {}}
             >
               <BackIcon size={24} color={COLORS.white} />
             </TouchableOpacity>
@@ -726,7 +671,7 @@ const OutfitDetailsScreen = ({ route, navigation }) => {
             
             <TouchableOpacity 
               style={styles.modalCloseButton}
-              onPress={() => setShowColorModal(false)}
+              onPress={() => {}}
             >
               <Text style={styles.modalCloseText}>✕</Text>
             </TouchableOpacity>
@@ -2104,6 +2049,92 @@ const styles = StyleSheet.create({
     fontWeight: '500',
     color: COLORS.text.primary,
   },
+  
+  // Overall Appeal Card Styles
+  overallAppealCard: {
+    backgroundColor: COLORS.white,
+    borderRadius: 16,
+    padding: 20,
+    marginBottom: 16,
+    shadowColor: COLORS.black,
+    shadowOffset: {
+      width: 0,
+      height: 2,
+    },
+    shadowOpacity: 0.1,
+    shadowRadius: 8,
+    elevation: 4,
+  },
+  cardHeader: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    marginBottom: 16,
+  },
+  cardTitle: {
+    fontSize: 18,
+    fontWeight: 'bold',
+    color: COLORS.text.primary,
+  },
+  confidenceBadge: {
+    backgroundColor: COLORS.primary + '15',
+    paddingHorizontal: 12,
+    paddingVertical: 6,
+    borderRadius: 12,
+    borderWidth: 1,
+    borderColor: COLORS.primary + '30',
+  },
+  confidenceText: {
+    fontSize: 12,
+    fontWeight: '600',
+    color: COLORS.primary,
+  },
+  cardProgressContainer: {
+    marginBottom: 16,
+  },
+  cardProgressBar: {
+    height: 8,
+    backgroundColor: COLORS.lightGray,
+    borderRadius: 4,
+    overflow: 'hidden',
+  },
+  cardProgressFill: {
+    height: '100%',
+    backgroundColor: COLORS.primary,
+    borderRadius: 4,
+  },
+  cardContent: {
+    marginBottom: 16,
+  },
+  cardContentText: {
+    fontSize: 14,
+    color: COLORS.text.primary,
+    lineHeight: 22,
+  },
+  cardPositives: {
+    marginTop: 12,
+  },
+  cardPositivesTitle: {
+    fontSize: 14,
+    fontWeight: 'bold',
+    color: COLORS.success,
+    marginBottom: 8,
+  },
+  cardPositiveItem: {
+    marginBottom: 6,
+  },
+  cardPositiveText: {
+    fontSize: 14,
+    color: COLORS.mint,
+    lineHeight: 20,
+  },
+  cardIllustration: {
+    position: 'absolute',
+    bottom: 12,
+    right: 12,
+    opacity: 0.6,
+  },
+  
 });
 
 export default OutfitDetailsScreen;

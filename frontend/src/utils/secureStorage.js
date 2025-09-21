@@ -38,6 +38,17 @@ class SecureStorage {
       return null;
     } catch (error) {
       console.error('SecureStorage getItem error:', error);
+      
+      // If data is corrupted, clear it and return null
+      if (error.message && (
+        error.message.includes('Decryption failed') ||
+        error.message.includes('Authentication tag verification failed') ||
+        error.message.includes('corrupted')
+      )) {
+        console.warn(`Clearing corrupted keychain data for key: ${key}`);
+        await this.removeItem(key);
+      }
+      
       return null;
     }
   }
@@ -94,7 +105,7 @@ class SecureStorage {
    */
   static async isAvailable() {
     try {
-      const result = await Keychain.getSupportedBiometryType();
+      await Keychain.getSupportedBiometryType();
       return true;
     } catch (error) {
       console.error('SecureStorage availability check error:', error);

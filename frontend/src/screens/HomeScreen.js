@@ -465,7 +465,7 @@ const HomeScreen = ({ navigation }) => {
           height: responsiveDims.outfitImageHeight
         }]}
         resizeMode="cover"
-        placeholder={require('../assets/images/outfit-placeholder.png')}
+        placeholder={require('../assets/images/placeholder-outfit.png')}
         showLoading={true}
       />
       {item.isSaved && (
