@@ -54,9 +54,11 @@ class NotificationService {
         this.setupNotificationListeners();
         
         return token;
+      } else {
+        console.log('🔔 No push token obtained - notifications will not work');
+        console.log('🔔 This is normal if Firebase is not configured or in development mode');
+        return null;
       }
-      
-      return null;
     } catch (error) {
       console.error('🔔 Error initializing notifications:', error);
       return null;
@@ -107,7 +109,19 @@ class NotificationService {
       } catch (e) {
         console.error('🔔 Error getting push token:', e);
         
-        // Fallback: For development, create a mock token
+        // Check if it's a Firebase configuration error
+        if (e.message && e.message.includes('FirebaseApp is not initialized')) {
+          console.warn('🔔 Firebase not configured. Push notifications require Firebase FCM setup.');
+          console.log('🔔 To fix this: Add google-services.json to android/app/ directory');
+          console.log('🔔 Guide: https://docs.expo.dev/push-notifications/fcm-credentials/');
+          
+          if (__DEV__) {
+            console.log('🔔 Development mode: Skipping push notifications');
+            return null;
+          }
+        }
+        
+        // Fallback: For development, create a mock token if needed
         if (__DEV__) {
           console.log('🔔 Development mode: Using mock token for testing');
           token = `ExponentPushToken[development-${Date.now()}]`;

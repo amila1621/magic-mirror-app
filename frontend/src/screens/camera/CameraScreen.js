@@ -18,7 +18,7 @@ import {
 
 const CameraScreen = ({ navigation }) => {
   const [permission, requestPermission] = useCameraPermissions();
-  const [facing, setFacing] = useState('back');
+  const [facing, setFacing] = useState('front');
   const [isCapturing, setIsCapturing] = useState(false);
   // Always initialize isCameraActive as false
   const [isCameraActive, setIsCameraActive] = useState(false);
@@ -30,22 +30,26 @@ const CameraScreen = ({ navigation }) => {
     React.useCallback(() => {
       let isActive = true;
       
-      // Short delay to ensure component is fully mounted
-      // This helps solve issues with immediate camera activation
+      console.log('Camera screen focused - resetting camera state');
+      
+      // Reset camera state first
+      setIsCameraActive(false);
+      
+      // Short delay to ensure component is fully mounted and then reactivate
       const timer = setTimeout(() => {
         if (isActive) {
           console.log('Activating camera...');
           setIsCameraActive(true);
         }
-      }, 300);
+      }, 500); // Increased delay slightly for better reliability
       
       return () => {
         isActive = false;
         clearTimeout(timer);
-        console.log('Deactivating camera...');
+        console.log('Camera screen unfocused - deactivating camera...');
         setIsCameraActive(false);
       };
-    }, [])
+    }, []) // Empty dependency array is correct for useFocusEffect
   );
 
   // Fade in animation effect for permission screens
@@ -196,16 +200,18 @@ const CameraScreen = ({ navigation }) => {
   return (
     <View style={styles.container}>
       {/* Camera view without any children */}
-      <CameraView 
-        ref={cameraRef}
-        style={styles.camera} 
-        facing={facing}
-        ratio="16:9"
-        active={isCameraActive}
-        accessibilityLabel="Camera viewfinder"
-        accessibilityHint="Camera preview for taking outfit photos"
-        accessibilityRole={ACCESSIBILITY_ROLES.IMAGE}
-      />
+      {isCameraActive && (
+        <CameraView 
+          ref={cameraRef}
+          style={styles.camera} 
+          facing={facing}
+          ratio="16:9"
+          active={true}
+          accessibilityLabel="Camera viewfinder"
+          accessibilityHint="Camera preview for taking outfit photos"
+          accessibilityRole={ACCESSIBILITY_ROLES.IMAGE}
+        />
+      )}
 
       {/* Controls as siblings to the CameraView, not children */}
       <View style={styles.controlsContainer}>
