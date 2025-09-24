@@ -10,6 +10,7 @@ const secureZustandStorage = {
       return value ? JSON.parse(value) : null;
     } catch (error) {
       console.error('Error parsing stored value:', error);
+      // Return null gracefully for first-run scenarios
       return null;
     }
   },

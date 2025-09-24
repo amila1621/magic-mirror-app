@@ -11,10 +11,12 @@ import {
   Alert
 } from 'react-native';
 import { useFocusEffect, useNavigation } from '@react-navigation/native';
-import { COLORS } from '../../constants/colors';
 import { SCREENS } from '../../constants/routes';
+import { LIGHT_THEME } from '../../constants/colors';
+import { useTheme } from '../../utils/ThemeContext';
 import { useAuthStore } from '../../store/zustand';
 import { authApi, userApi } from '../../api';
+import notificationService from '../../services/notificationService';
 import { 
   BackIcon, 
   LogoutIcon,
@@ -28,6 +30,7 @@ import { AppHeader } from '../../components';
 const ProfileScreen = () => {
   const navigation = useNavigation();
   const { user: authUser, logout, updateUser } = useAuthStore();
+  const { theme, isDarkMode } = useTheme();
   
   // Initialize local state with auth user data or fallback to default values
   const [user, setUser] = useState({
@@ -126,7 +129,7 @@ const ProfileScreen = () => {
     }, [authUser?.id, updateUser])
   );
 
-  // Toggle switch handler
+  // Toggle switch handler with notification service integration
   const toggleSwitch = async (setting) => {
     const newValue = !user[setting];
     const newUserData = {
@@ -140,9 +143,62 @@ const ProfileScreen = () => {
     // Update in Zustand store
     updateUser({ [setting]: newValue });
     
-    // Persist to backend
+    // Handle notifications setting with push notification service
+    if (setting === 'notifications') {
+      try {
+        if (newValue) {
+          // Enable notifications
+          console.log('🔔 Enabling push notifications...');
+          const success = await notificationService.enableNotifications();
+          
+          if (!success) {
+            // If notification service fails, revert the setting
+            setUser(prevUser => ({
+              ...prevUser,
+              [setting]: false
+            }));
+            updateUser({ [setting]: false });
+            Alert.alert(
+              'Notification Setup Failed', 
+              'Unable to enable push notifications. Please check your device settings and try again.'
+            );
+            return;
+          }
+          
+          // Show success message
+          Alert.alert(
+            'Notifications Enabled', 
+            'You will now receive push notifications for outfit analyses, style trends, and promotions.'
+          );
+        } else {
+          // Disable notifications
+          console.log('🔔 Disabling push notifications...');
+          await notificationService.disableNotifications();
+          
+          // Show confirmation message
+          Alert.alert(
+            'Notifications Disabled', 
+            'You will no longer receive push notifications.'
+          );
+        }
+      } catch (error) {
+        console.error('Error toggling notifications:', error);
+        // Revert the state on error
+        setUser(prevUser => ({
+          ...prevUser,
+          [setting]: !newValue
+        }));
+        updateUser({ [setting]: !newValue });
+        Alert.alert(
+          'Settings Update Failed', 
+          'Failed to update notification settings. Please try again later.'
+        );
+        return;
+      }
+    }
+    
+    // Persist to backend for all settings
     try {
-      // Use the updateProfile API to save the setting
       await userApi.updateProfile({ [setting]: newValue });
     } catch (error) {
       // On error, revert the local state and show alert
@@ -208,16 +264,141 @@ const ProfileScreen = () => {
     );
   };
 
+  // Dynamic styles based on current theme
+  const dynamicStyles = StyleSheet.create({
+    container: {
+      flex: 1,
+      backgroundColor: theme.background,
+    },
+    content: {
+      padding: 20,
+    },
+    section: {
+      backgroundColor: theme.surface,
+      borderRadius: 12,
+      padding: 16,
+      marginBottom: 20,
+      shadowColor: theme.black,
+      shadowOffset: { width: 0, height: 2 },
+      shadowOpacity: isDarkMode ? 0.3 : 0.1,
+      shadowRadius: 4,
+      elevation: isDarkMode ? 8 : 2,
+    },
+    sectionTitle: {
+      fontSize: 18,
+      fontWeight: '600',
+      color: theme.text.primary,
+      marginBottom: 12,
+    },
+    sectionSubtitle: {
+      fontSize: 14,
+      color: theme.text.secondary,
+      marginBottom: 16,
+    },
+    settingItem: {
+      flexDirection: 'row',
+      justifyContent: 'space-between',
+      alignItems: 'center',
+      paddingVertical: 12,
+      borderBottomWidth: 1,
+      borderBottomColor: isDarkMode ? theme.lightGray : theme.lightGray,
+    },
+    settingLabel: {
+      fontSize: 16,
+      color: theme.text.primary,
+    },
+    settingButton: {
+      paddingVertical: 12,
+      borderBottomWidth: 1,
+      borderBottomColor: isDarkMode ? theme.lightGray : theme.lightGray,
+    },
+    settingButtonText: {
+      fontSize: 16,
+      color: theme.text.primary,
+    },
+    profileHeader: {
+      alignItems: 'center',
+      marginBottom: 24,
+    },
+    userName: {
+      fontSize: 24,
+      fontWeight: 'bold',
+      color: theme.text.primary,
+      marginBottom: 4,
+    },
+    userEmail: {
+      fontSize: 14,
+      color: theme.text.secondary,
+      marginBottom: 12,
+    },
+    subscriptionText: {
+      fontSize: 14,
+      fontWeight: '600',
+    },
+    upgradeButtonText: {
+      fontSize: 14,
+      fontWeight: '600',
+      color: theme.white,
+    },
+    upgradeButton: {
+      paddingHorizontal: 20,
+      paddingVertical: 10,
+      backgroundColor: theme.primary,
+      borderRadius: 8,
+    },
+    statNumber: {
+      fontSize: 32,
+      fontWeight: 'bold',
+      color: theme.primary,
+      marginBottom: 4,
+    },
+    statLabel: {
+      fontSize: 14,
+      color: theme.text.secondary,
+    },
+    historyButtonText: {
+      fontSize: 14,
+      fontWeight: '600',
+      color: theme.primary,
+    },
+    lookbookButtonText: {
+      fontSize: 14,
+      fontWeight: '600',
+      color: theme.primary,
+    },
+    stylePreferenceText: {
+      fontSize: 14,
+      fontWeight: '500',
+      color: theme.text.primary,
+    },
+    stylePreferenceTextSelected: {
+      color: theme.white,
+    },
+    stylePreferenceButton: {
+      paddingHorizontal: 16,
+      paddingVertical: 10,
+      borderRadius: 8,
+      margin: 4,
+      backgroundColor: theme.surface,
+      borderWidth: 1,
+      borderColor: theme.lightGray,
+    },
+    stylePreferenceSelected: {
+      backgroundColor: theme.primary,
+      borderColor: theme.primary,
+    },
+  });
+
   return (
-    <SafeAreaView style={styles.container}>
+    <SafeAreaView style={dynamicStyles.container}>
       <AppHeader
         title="Profile"
         onBackPress={() => navigation.goBack()}
       />
 
-      <ScrollView contentContainerStyle={styles.content}>
+      <ScrollView contentContainerStyle={dynamicStyles.content}>
         {/* Profile Header */}
-        <View style={styles.profileHeader}>
+        <View style={dynamicStyles.profileHeader}>
           <View style={styles.profileImageContainer}>
             {user.profileImage ? (
               <Image source={{ uri: user.profileImage }} style={styles.profileImage} />
@@ -233,16 +414,16 @@ const ProfileScreen = () => {
             </TouchableOpacity>
           </View>
           
-          <Text style={styles.userName}>{user.name}</Text>
-          <Text style={styles.userEmail}>{user.email}</Text>
+          <Text style={dynamicStyles.userName}>{user.name}</Text>
+          <Text style={dynamicStyles.userEmail}>{user.email}</Text>
           
           <View style={[
             styles.subscriptionBadge, 
-            { backgroundColor: user.subscription === 'premium' ? '#FFD700' : COLORS.lightGray }
+            { backgroundColor: user.subscription === 'premium' ? '#FFD700' : theme.lightGray }
           ]}>
             <Text style={[
-              styles.subscriptionText,
-              { color: user.subscription === 'premium' ? '#000' : COLORS.text.secondary }
+              dynamicStyles.subscriptionText,
+              { color: user.subscription === 'premium' ? '#000' : theme.text.secondary }
             ]}>
               {user.subscription === 'premium' ? 'Premium User' : 'Free User'}
             </Text>
@@ -250,29 +431,29 @@ const ProfileScreen = () => {
           
           {user.subscription !== 'premium' && (
             <TouchableOpacity 
-              style={styles.upgradeButton}
+              style={dynamicStyles.upgradeButton}
               onPress={() => navigation.navigate(SCREENS.SUBSCRIPTION)}
             >
-              <Text style={styles.upgradeButtonText}>Upgrade to Premium</Text>
+              <Text style={dynamicStyles.upgradeButtonText}>Upgrade to Premium</Text>
             </TouchableOpacity>
           )}
         </View>
         
         {/* Usage Stats Section */}
-        <View style={styles.section}>
-          <Text style={styles.sectionTitle}>Your Fashion Activity</Text>
+        <View style={dynamicStyles.section}>
+          <Text style={dynamicStyles.sectionTitle}>Your Fashion Activity</Text>
           
           <View style={styles.statsContainer}>
             <View style={styles.statItem}>
-              <Text style={styles.statNumber}>{user.analyzedOutfitsCount}</Text>
-              <Text style={styles.statLabel}>Analyzed Outfits</Text>
+              <Text style={dynamicStyles.statNumber}>{user.analyzedOutfitsCount}</Text>
+              <Text style={dynamicStyles.statLabel}>Analyzed Outfits</Text>
             </View>
             
             <View style={styles.statDivider} />
             
             <View style={styles.statItem}>
-              <Text style={styles.statNumber}>{user.savedOutfitsCount}</Text>
-              <Text style={styles.statLabel}>Saved Looks</Text>
+              <Text style={dynamicStyles.statNumber}>{user.savedOutfitsCount}</Text>
+              <Text style={dynamicStyles.statLabel}>Saved Looks</Text>
             </View>
           </View>
           
@@ -281,24 +462,24 @@ const ProfileScreen = () => {
               style={styles.historyButton}
               onPress={() => navigation.navigate(SCREENS.HISTORY)}
             >
-              <HistoryIcon size={18} color={COLORS.primary} style={styles.buttonIcon} />
-              <Text style={styles.historyButtonText}>View History</Text>
+              <HistoryIcon size={18} color={theme.primary} style={styles.buttonIcon} />
+              <Text style={dynamicStyles.historyButtonText}>View History</Text>
             </TouchableOpacity>
             
             <TouchableOpacity 
               style={styles.lookbookButton}
               onPress={() => navigation.navigate(SCREENS.LOOKBOOK)}
             >
-              <LookbookIcon size={18} color={COLORS.primary} style={styles.buttonIcon} />
-              <Text style={styles.lookbookButtonText}>My Lookbook</Text>
+              <LookbookIcon size={18} color={theme.primary} style={styles.buttonIcon} />
+              <Text style={dynamicStyles.lookbookButtonText}>My Lookbook</Text>
             </TouchableOpacity>
           </View>
         </View>
         
         {/* Style Preferences Section */}
-        <View style={styles.section}>
-          <Text style={styles.sectionTitle}>Style Preferences</Text>
-          <Text style={styles.sectionSubtitle}>
+        <View style={dynamicStyles.section}>
+          <Text style={dynamicStyles.sectionTitle}>Style Preferences</Text>
+          <Text style={dynamicStyles.sectionSubtitle}>
             Select the styles you prefer to improve your recommendations
           </Text>
           
@@ -307,15 +488,15 @@ const ProfileScreen = () => {
               <TouchableOpacity
                 key={style}
                 style={[
-                  styles.stylePreferenceButton,
-                  isSelected && styles.stylePreferenceSelected
+                  dynamicStyles.stylePreferenceButton,
+                  isSelected && dynamicStyles.stylePreferenceSelected
                 ]}
                 onPress={() => toggleStylePreference(style)}
               >
                 <Text
                   style={[
-                    styles.stylePreferenceText,
-                    isSelected && styles.stylePreferenceTextSelected
+                    dynamicStyles.stylePreferenceText,
+                    isSelected && dynamicStyles.stylePreferenceTextSelected
                   ]}
                 >
                   {style.charAt(0).toUpperCase() + style.slice(1)}
@@ -326,50 +507,50 @@ const ProfileScreen = () => {
         </View>
         
         {/* Settings Section */}
-        <View style={styles.section}>
-          <Text style={styles.sectionTitle}>Settings</Text>
+        <View style={dynamicStyles.section}>
+          <Text style={dynamicStyles.sectionTitle}>Settings</Text>
           
-          <View style={styles.settingItem}>
-            <Text style={styles.settingLabel}>Push Notifications</Text>
+          <View style={dynamicStyles.settingItem}>
+            <Text style={dynamicStyles.settingLabel}>Push Notifications</Text>
             <Switch
-              trackColor={{ false: COLORS.lightGray, true: COLORS.primary }}
-              thumbColor={COLORS.white}
-              ios_backgroundColor={COLORS.lightGray}
+              trackColor={{ false: theme.lightGray, true: theme.primary }}
+              thumbColor={theme.white}
+              ios_backgroundColor={theme.lightGray}
               onValueChange={() => toggleSwitch('notifications')}
               value={user.notifications}
             />
           </View>
           
-          <View style={styles.settingItem}>
-            <Text style={styles.settingLabel}>Dark Mode</Text>
+          <View style={dynamicStyles.settingItem}>
+            <Text style={dynamicStyles.settingLabel}>Dark Mode</Text>
             <Switch
-              trackColor={{ false: COLORS.lightGray, true: COLORS.primary }}
-              thumbColor={COLORS.white}
-              ios_backgroundColor={COLORS.lightGray}
+              trackColor={{ false: theme.lightGray, true: theme.primary }}
+              thumbColor={theme.white}
+              ios_backgroundColor={theme.lightGray}
               onValueChange={() => toggleSwitch('darkMode')}
               value={user.darkMode}
             />
           </View>
           
           <TouchableOpacity 
-            style={styles.settingButton}
+            style={dynamicStyles.settingButton}
             onPress={() => navigation.getParent()?.navigate(SCREENS.CHANGE_PASSWORD)}
           >
-            <Text style={styles.settingButtonText}>Change Password</Text>
+            <Text style={dynamicStyles.settingButtonText}>Change Password</Text>
           </TouchableOpacity>
           
           <TouchableOpacity 
-            style={styles.settingButton}
+            style={dynamicStyles.settingButton}
             onPress={() => navigation.getParent()?.navigate(SCREENS.PRIVACY_POLICY)}
           >
-            <Text style={styles.settingButtonText}>Privacy Policy</Text>
+            <Text style={dynamicStyles.settingButtonText}>Privacy Policy</Text>
           </TouchableOpacity>
           
           <TouchableOpacity 
-            style={styles.settingButton}
+            style={dynamicStyles.settingButton}
             onPress={() => navigation.getParent()?.navigate(SCREENS.TERMS_OF_SERVICE)}
           >
-            <Text style={styles.settingButtonText}>Terms of Service</Text>
+            <Text style={dynamicStyles.settingButtonText}>Terms of Service</Text>
           </TouchableOpacity>
         </View>
         
@@ -378,7 +559,7 @@ const ProfileScreen = () => {
           style={styles.logoutButton}
           onPress={handleLogout}
         >
-          <LogoutIcon size={20} color={COLORS.white} style={styles.logoutIcon} />
+          <LogoutIcon size={20} color={theme.white} style={styles.logoutIcon} />
           <Text style={styles.logoutButtonText}>Log Out</Text>
         </TouchableOpacity>
       </ScrollView>
@@ -389,13 +570,13 @@ const ProfileScreen = () => {
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: COLORS.background,
+    backgroundColor: LIGHT_THEME.background,
   },
   header: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    backgroundColor: COLORS.primary,
+    backgroundColor: LIGHT_THEME.primary,
     paddingTop: 50,
     paddingBottom: 20,
     paddingHorizontal: 20,
@@ -405,13 +586,13 @@ const styles = StyleSheet.create({
   },
   backButtonText: {
     fontSize: 24,
-    color: COLORS.white,
+    color: LIGHT_THEME.white,
     fontWeight: 'bold',
   },
   headerTitle: {
     fontSize: 18,
     fontWeight: 'bold',
-    color: COLORS.white,
+    color: LIGHT_THEME.white,
   },
   content: {
     padding: 20,
@@ -433,25 +614,25 @@ const styles = StyleSheet.create({
     width: 100,
     height: 100,
     borderRadius: 50,
-    backgroundColor: COLORS.primary,
+    backgroundColor: LIGHT_THEME.primary,
     justifyContent: 'center',
     alignItems: 'center',
   },
   profileInitials: {
     fontSize: 36,
     fontWeight: 'bold',
-    color: COLORS.white,
+    color: LIGHT_THEME.white,
   },
   editImageButton: {
     position: 'absolute',
     bottom: 0,
     right: 0,
-    backgroundColor: COLORS.white,
+    backgroundColor: LIGHT_THEME.white,
     width: 32,
     height: 32,
     borderRadius: 16,
     borderWidth: 1,
-    borderColor: COLORS.lightGray,
+    borderColor: LIGHT_THEME.lightGray,
     justifyContent: 'center',
     alignItems: 'center',
     boxShadow: '0px 2px 2px rgba(0, 0, 0, 0.1)',
@@ -460,17 +641,17 @@ const styles = StyleSheet.create({
   editImageButtonText: {
     fontSize: 12,
     fontWeight: '500',
-    color: COLORS.text.primary,
+    color: LIGHT_THEME.text.primary,
   },
   userName: {
     fontSize: 24,
     fontWeight: 'bold',
-    color: COLORS.text.primary,
+    color: LIGHT_THEME.text.primary,
     marginBottom: 4,
   },
   userEmail: {
     fontSize: 14,
-    color: COLORS.text.secondary,
+    color: LIGHT_THEME.text.secondary,
     marginBottom: 12,
   },
   subscriptionBadge: {
@@ -486,16 +667,16 @@ const styles = StyleSheet.create({
   upgradeButton: {
     paddingHorizontal: 20,
     paddingVertical: 10,
-    backgroundColor: COLORS.primary,
+    backgroundColor: LIGHT_THEME.primary,
     borderRadius: 8,
   },
   upgradeButtonText: {
     fontSize: 14,
     fontWeight: '600',
-    color: COLORS.white,
+    color: LIGHT_THEME.white,
   },
   section: {
-    backgroundColor: COLORS.white,
+    backgroundColor: LIGHT_THEME.white,
     borderRadius: 12,
     padding: 16,
     marginBottom: 20,
@@ -505,12 +686,12 @@ const styles = StyleSheet.create({
   sectionTitle: {
     fontSize: 18,
     fontWeight: '600',
-    color: COLORS.text.primary,
+    color: LIGHT_THEME.text.primary,
     marginBottom: 12,
   },
   sectionSubtitle: {
     fontSize: 14,
-    color: COLORS.text.secondary,
+    color: LIGHT_THEME.text.secondary,
     marginBottom: 16,
   },
   statsContainer: {
@@ -524,16 +705,16 @@ const styles = StyleSheet.create({
   statNumber: {
     fontSize: 32,
     fontWeight: 'bold',
-    color: COLORS.primary,
+    color: LIGHT_THEME.primary,
     marginBottom: 4,
   },
   statLabel: {
     fontSize: 14,
-    color: COLORS.text.secondary,
+    color: LIGHT_THEME.text.secondary,
   },
   statDivider: {
     width: 1,
-    backgroundColor: COLORS.lightGray,
+    backgroundColor: LIGHT_THEME.lightGray,
   },
   buttonRow: {
     flexDirection: 'row',
@@ -542,32 +723,32 @@ const styles = StyleSheet.create({
   historyButton: {
     flex: 1,
     paddingVertical: 12,
-    backgroundColor: COLORS.white,
+    backgroundColor: LIGHT_THEME.white,
     borderRadius: 8,
     alignItems: 'center',
     marginRight: 8,
     borderWidth: 1,
-    borderColor: COLORS.primary,
+    borderColor: LIGHT_THEME.primary,
   },
   historyButtonText: {
     fontSize: 14,
     fontWeight: '600',
-    color: COLORS.primary,
+    color: LIGHT_THEME.primary,
   },
   lookbookButton: {
     flex: 1,
     paddingVertical: 12,
-    backgroundColor: COLORS.white,
+    backgroundColor: LIGHT_THEME.white,
     borderRadius: 8,
     alignItems: 'center',
     marginLeft: 8,
     borderWidth: 1,
-    borderColor: COLORS.primary,
+    borderColor: LIGHT_THEME.primary,
   },
   lookbookButtonText: {
     fontSize: 14,
     fontWeight: '600',
-    color: COLORS.primary,
+    color: LIGHT_THEME.primary,
   },
   stylePreferences: {
     flexDirection: 'row',
@@ -579,21 +760,21 @@ const styles = StyleSheet.create({
     paddingVertical: 10,
     borderRadius: 8,
     margin: 4,
-    backgroundColor: COLORS.white,
+    backgroundColor: LIGHT_THEME.white,
     borderWidth: 1,
-    borderColor: COLORS.lightGray,
+    borderColor: LIGHT_THEME.lightGray,
   },
   stylePreferenceSelected: {
-    backgroundColor: COLORS.primary,
-    borderColor: COLORS.primary,
+    backgroundColor: LIGHT_THEME.primary,
+    borderColor: LIGHT_THEME.primary,
   },
   stylePreferenceText: {
     fontSize: 14,
     fontWeight: '500',
-    color: COLORS.text.primary,
+    color: LIGHT_THEME.text.primary,
   },
   stylePreferenceTextSelected: {
-    color: COLORS.white,
+    color: LIGHT_THEME.white,
   },
   settingItem: {
     flexDirection: 'row',
@@ -601,20 +782,20 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     paddingVertical: 12,
     borderBottomWidth: 1,
-    borderBottomColor: COLORS.lightGray,
+    borderBottomColor: LIGHT_THEME.lightGray,
   },
   settingLabel: {
     fontSize: 16,
-    color: COLORS.text.primary,
+    color: LIGHT_THEME.text.primary,
   },
   settingButton: {
     paddingVertical: 12,
     borderBottomWidth: 1,
-    borderBottomColor: COLORS.lightGray,
+    borderBottomColor: LIGHT_THEME.lightGray,
   },
   settingButtonText: {
     fontSize: 16,
-    color: COLORS.text.primary,
+    color: LIGHT_THEME.text.primary,
   },
   logoutButton: {
     marginTop: 12,
@@ -632,7 +813,7 @@ const styles = StyleSheet.create({
   logoutButtonText: {
     fontSize: 16,
     fontWeight: '600',
-    color: COLORS.white,
+    color: LIGHT_THEME.white,
   },
 });
 

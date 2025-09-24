@@ -7,7 +7,8 @@ import {
   Image, 
   TouchableOpacity, 
   SafeAreaView,
-  ActivityIndicator
+  ActivityIndicator,
+  Alert
 } from 'react-native';
 import { useNavigation, useFocusEffect } from '@react-navigation/native';
 import { COLORS } from '../../constants/colors';
@@ -15,7 +16,7 @@ import { SCREENS } from '../../constants/routes';
 import outfitApi from '../../api/outfitApi';
 import { useAuthStore } from '../../store/zustand';
 
-import { AddIcon, LookbookIcon } from '../../utils/Icons';
+import { AddIcon, LookbookIcon, DeleteIcon } from '../../utils/Icons';
 import { AppHeader } from '../../components';
 
 const LookbookScreen = () => {
@@ -66,7 +67,46 @@ const LookbookScreen = () => {
     }, [updateUser])
   );
 
-  const renderOutfitItem = ({ item }) => {
+  const handleDeleteOutfit = (outfitId, outfitIndex) => {
+    Alert.alert(
+      'Delete Outfit',
+      'Are you sure you want to delete this saved outfit? This action cannot be undone.',
+      [
+        {
+          text: 'Cancel',
+          style: 'cancel',
+        },
+        {
+          text: 'Delete',
+          style: 'destructive',
+          onPress: async () => {
+            try {
+              setLoading(true);
+              await outfitApi.deleteOutfit(outfitId);
+              
+              // Remove the outfit from local state
+              const updatedOutfits = outfits.filter((_, index) => index !== outfitIndex);
+              setOutfits(updatedOutfits);
+              
+              // Update the saved outfits count in global state
+              updateUser({
+                savedOutfitsCount: updatedOutfits.length
+              });
+              
+              Alert.alert('Success', 'Outfit deleted successfully!');
+            } catch (error) {
+              console.error('Error deleting outfit:', error);
+              Alert.alert('Error', 'Failed to delete outfit. Please try again.');
+            } finally {
+              setLoading(false);
+            }
+          },
+        },
+      ]
+    );
+  };
+
+  const renderOutfitItem = ({ item, index }) => {
     // Get the date from various possible fields
     const date = item.created_at || item.updated_at || item.date || 'Recently';
     // Format the date string to show date and time
@@ -85,34 +125,44 @@ const LookbookScreen = () => {
     }
     
     return (
-      <TouchableOpacity 
-        style={styles.outfitCard}
-        onPress={() => {
-          // Navigate to outfit details screen with the outfit ID
-          navigation.navigate(SCREENS.OUTFIT_DETAILS, { 
-            outfitId: item.id || item._id,
-            // Pass extra data that might be useful
-            outfit: item 
-          });
-        }}
-      >
-        <View style={styles.imageContainer}>
-          {item.image_url ? (
-            <Image 
-              source={{ uri: item.image_url }} 
-              style={{ width: '100%', height: '100%' }}
-              resizeMode="cover"
-            />
-          ) : (
-            <View style={styles.imagePlaceholder}>
-              <Text style={styles.placeholderText}>Outfit Image</Text>
-            </View>
-          )}
-        </View>
-        <View style={styles.outfitInfo}>
-          <Text style={styles.outfitDate}>Saved on: {formattedDate}</Text>
-        </View>
-      </TouchableOpacity>
+      <View style={styles.outfitCard}>
+        <TouchableOpacity 
+          style={styles.outfitContent}
+          onPress={() => {
+            // Navigate to outfit details screen with the outfit ID
+            navigation.navigate(SCREENS.OUTFIT_DETAILS, { 
+              outfitId: item.id || item._id,
+              // Pass extra data that might be useful
+              outfit: item 
+            });
+          }}
+        >
+          <View style={styles.imageContainer}>
+            {item.image_url ? (
+              <Image 
+                source={{ uri: item.image_url }} 
+                style={{ width: '100%', height: '100%' }}
+                resizeMode="cover"
+              />
+            ) : (
+              <View style={styles.imagePlaceholder}>
+                <Text style={styles.placeholderText}>Outfit Image</Text>
+              </View>
+            )}
+          </View>
+          <View style={styles.outfitInfo}>
+            <Text style={styles.outfitDate}>Saved on: {formattedDate}</Text>
+          </View>
+        </TouchableOpacity>
+        
+        {/* Delete Button */}
+        <TouchableOpacity 
+          style={styles.deleteButton}
+          onPress={() => handleDeleteOutfit(item.id || item._id, index)}
+        >
+          <DeleteIcon size={20} color={COLORS.error} />
+        </TouchableOpacity>
+      </View>
     );
   };
 
@@ -142,7 +192,7 @@ const LookbookScreen = () => {
         <FlatList
           data={outfits}
           keyExtractor={(item) => item.id?.toString() || item._id?.toString() || Math.random().toString()}
-          renderItem={renderOutfitItem}
+          renderItem={({ item, index }) => renderOutfitItem({ item, index })}
           contentContainerStyle={styles.listContainer}
           showsVerticalScrollIndicator={false}
         />
@@ -198,6 +248,16 @@ const styles = StyleSheet.create({
     shadowRadius: 4,
     elevation: 3,
     overflow: 'hidden',
+    alignItems: 'center',
+  },
+  outfitContent: {
+    flex: 1,
+    flexDirection: 'row',
+  },
+  deleteButton: {
+    padding: 16,
+    justifyContent: 'center',
+    alignItems: 'center',
   },
   imageContainer: {
     width: 120,

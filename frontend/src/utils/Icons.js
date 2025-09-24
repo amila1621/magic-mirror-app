@@ -116,3 +116,7 @@ export const FilterIcon = ({ size = DEFAULT_SIZE, color = DEFAULT_COLOR, ...prop
 export const CalendarIcon = ({ size = DEFAULT_SIZE, color = DEFAULT_COLOR, ...props }) => (
   <Ionicons name="calendar" size={size} color={color} {...props} />
 );
+
+export const DeleteIcon = ({ size = DEFAULT_SIZE, color = DEFAULT_COLOR, ...props }) => (
+  <Ionicons name="trash" size={size} color={color} {...props} />
+);

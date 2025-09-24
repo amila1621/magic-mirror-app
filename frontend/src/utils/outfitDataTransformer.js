@@ -4,6 +4,91 @@
  */
 
 /**
+ * Extract primary color name from various data structures
+ * @param {Object} rawData - Raw outfit data
+ * @returns {string} Primary color name
+ */
+const extractPrimaryColor = (rawData) => {
+  // New format with hex codes
+  if (rawData.insights?.colors?.primary?.name) {
+    return rawData.insights.colors.primary.name;
+  }
+  
+  // Old format
+  if (rawData.insights?.colors?.primary) {
+    return rawData.insights.colors.primary;
+  }
+  
+  // Fallback
+  return rawData.colors?.primary || 'Unknown';
+};
+
+/**
+ * Extract primary color hex code from various data structures
+ * @param {Object} rawData - Raw outfit data
+ * @returns {string} Primary color hex code
+ */
+const extractPrimaryColorHex = (rawData) => {
+  // New format with hex codes
+  if (rawData.insights?.colors?.primary?.hex) {
+    return rawData.insights.colors.primary.hex;
+  }
+  
+  // Fallback to null - will use color name conversion
+  return null;
+};
+
+/**
+ * Extract secondary color names from various data structures
+ * @param {Object} rawData - Raw outfit data
+ * @returns {Array} Array of secondary color names
+ */
+const extractSecondaryColors = (rawData) => {
+  // New format with hex codes
+  if (Array.isArray(rawData.insights?.colors?.secondary) && 
+      rawData.insights.colors.secondary[0]?.name) {
+    return rawData.insights.colors.secondary.map(color => color.name);
+  }
+  
+  // Old format
+  if (Array.isArray(rawData.insights?.colors?.secondary)) {
+    return rawData.insights.colors.secondary;
+  }
+  
+  // Fallback
+  return Array.isArray(rawData.colors?.secondary) ? rawData.colors.secondary : [];
+};
+
+/**
+ * Extract secondary color hex codes from various data structures
+ * @param {Object} rawData - Raw outfit data
+ * @returns {Array} Array of secondary color hex codes
+ */
+const extractSecondaryColorsHex = (rawData) => {
+  // New format with hex codes
+  if (Array.isArray(rawData.insights?.colors?.secondary) && 
+      rawData.insights.colors.secondary[0]?.hex) {
+    return rawData.insights.colors.secondary.map(color => color.hex);
+  }
+  
+  // Fallback to null - will use color name conversion
+  return [];
+};
+
+/**
+ * Safely converts value to string, ensuring null/undefined become default value
+ * @param {any} value - Value to convert
+ * @param {string} defaultValue - Default value if input is null/undefined
+ * @returns {string} Safe string value
+ */
+const safeStringify = (value, defaultValue = 'Unknown') => {
+  if (value === null || value === undefined) {
+    return defaultValue;
+  }
+  return String(value);
+};
+
+/**
  * Transforms outfit data to a consistent format
  * @param {Object} rawData - Raw outfit data from API or navigation params
  * @param {Object} options - Transformation options
@@ -24,23 +109,21 @@ export const transformOutfitData = (rawData, options = {}) => {
     is_favorite: rawData.is_favorite || false,
     title: rawData.title,
     
-    // Colors data - handle nested insights structure
+    // Colors data - handle nested insights structure and new hex format
     colors: {
-      primary: rawData.insights?.colors?.primary || rawData.colors?.primary || 'Unknown',
-      secondary: Array.isArray(rawData.insights?.colors?.secondary) 
-        ? rawData.insights.colors.secondary 
-        : Array.isArray(rawData.colors?.secondary) 
-          ? rawData.colors.secondary 
-          : [],
+      primary: extractPrimaryColor(rawData),
+      primaryHex: extractPrimaryColorHex(rawData),
+      secondary: extractSecondaryColors(rawData),
+      secondaryHex: extractSecondaryColorsHex(rawData),
       harmony: rawData.insights?.colors?.harmony || rawData.colors?.harmony || 0,
       harmony_rating: rawData.insights?.colors?.harmony_rating || rawData.colors?.harmony_rating || rawData.colors?.harmony || 0,
-      harmony_assessment: rawData.insights?.colors?.harmony_assessment || rawData.colors?.harmony_assessment,
+      harmony_assessment: rawData.insights?.colors?.harmony_assessment || rawData.insights?.colors?.color_confidence || rawData.colors?.harmony_assessment || rawData.colors?.color_confidence,
       palette: rawData.insights?.colors?.palette || rawData.colors?.palette
     },
     
     // Style data - handle nested insights structure
     style: {
-      category: rawData.insights?.style?.category || rawData.style?.category || rawData.style || 'Unknown',
+      category: safeStringify(rawData.insights?.style?.category || rawData.style?.category || rawData.style, 'Unknown'),
       formality: rawData.insights?.style?.formality || rawData.style?.formality,
       occasion: rawData.insights?.style?.occasion || rawData.style?.occasion || rawData.occasion,
       elements: rawData.insights?.style?.elements || rawData.style?.elements || []
@@ -60,6 +143,12 @@ export const transformOutfitData = (rawData, options = {}) => {
     
     // Occasion
     occasion: rawData.occasion,
+    
+    // Quick Insights fields - handle both flattened and nested structures
+    overall_appeal: rawData.overall_appeal || rawData.insights?.overall_appeal,
+    body_flattering: rawData.body_flattering || rawData.insights?.body_flattering,
+    occasion_appropriateness: rawData.occasion_appropriateness || rawData.insights?.occasion_appropriateness,
+    style_personality: rawData.style_personality || rawData.insights?.style_personality,
     
     // Store full insights for backward compatibility
     insights: rawData.insights,

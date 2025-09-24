@@ -15,9 +15,9 @@
             <BuildableReference
                BuildableIdentifier = "primary"
                BlueprintIdentifier = "13B07F861A680F5B00A75B9A"
-               BuildableName = "FashionInsightApp.app"
-               BlueprintName = "FashionInsightApp"
-               ReferencedContainer = "container:FashionInsightApp.xcodeproj">
+               BuildableName = "MagicMirror.app"
+               BlueprintName = "MagicMirror"
+               ReferencedContainer = "container:MagicMirror.xcodeproj">
             </BuildableReference>
          </BuildActionEntry>
       </BuildActionEntries>
@@ -33,9 +33,9 @@
             <BuildableReference
                BuildableIdentifier = "primary"
                BlueprintIdentifier = "00E356ED1AD99517003FC87E"
-               BuildableName = "FashionInsightAppTests.xctest"
-               BlueprintName = "FashionInsightAppTests"
-               ReferencedContainer = "container:FashionInsightApp.xcodeproj">
+               BuildableName = "MagicMirrorTests.xctest"
+               BlueprintName = "MagicMirrorTests"
+               ReferencedContainer = "container:MagicMirror.xcodeproj">
             </BuildableReference>
          </TestableReference>
       </Testables>
@@ -55,9 +55,9 @@
          <BuildableReference
             BuildableIdentifier = "primary"
             BlueprintIdentifier = "13B07F861A680F5B00A75B9A"
-            BuildableName = "FashionInsightApp.app"
-            BlueprintName = "FashionInsightApp"
-            ReferencedContainer = "container:FashionInsightApp.xcodeproj">
+            BuildableName = "MagicMirror.app"
+            BlueprintName = "MagicMirror"
+            ReferencedContainer = "container:MagicMirror.xcodeproj">
          </BuildableReference>
       </BuildableProductRunnable>
    </LaunchAction>
@@ -72,9 +72,9 @@
          <BuildableReference
             BuildableIdentifier = "primary"
             BlueprintIdentifier = "13B07F861A680F5B00A75B9A"
-            BuildableName = "FashionInsightApp.app"
-            BlueprintName = "FashionInsightApp"
-            ReferencedContainer = "container:FashionInsightApp.xcodeproj">
+            BuildableName = "MagicMirror.app"
+            BlueprintName = "MagicMirror"
+            ReferencedContainer = "container:MagicMirror.xcodeproj">
          </BuildableReference>
       </BuildableProductRunnable>
    </ProfileAction>

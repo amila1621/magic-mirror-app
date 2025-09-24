@@ -128,79 +128,108 @@ class AIAnalysisService
                             'type' => 'text',
                             'text' => 'First, verify if this image contains a fashion outfit or clothing items. If no clothing or outfit is present, respond ONLY with the exact text "NOT_AN_OUTFIT".
         
-        If a fashion outfit IS present in the image, analyze it as a fashion designer and fashion advocate.
-                            
-        Please provide:
+        If a fashion outfit IS present, analyze it as a supportive fashion consultant who understands that people want to look and feel their best. Focus on answering these core questions users have:
         
-        1. Fit Analysis:
-           - How well the clothes fit the person
-           - Any issues with tightness, looseness, length, etc.
-           - Suggestions for better fit if needed
+        1. **Overall Appeal & Confidence**: 
+           - Does this outfit look good and flattering?
+           - What works well and boosts confidence?
+           - Overall impression this outfit creates
         
-        2. Color Matching Assessment:
-           - Evaluate if the colors in the outfit complement each other
-           - Identify the primary and secondary colors
-           - Comment on the harmony and contrast of the color palette
-           - Suggest alternative color combinations if appropriate
+        2. **Body-Flattering Analysis**:
+           - How well does this outfit flatter the person\'s body shape?
+           - What aspects enhance their best features?
+           - Any fit issues that could be improved for better proportions
         
-        3. Style Evaluation:
-           - Identify the style category (casual, formal, business, etc.)
-           - Assess the formality level and suitable occasions
-           - Identify notable fashion elements or trends present
+        3. **Color Harmony & Skin Compatibility**:
+           - Do these colors work well together?
+           - How do the colors complement the person\'s skin tone?
+           - Primary and secondary color analysis with hex codes
+           - Color confidence level and improvements
         
-        4. Improvement Suggestions:
-           - Specific actionable recommendations to enhance the outfit
-           - Potential accessories that could complement the look
-           - Alternative styling options using the same pieces
+        4. **Occasion Appropriateness**:
+           - What occasions/settings is this outfit suitable for?
+           - Formality level and social appropriateness
+           - Any context where this might be over/under-dressed
+        
+        5. **Style Personality & Trends**:
+           - What style personality does this express?
+           - Current trend relevance and timelessness
+           - How authentic does this look feel?
+        
+        6. **Actionable Improvements**:
+           - Quick wins: Simple changes that make a big difference
+           - Styling tweaks: Different ways to wear the same pieces
+           - Missing elements: What would complete/elevate the look
+           - Confidence boosters: Specific suggestions to feel more put-together
         
         Your response MUST be ONLY a valid JSON object with NO additional text, NO markdown formatting, and NO code blocks.
         Format the response exactly like this JSON structure:
         {
             "insights": {
-                "fit": {
-                    "overall_assessment": "brief overall fit assessment",
-                    "details": [
-                        "specific observation about fit of item 1",
-                        "specific observation about fit of item 2"
-                    ]
+                "overall_appeal": {
+                    "confidence_rating": 0.85,
+                    "flattering_assessment": "overall assessment of how good the outfit looks",
+                    "standout_positives": ["what works really well", "confidence boosting elements"],
+                    "first_impression": "the impression this outfit creates"
+                },
+                "body_flattering": {
+                    "silhouette_rating": 0.8,
+                    "enhances_features": ["best features this outfit highlights"],
+                    "proportions_assessment": "how well the outfit balances proportions",
+                    "fit_issues": ["any areas that could be improved for better fit"]
                 },
                 "colors": {
-                    "primary": "color_name",
-                    "secondary": ["color1", "color2"],
-                    "palette": "color_palette_description",
+                    "primary": {
+                        "name": "color_name",
+                        "hex": "#hexcode"
+                    },
+                    "secondary": [
+                        {
+                            "name": "color1", 
+                            "hex": "#hexcode1"
+                        },
+                        {
+                            "name": "color2", 
+                            "hex": "#hexcode2"
+                        }
+                    ],
                     "harmony_rating": 0.85,
-                    "harmony_assessment": "brief assessment of color harmony"
+                    "skin_compatibility": "how well colors work with skin tone",
+                    "color_confidence": "assessment of color choices"
                 },
-                "style": {
-                    "category": "style_category",
-                    "formality": "formality_level",
-                    "occasion": "suitable_occasion",
-                    "elements": ["element1", "element2"]
+                "occasion_appropriateness": {
+                    "suitable_occasions": ["occasion1", "occasion2"],
+                    "formality_level": "casual/smart-casual/business/formal",
+                    "appropriateness_rating": 0.9,
+                    "context_notes": "any specific context considerations"
                 },
-                "trends": [
-                    {
-                        "name": "trend_name",
-                        "match": 0.8,
-                        "seasonality": "current/upcoming/past"
-                    }
-                ]
+                "style_personality": {
+                    "style_category": "primary style category",
+                    "personality_expression": "what personality this conveys",
+                    "authenticity_rating": 0.8,
+                    "trend_relevance": "current/timeless/dated"
+                }
             },
             "suggestions": [
                 {
-                    "type": "fit_improvement",
-                    "text": "detailed suggestion about improving fit"
+                    "category": "quick_wins",
+                    "priority": "high",
+                    "text": "simple change that makes big impact"
                 },
                 {
-                    "type": "color_improvement",
-                    "text": "detailed suggestion about improving color coordination"
+                    "category": "styling_tweaks", 
+                    "priority": "medium",
+                    "text": "alternative way to style these pieces"
                 },
                 {
-                    "type": "accessory_recommendation",
-                    "text": "detailed suggestion about accessories to add"
+                    "category": "missing_elements",
+                    "priority": "medium", 
+                    "text": "what would complete/elevate the look"
                 },
                 {
-                    "type": "alternative_styling",
-                    "text": "suggestion on alternative ways to style these pieces"
+                    "category": "confidence_boosters",
+                    "priority": "high",
+                    "text": "specific suggestion to feel more put-together"
                 }
             ]
         }'
@@ -375,60 +404,77 @@ class AIAnalysisService
     {
         return [
             'insights' => [
-                'fit' => [
-                    'overall_assessment' => 'The outfit demonstrates good proportional fit with clothes that complement your body shape. The pieces sit well and create a flattering silhouette.',
-                    'details' => [
-                        'The top fits comfortably across the shoulders and chest',
-                        'The pants have appropriate length and waist placement',
-                        'Overall proportions work well together'
-                    ]
+                'overall_appeal' => [
+                    'confidence_rating' => 0.85,
+                    'flattering_assessment' => 'This outfit looks polished and put-together! The proportions work beautifully and create a confident, approachable impression.',
+                    'standout_positives' => [
+                        'Great proportional balance between top and bottom',
+                        'Clean, sophisticated color coordination',
+                        'Timeless style that won\'t go out of fashion'
+                    ],
+                    'first_impression' => 'Effortlessly stylish and confident'
+                ],
+                'body_flattering' => [
+                    'silhouette_rating' => 0.8,
+                    'enhances_features' => [
+                        'Creates a balanced, proportional silhouette',
+                        'Flattering fit that\'s neither too tight nor too loose'
+                    ],
+                    'proportions_assessment' => 'The outfit creates excellent proportional balance with pieces that complement your body shape',
+                    'fit_issues' => []
                 ],
                 'colors' => [
-                    'primary' => 'Black',
-                    'secondary' => ['White', 'Gray'],
-                    'palette' => 'Monochrome',
-                    'harmony' => 0.9
-                ],
-                'style' => [
-                    'category' => 'Casual',
-                    'formality' => 'Relaxed',
-                    'occasion' => 'Everyday wear',
-                    'vibe' => 'Modern minimalist',
-                    'elements' => [
-                        'T-shirt',
-                        'Jeans',
-                        'Minimal accessories'
-                    ]
-                ],
-                'trends' => [
-                    [
-                        'name' => 'Minimalist aesthetic',
-                        'match' => 0.85,
-                        'seasonality' => 'current'
+                    'primary' => [
+                        'name' => 'Black',
+                        'hex' => '#000000'
                     ],
-                    [
-                        'name' => 'Monochrome styling',
-                        'match' => 0.9,
-                        'seasonality' => 'current'
-                    ]
+                    'secondary' => [
+                        [
+                            'name' => 'White',
+                            'hex' => '#FFFFFF'
+                        ],
+                        [
+                            'name' => 'Gray',
+                            'hex' => '#808080'
+                        ]
+                    ],
+                    'harmony_rating' => 0.9,
+                    'skin_compatibility' => 'The monochrome palette is universally flattering and creates a sophisticated look',
+                    'color_confidence' => 'Excellent - classic color combination that always works'
+                ],
+                'occasion_appropriateness' => [
+                    'suitable_occasions' => ['Casual outings', 'Everyday wear', 'Weekend activities', 'Coffee dates'],
+                    'formality_level' => 'smart-casual',
+                    'appropriateness_rating' => 0.9,
+                    'context_notes' => 'Versatile enough for most casual settings, easily dressed up or down'
+                ],
+                'style_personality' => [
+                    'style_category' => 'Modern Minimalist',
+                    'personality_expression' => 'Confident, understated elegance with attention to quality over trends',
+                    'authenticity_rating' => 0.85,
+                    'trend_relevance' => 'timeless'
                 ]
             ],
             'suggestions' => [
                 [
-                    'type' => 'fit_improvement',
-                    'text' => 'The current fit looks great! Consider tailoring for an even more polished appearance if needed.'
+                    'category' => 'quick_wins',
+                    'priority' => 'high',
+                    'text' => 'Add a statement watch or simple jewelry to elevate the look instantly'
                 ],
                 [
-                    'type' => 'improvement',
-                    'text' => 'Consider adding a statement accessory like a bright-colored bag or bold jewelry for a pop of color.'
+                    'category' => 'styling_tweaks',
+                    'priority' => 'medium',
+                    'text' => 'Try tucking in the top or adding a belt to define the waistline for variety'
                 ],
                 [
-                    'type' => 'improvement',
-                    'text' => 'Layering with different textures would add visual interest to this monochrome outfit.'
+                    'category' => 'missing_elements',
+                    'priority' => 'medium',
+                    'text' => 'A structured blazer or denim jacket would add versatility for different occasions'
                 ],
                 [
-                    'type' => 'improvement',
-                    'text' => 'Try pairing with chunky boots or fashionable sneakers to complete the look.'
+                    'category' => 'confidence_boosters',
+                    'priority' => 'high',
+                    'text' => 'Your outfit foundation is solid - stand tall and own this classic, polished look!'
                 ]
             ]
         ];

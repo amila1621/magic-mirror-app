@@ -58,22 +58,26 @@ const chatApi = {
   generateQuickSuggestions: (analysisData) => {
     const suggestions = [];
     
+    // Focus on single, specific questions to avoid overwhelming users
     if (analysisData?.insights?.colors) {
-      suggestions.push("Why did you choose this color combination?");
-      suggestions.push("What colors would work better with this outfit?");
+      suggestions.push("What do you think of my color choices?");
+      suggestions.push("How can I improve this color combination?");
     }
     
     if (analysisData?.insights?.style) {
-      suggestions.push("How can I make this outfit more formal?");
-      suggestions.push("What accessories would complement this style?");
+      suggestions.push("How would you style this differently?");
+      suggestions.push("What accessories would complete this look?");
     }
     
     if (analysisData?.insights?.fit) {
-      suggestions.push("How can I improve the fit of this outfit?");
+      suggestions.push("What specific improvements would work best for my body type?");
     }
     
-    suggestions.push("What occasion is this outfit best for?");
-    suggestions.push("How can I style this differently?");
+    // Add more focused, single-question suggestions
+    suggestions.push("Where would this outfit work best?");
+    suggestions.push("What's the one thing you'd change about this look?");
+    suggestions.push("How can I make this more flattering?");
+    suggestions.push("What similar style would you recommend?");
     
     return suggestions.slice(0, 4); // Return max 4 suggestions
   }

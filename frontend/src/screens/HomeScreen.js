@@ -13,8 +13,9 @@ import {
   Dimensions,
   RefreshControl
 } from 'react-native';
-import { COLORS } from '../constants/colors';
+import { LIGHT_THEME } from '../constants/colors';
 import { SCREENS } from '../constants/routes';
+import { useTheme } from '../utils/ThemeContext';
 import { useAuthStore } from '../store/zustand';
 import { 
   CameraIcon, 
@@ -85,11 +86,11 @@ const STYLE_INSPIRATION = [
 ];
 
 const COLOR_TRENDS = [
-  { id: '1', name: 'Coral', color: COLORS.primary },
-  { id: '2', name: 'Mint', color: COLORS.mint },
-  { id: '3', name: 'Periwinkle', color: COLORS.periwinkle },
-  { id: '4', name: 'Mulberry', color: COLORS.accent },
-  { id: '5', name: 'Deep Teal', color: COLORS.deepTeal }
+  { id: '1', name: 'Coral', color: LIGHT_THEME.primary },
+  { id: '2', name: 'Mint', color: LIGHT_THEME.mint },
+  { id: '3', name: 'Periwinkle', color: LIGHT_THEME.periwinkle },
+  { id: '4', name: 'Mulberry', color: LIGHT_THEME.accent },
+  { id: '5', name: 'Deep Teal', color: LIGHT_THEME.deepTeal }
 ];
 
 const STYLE_CATEGORIES = ['Minimalist', 'Bohemian', 'Streetwear', 'Classic', 'Preppy', 
@@ -99,6 +100,7 @@ const HomeScreen = ({ navigation }) => {
   const [isLoading, setIsLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
   const { user: profile } = useAuthStore();
+  const { theme, isDarkMode } = useTheme();
   const { isReduceMotion } = useAccessibility();
   
   // Get screen dimensions for responsive design
@@ -452,7 +454,7 @@ const HomeScreen = ({ navigation }) => {
   // Enhanced outfit card renderer with optimization and memoization
   const renderOutfitCard = useMemoizedCallback(({ item }) => (
     <TouchableOpacity 
-      style={[styles.outfitCard, {
+      style={[dynamicStyles.outfitCard, {
         width: responsiveDims.outfitCardWidth
       }]}
       onPress={() => navigation.navigate(SCREENS.OUTFIT_DETAILS, { outfitId: item.id })}
@@ -463,7 +465,7 @@ const HomeScreen = ({ navigation }) => {
           height: responsiveDims.outfitImageHeight
         }]}
         resizeMode="cover"
-        placeholder={require('../assets/images/outfit-placeholder.png')}
+        placeholder={require('../assets/images/placeholder-outfit.png')}
         showLoading={true}
       />
       {item.isSaved && (
@@ -472,14 +474,14 @@ const HomeScreen = ({ navigation }) => {
         </View>
       )}
       <View style={styles.outfitDetails}>
-        <Text style={styles.outfitTitle} numberOfLines={1} ellipsizeMode="tail">
+        <Text style={dynamicStyles.outfitTitle} numberOfLines={1} ellipsizeMode="tail">
           {item.title}
         </Text>
-        <Text style={styles.outfitDescription} numberOfLines={2} ellipsizeMode="tail">
+        <Text style={dynamicStyles.outfitDescription} numberOfLines={2} ellipsizeMode="tail">
           {item.description}
         </Text>
         <View style={styles.matchScoreContainer}>
-          <Text style={styles.matchScoreText}>{item.matchScore}% Match</Text>
+          <Text style={dynamicStyles.matchScoreText}>{item.matchScore}% Match</Text>
         </View>
       </View>
     </TouchableOpacity>
@@ -531,18 +533,177 @@ const HomeScreen = ({ navigation }) => {
     );
   };
 
+  // Dynamic styles based on current theme
+  const dynamicStyles = StyleSheet.create({
+    container: {
+      flex: 1,
+      backgroundColor: theme.background,
+    },
+    loadingContainer: {
+      flex: 1,
+      justifyContent: 'center',
+      alignItems: 'center',
+      backgroundColor: theme.background,
+    },
+    loadingText: {
+      marginTop: 16,
+      fontSize: 16,
+      color: theme.text.secondary,
+    },
+    greeting: {
+      fontSize: 24,
+      fontWeight: 'bold',
+      color: theme.text.primary,
+      marginBottom: 4,
+    },
+    subGreeting: {
+      fontSize: 16,
+      color: theme.text.secondary,
+    },
+    avatar: {
+      height: 44,
+      width: 44,
+      borderRadius: 22,
+      backgroundColor: theme.mint,
+      justifyContent: 'center',
+      alignItems: 'center',
+    },
+    avatarText: {
+      fontSize: 18,
+      fontWeight: 'bold',
+      color: theme.deepTeal,
+    },
+    quickActionsTitle: {
+      fontSize: 20,
+      fontWeight: 'bold',
+      color: theme.text.primary,
+      marginBottom: 16,
+    },
+    actionCard: {
+      width: '32%',
+      backgroundColor: theme.surface,
+      borderRadius: 16,
+      padding: 16,
+      alignItems: 'center',
+      shadowColor: isDarkMode ? theme.black : '#000',
+      shadowOffset: { width: 0, height: 2 },
+      shadowOpacity: isDarkMode ? 0.3 : 0.1,
+      shadowRadius: 8,
+      elevation: isDarkMode ? 8 : 4,
+      height: 140,
+      justifyContent: 'center',
+    },
+    primaryActionCard: {
+      backgroundColor: theme.primary,
+      shadowColor: theme.primary,
+      shadowOffset: { width: 0, height: 4 },
+      shadowOpacity: 0.3,
+      shadowRadius: 8,
+      elevation: 8,
+      position: 'relative',
+      borderRadius: 20,
+    },
+    actionCardText: {
+      fontSize: 14,
+      fontWeight: '600',
+      color: theme.text.primary,
+      textAlign: 'center',
+    },
+    primaryActionText: {
+      color: theme.white,
+      fontSize: 16,
+      fontWeight: 'bold',
+    },
+    sectionTitle: {
+      fontSize: 20,
+      fontWeight: 'bold',
+      color: theme.text.primary,
+    },
+    seeAllText: {
+      fontSize: 14,
+      fontWeight: '600',
+      color: theme.primary,
+      marginRight: 4,
+    },
+    outfitCard: {
+      width: 280,
+      borderRadius: 12,
+      backgroundColor: theme.surface,
+      marginRight: 16,
+      overflow: 'hidden',
+      elevation: isDarkMode ? 8 : 3,
+      shadowColor: isDarkMode ? theme.black : '#000',
+      shadowOpacity: isDarkMode ? 0.3 : 0.1,
+      shadowOffset: { width: 0, height: isDarkMode ? 4 : 1 },
+      shadowRadius: isDarkMode ? 8 : 2,
+    },
+    outfitTitle: {
+      fontSize: 16,
+      fontWeight: 'bold',
+      color: theme.text.primary,
+      marginBottom: 4,
+    },
+    outfitDescription: {
+      fontSize: 14,
+      color: theme.text.secondary,
+      marginBottom: 8,
+    },
+    matchScoreText: {
+      fontSize: 12,
+      fontWeight: '600',
+      color: theme.deepTeal,
+    },
+    emptyListText: {
+      fontSize: 16,
+      textAlign: 'center',
+      color: theme.text.secondary,
+      marginBottom: 16,
+    },
+    emptyListButton: {
+      backgroundColor: theme.primary,
+      paddingHorizontal: 20,
+      paddingVertical: 10,
+      borderRadius: 8,
+    },
+    emptyListButtonText: {
+      fontSize: 14,
+      fontWeight: '600',
+      color: theme.white,
+    },
+    devButton: {
+      backgroundColor: theme.primary,
+      paddingVertical: 10,
+      paddingHorizontal: 16,
+      borderRadius: 8,
+      marginHorizontal: 8,
+      flex: 1,
+      alignItems: 'center',
+    },
+    devButtonText: {
+      color: theme.white,
+      fontWeight: '600',
+      fontSize: 14,
+    },
+    endOfListText: {
+      textAlign: 'center',
+      color: theme.text.secondary,
+      marginVertical: 16,
+      fontSize: 14,
+    },
+  });
+
   if (isLoading) {
     return (
-      <View style={styles.loadingContainer}>
-        <ActivityIndicator size="large" color={COLORS.primary} />
-        <Text style={styles.loadingText}>Loading your personalized dashboard...</Text>
+      <View style={dynamicStyles.loadingContainer}>
+        <ActivityIndicator size="large" color={theme.primary} />
+        <Text style={dynamicStyles.loadingText}>Loading your personalized dashboard...</Text>
       </View>
     );
   }
 
   return (
-    <SafeAreaView style={styles.container}>
-      <StatusBar barStyle="dark-content" backgroundColor={COLORS.background} />
+    <SafeAreaView style={dynamicStyles.container}>
+      <StatusBar barStyle={isDarkMode ? "light-content" : "dark-content"} backgroundColor={theme.background} />
       
       <ScrollView 
         showsVerticalScrollIndicator={false}
@@ -550,8 +711,8 @@ const HomeScreen = ({ navigation }) => {
           <RefreshControl 
             refreshing={refreshing} 
             onRefresh={onRefresh}
-            colors={[COLORS.primary]}
-            tintColor={COLORS.primary}
+            colors={[theme.primary]}
+            tintColor={theme.primary}
           />
         }
         onScroll={({ nativeEvent }) => {
@@ -570,17 +731,17 @@ const HomeScreen = ({ navigation }) => {
             paddingHorizontal: responsiveDims.horizontalPadding 
           }]}>
             <View>
-              <Text style={[styles.greeting, { 
+              <Text style={[dynamicStyles.greeting, { 
                 fontSize: responsiveDims.greetingFontSize 
               }]}>Hello, {profile?.name || 'Fashion Lover'}!</Text>
-              <Text style={styles.subGreeting}>Let's explore your style today</Text>
+              <Text style={dynamicStyles.subGreeting}>Let's explore your style today</Text>
             </View>
             <TouchableOpacity 
               style={styles.profileButton}
               onPress={() => navigation.navigate(SCREENS.PROFILE)}
             >
-              <View style={styles.avatar}>
-                <Text style={styles.avatarText}>{profile?.name?.charAt(0) || 'U'}</Text>
+              <View style={dynamicStyles.avatar}>
+                <Text style={dynamicStyles.avatarText}>{profile?.name?.charAt(0) || 'U'}</Text>
               </View>
             </TouchableOpacity>
           </View>
@@ -590,26 +751,26 @@ const HomeScreen = ({ navigation }) => {
             marginHorizontal: responsiveDims.horizontalPadding,
             marginBottom: responsiveDims.sectionSpacing 
           }]}>
-            <Text style={[styles.quickActionsTitle, { 
+            <Text style={[dynamicStyles.quickActionsTitle, { 
               fontSize: responsiveDims.quickActionTitleSize 
             }]}>Quick Actions</Text>
             <View style={styles.quickActionsGrid}>
               <TouchableOpacity 
-                style={[styles.actionCard, styles.primaryActionCard, {
+                style={[dynamicStyles.actionCard, dynamicStyles.primaryActionCard, {
                   width: responsiveDims.actionCardWidth,
                   height: responsiveDims.actionCardHeight
                 }]}
                 onPress={() => navigation.navigate(SCREENS.CAMERA)}
               >
                 <View style={[styles.actionIconContainer, styles.primaryAction]}>
-                  <CameraIcon size={28} color={COLORS.white} />
+                  <CameraIcon size={28} color={theme.white} />
                 </View>
-                <Text style={[styles.actionCardText, styles.primaryActionText]}>Analyze Outfit</Text>
+                <Text style={[dynamicStyles.actionCardText, dynamicStyles.primaryActionText]}>Analyze Outfit</Text>
                
               </TouchableOpacity>
               
               <TouchableOpacity 
-                style={[styles.actionCard, {
+                style={[dynamicStyles.actionCard, {
                   width: responsiveDims.actionCardWidth,
                   height: responsiveDims.actionCardHeight
                 }]}
@@ -618,11 +779,11 @@ const HomeScreen = ({ navigation }) => {
                 <View style={[styles.actionIconContainer, styles.secondaryAction]}>
                   <LookbookIcon />
                 </View>
-                <Text style={styles.actionCardText}>My Lookbook</Text>
+                <Text style={dynamicStyles.actionCardText}>My Lookbook</Text>
               </TouchableOpacity>
               
               <TouchableOpacity 
-                style={[styles.actionCard, {
+                style={[dynamicStyles.actionCard, {
                   width: responsiveDims.actionCardWidth,
                   height: responsiveDims.actionCardHeight
                 }]}
@@ -631,7 +792,7 @@ const HomeScreen = ({ navigation }) => {
                 <View style={[styles.actionIconContainer, styles.tertiaryAction]}>
                   <StyleIcon />
                 </View>
-                <Text style={styles.actionCardText}>Style Insights</Text>
+                <Text style={dynamicStyles.actionCardText}>Style Insights</Text>
               </TouchableOpacity>
             </View>
           </View>
@@ -647,7 +808,7 @@ const HomeScreen = ({ navigation }) => {
               style={styles.seeAllButton}
               onPress={() => navigation.navigate(SCREENS.LOOKBOOK)}
             >
-              <Text style={styles.seeAllText}>See All</Text>
+              <Text style={dynamicStyles.seeAllText}>See All</Text>
               <ArrowRightIcon size={16} color={COLORS.primary} />
             </TouchableOpacity>
           </View>
@@ -694,15 +855,15 @@ const HomeScreen = ({ navigation }) => {
           <View style={[styles.sectionHeader, {
             paddingHorizontal: responsiveDims.horizontalPadding
           }]}>
-            <Text style={[styles.sectionTitle, {
+            <Text style={[dynamicStyles.sectionTitle, {
               fontSize: responsiveDims.sectionTitleSize
             }]}>Your Saved Outfits</Text>
             <TouchableOpacity 
               style={styles.seeAllButton}
               onPress={() => navigation.navigate(SCREENS.LOOKBOOK, { filter: 'saved' })}
             >
-              <Text style={styles.seeAllText}>See All</Text>
-              <ArrowRightIcon size={16} color={COLORS.primary} />
+              <Text style={dynamicStyles.seeAllText}>See All</Text>
+              <ArrowRightIcon size={16} color={theme.primary} />
             </TouchableOpacity>
           </View>
           
@@ -734,12 +895,12 @@ const HomeScreen = ({ navigation }) => {
               prefetchImageUrls={(item) => item.image?.uri ? [item.image.uri] : []}
               ListEmptyComponent={
                 <View style={styles.emptyListContainer}>
-                  <Text style={styles.emptyListText}>No saved outfits yet. Save outfits you like for inspiration!</Text>
+                  <Text style={dynamicStyles.emptyListText}>No saved outfits yet. Save outfits you like for inspiration!</Text>
                   <TouchableOpacity 
-                    style={styles.emptyListButton}
+                    style={dynamicStyles.emptyListButton}
                     onPress={() => navigation.navigate(SCREENS.STYLE_INSPIRATION)}
                   >
-                    <Text style={styles.emptyListButtonText}>Explore Inspirations</Text>
+                    <Text style={dynamicStyles.emptyListButtonText}>Explore Inspirations</Text>
                   </TouchableOpacity>
                 </View>
               }
@@ -752,15 +913,15 @@ const HomeScreen = ({ navigation }) => {
           <View style={[styles.sectionHeader, {
             paddingHorizontal: responsiveDims.horizontalPadding
           }]}>
-            <Text style={[styles.sectionTitle, {
+            <Text style={[dynamicStyles.sectionTitle, {
               fontSize: responsiveDims.sectionTitleSize
             }]}>Style Inspiration</Text>
             <TouchableOpacity 
               style={styles.seeAllButton}
               onPress={() => navigation.navigate(SCREENS.STYLE_INSPIRATION, { styleTitle: 'Fashion' })}
             >
-              <Text style={styles.seeAllText}>Explore</Text>
-              <ArrowRightIcon size={16} color={COLORS.primary} />
+              <Text style={dynamicStyles.seeAllText}>Explore</Text>
+              <ArrowRightIcon size={16} color={theme.primary} />
             </TouchableOpacity>
           </View>
           
@@ -782,21 +943,21 @@ const HomeScreen = ({ navigation }) => {
                   {/* Loading indicator */}
                   {loadingMoreStyles && (
                     <View style={styles.styleLoadingFooter}>
-                      <ActivityIndicator size="small" color={COLORS.primary} />
+                      <ActivityIndicator size="small" color={theme.primary} />
                       <Text style={styles.loadingText}>Loading more styles...</Text>
                     </View>
                   )}
                   
                   {/* End of list message */}
                   {styleInspirationEndReached && styleInspirationData.length > 0 && (
-                    <Text style={styles.endOfListText}>You've seen all available styles</Text>
+                    <Text style={dynamicStyles.endOfListText}>You've seen all available styles</Text>
                   )}
                 </View>
               )}
             />
           ) : (
             <View style={styles.emptyListContainer}>
-              <Text style={styles.emptyListText}>No style inspiration available</Text>
+              <Text style={dynamicStyles.emptyListText}>No style inspiration available</Text>
             </View>
           )}
         </View>
@@ -809,7 +970,7 @@ const HomeScreen = ({ navigation }) => {
               style={styles.seeAllButton}
               onPress={() => navigation.navigate(SCREENS.COLOR_TRENDS)}
             >
-              <Text style={styles.seeAllText}>See All</Text>
+              <Text style={dynamicStyles.seeAllText}>See All</Text>
               <ArrowRightIcon size={16} color={COLORS.primary} />
             </TouchableOpacity>
           </View>
@@ -833,17 +994,17 @@ const HomeScreen = ({ navigation }) => {
             
             <View style={styles.devButtonContainer}>
               <TouchableOpacity 
-                style={styles.devButton}
+                style={dynamicStyles.devButton}
                 onPress={() => navigation.navigate(SCREENS.CONNECTION_TEST)}
               >
-                <Text style={styles.devButtonText}>Connection Test</Text>
+                <Text style={dynamicStyles.devButtonText}>Connection Test</Text>
               </TouchableOpacity>
               
               <TouchableOpacity 
-                style={styles.devButton}
+                style={dynamicStyles.devButton}
                 onPress={() => navigation.navigate(SCREENS.API_TEST)}
               >
-                <Text style={styles.devButtonText}>API Test</Text>
+                <Text style={dynamicStyles.devButtonText}>API Test</Text>
               </TouchableOpacity>
             </View>
           </View>
@@ -856,18 +1017,18 @@ const HomeScreen = ({ navigation }) => {
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: COLORS.background,
+    backgroundColor: LIGHT_THEME.background,
   },
   loadingContainer: {
     flex: 1,
     justifyContent: 'center',
     alignItems: 'center',
-    backgroundColor: COLORS.background,
+    backgroundColor: LIGHT_THEME.background,
   },
   loadingText: {
     marginTop: 16,
     fontSize: 16,
-    color: COLORS.text.secondary,
+    color: LIGHT_THEME.text.secondary,
   },
   header: {
     flexDirection: 'row',
@@ -880,12 +1041,12 @@ const styles = StyleSheet.create({
   greeting: {
     fontSize: 24,
     fontWeight: 'bold',
-    color: COLORS.text.primary,
+    color: LIGHT_THEME.text.primary,
     marginBottom: 4,
   },
   subGreeting: {
     fontSize: 16,
-    color: COLORS.text.secondary,
+    color: LIGHT_THEME.text.secondary,
   },
   profileButton: {
     height: 44,
@@ -897,20 +1058,20 @@ const styles = StyleSheet.create({
     height: 44,
     width: 44,
     borderRadius: 22,
-    backgroundColor: COLORS.mint,
+    backgroundColor: LIGHT_THEME.mint,
     justifyContent: 'center',
     alignItems: 'center',
   },
   avatarText: {
     fontSize: 18,
     fontWeight: 'bold',
-    color: COLORS.deepTeal,
+    color: LIGHT_THEME.deepTeal,
   },
   premiumBanner: {
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'center',
-    backgroundColor: COLORS.deepTeal,
+    backgroundColor: LIGHT_THEME.deepTeal,
     marginHorizontal: 20,
     marginVertical: 16,
     borderRadius: 12,
@@ -924,16 +1085,16 @@ const styles = StyleSheet.create({
   premiumTitle: {
     fontSize: 18,
     fontWeight: 'bold',
-    color: COLORS.white,
+    color: LIGHT_THEME.white,
     marginBottom: 4,
   },
   premiumDescription: {
     fontSize: 14,
-    color: COLORS.white,
+    color: LIGHT_THEME.white,
     opacity: 0.8,
   },
   premiumButton: {
-    backgroundColor: COLORS.white,
+    backgroundColor: LIGHT_THEME.white,
     paddingHorizontal: 16,
     paddingVertical: 8,
     borderRadius: 8,
@@ -941,7 +1102,7 @@ const styles = StyleSheet.create({
   premiumButtonText: {
     fontSize: 14,
     fontWeight: 'bold',
-    color: COLORS.deepTeal,
+    color: LIGHT_THEME.deepTeal,
   },
   quickActionsSection: {
     marginHorizontal: 20,
@@ -950,7 +1111,7 @@ const styles = StyleSheet.create({
   quickActionsTitle: {
     fontSize: 20,
     fontWeight: 'bold',
-    color: COLORS.text.primary,
+    color: LIGHT_THEME.text.primary,
     marginBottom: 16,
   },
   quickActionsGrid: {
@@ -959,7 +1120,7 @@ const styles = StyleSheet.create({
   },
   actionCard: {
     width: '32%',
-    backgroundColor: COLORS.white,
+    backgroundColor: LIGHT_THEME.white,
     borderRadius: 16,
     padding: 16,
     alignItems: 'center',
@@ -972,8 +1133,8 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   primaryActionCard: {
-    backgroundColor: COLORS.primary,
-    shadowColor: COLORS.primary,
+    backgroundColor: LIGHT_THEME.primary,
+    shadowColor: LIGHT_THEME.primary,
     shadowOffset: { width: 0, height: 4 },
     shadowOpacity: 0.3,
     shadowRadius: 8,
@@ -995,23 +1156,23 @@ const styles = StyleSheet.create({
     borderWidth: 1,
   },
   secondaryAction: {
-    backgroundColor: COLORS.mint + '20',
-    borderColor: COLORS.mint + '30',
+    backgroundColor: LIGHT_THEME.mint + '20',
+    borderColor: LIGHT_THEME.mint + '30',
     borderWidth: 1,
   },
   tertiaryAction: {
-    backgroundColor: COLORS.periwinkle + '20',
-    borderColor: COLORS.periwinkle + '30',
+    backgroundColor: LIGHT_THEME.periwinkle + '20',
+    borderColor: LIGHT_THEME.periwinkle + '30',
     borderWidth: 1,
   },
   actionCardText: {
     fontSize: 14,
     fontWeight: '600',
-    color: COLORS.text.primary,
+    color: LIGHT_THEME.text.primary,
     textAlign: 'center',
   },
   primaryActionText: {
-    color: COLORS.white,
+    color: LIGHT_THEME.white,
     fontSize: 16,
     fontWeight: 'bold',
   },
@@ -1042,7 +1203,7 @@ const styles = StyleSheet.create({
   sectionTitle: {
     fontSize: 20,
     fontWeight: 'bold',
-    color: COLORS.text.primary,
+    color: LIGHT_THEME.text.primary,
   },
   seeAllButton: {
     flexDirection: 'row',
@@ -1051,7 +1212,7 @@ const styles = StyleSheet.create({
   seeAllText: {
     fontSize: 14,
     fontWeight: '600',
-    color: COLORS.primary,
+    color: LIGHT_THEME.primary,
     marginRight: 4,
   },
   outfitList: {
@@ -1072,7 +1233,7 @@ const styles = StyleSheet.create({
   outfitCard: {
     width: 280,
     borderRadius: 12,
-    backgroundColor: COLORS.white,
+    backgroundColor: LIGHT_THEME.white,
     marginRight: 16,
     overflow: 'hidden',
     elevation: 3,
@@ -1081,13 +1242,13 @@ const styles = StyleSheet.create({
   outfitImage: {
     width: '100%',
     height: 180,
-    backgroundColor: COLORS.secondary, // Placeholder color
+    backgroundColor: LIGHT_THEME.secondary, // Placeholder color
   },
   savedBadge: {
     position: 'absolute',
     top: 10,
     right: 10,
-    backgroundColor: COLORS.primary,
+    backgroundColor: LIGHT_THEME.primary,
     paddingHorizontal: 10,
     paddingVertical: 5,
     borderRadius: 12,
@@ -1098,7 +1259,7 @@ const styles = StyleSheet.create({
     shadowRadius: 4,
   },
   savedBadgeText: {
-    color: COLORS.white,
+    color: LIGHT_THEME.white,
     fontSize: 12,
     fontWeight: 'bold',
   },
@@ -1108,16 +1269,16 @@ const styles = StyleSheet.create({
   outfitTitle: {
     fontSize: 16,
     fontWeight: 'bold',
-    color: COLORS.text.primary,
+    color: LIGHT_THEME.text.primary,
     marginBottom: 4,
   },
   outfitDescription: {
     fontSize: 14,
-    color: COLORS.text.secondary,
+    color: LIGHT_THEME.text.secondary,
     marginBottom: 8,
   },
   matchScoreContainer: {
-    backgroundColor: COLORS.mint + '30', // 30% opacity
+    backgroundColor: LIGHT_THEME.mint + '30', // 30% opacity
     alignSelf: 'flex-start',
     paddingHorizontal: 8,
     paddingVertical: 4,
@@ -1126,7 +1287,7 @@ const styles = StyleSheet.create({
   matchScoreText: {
     fontSize: 12,
     fontWeight: '600',
-    color: COLORS.deepTeal,
+    color: LIGHT_THEME.deepTeal,
   },
   styleCard: {
     width: 160,
@@ -1147,12 +1308,12 @@ const styles = StyleSheet.create({
   styleImage: {
     width: '100%',
     height: '100%',
-    backgroundColor: COLORS.secondary, // Placeholder color
+    backgroundColor: LIGHT_THEME.secondary, // Placeholder color
   },
   styleImageVertical: {
     width: '100%',
     height: '100%',
-    backgroundColor: COLORS.secondary, // Placeholder color
+    backgroundColor: LIGHT_THEME.secondary, // Placeholder color
   },
   styleGradient: {
     position: 'absolute',
@@ -1173,12 +1334,12 @@ const styles = StyleSheet.create({
   styleTitle: {
     fontSize: 16,
     fontWeight: 'bold',
-    color: COLORS.white,
+    color: LIGHT_THEME.white,
   },
   styleTitleVertical: {
     fontSize: 16,
     fontWeight: 'bold',
-    color: COLORS.white,
+    color: LIGHT_THEME.white,
   },
   styleUserText: {
     fontSize: 12,
@@ -1196,7 +1357,7 @@ const styles = StyleSheet.create({
   colorTrendText: {
     fontSize: 14,
     fontWeight: '600',
-    color: COLORS.white,
+    color: LIGHT_THEME.white,
     textShadow: '0px 1px 2px rgba(0, 0, 0, 0.25)',
   },
   emptyListContainer: {
@@ -1204,18 +1365,18 @@ const styles = StyleSheet.create({
     height: 180,
     justifyContent: 'center',
     alignItems: 'center',
-    backgroundColor: COLORS.secondary,
+    backgroundColor: LIGHT_THEME.secondary,
     borderRadius: 12,
     paddingHorizontal: 20,
   },
   emptyListText: {
     fontSize: 16,
     textAlign: 'center',
-    color: COLORS.text.secondary,
+    color: LIGHT_THEME.text.secondary,
     marginBottom: 16,
   },
   emptyListButton: {
-    backgroundColor: COLORS.primary,
+    backgroundColor: LIGHT_THEME.primary,
     paddingHorizontal: 20,
     paddingVertical: 10,
     borderRadius: 8,
@@ -1223,7 +1384,7 @@ const styles = StyleSheet.create({
   emptyListButtonText: {
     fontSize: 14,
     fontWeight: '600',
-    color: COLORS.white,
+    color: LIGHT_THEME.white,
   },
   // Developer test section styles
   devSection: {
@@ -1240,7 +1401,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: 4,
   },
   devButton: {
-    backgroundColor: COLORS.primary,
+    backgroundColor: LIGHT_THEME.primary,
     paddingVertical: 10,
     paddingHorizontal: 16,
     borderRadius: 8,
@@ -1249,7 +1410,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
   },
   devButtonText: {
-    color: COLORS.white,
+    color: LIGHT_THEME.white,
     fontWeight: '600',
     fontSize: 14,
   },
@@ -1268,7 +1429,7 @@ const styles = StyleSheet.create({
   skeletonOutfitCard: {
     width: 280,
     borderRadius: 12,
-    backgroundColor: COLORS.white,
+    backgroundColor: LIGHT_THEME.white,
     marginRight: 16,
     overflow: 'hidden',
     elevation: 2,
@@ -1323,7 +1484,7 @@ const styles = StyleSheet.create({
   },
   endOfListText: {
     textAlign: 'center',
-    color: COLORS.text.secondary,
+    color: LIGHT_THEME.text.secondary,
     marginVertical: 16,
     fontSize: 14,
   },

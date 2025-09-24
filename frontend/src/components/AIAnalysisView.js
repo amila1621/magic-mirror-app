@@ -84,39 +84,276 @@ const AIAnalysisView = ({ imageUri, analysisType = 'outfit', onAnalysisComplete 
       <Card style={styles.analysisCard}>
         <Text style={styles.analysisTitle}>Outfit Analysis</Text>
         
-        {data.style && (
+        {/* Overall Appeal & Confidence */}
+        {data.overall_appeal && (
           <View style={styles.analysisSection}>
-            <Text style={styles.sectionTitle}>Style</Text>
-            <Text style={styles.sectionContent}>{data.style}</Text>
+            <Text style={styles.sectionTitle}>Overall Appeal</Text>
+            
+            {data.overall_appeal.confidence_rating && (
+              <View style={styles.ratingContainer}>
+                <Text style={styles.ratingLabel}>Confidence Rating</Text>
+                <View style={styles.ratingBar}>
+                  <View 
+                    style={[
+                      styles.ratingFill,
+                      { width: `${data.overall_appeal.confidence_rating * 100}%` }
+                    ]}
+                  />
+                </View>
+                <Text style={styles.ratingText}>
+                  {Math.round(data.overall_appeal.confidence_rating * 100)}%
+                </Text>
+              </View>
+            )}
+            
+            {data.overall_appeal.flattering_assessment && (
+              <Text style={styles.sectionContent}>
+                {data.overall_appeal.flattering_assessment}
+              </Text>
+            )}
+            
+            {data.overall_appeal.standout_positives && (
+              <View style={styles.positivesContainer}>
+                <Text style={styles.positivesTitle}>What Works Great:</Text>
+                {data.overall_appeal.standout_positives.map((positive, index) => (
+                  <Text key={index} style={styles.positiveText}>
+                    ✓ {positive}
+                  </Text>
+                ))}
+              </View>
+            )}
           </View>
         )}
 
+        {/* Body Flattering Analysis */}
+        {data.body_flattering && (
+          <View style={styles.analysisSection}>
+            <Text style={styles.sectionTitle}>Body Flattering</Text>
+            
+            {data.body_flattering.silhouette_rating && (
+              <View style={styles.ratingContainer}>
+                <Text style={styles.ratingLabel}>Silhouette Rating</Text>
+                <View style={styles.ratingBar}>
+                  <View 
+                    style={[
+                      styles.ratingFill,
+                      { width: `${data.body_flattering.silhouette_rating * 100}%` }
+                    ]}
+                  />
+                </View>
+                <Text style={styles.ratingText}>
+                  {Math.round(data.body_flattering.silhouette_rating * 100)}%
+                </Text>
+              </View>
+            )}
+            
+            {data.body_flattering.proportions_assessment && (
+              <Text style={styles.sectionContent}>
+                {data.body_flattering.proportions_assessment}
+              </Text>
+            )}
+            
+            {data.body_flattering.enhances_features && (
+              <View style={styles.featuresContainer}>
+                <Text style={styles.featuresTitle}>Enhances:</Text>
+                {data.body_flattering.enhances_features.map((feature, index) => (
+                  <Text key={index} style={styles.featureText}>
+                    • {feature}
+                  </Text>
+                ))}
+              </View>
+            )}
+          </View>
+        )}
+
+        {/* Enhanced Colors */}
         {data.colors && (
           <View style={styles.analysisSection}>
             <Text style={styles.sectionTitle}>Colors</Text>
+            
             <View style={styles.colorContainer}>
-              {data.colors.map((color, index) => (
-                <View
-                  key={index}
-                  style={[styles.colorSwatch, { backgroundColor: color }]}
-                />
+              {data.colors.primary && (
+                <View style={styles.colorItem}>
+                  <View
+                    style={[
+                      styles.colorSwatch,
+                      { backgroundColor: data.colors.primary.hex || data.colors.primary.name || data.colors.primary }
+                    ]}
+                  />
+                  <Text style={styles.colorName}>
+                    {data.colors.primary.name || data.colors.primary}
+                  </Text>
+                  <Text style={styles.colorLabel}>Primary</Text>
+                </View>
+              )}
+              
+              {data.colors.secondary && data.colors.secondary.map((color, index) => (
+                <View key={index} style={styles.colorItem}>
+                  <View
+                    style={[
+                      styles.colorSwatch,
+                      { backgroundColor: color.hex || color.name || color }
+                    ]}
+                  />
+                  <Text style={styles.colorName}>
+                    {color.name || color}
+                  </Text>
+                  <Text style={styles.colorLabel}>Secondary</Text>
+                </View>
               ))}
             </View>
+            
+            {data.colors.harmony_rating && (
+              <View style={styles.ratingContainer}>
+                <Text style={styles.ratingLabel}>Color Harmony</Text>
+                <View style={styles.ratingBar}>
+                  <View 
+                    style={[
+                      styles.ratingFill,
+                      { width: `${data.colors.harmony_rating * 100}%` }
+                    ]}
+                  />
+                </View>
+                <Text style={styles.ratingText}>
+                  {Math.round(data.colors.harmony_rating * 100)}%
+                </Text>
+              </View>
+            )}
+            
+            {data.colors.color_confidence && (
+              <Text style={styles.sectionContent}>
+                {data.colors.color_confidence}
+              </Text>
+            )}
           </View>
         )}
 
+        {/* Style & Personality */}
+        {(data.style || data.style_personality) && (
+          <View style={styles.analysisSection}>
+            <Text style={styles.sectionTitle}>Style</Text>
+            
+            {data.style_personality?.style_category && (
+              <Text style={styles.styleCategory}>
+                {data.style_personality.style_category}
+              </Text>
+            )}
+            
+            {data.style_personality?.personality_expression && (
+              <Text style={styles.sectionContent}>
+                {data.style_personality.personality_expression}
+              </Text>
+            )}
+            
+            {data.style && typeof data.style === 'string' && (
+              <Text style={styles.sectionContent}>{data.style}</Text>
+            )}
+          </View>
+        )}
+
+        {/* Occasion Appropriateness */}
+        {data.occasion_appropriateness && (
+          <View style={styles.analysisSection}>
+            <Text style={styles.sectionTitle}>Occasion Suitability</Text>
+            
+            {data.occasion_appropriateness.appropriateness_rating && (
+              <View style={styles.ratingContainer}>
+                <Text style={styles.ratingLabel}>Appropriateness</Text>
+                <View style={styles.ratingBar}>
+                  <View 
+                    style={[
+                      styles.ratingFill,
+                      { width: `${data.occasion_appropriateness.appropriateness_rating * 100}%` }
+                    ]}
+                  />
+                </View>
+                <Text style={styles.ratingText}>
+                  {Math.round(data.occasion_appropriateness.appropriateness_rating * 100)}%
+                </Text>
+              </View>
+            )}
+            
+            {data.occasion_appropriateness.suitable_occasions && (
+              <View style={styles.occasionsContainer}>
+                <Text style={styles.occasionsTitle}>Perfect For:</Text>
+                <View style={styles.occasionTags}>
+                  {data.occasion_appropriateness.suitable_occasions.map((occasion, index) => (
+                    <View key={index} style={styles.occasionTag}>
+                      <Text style={styles.occasionTagText}>{occasion}</Text>
+                    </View>
+                  ))}
+                </View>
+              </View>
+            )}
+            
+            {data.occasion_appropriateness.context_notes && (
+              <Text style={styles.sectionContent}>
+                {data.occasion_appropriateness.context_notes}
+              </Text>
+            )}
+          </View>
+        )}
+
+        {/* Enhanced Suggestions */}
         {data.suggestions && (
           <View style={styles.analysisSection}>
             <Text style={styles.sectionTitle}>Suggestions</Text>
-            {data.suggestions.map((suggestion, index) => (
-              <Text key={index} style={styles.suggestionText}>
-                • {suggestion}
-              </Text>
-            ))}
+            
+            {Array.isArray(data.suggestions) ? (
+              <View>
+                {/* High Priority Suggestions */}
+                {data.suggestions.filter(s => s.priority === 'high').length > 0 && (
+                  <View style={styles.suggestionGroup}>
+                    <Text style={styles.suggestionGroupTitle}>🔥 High Priority</Text>
+                    {data.suggestions
+                      .filter(s => s.priority === 'high')
+                      .map((suggestion, index) => (
+                        <View key={index} style={styles.suggestionItem}>
+                          <Text style={styles.suggestionCategory}>
+                            {suggestion.category?.replace(/_/g, ' ').toUpperCase()}
+                          </Text>
+                          <Text style={styles.suggestionText}>
+                            {suggestion.text || suggestion}
+                          </Text>
+                        </View>
+                      ))}
+                  </View>
+                )}
+                
+                {/* Medium Priority Suggestions */}
+                {data.suggestions.filter(s => s.priority === 'medium').length > 0 && (
+                  <View style={styles.suggestionGroup}>
+                    <Text style={styles.suggestionGroupTitle}>💡 Additional Ideas</Text>
+                    {data.suggestions
+                      .filter(s => s.priority === 'medium')
+                      .map((suggestion, index) => (
+                        <View key={index} style={styles.suggestionItem}>
+                          <Text style={styles.suggestionCategory}>
+                            {suggestion.category?.replace(/_/g, ' ').toUpperCase()}
+                          </Text>
+                          <Text style={styles.suggestionText}>
+                            {suggestion.text || suggestion}
+                          </Text>
+                        </View>
+                      ))}
+                  </View>
+                )}
+                
+                {/* Other Suggestions */}
+                {data.suggestions.filter(s => !s.priority || (s.priority !== 'high' && s.priority !== 'medium')).map((suggestion, index) => (
+                  <Text key={index} style={styles.suggestionText}>
+                    • {suggestion.text || suggestion}
+                  </Text>
+                ))}
+              </View>
+            ) : (
+              <Text style={styles.sectionContent}>{data.suggestions}</Text>
+            )}
           </View>
         )}
 
-        {data.occasion && (
+        {/* Legacy fields for backward compatibility */}
+        {data.occasion && !data.occasion_appropriateness && (
           <View style={styles.analysisSection}>
             <Text style={styles.sectionTitle}>Occasion</Text>
             <Text style={styles.sectionContent}>{data.occasion}</Text>
@@ -463,6 +700,141 @@ const styles = StyleSheet.create({
   },
   clearCacheButton: {
     marginTop: 12,
+  },
+  // Enhanced analysis styles
+  ratingContainer: {
+    marginBottom: 12,
+  },
+  ratingLabel: {
+    fontSize: 12,
+    color: COLORS.text.secondary,
+    marginBottom: 4,
+    textTransform: 'uppercase',
+    fontWeight: '600',
+  },
+  ratingBar: {
+    height: 8,
+    backgroundColor: COLORS.gray[200],
+    borderRadius: 4,
+    overflow: 'hidden',
+    marginBottom: 4,
+  },
+  ratingFill: {
+    height: '100%',
+    backgroundColor: COLORS.success,
+    borderRadius: 4,
+  },
+  ratingText: {
+    fontSize: 14,
+    fontWeight: 'bold',
+    color: COLORS.success,
+    textAlign: 'right',
+  },
+  positivesContainer: {
+    marginTop: 8,
+    padding: 12,
+    backgroundColor: COLORS.success + '10',
+    borderRadius: 8,
+    borderLeftWidth: 3,
+    borderLeftColor: COLORS.success,
+  },
+  positivesTitle: {
+    fontSize: 12,
+    fontWeight: '600',
+    color: COLORS.success,
+    marginBottom: 6,
+    textTransform: 'uppercase',
+  },
+  positiveText: {
+    fontSize: 14,
+    color: COLORS.success,
+    marginBottom: 2,
+    lineHeight: 20,
+  },
+  featuresContainer: {
+    marginTop: 8,
+    padding: 12,
+    backgroundColor: COLORS.primary + '10',
+    borderRadius: 8,
+  },
+  featuresTitle: {
+    fontSize: 12,
+    fontWeight: '600',
+    color: COLORS.primary,
+    marginBottom: 6,
+    textTransform: 'uppercase',
+  },
+  featureText: {
+    fontSize: 14,
+    color: COLORS.text.primary,
+    marginBottom: 2,
+    lineHeight: 20,
+  },
+  colorLabel: {
+    fontSize: 10,
+    color: COLORS.text.tertiary,
+    textAlign: 'center',
+    textTransform: 'uppercase',
+    fontWeight: '600',
+  },
+  styleCategory: {
+    fontSize: 18,
+    fontWeight: 'bold',
+    color: COLORS.primary,
+    marginBottom: 8,
+    textAlign: 'center',
+  },
+  occasionsContainer: {
+    marginTop: 8,
+  },
+  occasionsTitle: {
+    fontSize: 12,
+    fontWeight: '600',
+    color: COLORS.text.secondary,
+    marginBottom: 8,
+    textTransform: 'uppercase',
+  },
+  occasionTags: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: 6,
+  },
+  occasionTag: {
+    backgroundColor: COLORS.gray[100],
+    paddingHorizontal: 8,
+    paddingVertical: 4,
+    borderRadius: 12,
+    borderWidth: 1,
+    borderColor: COLORS.gray[200],
+  },
+  occasionTagText: {
+    fontSize: 12,
+    color: COLORS.text.secondary,
+    fontWeight: '500',
+  },
+  suggestionGroup: {
+    marginBottom: 16,
+  },
+  suggestionGroupTitle: {
+    fontSize: 14,
+    fontWeight: 'bold',
+    color: COLORS.text.primary,
+    marginBottom: 8,
+  },
+  suggestionItem: {
+    marginBottom: 12,
+    padding: 12,
+    backgroundColor: COLORS.gray[50],
+    borderRadius: 8,
+    borderLeftWidth: 3,
+    borderLeftColor: COLORS.primary,
+  },
+  suggestionCategory: {
+    fontSize: 10,
+    fontWeight: '600',
+    color: COLORS.primary,
+    marginBottom: 4,
+    letterSpacing: 0.5,
   },
 });
 
