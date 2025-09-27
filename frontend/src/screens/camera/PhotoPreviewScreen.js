@@ -7,12 +7,16 @@ import { CommonActions } from '@react-navigation/native';
 import outfitApi from '../../api/outfitApi';
 import useAuthStore from '../../store/zustand/authStore';
 import { AppHeader } from '../../components/common';
+import { localPhotoStorage } from '../../services/localPhotoStorage';
+import ErrorHandler from '../../utils/errorHandler';
+import { showErrorAlert } from '../../utils/errorUtils';
 
 const PhotoPreviewScreen = ({ route, navigation }) => {
   const { photoUri, timestamp } = route.params || {};
   const [isAnalyzing, setIsAnalyzing] = useState(false);
   const [occasion, setOccasion] = useState('casual');
   const [analysisProgress, setAnalysisProgress] = useState(0);
+  const [savedPhotoId, setSavedPhotoId] = useState(null);
   
   // Add animation progress effect when analyzing
   React.useEffect(() => {
@@ -72,8 +76,41 @@ const PhotoPreviewScreen = ({ route, navigation }) => {
     setIsAnalyzing(true);
     
     try {
-      // Call the outfitApi to send the image for analysis
-      const response = await outfitApi.analyzeOutfit(photoUri, occasion);
+      // Clear any cached data to ensure fresh analysis
+      await outfitApi.clearCache();
+      console.log('Cache cleared, starting fresh analysis...');
+      // First, save photo locally for privacy
+      const saveResult = await localPhotoStorage.savePhotoLocally(photoUri, {
+        occasion,
+        timestamp,
+      });
+      
+      if (!saveResult.success) {
+        throw new Error('Failed to save photo locally: ' + saveResult.error);
+      }
+      
+      setSavedPhotoId(saveResult.photoId);
+      
+      // Convert photo to base64 for analysis (privacy: only analysis data sent)
+      const base64Result = await localPhotoStorage.convertToBase64(saveResult.photoId);
+      
+      if (!base64Result.success) {
+        throw new Error('Failed to process photo: ' + base64Result.error);
+      }
+      
+      // Try new base64 method first, fall back to old method if not available
+      let response;
+      try {
+        console.log('Attempting base64 analysis with server...');
+        response = await outfitApi.analyzeOutfitBase64(base64Result.base64, occasion);
+        console.log('Base64 analysis response:', response);
+      } catch (error) {
+        console.log('Base64 method failed, falling back to file upload:', error);
+        // Fall back to old file upload method
+        console.log('Attempting file upload analysis with server...');
+        response = await outfitApi.analyzeOutfit(photoUri, occasion);
+        console.log('File upload analysis response:', response);
+      }
       
       // Check if the analysis was successful
       if (response && response.success) {
@@ -93,7 +130,8 @@ const PhotoPreviewScreen = ({ route, navigation }) => {
           params: {
             analysisResults: {
             id: analysisData.id,
-            image_url: analysisData.image_url,
+            localPhotoId: saveResult.photoId, // Use local photo ID instead of URL
+            image_url: saveResult.localPath, // Use local path for display
             created_at: analysisData.created_at || new Date().toISOString(),
             is_favorite: analysisData.is_favorite || false,
             insights: analysisData.insights || {
@@ -149,38 +187,15 @@ const PhotoPreviewScreen = ({ route, navigation }) => {
     } catch (error) {
       console.error('Error analyzing outfit:', error);
       
-      // Check for specific error types
-      if (error?.status === 403) {
-        // Get the specific error message from the response
-        const errorMessage = error?.responseData?.message || 'You do not have permission to analyze outfits. Please check your subscription status.';
-        
-        Alert.alert(
-          'Daily Limit Reached',
-          errorMessage,
-          [
-            { text: 'OK' },
-            { text: 'Upgrade', onPress: () => navigation.navigate(SCREENS.SUBSCRIPTION) }
-          ]
-        );
-      } else if (error?.status === 401) {
-        Alert.alert(
-          'Session Expired',
-          'Your session has expired. Please log in again.',
-          [
-            { text: 'Cancel', style: 'cancel' },
-            { text: 'Log In', onPress: () => {
-              // Clear authentication and navigate to login
-              useAuthStore.getState().logout();
-              navigation.navigate(SCREENS.LOGIN);
-            }}
-          ]
-        );
-      } else {
-        Alert.alert(
-          'Error',
-          'Failed to analyze the outfit. Please check your connection and try again.'
-        );
-      }
+      // Use the enhanced error handler with retry functionality
+      showErrorAlert(error, {
+        title: 'Analysis Failed',
+        defaultMessage: 'Could not analyze the outfit. Please try again.',
+        onRetry: () => {
+          // Retry callback - re-run the analysis
+          handleAnalyzeOutfit();
+        }
+      });
     } finally {
       setIsAnalyzing(false);
     }

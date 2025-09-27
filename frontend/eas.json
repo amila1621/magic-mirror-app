@@ -9,11 +9,20 @@
     },
     "preview": {
       "distribution": "internal",
+      "android": {
+        "buildType": "apk",
+        "image": "latest"
+      },
       "ios": {
         "resourceClass": "m1-medium"
-      }
+      },
+      "node": "20.18.0"
     },
     "production": {
+      "autoIncrement": true,
+      "android": {
+        "buildType": "app-bundle"
+      },
       "ios": {
         "resourceClass": "m1-medium"
       }

@@ -65,9 +65,42 @@ class NotificationService {
     }
   }
 
+  // Check if Firebase is properly configured
+  async checkFirebaseConfiguration() {
+    try {
+      // Check if google-services.json exists (for Android)
+      if (Platform.OS === 'android') {
+        // We can't directly check file existence, but we can try a safe Firebase operation
+        // If Firebase isn't configured, this will help us determine that
+        return true; // Assume it's configured for now, will be caught in token request
+      }
+      return true;
+    } catch (error) {
+      return false;
+    }
+  }
+
   // Register for push notifications and get token
   async registerForPushNotificationsAsync() {
     let token;
+
+    // For development mode, skip Firebase entirely
+    if (__DEV__) {
+      console.log('🔔 Development mode: Skipping Firebase push notifications');
+      console.log('🔔 Using local notifications only');
+      
+      // Set up notification channel for Android
+      if (Platform.OS === 'android') {
+        await Notifications.setNotificationChannelAsync('default', {
+          name: 'default',
+          importance: Notifications.AndroidImportance.MAX,
+          vibrationPattern: [0, 250, 250, 250],
+          lightColor: '#FF231F7C',
+        });
+      }
+      
+      return null; // Don't try to get push tokens in development
+    }
 
     if (Platform.OS === 'android') {
       await Notifications.setNotificationChannelAsync('default', {
@@ -96,9 +129,8 @@ class NotificationService {
         const projectId = Constants?.expoConfig?.extra?.eas?.projectId ?? Constants?.easConfig?.projectId;
         
         if (!projectId) {
-          console.log('🔔 No project ID found, using development mode');
-          // For development, try to get token without project ID
-          token = (await Notifications.getExpoPushTokenAsync()).data;
+          console.log('🔔 No project ID found, skipping push notifications');
+          return null;
         } else {
           token = (await Notifications.getExpoPushTokenAsync({
             projectId,
@@ -107,27 +139,16 @@ class NotificationService {
         
         console.log('🔔 Push token generated:', token);
       } catch (e) {
-        console.error('🔔 Error getting push token:', e);
+        console.warn('🔔 Push notifications not available:', e.message);
         
         // Check if it's a Firebase configuration error
         if (e.message && e.message.includes('FirebaseApp is not initialized')) {
-          console.warn('🔔 Firebase not configured. Push notifications require Firebase FCM setup.');
-          console.log('🔔 To fix this: Add google-services.json to android/app/ directory');
+          console.log('🔔 Firebase not configured. Push notifications disabled.');
+          console.log('🔔 To enable: Add google-services.json to android/app/ directory');
           console.log('🔔 Guide: https://docs.expo.dev/push-notifications/fcm-credentials/');
-          
-          if (__DEV__) {
-            console.log('🔔 Development mode: Skipping push notifications');
-            return null;
-          }
         }
         
-        // Fallback: For development, create a mock token if needed
-        if (__DEV__) {
-          console.log('🔔 Development mode: Using mock token for testing');
-          token = `ExponentPushToken[development-${Date.now()}]`;
-        } else {
-          return null;
-        }
+        return null;
       }
     } else {
       console.log('🔔 Must use physical device for Push Notifications');

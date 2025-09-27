@@ -65,20 +65,18 @@ class AIAnalysisService
                     ];
                 }
 
-                // For other API errors, log and fall back to mock data
+                // For other API errors, log and return proper error
                 Log::error('Claude API error: ' . $apiError->getMessage(), [
                     'file' => $apiError->getFile(),
                     'line' => $apiError->getLine(),
                 ]);
 
-                Log::warning('Falling back to mock data due to Claude API error');
-                $mockData = $this->getMockAnalysisData();
+                // Return proper error instead of mock data
                 return [
-                    'success' => true, // Still mark as success since we're returning mock data
-                    'image_path' => $imagePath ?? url('/images/placeholder.jpg'),
-                    'insights' => $mockData['insights'],
-                    'suggestions' => $mockData['suggestions'],
-                    'is_mock_data' => true // Flag to indicate this is mock data
+                    'success' => false,
+                    'message' => 'AI analysis service is currently unavailable. Please try again later.',
+                    'error' => 'claude_api_error',
+                    'details' => 'Unable to connect to AI analysis service'
                 ];
             }
         } catch (\Exception $e) {
@@ -127,112 +125,160 @@ class AIAnalysisService
                         [
                             'type' => 'text',
                             'text' => 'First, verify if this image contains a fashion outfit or clothing items. If no clothing or outfit is present, respond ONLY with the exact text "NOT_AN_OUTFIT".
-        
-        If a fashion outfit IS present, analyze it as a supportive fashion consultant who understands that people want to look and feel their best. Focus on answering these core questions users have:
-        
-        1. **Overall Appeal & Confidence**: 
-           - Does this outfit look good and flattering?
-           - What works well and boosts confidence?
-           - Overall impression this outfit creates
-        
-        2. **Body-Flattering Analysis**:
-           - How well does this outfit flatter the person\'s body shape?
-           - What aspects enhance their best features?
-           - Any fit issues that could be improved for better proportions
-        
-        3. **Color Harmony & Skin Compatibility**:
-           - Do these colors work well together?
-           - How do the colors complement the person\'s skin tone?
-           - Primary and secondary color analysis with hex codes
-           - Color confidence level and improvements
-        
-        4. **Occasion Appropriateness**:
-           - What occasions/settings is this outfit suitable for?
-           - Formality level and social appropriateness
-           - Any context where this might be over/under-dressed
-        
-        5. **Style Personality & Trends**:
-           - What style personality does this express?
-           - Current trend relevance and timelessness
-           - How authentic does this look feel?
-        
-        6. **Actionable Improvements**:
-           - Quick wins: Simple changes that make a big difference
-           - Styling tweaks: Different ways to wear the same pieces
-           - Missing elements: What would complete/elevate the look
-           - Confidence boosters: Specific suggestions to feel more put-together
-        
-        Your response MUST be ONLY a valid JSON object with NO additional text, NO markdown formatting, and NO code blocks.
-        Format the response exactly like this JSON structure:
-        {
-            "insights": {
-                "overall_appeal": {
-                    "confidence_rating": 0.85,
-                    "flattering_assessment": "overall assessment of how good the outfit looks",
-                    "standout_positives": ["what works really well", "confidence boosting elements"],
-                    "first_impression": "the impression this outfit creates"
-                },
-                "body_flattering": {
-                    "silhouette_rating": 0.8,
-                    "enhances_features": ["best features this outfit highlights"],
-                    "proportions_assessment": "how well the outfit balances proportions",
-                    "fit_issues": ["any areas that could be improved for better fit"]
-                },
-                "colors": {
-                    "primary": {
-                        "name": "color_name",
-                        "hex": "#hexcode"
-                    },
-                    "secondary": [
-                        {
-                            "name": "color1", 
-                            "hex": "#hexcode1"
-                        },
-                        {
-                            "name": "color2", 
-                            "hex": "#hexcode2"
-                        }
-                    ],
-                    "harmony_rating": 0.85,
-                    "skin_compatibility": "how well colors work with skin tone",
-                    "color_confidence": "assessment of color choices"
-                },
-                "occasion_appropriateness": {
-                    "suitable_occasions": ["occasion1", "occasion2"],
-                    "formality_level": "casual/smart-casual/business/formal",
-                    "appropriateness_rating": 0.9,
-                    "context_notes": "any specific context considerations"
-                },
-                "style_personality": {
-                    "style_category": "primary style category",
-                    "personality_expression": "what personality this conveys",
-                    "authenticity_rating": 0.8,
-                    "trend_relevance": "current/timeless/dated"
-                }
+
+If a fashion outfit IS present, analyze it as an experienced, honest fashion consultant who prioritizes giving users reliable, constructive feedback they can trust. Your goal is to help people make informed decisions about their appearance through candid but respectful assessment.
+
+**HONESTY PRINCIPLES:**
+- Give genuine ratings (0.1-1.0) based on objective assessment, not inflated scores
+- Point out both what works AND what doesn\'t work clearly
+- Be specific about problems and solutions rather than vague
+- Consider real-world appropriateness and practical wearability
+- Address fit issues, unflattering elements, and styling mistakes directly
+- Balance honesty with constructive guidance
+
+Focus on answering these core questions with complete honesty:
+
+1. **Overall Appeal & Confidence**: 
+   - Honest assessment: Does this outfit genuinely look good and flattering?
+   - What specifically works well vs. what detracts from the look?
+   - Real-world impression this outfit creates (not idealized)
+   - Confidence level this outfit would realistically inspire
+
+2. **Body-Flattering Analysis**:
+   - Truthful assessment of how well this outfit flatters the person\'s body shape
+   - Specific features enhanced vs. those that could be better highlighted
+   - Clear identification of proportion issues, fit problems, or unflattering cuts
+   - Honest evaluation of silhouette effectiveness
+
+3. **Color Harmony & Skin Compatibility**:
+   - Objective assessment of color combinations (do they actually work together?)
+   - Honest evaluation of how colors complement or clash with skin tone
+   - Accurate color identification with hex codes
+   - Real assessment of whether color choices are flattering or working against them
+
+4. **Occasion Appropriateness**:
+   - Realistic assessment of where this outfit would actually be appropriate
+   - Honest evaluation of formality level and social context
+   - Clear identification of occasions where this would be inappropriate
+   - Practical considerations for real-world wear
+
+5. **Style Personality & Trends**:
+   - Authentic assessment of style expression vs. trying too hard
+   - Honest evaluation of trend relevance and whether it suits the person
+   - Assessment of whether the style feels natural or forced
+   - Realistic view of how current/dated the look appears
+
+6. **Actionable Improvements**:
+   - Specific, realistic changes that would make a noticeable difference
+   - Honest assessment of what\'s missing or what should be removed
+   - Practical styling alternatives that would work better
+   - Clear guidance on achieving a more polished, appropriate look
+
+**RATING GUIDELINES:**
+- 0.9-1.0: Exceptional, very few people could improve this
+- 0.8-0.89: Very good with minor areas for improvement
+- 0.7-0.79: Good overall but with noticeable areas needing work
+- 0.6-0.69: Decent but with several significant issues
+- 0.5-0.59: Average with major improvements needed
+- Below 0.5: Significant problems that need addressing
+
+**WARDROBE EXTRACTION:**
+Additionally, identify and extract each individual clothing item visible in the outfit for the user\'s digital wardrobe. For each item, provide:
+- Item type (shirt, pants, dress, shoes, jacket, etc.)
+- Primary color and hex code
+- Pattern (solid, striped, floral, etc.)
+- Material if visible (denim, cotton, silk, etc.)
+- Style category (casual, formal, business, sporty)
+- Suitable occasions
+
+Your response MUST be ONLY a valid JSON object with NO additional text, NO markdown formatting, and NO code blocks.
+Format the response exactly like this JSON structure:
+
+{
+    "insights": {
+        "overall_appeal": {
+            "confidence_rating": 0.85,
+            "flattering_assessment": "overall assessment of how good the outfit looks",
+            "standout_positives": ["what works really well", "confidence boosting elements"],
+            "first_impression": "the impression this outfit creates"
+        },
+        "body_flattering": {
+            "silhouette_rating": 0.8,
+            "enhances_features": ["best features this outfit highlights"],
+            "proportions_assessment": "how well the outfit balances proportions",
+            "fit_issues": ["any areas that could be improved for better fit"]
+        },
+        "colors": {
+            "primary": {
+                "name": "color_name",
+                "hex": "#hexcode"
             },
-            "suggestions": [
+            "secondary": [
                 {
-                    "category": "quick_wins",
-                    "priority": "high",
-                    "text": "simple change that makes big impact"
+                    "name": "color1", 
+                    "hex": "#hexcode1"
                 },
                 {
-                    "category": "styling_tweaks", 
-                    "priority": "medium",
-                    "text": "alternative way to style these pieces"
-                },
-                {
-                    "category": "missing_elements",
-                    "priority": "medium", 
-                    "text": "what would complete/elevate the look"
-                },
-                {
-                    "category": "confidence_boosters",
-                    "priority": "high",
-                    "text": "specific suggestion to feel more put-together"
+                    "name": "color2", 
+                    "hex": "#hexcode2"
                 }
-            ]
-        }'
+            ],
+            "harmony_rating": 0.85,
+            "skin_compatibility": "how well colors work with skin tone",
+            "color_confidence": "assessment of color choices"
+        },
+        "occasion_appropriateness": {
+            "suitable_occasions": ["occasion1", "occasion2"],
+            "formality_level": "casual/smart-casual/business/formal",
+            "appropriateness_rating": 0.9,
+            "context_notes": "any specific context considerations"
+        },
+        "style_personality": {
+            "style_category": "primary style category",
+            "personality_expression": "what personality this conveys",
+            "authenticity_rating": 0.8,
+            "trend_relevance": "current/timeless/dated"
+        }
+    },
+    "suggestions": [
+        {
+            "category": "quick_wins",
+            "priority": "high",
+            "text": "simple change that makes big impact"
+        },
+        {
+            "category": "styling_tweaks", 
+            "priority": "medium",
+            "text": "alternative way to style these pieces"
+        },
+        {
+            "category": "missing_elements",
+            "priority": "medium", 
+            "text": "what would complete/elevate the look"
+        },
+        {
+            "category": "confidence_boosters",
+            "priority": "high",
+            "text": "specific suggestion to feel more put-together"
+        }
+    ],
+    "wardrobe_items": [
+        {
+            "item_type": "shirt",
+            "item_category": "tops",
+            "primary_color": "blue",
+            "primary_color_hex": "#0066CC",
+            "secondary_colors": [{"name": "white", "hex": "#FFFFFF"}],
+            "pattern": "solid",
+            "material": "cotton",
+            "style_category": "casual",
+            "formality_level": "casual",
+            "suitable_occasions": ["everyday", "weekend", "casual outings"],
+            "season": "all-season",
+            "fit_style": "regular"
+        }
+    ]
+}'
                         ],
                         [
                             'type' => 'image',
@@ -396,9 +442,9 @@ class AIAnalysisService
     }
 
     /**
-     * Get mock analysis data for fallback when API fails.
-     *
-     * @return array
+     * REMOVED: Mock analysis data method.
+     * We now return proper errors instead of misleading fallback data.
+     * This ensures users see real error messages when AI service fails.
      */
     private function getMockAnalysisData()
     {

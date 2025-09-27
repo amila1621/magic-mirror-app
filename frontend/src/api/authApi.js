@@ -14,15 +14,28 @@ const authApi = {
       // Call the API
       const response = await apiClient.post('/auth/register', userData);
       
+      console.log('🔵 Registration API response:', JSON.stringify(response, null, 2));
+      
       // If successful, update auth state
       if (response && response.token) {
+        // Handle both user object and direct user properties in response
+        const user = response.user || response.data?.user || {
+          id: response.id,
+          name: response.name,
+          email: response.email,
+          gender: response.gender,
+          subscription_type: response.subscription_type || 'free'
+        };
+        
+        console.log('🔵 Extracted user data:', JSON.stringify(user, null, 2));
+        
         // Store the auth token and user data
         await AsyncStorage.setItem('auth_token', response.token);
-        await AsyncStorage.setItem('user_data', JSON.stringify(response.user));
+        await AsyncStorage.setItem('user_data', JSON.stringify(user));
         
         // Update Zustand store
         registerSuccess({
-          user: response.user,
+          user: user,
           token: response.token
         });
       }
@@ -46,15 +59,28 @@ const authApi = {
       // Call the API
       const response = await apiClient.post('/auth/login', credentials);
       
+      console.log('🔵 Login API response:', JSON.stringify(response, null, 2));
+      
       // If successful, update auth state
       if (response && response.token) {
+        // Handle both user object and direct user properties in response
+        const user = response.user || response.data?.user || {
+          id: response.id,
+          name: response.name,
+          email: response.email,
+          gender: response.gender,
+          subscription_type: response.subscription_type || 'free'
+        };
+        
+        console.log('🔵 Extracted user data for login:', JSON.stringify(user, null, 2));
+        
         // Store the auth token and user data
         await AsyncStorage.setItem('auth_token', response.token);
-        await AsyncStorage.setItem('user_data', JSON.stringify(response.user));
+        await AsyncStorage.setItem('user_data', JSON.stringify(user));
         
         // Update Zustand store
         loginSuccess({
-          user: response.user,
+          user: user,
           token: response.token
         });
       }

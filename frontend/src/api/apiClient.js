@@ -16,13 +16,17 @@ const DNS_ERROR_MESSAGE = "Unable to resolve host";
 // Determine if this is running on an emulator
 const isEmulator = Platform.OS === 'android' && Platform.constants?.isEmulator;
 
-// Fallback URLs in priority order - SERVER FIRST
+// Fallback URLs in priority order - AWS Lightsail FIRST
 const API_URLS = [
-  // SERVER BACKEND - HIGHEST PRIORITY
-  'http://63.179.11.50/api',
-  // Production URLs as fallback
-  API_BASE_URL || 'https://mirror.dubaigulfwork.com/api', 
+  // AWS Lightsail Server - HIGHEST PRIORITY
+  'http://3.79.233.95/api',
+  // Backup URLs
+  API_BASE_URL || 'https://magicmirror.live/api',
+  'https://magicmirror.live/api',
+  // Fallback HTTPS URLs
   'https://mirror.dubaigulfwork.com/api',
+  // HTTP fallback for development
+  'http://63.179.11.50/api',
   // Local backend for development testing
   'http://192.168.1.104:8000/api',
   // For Android emulators, use 10.0.2.2 which points to host machine's localhost
@@ -61,6 +65,7 @@ const apiClient = axios.create({
   headers: {
     'Content-Type': 'application/json',
     'Accept': 'application/json',
+    'X-Requested-With': 'XMLHttpRequest',
   },
   timeout: 30000, // 30 seconds timeout
 });

@@ -1,6 +1,7 @@
 import apiClient from './apiClient';
 import useAuthStore from '../store/zustand/authStore';
 import AsyncStorage from '@react-native-async-storage/async-storage';
+import ErrorHandler from '../utils/errorHandler';
 
 // Maximum number of retries on network error
 const MAX_RETRIES = 2;
@@ -97,6 +98,35 @@ const outfitApi = {
         return response;
       } catch (error) {
         console.error('Outfit analysis error:', error);
+        throw error;
+      }
+    });
+  },
+
+  // Analyze an outfit from base64 image data (for local storage privacy)
+  analyzeOutfitBase64: async (base64Data, occasion) => {
+    return retryRequest(async () => {
+      try {
+        // Create JSON data for base64 analysis
+        const requestData = {
+          image_base64: base64Data,
+          occasion: occasion || 'casual',
+        };
+        
+        // Get auth token from Zustand store
+        const authToken = useAuthStore.getState().token;
+        
+        // Make the API request with JSON data
+        const response = await apiClient.post('/outfits/analyze-base64', requestData, {
+          headers: {
+            'Content-Type': 'application/json',
+            'Authorization': `Bearer ${authToken}`,
+          },
+        });
+        
+        return response;
+      } catch (error) {
+        console.error('Base64 outfit analysis error:', error);
         throw error;
       }
     });

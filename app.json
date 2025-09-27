@@ -1,0 +1,12 @@
+{
+  "expo": {
+    "extra": {
+      "eas": {
+        "projectId": "7415b5c5-02f8-406a-a004-29bd3e8ccd12"
+      }
+    },
+    "android": {
+      "package": "com.amila1021.fashioninsightapp"
+    }
+  }
+}
