@@ -52,6 +52,7 @@ class AIAnalysisService
                     'image_path' => $imagePath,
                     'insights' => $analysisResults['insights'],
                     'suggestions' => $analysisResults['suggestions'],
+                    'wardrobe_items' => $analysisResults['wardrobe_items'] ?? [],
                 ];
             } catch (\Exception $apiError) {
                 // Check if this is our specific "no outfit detected" error

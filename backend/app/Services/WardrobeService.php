@@ -15,14 +15,23 @@ class WardrobeService
     public function saveWardrobeItemsFromAnalysis(User $user, Outfit $outfit, array $analysis)
     {
         try {
-            if (!isset($analysis['wardrobe_extraction']) || !is_array($analysis['wardrobe_extraction'])) {
-                Log::warning('No wardrobe extraction data found in analysis', ['outfit_id' => $outfit->id]);
+            Log::info('WardrobeService called', [
+                'outfit_id' => $outfit->id, 
+                'user_id' => $user->id,
+                'analysis_keys' => array_keys($analysis)
+            ]);
+            
+            if (!isset($analysis['wardrobe_items']) || !is_array($analysis['wardrobe_items'])) {
+                Log::warning('No wardrobe items data found in analysis', [
+                    'outfit_id' => $outfit->id,
+                    'available_keys' => array_keys($analysis)
+                ]);
                 return [];
             }
 
             $savedItems = [];
 
-            foreach ($analysis['wardrobe_extraction'] as $itemData) {
+            foreach ($analysis['wardrobe_items'] as $itemData) {
                 if (!$this->isValidItemData($itemData)) {
                     continue;
                 }

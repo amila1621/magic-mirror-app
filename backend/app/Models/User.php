@@ -70,6 +70,14 @@ class User extends Authenticatable
     }
 
     /**
+     * Get the wardrobe items for the user.
+     */
+    public function wardrobeItems()
+    {
+        return $this->hasMany(WardrobeItem::class);
+    }
+
+    /**
      * Get the style preferences for the user.
      */
     public function stylePreference()

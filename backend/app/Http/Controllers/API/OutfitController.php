@@ -119,10 +119,10 @@ class OutfitController extends Controller
                 $user->incrementAnalysisCount();
             }
 
-            // Create outfit record without storing image (privacy-first approach)
+            // Create outfit record with stored image path
             $outfit = new Outfit();
             $outfit->user_id = $user ? $user->id : null;
-            $outfit->image_path = null; // No image stored on server for privacy
+            $outfit->image_path = $analysisResult['image_path']; // Store the image path from analysis service
             $outfit->occasion = $request->occasion;
             
             // Ensure proper JSON encoding of nested structures

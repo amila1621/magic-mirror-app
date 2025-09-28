@@ -1,0 +1,99 @@
+import apiClient from './apiClient';
+
+const wardrobeApi = {
+  // Get user's wardrobe items with optional filtering
+  getWardrobe: async (filters = {}) => {
+    try {
+      const queryParams = new URLSearchParams();
+      
+      // Add filters to query params
+      if (filters.type) queryParams.append('type', filters.type);
+      if (filters.color) queryParams.append('color', filters.color);
+      if (filters.style) queryParams.append('style', filters.style);
+      if (filters.occasion) queryParams.append('occasion', filters.occasion);
+      if (filters.category) queryParams.append('category', filters.category);
+      if (filters.favorites) queryParams.append('favorites', 'true');
+      if (filters.per_page) queryParams.append('per_page', filters.per_page);
+      
+      const queryString = queryParams.toString();
+      const url = `/wardrobe${queryString ? `?${queryString}` : ''}`;
+      
+      const response = await apiClient.get(url);
+      return response;
+    } catch (error) {
+      console.error('Get wardrobe error:', error);
+      throw error;
+    }
+  },
+
+  // Get wardrobe statistics
+  getWardrobeStats: async () => {
+    try {
+      const response = await apiClient.get('/wardrobe/stats');
+      return response;
+    } catch (error) {
+      console.error('Get wardrobe stats error:', error);
+      throw error;
+    }
+  },
+
+  // Get outfit suggestions based on wardrobe
+  getOutfitSuggestions: async (occasion = null) => {
+    try {
+      const url = occasion ? `/wardrobe/suggestions?occasion=${occasion}` : '/wardrobe/suggestions';
+      const response = await apiClient.get(url);
+      return response;
+    } catch (error) {
+      console.error('Get outfit suggestions error:', error);
+      throw error;
+    }
+  },
+
+  // Get specific wardrobe item
+  getWardrobeItem: async (id) => {
+    try {
+      const response = await apiClient.get(`/wardrobe/${id}`);
+      return response;
+    } catch (error) {
+      console.error('Get wardrobe item error:', error);
+      throw error;
+    }
+  },
+
+  // Update wardrobe item
+  updateWardrobeItem: async (id, data) => {
+    try {
+      const response = await apiClient.put(`/wardrobe/${id}`, data);
+      return response;
+    } catch (error) {
+      console.error('Update wardrobe item error:', error);
+      throw error;
+    }
+  },
+
+  // Delete wardrobe item
+  deleteWardrobeItem: async (id) => {
+    try {
+      const response = await apiClient.delete(`/wardrobe/${id}`);
+      return response;
+    } catch (error) {
+      console.error('Delete wardrobe item error:', error);
+      throw error;
+    }
+  },
+
+  // Toggle favorite status
+  toggleFavorite: async (id, isFavorite) => {
+    try {
+      const response = await apiClient.put(`/wardrobe/${id}`, {
+        is_favorite: isFavorite
+      });
+      return response;
+    } catch (error) {
+      console.error('Toggle favorite error:', error);
+      throw error;
+    }
+  }
+};
+
+export default wardrobeApi;

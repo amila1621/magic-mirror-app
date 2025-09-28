@@ -2,13 +2,14 @@ import React from 'react';
 import { createBottomTabNavigator } from '@react-navigation/bottom-tabs';
 import { COLORS } from '../constants/colors';
 import { SCREENS } from '../constants/routes';
-import { HomeIcon, CameraIcon, InsightsIcon, ProfileIcon } from '../utils/MaterialIcons';
+import { HomeIcon, CameraIcon, InsightsIcon, WardrobeIcon, ProfileIcon } from '../utils/MaterialIcons';
 
 // Import screens
 import HomeScreen from '../screens/HomeScreen';
 import InsightsStackNavigator from './InsightsStackNavigator';
 import ProfileScreen from '../screens/profile/ProfileScreen';
 import CameraStackNavigator from './CameraStackNavigator';
+import WardrobeScreen from '../screens/wardrobe/WardrobeScreen';
 
 const Tab = createBottomTabNavigator();
 
@@ -59,6 +60,16 @@ const TabNavigator = () => {
           tabBarLabel: 'Insights',
           tabBarIcon: ({ color, size }) => (
             <InsightsIcon size={size} color={color} />
+          ),
+        }}
+      />
+      <Tab.Screen 
+        name={SCREENS.WARDROBE} 
+        component={WardrobeScreen}
+        options={{
+          tabBarLabel: 'Wardrobe',
+          tabBarIcon: ({ color, size }) => (
+            <WardrobeIcon size={size} color={color} />
           ),
         }}
       />
