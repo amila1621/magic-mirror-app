@@ -16,17 +16,19 @@ const DNS_ERROR_MESSAGE = "Unable to resolve host";
 // Determine if this is running on an emulator
 const isEmulator = Platform.OS === 'android' && Platform.constants?.isEmulator;
 
-// Fallback URLs in priority order - AWS Lightsail FIRST
+// Fallback URLs in priority order - NEW SERVER FIRST
 const API_URLS = [
-  // AWS Lightsail Server - HIGHEST PRIORITY
-  'http://3.79.233.95/api',
-  // Backup URLs
+  // Environment variable configuration - HIGHEST PRIORITY
   API_BASE_URL || 'https://magicmirror.live/api',
+  // New server primary endpoints
   'https://magicmirror.live/api',
+  'http://18.192.213.28/api',
   // Fallback HTTPS URLs
   'https://mirror.dubaigulfwork.com/api',
   // HTTP fallback for development
   'http://63.179.11.50/api',
+  // OLD server (commented out - server offline)
+  // 'http://3.79.233.95/api',
   // Local backend for development testing
   'http://192.168.1.104:8000/api',
   // For Android emulators, use 10.0.2.2 which points to host machine's localhost
@@ -112,7 +114,7 @@ apiClient.interceptors.response.use(
     if (response.config && response.config.url) {
       try {
         const fullUrl = response.config.url;
-        const baseUrl = fullUrl.substr(0, fullUrl.indexOf('/api') + 4);
+        const baseUrl = fullUrl.substring(0, fullUrl.indexOf('/api') + 4);
         if (baseUrl && baseUrl !== lastSuccessfulUrl) {
           console.log('Setting last successful URL:', baseUrl);
           lastSuccessfulUrl = baseUrl;

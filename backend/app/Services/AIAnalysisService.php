@@ -37,8 +37,10 @@ class AIAnalysisService
             // In Intervention Image v3, EncodedImage objects can be cast to string
             $imageData = (string) $optimizedImage;
             $base64Image = base64_encode($imageData);
-
-            Log::info('Starting Claude AI analysis for outfit image');
+            
+            // Log the image size to monitor API load
+            $imageSizeKB = strlen($base64Image) / 1024;
+            Log::info("Starting Claude AI analysis - Image size: {$imageSizeKB} KB (base64)");
 
             // Call Claude AI API for analysis - this will throw an exception if no outfit is detected
             try {
@@ -93,7 +95,7 @@ class AIAnalysisService
     }
 
     /**
-     * Call Claude AI API for outfit analysis.
+     * Call Claude AI API for outfit analysis with robust retry mechanism.
      *
      * @param  string  $base64Image
      * @return array
@@ -117,7 +119,7 @@ class AIAnalysisService
 
         $payload = [
             'model' => $model,
-            'max_tokens' => 1024,
+            'max_tokens' => 1500, // Reduced to balance JSON completeness with API load
             'messages' => [
                 [
                     'role' => 'user',
@@ -293,92 +295,290 @@ Format the response exactly like this JSON structure:
             ]
         ];
 
-        try {
-            // Log the API request details (without the base64 image)
-            $logPayload = $payload;
-            $logPayload['messages'][0]['content'][1]['source']['data'] = '[BASE64_IMAGE_DATA]';
-            Log::info('Claude API Request: ' . json_encode($logPayload));
+        // Rate limiting: Check if we should delay this request
+        $this->enforceRateLimit();
+        
+        // Intelligent retry with exponential backoff for overload errors
+        $maxRetries = 3; // Reduced from 4 to 3 to avoid excessive API calls
+        $baseDelay = 5; // Increased from 2 to 5 seconds for better spacing
+        
+        for ($attempt = 1; $attempt <= $maxRetries; $attempt++) {
+            try {
+                // Log the API request details (without the base64 image)
+                $logPayload = $payload;
+                $logPayload['messages'][0]['content'][1]['source']['data'] = '[BASE64_IMAGE_DATA]';
+                Log::info('Claude API Request (Attempt ' . $attempt . '): ' . json_encode($logPayload));
 
-            Log::debug('Making HTTP request to Claude API...');
+                Log::debug('Making HTTP request to Claude API (Attempt ' . $attempt . ')...');
 
-            $response = Http::withHeaders([
-                'x-api-key' => $apiKey,
-                'anthropic-version' => '2023-06-01',
-                'Content-Type' => 'application/json'
-            ])->timeout(30)->post($this->claudeApiEndpoint, $payload);
+                $response = Http::withHeaders([
+                    'x-api-key' => $apiKey,
+                    'anthropic-version' => '2023-06-01',
+                    'Content-Type' => 'application/json'
+                ])->timeout(45)->post($this->claudeApiEndpoint, $payload); // Increased timeout
 
-            Log::debug('Claude API HTTP response status: ' . $response->status());
+                Log::debug('Claude API HTTP response status: ' . $response->status());
 
-            if ($response->failed()) {
-                Log::error('Claude API request failed with status code: ' . $response->status());
-                Log::error('Response body: ' . $response->body());
-                throw new \Exception('Claude API request failed: ' . $response->body());
+                if ($response->failed()) {
+                    $responseBody = $response->body();
+                    Log::error('Claude API request failed with status code: ' . $response->status());
+                    Log::error('Response body: ' . $responseBody);
+                    
+                    // Check if this is an overload error that we should retry
+                    if ($this->isOverloadError($response->status(), $responseBody)) {
+                        if ($attempt < $maxRetries) {
+                            $delay = $baseDelay * pow(2, $attempt - 1); // Exponential backoff: 2, 4, 8 seconds
+                            Log::info('Claude API overloaded (Attempt ' . $attempt . '), retrying in ' . $delay . ' seconds...');
+                            sleep($delay);
+                            continue;
+                        } else {
+                            Log::error('Claude API overloaded after ' . $maxRetries . ' attempts, giving up');
+                            throw new \Exception('AI analysis service is currently overloaded. Please try again in a few minutes.');
+                        }
+                    }
+                    
+                    throw new \Exception('Claude API request failed: ' . $responseBody);
+                }
+
+                $data = $response->json();
+
+                Log::debug('Raw Claude API response: ' . json_encode($data));
+
+                if (!isset($data['content'][0]['text'])) {
+                    Log::error('Invalid Claude API response structure: ' . json_encode($data));
+                    throw new \Exception('Invalid response from Claude API');
+                }
+
+                // Extract the text response from Claude
+                $responseText = $data['content'][0]['text'];
+
+                // Add debug logging to see what Claude is returning
+                Log::debug('Raw Claude response text: ' . $responseText);
+
+                // Check if the response indicates that no outfit was detected
+                if (trim($responseText) === 'NOT_AN_OUTFIT') {
+                    Log::info('Image analysis complete: No outfit detected in the image');
+                    throw new \Exception('No fashion outfit detected in the provided image. Please upload an image containing clothing items.');
+                }
+
+                // Enhanced JSON extraction and repair logic
+                $analysisData = $this->parseClaudeJsonResponse($responseText);
+
+                Log::info('Claude API analysis completed successfully');
+                return $analysisData;
+                
+            } catch (\Exception $e) {
+                // If this is our last attempt or it's not a retryable error, throw it
+                if ($attempt >= $maxRetries || !$this->isRetryableError($e)) {
+                    Log::error('Claude API exception: ' . $e->getMessage() . ' (File: ' . $e->getFile() . ', Line: ' . $e->getLine() . ')');
+                    Log::error('Stack trace: ' . $e->getTraceAsString());
+                    throw new \Exception('Claude API error: ' . $e->getMessage());
+                }
+                
+                // For retryable errors on non-final attempts, continue to next attempt
+                $delay = $baseDelay * pow(2, $attempt - 1);
+                Log::info('Retryable error on attempt ' . $attempt . ', retrying in ' . $delay . ' seconds: ' . $e->getMessage());
+                sleep($delay);
             }
+        }
+        
+        // This should never be reached due to the exception throwing above,
+        // but adding for completeness
+        throw new \Exception('Claude API error: Maximum retry attempts exceeded');
+    }
 
-            $data = $response->json();
-
-            Log::debug('Raw Claude API response: ' . json_encode($data));
-
-            if (!isset($data['content'][0]['text'])) {
-                Log::error('Invalid Claude API response structure: ' . json_encode($data));
-                throw new \Exception('Invalid response from Claude API');
+    /**
+     * Check if an error is related to Claude API overload.
+     *
+     * @param  int  $statusCode
+     * @param  string  $responseBody
+     * @return bool
+     */
+    private function isOverloadError($statusCode, $responseBody)
+    {
+        // Status code 529 is overloaded
+        if ($statusCode === 529) {
+            return true;
+        }
+        
+        // Check response body for overload indicators
+        $overloadIndicators = [
+            'overloaded_error',
+            'Overloaded',
+            'rate_limit_error',
+            'Too Many Requests',
+            'retry after'
+        ];
+        
+        foreach ($overloadIndicators as $indicator) {
+            if (stripos($responseBody, $indicator) !== false) {
+                return true;
             }
+        }
+        
+        return false;
+    }
 
-            // Extract the text response from Claude
-            $responseText = $data['content'][0]['text'];
-
-            // Add debug logging to see what Claude is returning
-            Log::debug('Raw Claude response text: ' . $responseText);
-
-            // Check if the response indicates that no outfit was detected
-            if (trim($responseText) === 'NOT_AN_OUTFIT') {
-                Log::info('Image analysis complete: No outfit detected in the image');
-                throw new \Exception('No fashion outfit detected in the provided image. Please upload an image containing clothing items.');
+    /**
+     * Check if an error is retryable.
+     *
+     * @param  \Exception  $e
+     * @return bool
+     */
+    private function isRetryableError($e)
+    {
+        $message = $e->getMessage();
+        
+        // Don't retry these specific errors
+        $nonRetryableErrors = [
+            'Claude API key not configured',
+            'No fashion outfit detected',
+            'Invalid response from Claude API'
+        ];
+        
+        foreach ($nonRetryableErrors as $error) {
+            if (stripos($message, $error) !== false) {
+                return false;
             }
-
-            // More robust JSON extraction logic
-            // First, clean the string of any potential formatting issues
-            $jsonString = preg_replace('/^```(json)?|```$|\n\s*```\s*$/', '', $responseText);
-            $jsonString = trim($jsonString);
-
-            // Use regex to extract JSON object - this handles cases where there might be text before/after the JSON
-            if (preg_match('/({[\s\S]*})/', $jsonString, $matches)) {
-                $jsonString = $matches[1];
+        }
+        
+        // Retry overload-related errors
+        $retryableErrors = [
+            'overloaded',
+            'rate limit',
+            'too many requests',
+            'service unavailable',
+            'timeout',
+            'connection'
+        ];
+        
+        foreach ($retryableErrors as $error) {
+            if (stripos($message, $error) !== false) {
+                return true;
             }
+        }
+        
+        return false;
+    }
 
-            // Log the extracted JSON for debugging
-            Log::debug('Extracted JSON: ' . $jsonString);
+    /**
+     * Parse and repair Claude's JSON response with enhanced error handling.
+     *
+     * @param  string  $responseText
+     * @return array
+     */
+    private function parseClaudeJsonResponse($responseText)
+    {
+        // More robust JSON extraction logic
+        // First, clean the string of any potential formatting issues
+        $jsonString = preg_replace('/^```(json)?|```$|\n\s*```\s*$/', '', $responseText);
+        $jsonString = trim($jsonString);
 
-            // Try decoding as is
+        // Use regex to extract JSON object - this handles cases where there might be text before/after the JSON
+        if (preg_match('/({[\s\S]*})\s*$/', $jsonString, $matches)) {
+            $jsonString = $matches[1];
+        }
+
+        // Fix incomplete JSON by ensuring proper closing
+        $openBraces = substr_count($jsonString, '{');
+        $closeBraces = substr_count($jsonString, '}');
+        
+        if ($openBraces > $closeBraces) {
+            $missing = $openBraces - $closeBraces;
+            Log::warning('JSON appears incomplete, adding ' . $missing . ' closing braces');
+            $jsonString .= str_repeat('}', $missing);
+        }
+
+        // Log the extracted JSON for debugging
+        Log::debug('Extracted JSON: ' . substr($jsonString, 0, 500) . '...');
+
+        // Try decoding as is
+        $analysisData = json_decode($jsonString, true);
+
+        // If JSON decoding fails, try to repair common issues
+        if (json_last_error() !== JSON_ERROR_NONE) {
+            Log::warning('First JSON decode attempt failed: ' . json_last_error_msg());
+
+            // Fix common issues with Claude's JSON output
+            // 1. Replace single quotes with double quotes (but not inside strings)
+            $jsonString = preg_replace('/\'([^\']*)\':/', '"$1":', $jsonString);
+            // 2. Fix unescaped quotes in strings
+            $jsonString = preg_replace('/: "([^"]*)"([^"]*)"([^"]*)"/', ': "$1\"$2\"$3"', $jsonString);
+            // 3. Remove trailing commas
+            $jsonString = preg_replace('/,(\s*[}\]])/', '$1', $jsonString);
+
+            // Try decoding again
             $analysisData = json_decode($jsonString, true);
 
-            // If JSON decoding fails, try to repair common issues
+            // If still failing, try even more aggressive repair
             if (json_last_error() !== JSON_ERROR_NONE) {
-                Log::warning('First JSON decode attempt failed: ' . json_last_error_msg());
-
-                // Fix common issues with Claude's JSON output
-                // 1. Replace single quotes with double quotes
-                $jsonString = str_replace("'", '"', $jsonString);
-                // 2. Ensure property names are quoted properly
-                $jsonString = preg_replace('/([{,])\s*(\w+)\s*:/', '$1"$2":', $jsonString);
-
-                // Try decoding again
-                $analysisData = json_decode($jsonString, true);
-
-                // If still failing, use a fallback
+                // Try to find a valid JSON substring
+                $validJson = $this->extractValidJsonSubstring($jsonString);
+                if ($validJson) {
+                    $analysisData = json_decode($validJson, true);
+                }
+                
                 if (json_last_error() !== JSON_ERROR_NONE) {
-                    Log::error('JSON decode error after repair attempt: ' . json_last_error_msg() . ' - JSON: ' . $jsonString);
+                    Log::error('JSON decode error after repair attempt: ' . json_last_error_msg() . ' - JSON: ' . substr($jsonString, 0, 1000));
                     throw new \Exception('Failed to parse JSON from Claude API: ' . json_last_error_msg());
                 }
             }
-
-            Log::info('Claude API analysis completed successfully');
-            return $analysisData;
-        } catch (\Exception $e) {
-            Log::error('Claude API exception: ' . $e->getMessage() . ' (File: ' . $e->getFile() . ', Line: ' . $e->getLine() . ')');
-            Log::error('Stack trace: ' . $e->getTraceAsString());
-            throw new \Exception('Claude API error: ' . $e->getMessage());
         }
+
+        return $analysisData;
+    }
+
+    /**
+     * Extract valid JSON substring from potentially corrupted JSON.
+     *
+     * @param  string  $jsonString
+     * @return string|null
+     */
+    private function extractValidJsonSubstring($jsonString)
+    {
+        // Try to find the largest valid JSON object by progressively removing from the end
+        $length = strlen($jsonString);
+        
+        for ($i = $length; $i > $length * 0.5; $i--) {
+            $substring = substr($jsonString, 0, $i);
+            
+            // Ensure it ends with a closing brace
+            if (!str_ends_with(trim($substring), '}')) {
+                $substring = rtrim($substring) . '}';
+            }
+            
+            json_decode($substring);
+            if (json_last_error() === JSON_ERROR_NONE) {
+                Log::info('Found valid JSON substring at position ' . $i);
+                return $substring;
+            }
+        }
+        
+        return null;
+    }
+
+    /**
+     * Enforce rate limiting to prevent API overload.
+     * Claude API has limits: 50 requests/minute for Sonnet
+     */
+    private function enforceRateLimit()
+    {
+        $cacheKey = 'claude_api_last_request';
+        $minInterval = 2; // Minimum 2 seconds between requests
+        
+        // Get last request time from cache
+        $lastRequest = cache()->get($cacheKey, 0);
+        $currentTime = time();
+        $timeSinceLastRequest = $currentTime - $lastRequest;
+        
+        if ($timeSinceLastRequest < $minInterval) {
+            $sleepTime = $minInterval - $timeSinceLastRequest;
+            Log::info("Rate limiting: Sleeping for {$sleepTime} seconds to avoid API overload");
+            sleep($sleepTime);
+        }
+        
+        // Update last request time
+        cache()->put($cacheKey, time(), 300); // Cache for 5 minutes
     }
 
     /**
@@ -395,13 +595,28 @@ Format the response exactly like this JSON structure:
                 throw new \Exception('Uploaded file is not valid');
             }
 
-            // Optimize the image using Intervention Image
+            // Optimize the image AGGRESSIVELY for Claude API to prevent overload
             $manager = new ImageManager(new Driver());
-            $img = $manager->read($image)
-                ->scale(width: 1024);
+            
+            // Read original image and get dimensions
+            $img = $manager->read($image);
+            $originalWidth = $img->width();
+            $originalHeight = $img->height();
+            
+            Log::info("Original image dimensions: {$originalWidth}x{$originalHeight}");
+            
+            // Scale down much more aggressively - Claude API recommends max 1568 pixels on any side
+            // But we'll go even smaller to reduce token usage significantly
+            if ($originalWidth > $originalHeight) {
+                $img = $img->scale(width: 384); // Much smaller: 384px max width
+            } else {
+                $img = $img->scale(height: 384); // Much smaller: 384px max height
+            }
+            
+            Log::info("Resized image dimensions: {$img->width()}x{$img->height()}");
 
-            // In Intervention Image v3, we need to use encoder objects
-            return $img->toJpeg(80); // Convert to JPG and set quality to 80%
+            // Convert to JPG with much lower quality to minimize base64 size
+            return $img->toJpeg(45); // Much lower quality: 45% instead of 60%
         } catch (\Exception $e) {
             throw new \Exception('Failed to process image: ' . $e->getMessage());
         }
