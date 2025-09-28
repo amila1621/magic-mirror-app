@@ -21,6 +21,9 @@ class Outfit extends Model
         'is_favorite',
         'insights',
         'suggestions',
+        'uses_local_storage',
+        'local_photo_reference',
+        'privacy_note',
     ];
 
     /**
@@ -32,6 +35,7 @@ class Outfit extends Model
         'is_favorite' => 'boolean',
         'insights' => 'array',
         'suggestions' => 'array',
+        'uses_local_storage' => 'boolean',
     ];
 
     /**

@@ -11,7 +11,12 @@
     "reset": "npm run clean && rm -rf node_modules && npm install && npx expo start --clear",
     "test": "jest",
     "test:watch": "jest --watch",
-    "test:coverage": "jest --coverage"
+    "test:coverage": "jest --coverage",
+    "build:android-test": "eas build --platform android --profile preview",
+    "build:ios-test": "eas build --platform ios --profile preview",
+    "build:both-test": "eas build --platform all --profile preview",
+    "build:android-prod": "eas build --platform android --profile production",
+    "build:ios-prod": "eas build --platform ios --profile production"
   },
   "dependencies": {
     "@expo/metro-runtime": "~5.0.4",

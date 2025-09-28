@@ -62,7 +62,6 @@ const RegisterScreen = ({ navigation }) => {
     isLoading, 
     error,
     registerStart, 
-    registerSuccess, 
     registerFailure 
   } = useAuthStore();
 
@@ -281,8 +280,8 @@ const RegisterScreen = ({ navigation }) => {
         // Call register API with sanitized data
         await authApi.register(sanitizedData);
         
-        // If we get here, registration was successful (authApi updates the store)
-        registerSuccess();
+        // If we get here, registration was successful (authApi already updated the store)
+        // No need to call registerSuccess() again as authApi.register() already handled it
         
         // The RootNavigator will automatically handle navigation based on auth state
         console.log('🔵 Registration successful, auth state updated, RootNavigator will handle navigation automatically');

@@ -1,6 +1,7 @@
 import { useState, useEffect, useCallback } from 'react';
 import { aiAnalysisCache } from '../utils/aiAnalysisCache';
 import { outfitApi } from '../api';
+import ErrorHandler from '../utils/errorHandler';
 
 export const useAIAnalysis = (imageUri, analysisType = 'outfit', options = {}) => {
   const {

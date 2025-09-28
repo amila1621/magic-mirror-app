@@ -7,6 +7,7 @@ use App\Http\Controllers\API\ChatController;
 use App\Http\Controllers\API\OutfitController;
 use App\Http\Controllers\API\SubscriptionController;
 use App\Http\Controllers\API\UserController;
+use App\Http\Controllers\API\WardrobeController;
 
 /*
 |--------------------------------------------------------------------------
@@ -149,8 +150,9 @@ Route::middleware('auth:sanctum')->group(function () {
     Route::get('/user/style-preferences', [UserController::class, 'getStylePreferences']);
     Route::put('/user/style-preferences', [UserController::class, 'updateStylePreferences']);
     
-    // Outfit analysis route (requires authentication)
+    // Outfit analysis routes (requires authentication)
     Route::post('/outfits/analyze', [OutfitController::class, 'analyze']);
+    Route::post('/outfits/analyze-base64', [OutfitController::class, 'analyzeBase64']);
     
     // Other outfit routes (no limits)
     Route::get('/outfits', [OutfitController::class, 'index']);
@@ -168,4 +170,12 @@ Route::middleware('auth:sanctum')->group(function () {
     Route::post('/chat/discuss', [ChatController::class, 'discussOutfit']);
     Route::get('/chat/starter/{outfitId}', [ChatController::class, 'getConversationStarter']);
     Route::get('/chat/suggestions/{outfitId}', [ChatController::class, 'getQuickSuggestions']);
+    
+    // Wardrobe routes
+    Route::get('/wardrobe', [WardrobeController::class, 'index']);
+    Route::get('/wardrobe/stats', [WardrobeController::class, 'getStats']);
+    Route::get('/wardrobe/suggestions', [WardrobeController::class, 'getOutfitSuggestions']);
+    Route::get('/wardrobe/{id}', [WardrobeController::class, 'show']);
+    Route::put('/wardrobe/{id}', [WardrobeController::class, 'update']);
+    Route::delete('/wardrobe/{id}', [WardrobeController::class, 'destroy']);
 });

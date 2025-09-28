@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Models\Outfit;
 use App\Models\Tag;
 use App\Services\AIAnalysisService;
+use App\Services\WardrobeService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Facades\Validator;
@@ -23,14 +24,23 @@ class OutfitController extends Controller
     protected $aiAnalysisService;
 
     /**
+     * The wardrobe service instance.
+     *
+     * @var \App\Services\WardrobeService
+     */
+    protected $wardrobeService;
+
+    /**
      * Create a new controller instance.
      *
      * @param  \App\Services\AIAnalysisService  $aiAnalysisService
+     * @param  \App\Services\WardrobeService  $wardrobeService
      * @return void
      */
-    public function __construct(AIAnalysisService $aiAnalysisService = null)
+    public function __construct(AIAnalysisService $aiAnalysisService = null, WardrobeService $wardrobeService = null)
     {
         $this->aiAnalysisService = $aiAnalysisService ?? app(AIAnalysisService::class);
+        $this->wardrobeService = $wardrobeService ?? app(WardrobeService::class);
     }
 
     /**
@@ -46,6 +56,140 @@ class OutfitController extends Controller
             'message' => 'OutfitController is accessible',
             'service' => $this->aiAnalysisService ? 'loaded' : 'null'
         ]);
+    }
+
+    public function analyzeBase64(Request $request)
+    {
+        try {
+            $validator = Validator::make($request->all(), [
+                'image_base64' => 'required|string',
+                'occasion' => 'nullable|string|max:255',
+            ]);
+
+            if ($validator->fails()) {
+                return response()->json([
+                    'success' => false,
+                    'message' => 'Validation error',
+                    'errors' => $validator->errors()
+                ], 422);
+            }
+
+            // Check if user has reached their daily analysis limit (for free tier)
+            $user = $request->user();
+            if ($user && $user->hasReachedDailyLimit()) {
+                return response()->json([
+                    'success' => false,
+                    'message' => 'Daily analysis limit reached for free tier. Please upgrade to premium for unlimited analyses.',
+                ], 403);
+            }
+
+            // Decode base64 image
+            $imageData = base64_decode($request->image_base64);
+            if (!$imageData) {
+                return response()->json([
+                    'success' => false,
+                    'message' => 'Invalid base64 image data'
+                ], 400);
+            }
+
+            // Create temporary file for analysis
+            $tempPath = tempnam(sys_get_temp_dir(), 'outfit_analysis_');
+            file_put_contents($tempPath, $imageData);
+
+            // Create a temporary uploaded file object for the AI service
+            $tempFile = new \Illuminate\Http\Testing\File('temp_image.jpg', fopen($tempPath, 'r'));
+
+            // Process and analyze the outfit image
+            $analysisResult = $this->aiAnalysisService->analyzeOutfit($tempFile);
+            
+            // Clean up temporary file immediately for privacy
+            unlink($tempPath);
+            
+            // Check if the analysis was successful
+            if (!$analysisResult['success']) {
+                return response()->json([
+                    'success' => false,
+                    'message' => $analysisResult['message'] ?? 'No outfit detected in the image',
+                    'error' => $analysisResult['error'] ?? 'analysis_failed'
+                ], 400);
+            }
+            
+            // Increment the user's analysis count
+            if ($user) {
+                $user->incrementAnalysisCount();
+            }
+
+            // Create outfit record without storing image (privacy-first approach)
+            $outfit = new Outfit();
+            $outfit->user_id = $user ? $user->id : null;
+            $outfit->image_path = null; // No image stored on server for privacy
+            $outfit->occasion = $request->occasion;
+            
+            // Ensure proper JSON encoding of nested structures
+            $outfit->insights = json_encode($analysisResult['insights']);
+            $outfit->suggestions = json_encode($analysisResult['suggestions']);
+            
+            $outfit->save();
+
+            // For the response, we need the decoded objects
+            $insights = json_decode($outfit->insights);
+            $suggestions = json_decode($outfit->suggestions);
+
+            // Add tags based on analysis
+            $this->addTagsFromAnalysis($outfit, [
+                'insights' => $analysisResult['insights'],
+                'suggestions' => $analysisResult['suggestions']
+            ]);
+
+            // Save wardrobe items from analysis if user is authenticated
+            $wardrobeItems = [];
+            if ($user) {
+                $wardrobeItems = $this->wardrobeService->saveWardrobeItemsFromAnalysis(
+                    $user, 
+                    $outfit, 
+                    $analysisResult
+                );
+            }
+
+            return response()->json([
+                'success' => true,
+                'data' => [
+                    'id' => $outfit->id,
+                    'image_url' => null, // No server-side image URL for privacy
+                    'created_at' => $outfit->created_at,
+                    'is_favorite' => $outfit->is_favorite,
+                    'title' => $outfit->title,
+                    // Flatten the insights structure to make frontend access easier
+                    'colors' => $insights->colors ?? null,
+                    'style' => $insights->style ?? $insights->style_personality ?? null,
+                    'fit' => $insights->fit ?? $insights->body_flattering ?? null,
+                    'trends' => $insights->trends ?? [],
+                    'overall_appeal' => $insights->overall_appeal ?? null,
+                    'body_flattering' => $insights->body_flattering ?? null,
+                    'occasion_appropriateness' => $insights->occasion_appropriateness ?? null,
+                    'style_personality' => $insights->style_personality ?? null,
+                    'suggestions' => $suggestions ?? [],
+                    'occasion' => $outfit->occasion,
+                    // Also keep the original nested structure for backward compatibility
+                    'insights' => $insights,
+                ]
+            ]);
+
+        } catch (\Exception $e) {
+            Log::error('Base64 Outfit Analysis Error: ' . $e->getMessage(), [
+                'file' => $e->getFile(),
+                'line' => $e->getLine(),
+                'user_id' => $request->user()?->id ?? 'unknown',
+                'trace' => $e->getTraceAsString()
+            ]);
+            
+            return response()->json([
+                'success' => false,
+                'message' => 'AI analysis service is currently unavailable. Please check your internet connection and try again.',
+                'error' => 'service_unavailable',
+                'details' => 'The outfit analysis service encountered an error'
+            ], 500);
+        }
     }
 
     public function analyze(Request $request)
@@ -130,6 +274,16 @@ class OutfitController extends Controller
                 'suggestions' => $analysisResult['suggestions']
             ]);
 
+            // Save wardrobe items from analysis if user is authenticated
+            $wardrobeItems = [];
+            if ($user) {
+                $wardrobeItems = $this->wardrobeService->saveWardrobeItemsFromAnalysis(
+                    $user, 
+                    $outfit, 
+                    $analysisResult
+                );
+            }
+
             return response()->json([
                 'success' => true,
                 'data' => [
@@ -164,7 +318,9 @@ class OutfitController extends Controller
             
             return response()->json([
                 'success' => false,
-                'message' => 'Error analyzing outfit. Please try again.'
+                'message' => 'AI analysis service is currently unavailable. Please check your internet connection and try again.',
+                'error' => 'service_unavailable',
+                'details' => 'The outfit analysis service encountered an error'
             ], 500);
         }
     }
