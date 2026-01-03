@@ -133,7 +133,7 @@ If a fashion outfit IS present, analyze it as an experienced, honest fashion con
 
 **HONESTY PRINCIPLES:**
 - Give genuine ratings (0.1-1.0) based on objective assessment, not inflated scores
-- Point out both what works AND what doesn\'t work clearly
+- Point out both what works AND what dose not work clearly
 - Be specific about problems and solutions rather than vague
 - Consider real-world appropriateness and practical wearability
 - Address fit issues, unflattering elements, and styling mistakes directly
@@ -148,7 +148,7 @@ Focus on answering these core questions with complete honesty:
    - Confidence level this outfit would realistically inspire
 
 2. **Body-Flattering Analysis**:
-   - Truthful assessment of how well this outfit flatters the person\'s body shape
+   - Truthful assessment of how well this outfit flatters the person  body shape
    - Specific features enhanced vs. those that could be better highlighted
    - Clear identification of proportion issues, fit problems, or unflattering cuts
    - Honest evaluation of silhouette effectiveness
@@ -173,7 +173,7 @@ Focus on answering these core questions with complete honesty:
 
 6. **Actionable Improvements**:
    - Specific, realistic changes that would make a noticeable difference
-   - Honest assessment of what\'s missing or what should be removed
+   - Honest assessment of what is missing or what should be removed
    - Practical styling alternatives that would work better
    - Clear guidance on achieving a more polished, appropriate look
 
@@ -184,15 +184,6 @@ Focus on answering these core questions with complete honesty:
 - 0.6-0.69: Decent but with several significant issues
 - 0.5-0.59: Average with major improvements needed
 - Below 0.5: Significant problems that need addressing
-
-**WARDROBE EXTRACTION:**
-Additionally, identify and extract each individual clothing item visible in the outfit for the user\'s digital wardrobe. For each item, provide:
-- Item type (shirt, pants, dress, shoes, jacket, etc.)
-- Primary color and hex code
-- Pattern (solid, striped, floral, etc.)
-- Material if visible (denim, cotton, silk, etc.)
-- Style category (casual, formal, business, sporty)
-- Suitable occasions
 
 Your response MUST be ONLY a valid JSON object with NO additional text, NO markdown formatting, and NO code blocks.
 Format the response exactly like this JSON structure:
@@ -251,12 +242,12 @@ Format the response exactly like this JSON structure:
         },
         {
             "category": "styling_tweaks", 
-            "priority": "medium",
+            "priority": "highcladue",
             "text": "alternative way to style these pieces"
         },
         {
             "category": "missing_elements",
-            "priority": "medium", 
+            "priority": "high", 
             "text": "what would complete/elevate the look"
         },
         {
@@ -264,7 +255,8 @@ Format the response exactly like this JSON structure:
             "priority": "high",
             "text": "specific suggestion to feel more put-together"
         }
-    ],
+    ]
+},
     "wardrobe_items": [
         {
             "item_type": "shirt",
@@ -301,7 +293,7 @@ Format the response exactly like this JSON structure:
         
         // Intelligent retry with exponential backoff for overload errors
         $maxRetries = 3; // Reduced from 4 to 3 to avoid excessive API calls
-        $baseDelay = 5; // Increased from 2 to 5 seconds for better spacing
+        $baseDelay = ; // Increased from 2 to 5 seconds for better spacing
         
         for ($attempt = 1; $attempt <= $maxRetries; $attempt++) {
             try {

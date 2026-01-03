@@ -7,7 +7,6 @@ import {
   TouchableOpacity,
   Alert,
   RefreshControl,
-  ScrollView,
   ActivityIndicator
 } from 'react-native';
 import { COLORS } from '../../constants/colors';
@@ -16,8 +15,9 @@ import wardrobeApi from '../../api/wardrobeApi';
 import WardrobeItem from '../../components/wardrobe/WardrobeItem';
 import WardrobeFilters from '../../components/wardrobe/WardrobeFilters';
 import WardrobeStats from '../../components/wardrobe/WardrobeStats';
+import AppHeader from '../../components/common/AppHeader';
 
-const WardrobeScreen = () => {
+const WardrobeScreen = ({ navigation }) => {
   const [wardrobeItems, setWardrobeItems] = useState([]);
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
@@ -42,7 +42,8 @@ const WardrobeScreen = () => {
     try {
       setError(null);
       const response = await wardrobeApi.getWardrobe(filters);
-      setWardrobeItems(response.data || []);
+      // The API returns paginated data: response.data.data contains the actual items
+      setWardrobeItems(response.data?.data || []);
     } catch (error) {
       console.error('Error loading wardrobe:', error);
       setError('Failed to load wardrobe items');
@@ -156,35 +157,43 @@ const WardrobeScreen = () => {
     );
   }
 
+  // Header right component with filter and view toggle buttons
+  const HeaderRightComponent = () => (
+    <View style={styles.headerActions}>
+      <TouchableOpacity
+        style={styles.headerButton}
+        onPress={() => setShowFilters(!showFilters)}
+      >
+        <FilterIcon size={24} color={showFilters ? COLORS.primary : COLORS.white} />
+      </TouchableOpacity>
+      <TouchableOpacity
+        style={styles.headerButton}
+        onPress={() => setGridView(!gridView)}
+      >
+        {gridView ? (
+          <ListIcon size={24} color={COLORS.white} />
+        ) : (
+          <GridIcon size={24} color={COLORS.white} />
+        )}
+      </TouchableOpacity>
+    </View>
+  );
+
   return (
-    <View style={styles.container}>
-      {/* Header */}
-      <View style={styles.header}>
-        <Text style={styles.title}>My Wardrobe</Text>
-        <View style={styles.headerActions}>
-          <TouchableOpacity
-            style={styles.headerButton}
-            onPress={() => setShowFilters(!showFilters)}
-          >
-            <FilterIcon size={24} color={showFilters ? COLORS.primary : COLORS.text.secondary} />
-          </TouchableOpacity>
-          <TouchableOpacity
-            style={styles.headerButton}
-            onPress={() => setGridView(!gridView)}
-          >
-            {gridView ? (
-              <ListIcon size={24} color={COLORS.text.secondary} />
-            ) : (
-              <GridIcon size={24} color={COLORS.text.secondary} />
-            )}
-          </TouchableOpacity>
-        </View>
-      </View>
+    <>
+      {/* App Header */}
+      <AppHeader
+        title="My Wardrobe"
+        showBackButton={true}
+        onBackPress={() => navigation.goBack()}
+        rightComponent={<HeaderRightComponent />}
+      />
+      
+      <View style={styles.container}>
+        {/* Stats */}
+       
 
-      {/* Stats */}
-      {stats && <WardrobeStats stats={stats} />}
-
-      {/* Filters */}
+        {/* Filters */}
       {showFilters && (
         <WardrobeFilters
           filters={filters}
@@ -226,6 +235,7 @@ const WardrobeScreen = () => {
         showsVerticalScrollIndicator={false}
       />
     </View>
+    </>
   );
 };
 
@@ -245,27 +255,13 @@ const styles = StyleSheet.create({
     fontSize: 16,
     color: COLORS.text.secondary,
   },
-  header: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'center',
-    paddingHorizontal: 20,
-    paddingVertical: 16,
-    backgroundColor: COLORS.white,
-    borderBottomWidth: 1,
-    borderBottomColor: COLORS.lightGray,
-  },
-  title: {
-    fontSize: 24,
-    fontWeight: 'bold',
-    color: COLORS.text.primary,
-  },
   headerActions: {
     flexDirection: 'row',
-    gap: 12,
+    alignItems: 'center',
+    gap: 8,
   },
   headerButton: {
-    padding: 8,
+    padding: 6,
   },
   listContainer: {
     paddingHorizontal: 16,

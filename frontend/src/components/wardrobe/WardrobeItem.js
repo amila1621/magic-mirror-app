@@ -4,7 +4,8 @@ import {
   Text,
   StyleSheet,
   TouchableOpacity,
-  Alert
+  Alert,
+  Image
 } from 'react-native';
 import { COLORS } from '../../constants/colors';
 import { HeartIcon, DeleteIcon, StarIcon } from '../../utils/MaterialIcons';
@@ -86,6 +87,20 @@ const WardrobeItem = ({ item, gridView, onToggleFavorite, onDelete }) => {
           </View>
         </View>
 
+        {/* Outfit Image */}
+        {item.outfit?.image_path && (
+          <View style={styles.imageContainer}>
+            <Image 
+              source={{ uri: item.outfit.image_path }}
+              style={[styles.outfitImage, gridView ? styles.gridImage : styles.listImage]}
+              resizeMode="cover"
+            />
+            <View style={styles.imageOverlay}>
+              <Text style={styles.imageLabel}>From outfit</Text>
+            </View>
+          </View>
+        )}
+
         {/* Color */}
         <View style={styles.section}>
           {getColorDisplay(item.primary_color_hex, item.primary_color)}
@@ -147,7 +162,7 @@ const styles = StyleSheet.create({
     shadowOpacity: 0.1,
     shadowRadius: 4,
     elevation: 3,
-    minHeight: 200,
+    minHeight: 280,
   },
   listContent: {
     backgroundColor: COLORS.white,
@@ -187,6 +202,38 @@ const styles = StyleSheet.create({
   },
   actionButton: {
     padding: 4,
+  },
+  imageContainer: {
+    position: 'relative',
+    marginBottom: 12,
+    borderRadius: 8,
+    overflow: 'hidden',
+  },
+  outfitImage: {
+    borderRadius: 8,
+    backgroundColor: COLORS.lightGray,
+  },
+  gridImage: {
+    width: '100%',
+    height: 120,
+  },
+  listImage: {
+    width: '100%',
+    height: 100,
+  },
+  imageOverlay: {
+    position: 'absolute',
+    bottom: 4,
+    right: 4,
+    backgroundColor: 'rgba(0,0,0,0.7)',
+    paddingHorizontal: 6,
+    paddingVertical: 2,
+    borderRadius: 4,
+  },
+  imageLabel: {
+    color: COLORS.white,
+    fontSize: 10,
+    fontWeight: '500',
   },
   section: {
     marginBottom: 12,

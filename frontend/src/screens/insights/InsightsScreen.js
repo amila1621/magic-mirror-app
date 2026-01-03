@@ -42,6 +42,7 @@ import {
 } from "../../components/modals";
 import { AIChatModal } from "../../components/chat";
 import ErrorBoundary from "../../components/ErrorBoundary";
+import WardrobeSuggestions from "../../components/wardrobe/WardrobeSuggestions";
 
 // Content sanitization helper
 const sanitizeText = (text) => {
@@ -916,6 +917,14 @@ const InsightsScreen = ({ route, navigation }) => {
 
         </View>
 
+        {/* Wardrobe Suggestions */}
+        <WardrobeSuggestions
+          analysisResults={safeAnalysisResults}
+          onNavigateToWardrobe={() => navigation.navigate(SCREENS.WARDROBE)}
+          onNavigateToItem={(item) => navigation.navigate(SCREENS.WARDROBE_ITEM_DETAILS, { item })}
+          style={styles.wardrobeSuggestions}
+        />
+
         {/* View Complete Analysis Button */}
         <TouchableOpacity 
           style={styles.viewMoreButton}
@@ -938,7 +947,6 @@ const InsightsScreen = ({ route, navigation }) => {
             <Text style={styles.askMirrorButtonSubtext}>Your personal style advisor is ready to talk!</Text>
           </TouchableOpacity>
         </View>
-
 
         {/* Action Buttons */}
         <View style={styles.actionButtons}>
@@ -4235,6 +4243,11 @@ const styles = StyleSheet.create({
     textAlign: 'center',
     lineHeight: 20,
     opacity: 0.8,
+  },
+  wardrobeSuggestions: {
+    marginTop: 20,
+    marginBottom: 20,
+    marginHorizontal: 0,
   },
 });
 

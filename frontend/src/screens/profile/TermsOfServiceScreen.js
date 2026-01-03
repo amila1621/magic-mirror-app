@@ -21,7 +21,7 @@ const TermsOfServiceScreen = ({ navigation }) => {
 
       <ScrollView contentContainerStyle={styles.content}>
        
-        <Text style={styles.lastUpdated}>Last updated: December 2024</Text>
+        <Text style={styles.lastUpdated}>Last updated: September 2025</Text>
 
         <View style={styles.section}>
           <Text style={styles.heading}>1. Acceptance of Terms</Text>
@@ -99,7 +99,26 @@ const TermsOfServiceScreen = ({ navigation }) => {
         </View>
 
         <View style={styles.section}>
-          <Text style={styles.heading}>8. Disclaimer of Warranties</Text>
+          <Text style={styles.heading}>8. Local Data Storage and Liability</Text>
+          <Text style={styles.paragraph}>
+            Fashion Insight employs a local-first storage approach where your photos and personal 
+            data are primarily stored on your device. By using this App, you acknowledge and agree that:
+          </Text>
+          <Text style={styles.bulletPoint}>• Photos are stored locally on your device's private storage</Text>
+          <Text style={styles.bulletPoint}>• You are responsible for maintaining adequate device storage and backups</Text>
+          <Text style={styles.bulletPoint}>• We do not take responsibility for data loss due to device failure, corruption, or deletion</Text>
+          <Text style={styles.bulletPoint}>• Local data may be permanently lost if you uninstall the App or reset your device</Text>
+          <Text style={styles.bulletPoint}>• We recommend regular device backups to prevent data loss</Text>
+          <Text style={styles.bulletPoint}>• Fashion Insight is not liable for any loss of locally stored photos or analysis data</Text>
+          <Text style={styles.paragraph}>
+            While we implement secure local storage practices, the responsibility for data preservation 
+            ultimately rests with you as the device owner. We strongly encourage regular device backups 
+            and proper device maintenance to protect your personal data.
+          </Text>
+        </View>
+
+        <View style={styles.section}>
+          <Text style={styles.heading}>9. Disclaimer of Warranties</Text>
           <Text style={styles.paragraph}>
             The App is provided on an "as is" and "as available" basis. We make no representations 
             or warranties of any kind, express or implied, about the completeness, accuracy, 
@@ -108,7 +127,7 @@ const TermsOfServiceScreen = ({ navigation }) => {
         </View>
 
         <View style={styles.section}>
-          <Text style={styles.heading}>9. Limitation of Liability</Text>
+          <Text style={styles.heading}>10. Limitation of Liability</Text>
           <Text style={styles.paragraph}>
             In no event shall Fashion Insight be liable for any indirect, incidental, special, 
             consequential, or punitive damages, including without limitation, loss of profits, 
@@ -117,7 +136,7 @@ const TermsOfServiceScreen = ({ navigation }) => {
         </View>
 
         <View style={styles.section}>
-          <Text style={styles.heading}>10. Termination</Text>
+          <Text style={styles.heading}>11. Termination</Text>
           <Text style={styles.paragraph}>
             We may terminate or suspend your account and bar access to the service immediately, 
             without prior notice or liability, under our sole discretion, for any reason whatsoever 
@@ -126,7 +145,7 @@ const TermsOfServiceScreen = ({ navigation }) => {
         </View>
 
         <View style={styles.section}>
-          <Text style={styles.heading}>11. Changes to Terms</Text>
+          <Text style={styles.heading}>12. Changes to Terms</Text>
           <Text style={styles.paragraph}>
             We reserve the right to modify or replace these Terms at any time. If a revision is 
             material, we will provide at least 30 days notice prior to any new terms taking effect.
@@ -134,7 +153,7 @@ const TermsOfServiceScreen = ({ navigation }) => {
         </View>
 
         <View style={styles.section}>
-          <Text style={styles.heading}>12. Governing Law</Text>
+          <Text style={styles.heading}>13. Governing Law</Text>
           <Text style={styles.paragraph}>
             These Terms shall be interpreted and governed by the laws of the jurisdiction in which 
             our company is established, without regard to its conflict of law provisions.
@@ -142,7 +161,7 @@ const TermsOfServiceScreen = ({ navigation }) => {
         </View>
 
         <View style={styles.section}>
-          <Text style={styles.heading}>13. Contact Information</Text>
+          <Text style={styles.heading}>14. Contact Information</Text>
           <Text style={styles.paragraph}>
             If you have any questions about these Terms of Service, please contact us at:
           </Text>

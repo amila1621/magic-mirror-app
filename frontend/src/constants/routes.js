@@ -10,6 +10,7 @@ export const SCREENS = {
     CAMERA: 'Camera',
     INSIGHTS: 'Insights',
     WARDROBE: 'Wardrobe',
+    WARDROBE_ITEM_DETAILS: 'WardrobeItemDetails',
     PROFILE: 'Profile',
     
     // Camera flow screens
