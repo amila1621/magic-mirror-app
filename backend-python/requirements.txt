@@ -1,0 +1,42 @@
+# Web Framework
+fastapi==0.109.0
+uvicorn[standard]==0.25.0
+pydantic==2.5.3
+pydantic-settings==2.1.0
+
+# Database
+sqlalchemy==2.0.25
+alembic==1.13.1
+asyncpg==0.29.0
+psycopg2-binary==2.9.9
+
+# Authentication & Security
+python-jose[cryptography]==3.3.0
+passlib[bcrypt]==1.7.4
+python-multipart==0.0.6
+
+# AI & Image Processing
+anthropic==0.25.0
+Pillow==10.2.0
+opencv-python==4.9.0.80
+numpy==1.26.3
+
+# Background Tasks & Caching
+celery==5.3.6
+redis==5.0.1
+flower==2.0.1
+
+# HTTP Client
+httpx==0.26.0
+aiofiles==23.2.0
+
+# Development & Testing
+pytest==7.4.4
+pytest-asyncio==0.23.3
+black==24.1.1
+isort==5.13.2
+flake8==7.0.0
+
+# Production
+gunicorn==21.2.0
+python-dotenv==1.0.0

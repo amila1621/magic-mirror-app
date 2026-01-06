@@ -79,10 +79,12 @@ const outfitApi = {
           type,
         });
         
-        // Add the occasion if provided
-        if (occasion) {
-          formData.append('occasion', occasion);
-        }
+        // Add analysis request as JSON string (required by Python backend)
+        const analysisRequest = {
+          occasion: occasion || 'casual',
+          use_preferences: true
+        };
+        formData.append('analysis_request', JSON.stringify(analysisRequest));
         
         // Get auth token from Zustand store
         const authToken = useAuthStore.getState().token;
@@ -95,7 +97,31 @@ const outfitApi = {
           },
         });
         
-        return response;
+        // Enhanced response processing for Python backend
+        return {
+          ...response,
+          // Add enhanced data processing
+          enhanced: {
+            wardrobeInsights: response.wardrobe_items?.map(item => ({
+              type: item.type,
+              category: item.category,
+              color: item.color,
+              colorHex: item.color_hex,
+              pattern: item.pattern || 'solid',
+              material: item.material_estimate,
+              formality: item.formality || 'casual',
+              fitStyle: item.fit_style || 'regular',
+              confidence: item.confidence || 0.8
+            })) || [],
+            styleAssessment: response.insights?.style_assessment || {},
+            colorAnalysis: response.insights?.color_analysis || {},
+            fitAnalysis: response.insights?.fit_analysis || {},
+            occasionAnalysis: response.insights?.occasion_analysis || {},
+            overallRating: response.overall_rating || 0.7,
+            confidenceScore: response.confidence_score || 0.7,
+            suggestions: response.suggestions || []
+          }
+        };
       } catch (error) {
         console.error('Outfit analysis error:', error);
         throw error;
@@ -104,27 +130,93 @@ const outfitApi = {
   },
 
   // Analyze an outfit from base64 image data (for local storage privacy)
+  // Note: Uses data URI directly without blob conversion for React Native compatibility
   analyzeOutfitBase64: async (base64Data, occasion) => {
     return retryRequest(async () => {
       try {
-        // Create JSON data for base64 analysis
-        const requestData = {
-          image_base64: base64Data,
+        // Validate base64Data
+        if (!base64Data || typeof base64Data !== 'string') {
+          throw new Error('Invalid base64 data provided');
+        }
+
+        // Handle both data URI format and plain base64 strings
+        let base64String;
+        let mimeType = 'image/jpeg'; // Default mime type
+        
+        if (base64Data.includes('data:')) {
+          // Data URI format: data:image/jpeg;base64,/9j/4AAQSkZJRgABA...
+          const parts = base64Data.split(',');
+          if (parts.length !== 2) {
+            throw new Error('Invalid data URI format');
+          }
+          
+          base64String = parts[1];
+          // Extract mime type from data URI
+          const headerParts = parts[0].split(':');
+          if (headerParts.length >= 2) {
+            const typeAndEncoding = headerParts[1].split(';')[0];
+            if (typeAndEncoding) {
+              mimeType = typeAndEncoding;
+            }
+          }
+        } else {
+          // Plain base64 string
+          base64String = base64Data;
+        }
+
+        // Create form data for image upload using data URI directly
+        const formData = new FormData();
+        
+        // Add the image file using data URI (React Native compatible)
+        formData.append('image', {
+          uri: `data:${mimeType};base64,${base64String}`,
+          name: 'outfit.jpg',
+          type: mimeType,
+        });
+        
+        // Add analysis request as JSON string (required by Python backend)
+        const analysisRequest = {
           occasion: occasion || 'casual',
+          use_preferences: true
         };
+        formData.append('analysis_request', JSON.stringify(analysisRequest));
         
         // Get auth token from Zustand store
         const authToken = useAuthStore.getState().token;
         
-        // Make the API request with JSON data
-        const response = await apiClient.post('/outfits/analyze-base64', requestData, {
+        // Make the API request with form data
+        const response = await apiClient.post('/outfits/analyze', formData, {
           headers: {
-            'Content-Type': 'application/json',
+            'Content-Type': 'multipart/form-data',
             'Authorization': `Bearer ${authToken}`,
           },
         });
         
-        return response;
+        // Enhanced response processing for Python backend
+        return {
+          ...response,
+          // Add enhanced data processing for base64 analysis
+          enhanced: {
+            wardrobeInsights: response.wardrobe_items?.map(item => ({
+              type: item.type,
+              category: item.category,
+              color: item.color,
+              colorHex: item.color_hex,
+              pattern: item.pattern || 'solid',
+              material: item.material_estimate,
+              formality: item.formality || 'casual',
+              fitStyle: item.fit_style || 'regular',
+              confidence: item.confidence || 0.8
+            })) || [],
+            styleAssessment: response.insights?.style_assessment || {},
+            colorAnalysis: response.insights?.color_analysis || {},
+            fitAnalysis: response.insights?.fit_analysis || {},
+            occasionAnalysis: response.insights?.occasion_analysis || {},
+            overallRating: response.overall_rating || 0.7,
+            confidenceScore: response.confidence_score || 0.7,
+            suggestions: response.suggestions || []
+          }
+        };
       } catch (error) {
         console.error('Base64 outfit analysis error:', error);
         throw error;

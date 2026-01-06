@@ -16,8 +16,11 @@ const authApi = {
       
       console.log('🔵 Registration API response:', JSON.stringify(response, null, 2));
       
+      // Extract token (support both Laravel and Python backends)
+      const token = response.access_token || response.token;
+      
       // If successful, update auth state
-      if (response && response.token) {
+      if (response && token) {
         // Handle both user object and direct user properties in response
         const user = response.user || response.data?.user || {
           id: response.id,
@@ -30,13 +33,13 @@ const authApi = {
         console.log('🔵 Extracted user data:', JSON.stringify(user, null, 2));
         
         // Store the auth token and user data
-        await AsyncStorage.setItem('auth_token', response.token);
+        await AsyncStorage.setItem('auth_token', token);
         await AsyncStorage.setItem('user_data', JSON.stringify(user));
         
         // Update Zustand store
         registerSuccess({
           user: user,
-          token: response.token
+          token: token
         });
       }
       
@@ -61,8 +64,11 @@ const authApi = {
       
       console.log('🔵 Login API response:', JSON.stringify(response, null, 2));
       
+      // Extract token (support both Laravel and Python backends)
+      const token = response.access_token || response.token;
+      
       // If successful, update auth state
-      if (response && response.token) {
+      if (response && token) {
         // Handle both user object and direct user properties in response
         const user = response.user || response.data?.user || {
           id: response.id,
@@ -75,13 +81,13 @@ const authApi = {
         console.log('🔵 Extracted user data for login:', JSON.stringify(user, null, 2));
         
         // Store the auth token and user data
-        await AsyncStorage.setItem('auth_token', response.token);
+        await AsyncStorage.setItem('auth_token', token);
         await AsyncStorage.setItem('user_data', JSON.stringify(user));
         
         // Update Zustand store
         loginSuccess({
           user: user,
-          token: response.token
+          token: token
         });
       }
       
@@ -247,9 +253,12 @@ const authApi = {
     try {
       const response = await apiClient.post('/auth/refresh');
       
+      // Extract token (support both Laravel and Python backends)
+      const token = response.access_token || response.token;
+      
       // Update token in storage if successful
-      if (response && response.token) {
-        await AsyncStorage.setItem('auth_token', response.token);
+      if (response && token) {
+        await AsyncStorage.setItem('auth_token', token);
         
         // Update Zustand store if user data is included
         if (response.user) {
@@ -293,12 +302,15 @@ const authApi = {
       
       console.log('🔵 OAuth backend response:', JSON.stringify(response, null, 2));
       
+      // Extract token (support both Laravel and Python backends)
+      const token = response.access_token || response.token;
+      
       // If successful, update auth state (but only if gender selection is not needed)
-      if (response && response.token) {
+      if (response && token) {
         console.log('🔵 Token found, checking if gender selection is needed...');
         
         // Always store the auth token and user data
-        await AsyncStorage.setItem('auth_token', response.token);
+        await AsyncStorage.setItem('auth_token', token);
         await AsyncStorage.setItem('user_data', JSON.stringify(response.user));
         
         // Only update Zustand store (which triggers navigation) if gender selection is not needed
@@ -307,7 +319,7 @@ const authApi = {
           const loginSuccess = useAuthStore.getState().loginSuccess;
           loginSuccess({
             user: response.user,
-            token: response.token
+            token: token
           });
           console.log('🔵 Auth state updated successfully');
         } else {

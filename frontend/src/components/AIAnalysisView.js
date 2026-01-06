@@ -80,10 +80,271 @@ const AIAnalysisView = ({ imageUri, analysisType = 'outfit', onAnalysisComplete 
   };
 
   const renderOutfitAnalysis = () => {
+    // Check if we have enhanced Python backend data
+    const hasEnhanced = data.enhanced && Object.keys(data.enhanced).length > 0;
+    const analysisData = hasEnhanced ? data.enhanced : data;
+    
     return (
       <Card style={styles.analysisCard}>
-        <Text style={styles.analysisTitle}>Outfit Analysis</Text>
+        <Text style={styles.analysisTitle}>AI Fashion Analysis</Text>
         
+        {/* Overall Scores from Python Backend */}
+        {hasEnhanced && (
+          <View style={styles.overallScoresContainer}>
+            <View style={styles.scoreItem}>
+              <Text style={styles.scoreValue}>{Math.round(analysisData.overallRating * 100)}%</Text>
+              <Text style={styles.scoreLabel}>Overall Rating</Text>
+            </View>
+            <View style={styles.scoreItem}>
+              <Text style={styles.scoreValue}>{Math.round(analysisData.confidenceScore * 100)}%</Text>
+              <Text style={styles.scoreLabel}>AI Confidence</Text>
+            </View>
+          </View>
+        )}
+        
+        {/* Enhanced Style Assessment */}
+        {hasEnhanced && analysisData.styleAssessment && Object.keys(analysisData.styleAssessment).length > 0 && (
+          <View style={styles.analysisSection}>
+            <Text style={styles.sectionTitle}>Style Assessment</Text>
+            
+            {analysisData.styleAssessment.primary_style && (
+              <Text style={styles.primaryStyle}>{analysisData.styleAssessment.primary_style}</Text>
+            )}
+            
+            {analysisData.styleAssessment.style_confidence && (
+              <View style={styles.ratingContainer}>
+                <Text style={styles.ratingLabel}>Style Confidence</Text>
+                <View style={styles.ratingBar}>
+                  <View 
+                    style={[
+                      styles.ratingFill,
+                      { width: `${analysisData.styleAssessment.style_confidence * 100}%`, backgroundColor: '#9C27B0' }
+                    ]}
+                  />
+                </View>
+                <Text style={styles.ratingText}>
+                  {Math.round(analysisData.styleAssessment.style_confidence * 100)}%
+                </Text>
+              </View>
+            )}
+            
+            {analysisData.styleAssessment.style_notes && (
+              <Text style={styles.sectionContent}>
+                {analysisData.styleAssessment.style_notes}
+              </Text>
+            )}
+          </View>
+        )}
+        
+        {/* Enhanced Color Analysis */}
+        {hasEnhanced && analysisData.colorAnalysis && Object.keys(analysisData.colorAnalysis).length > 0 && (
+          <View style={styles.analysisSection}>
+            <Text style={styles.sectionTitle}>Color Analysis</Text>
+            
+            <View style={styles.colorSection}>
+              {analysisData.colorAnalysis.primary_color && (
+                <View style={styles.primaryColorContainer}>
+                  <Text style={styles.colorSectionTitle}>Primary Color</Text>
+                  <View style={styles.colorItem}>
+                    <View
+                      style={[
+                        styles.colorSwatch,
+                        { backgroundColor: analysisData.colorAnalysis.primary_color.hex || analysisData.colorAnalysis.primary_color.name }
+                      ]}
+                    />
+                    <Text style={styles.colorName}>
+                      {analysisData.colorAnalysis.primary_color.name}
+                    </Text>
+                  </View>
+                </View>
+              )}
+              
+              {analysisData.colorAnalysis.accent_colors && analysisData.colorAnalysis.accent_colors.length > 0 && (
+                <View style={styles.accentColorsContainer}>
+                  <Text style={styles.colorSectionTitle}>Accent Colors</Text>
+                  <View style={styles.colorContainer}>
+                    {analysisData.colorAnalysis.accent_colors.map((color, index) => (
+                      <View key={index} style={styles.colorItem}>
+                        <View
+                          style={[
+                            styles.colorSwatch,
+                            { backgroundColor: color.hex || color.name }
+                          ]}
+                        />
+                        <Text style={styles.colorName}>{color.name}</Text>
+                      </View>
+                    ))}
+                  </View>
+                </View>
+              )}
+            </View>
+            
+            {analysisData.colorAnalysis.color_harmony && (
+              <View style={styles.ratingContainer}>
+                <Text style={styles.ratingLabel}>Color Harmony</Text>
+                <View style={styles.ratingBar}>
+                  <View 
+                    style={[
+                      styles.ratingFill,
+                      { width: `${analysisData.colorAnalysis.color_harmony * 100}%`, backgroundColor: '#FF5722' }
+                    ]}
+                  />
+                </View>
+                <Text style={styles.ratingText}>
+                  {Math.round(analysisData.colorAnalysis.color_harmony * 100)}%
+                </Text>
+              </View>
+            )}
+            
+            {analysisData.colorAnalysis.color_notes && (
+              <Text style={styles.sectionContent}>
+                {analysisData.colorAnalysis.color_notes}
+              </Text>
+            )}
+          </View>
+        )}
+        
+        {/* Enhanced Fit Analysis */}
+        {hasEnhanced && analysisData.fitAnalysis && Object.keys(analysisData.fitAnalysis).length > 0 && (
+          <View style={styles.analysisSection}>
+            <Text style={styles.sectionTitle}>Fit & Silhouette</Text>
+            
+            {analysisData.fitAnalysis.silhouette && (
+              <Text style={styles.silhouette}>{analysisData.fitAnalysis.silhouette}</Text>
+            )}
+            
+            {analysisData.fitAnalysis.fit_rating && (
+              <View style={styles.ratingContainer}>
+                <Text style={styles.ratingLabel}>Fit Quality</Text>
+                <View style={styles.ratingBar}>
+                  <View 
+                    style={[
+                      styles.ratingFill,
+                      { width: `${analysisData.fitAnalysis.fit_rating * 100}%`, backgroundColor: '#00BCD4' }
+                    ]}
+                  />
+                </View>
+                <Text style={styles.ratingText}>
+                  {Math.round(analysisData.fitAnalysis.fit_rating * 100)}%
+                </Text>
+              </View>
+            )}
+            
+            {analysisData.fitAnalysis.fit_notes && (
+              <Text style={styles.sectionContent}>
+                {analysisData.fitAnalysis.fit_notes}
+              </Text>
+            )}
+          </View>
+        )}
+        
+        {/* Enhanced Occasion Analysis */}
+        {hasEnhanced && analysisData.occasionAnalysis && Object.keys(analysisData.occasionAnalysis).length > 0 && (
+          <View style={styles.analysisSection}>
+            <Text style={styles.sectionTitle}>Occasion Suitability</Text>
+            
+            {analysisData.occasionAnalysis.formality_level && (
+              <Text style={styles.formalityLevel}>Formality: {analysisData.occasionAnalysis.formality_level}</Text>
+            )}
+            
+            {analysisData.occasionAnalysis.season && (
+              <Text style={styles.season}>Season: {analysisData.occasionAnalysis.season}</Text>
+            )}
+            
+            {analysisData.occasionAnalysis.suitable_occasions && (
+              <View style={styles.occasionsContainer}>
+                <Text style={styles.occasionsTitle}>Perfect For:</Text>
+                <View style={styles.occasionTags}>
+                  {analysisData.occasionAnalysis.suitable_occasions.map((occasion, index) => (
+                    <View key={index} style={styles.occasionTag}>
+                      <Text style={styles.occasionTagText}>{occasion}</Text>
+                    </View>
+                  ))}
+                </View>
+              </View>
+            )}
+            
+            {analysisData.occasionAnalysis.appropriateness_rating && (
+              <View style={styles.ratingContainer}>
+                <Text style={styles.ratingLabel}>Appropriateness</Text>
+                <View style={styles.ratingBar}>
+                  <View 
+                    style={[
+                      styles.ratingFill,
+                      { width: `${analysisData.occasionAnalysis.appropriateness_rating * 100}%`, backgroundColor: '#607D8B' }
+                    ]}
+                  />
+                </View>
+                <Text style={styles.ratingText}>
+                  {Math.round(analysisData.occasionAnalysis.appropriateness_rating * 100)}%
+                </Text>
+              </View>
+            )}
+          </View>
+        )}
+        
+        {/* Enhanced Wardrobe Insights */}
+        {hasEnhanced && analysisData.wardrobeInsights && analysisData.wardrobeInsights.length > 0 && (
+          <View style={styles.analysisSection}>
+            <Text style={styles.sectionTitle}>Wardrobe Breakdown</Text>
+            
+            {analysisData.wardrobeInsights.map((item, index) => (
+              <View key={index} style={styles.wardrobeItem}>
+                <View style={styles.itemHeader}>
+                  <Text style={styles.itemType}>{item.type}</Text>
+                  <View style={[styles.confidenceBadge, { 
+                    backgroundColor: item.confidence > 0.8 ? '#4CAF50' : item.confidence > 0.6 ? '#FF9800' : '#F44336' 
+                  }]}>
+                    <Text style={styles.confidenceText}>{Math.round(item.confidence * 100)}%</Text>
+                  </View>
+                </View>
+                <Text style={styles.itemDetails}>Category: {item.category}</Text>
+                <Text style={styles.itemDetails}>Color: {item.color}</Text>
+                {item.pattern && item.pattern !== 'solid' && (
+                  <Text style={styles.itemDetails}>Pattern: {item.pattern}</Text>
+                )}
+                {item.material && (
+                  <Text style={styles.itemDetails}>Material: {item.material}</Text>
+                )}
+                <Text style={styles.itemDetails}>Formality: {item.formality}</Text>
+              </View>
+            ))}
+          </View>
+        )}
+        
+        {/* Enhanced Suggestions */}
+        {hasEnhanced && analysisData.suggestions && analysisData.suggestions.length > 0 && (
+          <View style={styles.analysisSection}>
+            <Text style={styles.sectionTitle}>Style Suggestions</Text>
+            
+            {analysisData.suggestions.map((suggestion, index) => {
+              const getPriorityColor = (priority) => {
+                switch (priority?.toLowerCase()) {
+                  case 'high': return '#F44336';
+                  case 'medium': return '#FF9800';
+                  case 'low': return '#4CAF50';
+                  default: return '#2196F3';
+                }
+              };
+
+              return (
+                <View key={index} style={styles.enhancedSuggestionItem}>
+                  <View style={[styles.priorityIndicator, { 
+                    backgroundColor: getPriorityColor(suggestion.priority) 
+                  }]} />
+                  <View style={styles.suggestionContent}>
+                    <Text style={styles.suggestionCategory}>{suggestion.category}</Text>
+                    <Text style={styles.suggestionText}>{suggestion.suggestion}</Text>
+                  </View>
+                </View>
+              );
+            })}
+          </View>
+        )}
+        
+        {/* Fallback to legacy data structure if enhanced data is not available */}
+        {!hasEnhanced && (
+          <>
         {/* Overall Appeal & Confidence */}
         {data.overall_appeal && (
           <View style={styles.analysisSection}>
@@ -365,6 +626,8 @@ const AIAnalysisView = ({ imageUri, analysisType = 'outfit', onAnalysisComplete 
             <Text style={styles.sectionTitle}>Match Score</Text>
             <Text style={styles.scoreText}>{data.matchScore}%</Text>
           </View>
+        )}
+          </>
         )}
       </Card>
     );
@@ -835,6 +1098,123 @@ const styles = StyleSheet.create({
     color: COLORS.primary,
     marginBottom: 4,
     letterSpacing: 0.5,
+  },
+  // Enhanced Python backend styles
+  overallScoresContainer: {
+    flexDirection: 'row',
+    justifyContent: 'space-around',
+    backgroundColor: COLORS.primary + '10',
+    borderRadius: 12,
+    padding: 16,
+    marginBottom: 20,
+  },
+  scoreItem: {
+    alignItems: 'center',
+  },
+  scoreValue: {
+    fontSize: 28,
+    fontWeight: 'bold',
+    color: COLORS.primary,
+  },
+  scoreLabel: {
+    fontSize: 12,
+    color: COLORS.text.secondary,
+    marginTop: 4,
+    textAlign: 'center',
+  },
+  primaryStyle: {
+    fontSize: 18,
+    color: '#9C27B0',
+    fontWeight: '600',
+    marginBottom: 12,
+    textTransform: 'capitalize',
+  },
+  colorSection: {
+    marginBottom: 16,
+  },
+  primaryColorContainer: {
+    marginBottom: 16,
+  },
+  accentColorsContainer: {
+    marginBottom: 16,
+  },
+  colorSectionTitle: {
+    fontSize: 16,
+    fontWeight: '600',
+    color: COLORS.text.primary,
+    marginBottom: 8,
+  },
+  silhouette: {
+    fontSize: 16,
+    color: '#00BCD4',
+    fontWeight: '600',
+    marginBottom: 12,
+    textTransform: 'capitalize',
+  },
+  formalityLevel: {
+    fontSize: 16,
+    color: '#607D8B',
+    fontWeight: '600',
+    marginBottom: 8,
+    textTransform: 'capitalize',
+  },
+  season: {
+    fontSize: 16,
+    color: '#607D8B',
+    fontWeight: '600',
+    marginBottom: 16,
+    textTransform: 'capitalize',
+  },
+  wardrobeItem: {
+    backgroundColor: COLORS.gray[50],
+    padding: 16,
+    borderRadius: 8,
+    marginBottom: 12,
+    borderLeftWidth: 4,
+    borderLeftColor: '#4CAF50',
+  },
+  itemHeader: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    marginBottom: 8,
+  },
+  itemType: {
+    fontSize: 16,
+    fontWeight: 'bold',
+    color: COLORS.text.primary,
+    textTransform: 'capitalize',
+  },
+  confidenceBadge: {
+    paddingHorizontal: 8,
+    paddingVertical: 4,
+    borderRadius: 12,
+  },
+  confidenceText: {
+    color: 'white',
+    fontSize: 12,
+    fontWeight: 'bold',
+  },
+  itemDetails: {
+    fontSize: 14,
+    color: COLORS.text.secondary,
+    marginBottom: 4,
+    textTransform: 'capitalize',
+  },
+  enhancedSuggestionItem: {
+    flexDirection: 'row',
+    backgroundColor: COLORS.gray[50],
+    padding: 16,
+    borderRadius: 8,
+    marginBottom: 12,
+  },
+  priorityIndicator: {
+    width: 4,
+    borderRadius: 2,
+    marginRight: 12,
+  },
+  suggestionContent: {
+    flex: 1,
   },
 });
 

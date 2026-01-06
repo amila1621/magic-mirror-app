@@ -1,0 +1,42 @@
+version: '3.8'
+
+# Simple AWS Deployment Configuration
+# Single container with SQLite for simplicity
+
+services:
+  api:
+    build: .
+    container_name: fashion_insight_api
+    restart: always
+    ports:
+      - "80:8000"
+      - "443:8000"
+    environment:
+      - DEBUG=false
+      - ENVIRONMENT=production
+      - DATABASE_URL=sqlite+aiosqlite:///./fashion_insight.db
+      - SECRET_KEY=${SECRET_KEY:-your-super-secret-jwt-key-change-this}
+      - CLAUDE_API_KEY=${CLAUDE_API_KEY}
+      - CLAUDE_MODEL=claude-sonnet-4-5-20250929
+    volumes:
+      - ./uploads:/app/uploads
+      - ./fashion_insight.db:/app/fashion_insight.db
+      - ./.env.aws:/app/.env
+    command: ["uvicorn", "app.main:app", "--host", "0.0.0.0", "--port", "8000", "--workers", "2"]
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8000/api/v1/health/"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 40s
+
+volumes:
+  uploads:
+    driver: local
+  database:
+    driver: local
+
+networks:
+  default:
+    name: fashion_network
+    driver: bridge

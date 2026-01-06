@@ -16,30 +16,27 @@ const DNS_ERROR_MESSAGE = "Unable to resolve host";
 // Determine if this is running on an emulator
 const isEmulator = Platform.OS === 'android' && Platform.constants?.isEmulator;
 
-// Fallback URLs in priority order - NEW SERVER FIRST
+// API URLs for Python backend - AWS DEPLOYMENT READY
 const API_URLS = [
-  // Environment variable configuration - HIGHEST PRIORITY
-  API_BASE_URL || 'https://magicmirror.live/api',
-  // New server primary endpoints
-  'https://magicmirror.live/api',
-  'http://18.192.213.28/api',
-  // Fallback HTTPS URLs
-  'https://mirror.dubaigulfwork.com/api',
-  // HTTP fallback for development
-  'http://63.179.11.50/api',
-  // OLD server (commented out - server offline)
-  // 'http://3.79.233.95/api',
-  // Local backend for development testing
-  'http://192.168.1.104:8000/api',
+  // Primary: Environment variable (will be AWS URL after deployment)
+  API_BASE_URL || 'http://localhost:8000/api/v1',
+  // Development fallbacks when AWS is not available
+  'http://localhost:8000/api/v1',
+  'http://10.226.20.94:8000/api/v1',
   // For Android emulators, use 10.0.2.2 which points to host machine's localhost
   ...(isEmulator ? 
-    ['http://10.0.2.2:8000/api', 'http://10.0.2.2:8888/api'] : 
-    ['http://localhost:8000/api', 'http://localhost:8888/api']),
-  // Old server fallback
-  'http://192.168.121.94:8000/api'
+    ['http://10.0.2.2:8000/api/v1'] : 
+    ['http://localhost:8000/api/v1']),
+  // Development Docker URLs
+  'http://192.168.1.104:8000/api/v1',
+  // Old Laravel backend as fallback
+  'https://magicmirror.live/api',
+  'http://18.192.213.28/api',
+  'https://mirror.dubaigulfwork.com/api',
+  'http://63.179.11.50/api',
 ];
 
-// Last successful URL to prioritize working connections
+// Reset last successful URL to force fresh connection attempts
 let lastSuccessfulUrl = null;
 
 // Find first valid URL from the list, prioritizing the last known working URL
@@ -56,7 +53,7 @@ const getBaseUrl = () => {
       return url;
     }
   }
-  const fallback = 'http://192.168.121.94:8000/api';
+  const fallback = 'http://localhost:8000/api/v1';
   console.log('Using final fallback URL:', fallback);
   return fallback;
 };
@@ -71,6 +68,11 @@ const apiClient = axios.create({
   },
   timeout: 30000, // 30 seconds timeout
 });
+
+// Detect if we're using Python backend vs Laravel backend
+const isPythonBackend = (url) => {
+  return url.includes('/api/v1') || url.includes(':8000');
+};
 
 // Add request interceptor to attach auth token to requests
 apiClient.interceptors.request.use(
@@ -114,7 +116,15 @@ apiClient.interceptors.response.use(
     if (response.config && response.config.url) {
       try {
         const fullUrl = response.config.url;
-        const baseUrl = fullUrl.substring(0, fullUrl.indexOf('/api') + 4);
+        let baseUrl;
+        
+        // Handle different URL patterns
+        if (fullUrl.includes('/api/v1')) {
+          baseUrl = fullUrl.substring(0, fullUrl.indexOf('/api/v1') + 7);
+        } else if (fullUrl.includes('/api')) {
+          baseUrl = fullUrl.substring(0, fullUrl.indexOf('/api') + 4);
+        }
+        
         if (baseUrl && baseUrl !== lastSuccessfulUrl) {
           console.log('Setting last successful URL:', baseUrl);
           lastSuccessfulUrl = baseUrl;
@@ -124,7 +134,16 @@ apiClient.interceptors.response.use(
       }
     }
     
-    return response.data;
+    // Handle different response formats
+    const currentUrl = apiClient.defaults.baseURL;
+    
+    if (isPythonBackend(currentUrl)) {
+      // Python backend returns data directly
+      return response.data;
+    } else {
+      // Laravel backend might wrap data
+      return response.data.data || response.data;
+    }
   },
   async (error) => {
     console.log('API Error:', error);
@@ -138,6 +157,19 @@ apiClient.interceptors.response.use(
       console.log('Error response status:', error.response.status);
       enhancedError.responseData = error.response.data;
       enhancedError.status = error.response.status;
+      
+      // Handle different error formats between Python and Laravel backends
+      const currentUrl = apiClient.defaults.baseURL;
+      if (isPythonBackend(currentUrl)) {
+        // Python backend error format
+        enhancedError.message = error.response.data?.detail || 
+                               error.response.data?.message || 
+                               `HTTP ${error.response.status} Error`;
+      } else {
+        // Laravel backend error format
+        enhancedError.message = error.response.data?.message || 
+                               `HTTP ${error.response.status} Error`;
+      }
       
       // Log API error
       errorLogger.logApiError(
@@ -158,9 +190,13 @@ apiClient.interceptors.response.use(
         error.config?.method?.toUpperCase() || 'GET'
       );
       
-      // Check if it's a DNS resolution error
-      if (error.request._response && error.request._response.includes(DNS_ERROR_MESSAGE)) {
-        console.log('DNS resolution error detected');
+      // Check if it's a DNS resolution error or connection refused
+      const errorMessage = error.request._response || error.message || '';
+      if (errorMessage.includes(DNS_ERROR_MESSAGE) || 
+          errorMessage.includes('Network Error') ||
+          errorMessage.includes('Connection failed')) {
+        
+        console.log('Connection error detected, trying next URL');
         
         // Try to switch to a different URL for the next request
         const currentUrl = apiClient.defaults.baseURL;
@@ -193,6 +229,9 @@ apiClient.interceptors.response.use(
       await AsyncStorage.removeItem('auth_token');
       await AsyncStorage.removeItem('user_data');
       
+      // Clear Zustand store
+      useAuthStore.getState().logout();
+      
       // You might want to redirect to login screen here
       // or dispatch a logout action to your state management
     }
@@ -201,5 +240,16 @@ apiClient.interceptors.response.use(
     return Promise.reject(enhancedError);
   }
 );
+
+// Helper function to check backend type
+export const getBackendType = () => {
+  const currentUrl = apiClient.defaults.baseURL;
+  return isPythonBackend(currentUrl) ? 'python' : 'laravel';
+};
+
+// Helper function to get current base URL
+export const getCurrentBaseUrl = () => {
+  return apiClient.defaults.baseURL;
+};
 
 export default apiClient;

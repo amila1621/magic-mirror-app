@@ -1,0 +1,140 @@
+"""
+Fashion Insight App - FastAPI Backend
+Main application entry point
+"""
+
+from fastapi import FastAPI, Depends
+from fastapi.middleware.cors import CORSMiddleware
+from fastapi.middleware.trustedhost import TrustedHostMiddleware
+from contextlib import asynccontextmanager
+
+from app.core.config import get_settings
+from app.core.database import engine, create_db_and_tables
+from app.core.cache_middleware import cache_lifespan, setup_cache_middleware
+from app.api.routes import auth, users, outfits, wardrobe, health, system
+from app.api.dependencies.auth import get_current_user
+
+settings = get_settings()
+
+
+@asynccontextmanager
+async def lifespan(app: FastAPI):
+    """Application lifespan events"""
+    # Startup
+    await create_db_and_tables()
+    
+    # Initialize cache service
+    async with cache_lifespan(app):
+        yield
+    
+    # Shutdown
+    await engine.dispose()
+
+
+# Create FastAPI application
+app = FastAPI(
+    title="Fashion Insight API",
+    description="AI-powered fashion analysis and wardrobe management",
+    version="2.0.0",
+    docs_url="/docs",
+    redoc_url="/redoc",
+    lifespan=lifespan,
+    openapi_url="/openapi.json" if settings.DEBUG else None,
+)
+
+# Add CORS middleware
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=settings.CORS_ORIGINS,
+    allow_credentials=True,
+    allow_methods=["*"],
+    allow_headers=["*"],
+)
+
+# Add security middleware
+app.add_middleware(
+    TrustedHostMiddleware,
+    allowed_hosts=["*"] if settings.DEBUG else ["yourdomain.com"],
+)
+
+# Setup cache middleware
+setup_cache_middleware(app)
+
+# Include API routes
+app.include_router(
+    health.router,
+    prefix=f"{settings.API_V1_STR}/health",
+    tags=["Health Check"]
+)
+
+app.include_router(
+    auth.router,
+    prefix=f"{settings.API_V1_STR}/auth",
+    tags=["Authentication"]
+)
+
+app.include_router(
+    users.router,
+    prefix=f"{settings.API_V1_STR}/users",
+    tags=["Users"]
+)
+
+app.include_router(
+    outfits.router,
+    prefix=f"{settings.API_V1_STR}/outfits",
+    tags=["Outfits"]
+)
+
+app.include_router(
+    wardrobe.router,
+    prefix=f"{settings.API_V1_STR}/wardrobe",
+    tags=["Wardrobe"]
+)
+
+app.include_router(
+    system.router,
+    prefix=f"{settings.API_V1_STR}/system",
+    tags=["System"]
+)
+
+# Add single user route for compatibility with frontend
+@app.get(f"{settings.API_V1_STR}/user/profile")
+async def get_user_profile_compat(current_user = Depends(get_current_user)):
+    """Compatibility endpoint for /user/profile"""
+    from app.schemas.auth import UserResponse
+    return UserResponse.model_validate(current_user)
+
+@app.get(f"{settings.API_V1_STR}/user/activity") 
+async def get_user_activity(current_user = Depends(get_current_user)):
+    """Get user activity data"""
+    return {
+        "recent_activities": [],
+        "stats": {
+            "outfits_created": 0,
+            "analyses_performed": 0,
+            "wardrobe_items_added": 0
+        },
+        "timeline": []
+    }
+
+
+@app.get("/")
+async def root():
+    """Root endpoint"""
+    return {
+        "message": "Fashion Insight API - Python Backend",
+        "version": "2.0.0",
+        "status": "running",
+        "docs": "/docs"
+    }
+
+
+if __name__ == "__main__":
+    import uvicorn
+    uvicorn.run(
+        "app.main:app",
+        host="0.0.0.0",
+        port=8000,
+        reload=settings.DEBUG,
+        log_level="info"
+    )
