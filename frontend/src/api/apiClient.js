@@ -14,19 +14,29 @@ console.log('Platform Constants:', Platform.constants);
 const DNS_ERROR_MESSAGE = "Unable to resolve host";
 
 // Determine if this is running on an emulator
-const isEmulator = Platform.OS === 'android' && Platform.constants?.isEmulator;
+const isEmulator = Platform.OS === 'android' && (
+  Platform.constants?.isEmulator || 
+  Platform.constants?.Model?.includes('sdk') ||
+  Platform.constants?.Model?.includes('emulator') ||
+  Platform.constants?.Fingerprint?.includes('generic') ||
+  Platform.constants?.ServerHost?.includes('10.0.2.2')
+);
+
+console.log('isEmulator detected:', isEmulator);
 
 // API URLs for Python backend - AWS DEPLOYMENT READY
 const API_URLS = [
-  // Primary: Environment variable (will be AWS URL after deployment)
-  API_BASE_URL || 'http://localhost:8000/api/v1',
-  // Development fallbacks when AWS is not available
-  'http://localhost:8000/api/v1',
-  'http://10.226.20.94:8000/api/v1',
-  // For Android emulators, use 10.0.2.2 which points to host machine's localhost
+  // For Android emulators, prioritize 10.0.2.2 first
   ...(isEmulator ? 
     ['http://10.0.2.2:8000/api/v1'] : 
+    []),
+  // Primary: Environment variable (will be AWS URL after deployment)
+  API_BASE_URL || (isEmulator ? 'http://10.0.2.2:8000/api/v1' : 'http://localhost:8000/api/v1'),
+  // Development fallbacks when AWS is not available
+  ...(isEmulator ? 
+    ['http://localhost:8000/api/v1'] : 
     ['http://localhost:8000/api/v1']),
+  'http://10.226.20.94:8000/api/v1',
   // Development Docker URLs
   'http://192.168.1.104:8000/api/v1',
   // Old Laravel backend as fallback
