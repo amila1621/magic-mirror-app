@@ -34,6 +34,7 @@ dist/
 .Trashes
 ehthumbs.db
 Thumbs.db
+.sh
 
 # Logs
 *.log
@@ -162,3 +163,8 @@ DEBUGGING_500_ERRORS.md
 !README.md
 !backend/README.md
 !frontend/README.md
+backend-python/deploy-python-backend.sh
+backend-python/deploy-to-lightsail.sh
+backend-python/docker-compose.simple.yml
+backend-python/Dockerfile.simple
+backend-python/minimal_start.py

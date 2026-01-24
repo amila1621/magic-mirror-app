@@ -24,27 +24,26 @@ const isEmulator = Platform.OS === 'android' && (
 
 console.log('isEmulator detected:', isEmulator);
 
-// API URLs for Python backend - AWS DEPLOYMENT READY
+// API URLs for Python backend - PRODUCTION READY
 const API_URLS = [
-  // For Android emulators, prioritize 10.0.2.2 first
+  // Primary: Production Python backend
+  'https://api.magicmirror.live/api/v1',
+  // Environment variable override
+  API_BASE_URL,
+  // For Android emulators, prioritize 10.0.2.2
   ...(isEmulator ? 
     ['http://10.0.2.2:8000/api/v1'] : 
     []),
-  // Primary: Environment variable (will be AWS URL after deployment)
-  API_BASE_URL || (isEmulator ? 'http://10.0.2.2:8000/api/v1' : 'http://localhost:8000/api/v1'),
-  // Development fallbacks when AWS is not available
-  ...(isEmulator ? 
-    ['http://localhost:8000/api/v1'] : 
-    ['http://localhost:8000/api/v1']),
+  // Development fallbacks
+  'http://localhost:8000/api/v1',
   'http://10.226.20.94:8000/api/v1',
-  // Development Docker URLs
   'http://192.168.1.104:8000/api/v1',
-  // Old Laravel backend as fallback
+  // Old Laravel backend as final fallbacks
   'https://magicmirror.live/api',
   'http://18.192.213.28/api',
   'https://mirror.dubaigulfwork.com/api',
   'http://63.179.11.50/api',
-];
+].filter(Boolean);
 
 // Reset last successful URL to force fresh connection attempts
 let lastSuccessfulUrl = null;

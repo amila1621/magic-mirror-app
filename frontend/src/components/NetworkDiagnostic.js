@@ -10,6 +10,7 @@ export default function NetworkDiagnostic() {
   const { token, user, isLoggedIn } = useAuthStore();
 
   const testUrls = [
+    'https://api.magicmirror.live/api/v1/health',
     'http://192.168.121.94:8000/api/status',
     'http://localhost:8000/api/status',
     'http://10.0.2.2:8000/api/status',

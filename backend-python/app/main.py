@@ -22,11 +22,7 @@ async def lifespan(app: FastAPI):
     """Application lifespan events"""
     # Startup
     await create_db_and_tables()
-    
-    # Initialize cache service
-    async with cache_lifespan(app):
-        yield
-    
+    yield
     # Shutdown
     await engine.dispose()
 
@@ -39,7 +35,7 @@ app = FastAPI(
     docs_url="/docs",
     redoc_url="/redoc",
     lifespan=lifespan,
-    openapi_url="/openapi.json" if settings.DEBUG else None,
+    openapi_url="/openapi.json",  # Always enable for debugging
 )
 
 # Add CORS middleware
@@ -54,7 +50,7 @@ app.add_middleware(
 # Add security middleware
 app.add_middleware(
     TrustedHostMiddleware,
-    allowed_hosts=["*"] if settings.DEBUG else ["yourdomain.com"],
+    allowed_hosts=["*"] if settings.DEBUG else ["api.magicmirror.live", "magicmirror.live", "localhost", "127.0.0.1"],
 )
 
 # Setup cache middleware
