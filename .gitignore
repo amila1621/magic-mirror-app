@@ -168,3 +168,5 @@ backend-python/deploy-to-lightsail.sh
 backend-python/docker-compose.simple.yml
 backend-python/Dockerfile.simple
 backend-python/minimal_start.py
+backend-python/docker-compose.aws.yml
+backend-python/docker-compose.aws.yml

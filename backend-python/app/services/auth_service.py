@@ -197,7 +197,7 @@ class AuthService:
             user_data = {
                 "name": name,
                 "email": email,
-                "password": get_password_hash("social_auth_placeholder"),  # Random password
+                "password": "social_auth_no_password",  # No hashing for social users
                 "provider": provider,
                 "is_active": True
             }

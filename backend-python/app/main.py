@@ -50,7 +50,15 @@ app.add_middleware(
 # Add security middleware
 app.add_middleware(
     TrustedHostMiddleware,
-    allowed_hosts=["*"] if settings.DEBUG else ["api.magicmirror.live", "magicmirror.live", "localhost", "127.0.0.1"],
+    allowed_hosts=["*"] if settings.DEBUG else [
+        "api.magicmirror.live", 
+        "magicmirror.live", 
+        "localhost", 
+        "127.0.0.1",
+        "3.70.225.95",  # Current AWS server IP
+        "44.219.188.106",  # Previous server IP for compatibility
+        "10.0.2.2",  # Android emulator
+    ],
 )
 
 # Setup cache middleware

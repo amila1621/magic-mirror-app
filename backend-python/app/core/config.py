@@ -22,7 +22,7 @@ class Settings(BaseSettings):
     
     # AI Services
     CLAUDE_API_KEY: str = Field(..., description="Claude AI API key")
-    CLAUDE_MODEL: str = Field(default="claude-3-sonnet-20240229", description="Claude model")
+    CLAUDE_MODEL: str = Field(default="claude-3-5-sonnet-20241022", description="Claude model")
     
     # Redis
     REDIS_URL: str = Field(default="redis://localhost:6379/0", description="Redis connection URL")

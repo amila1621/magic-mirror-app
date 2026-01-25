@@ -26,7 +26,11 @@ console.log('isEmulator detected:', isEmulator);
 
 // API URLs for Python backend - PRODUCTION READY
 const API_URLS = [
-  // Primary: Production Python backend
+  // Primary: Current AWS Python backend
+  'http://3.70.225.95:8000/api/v1',
+  // Previous server for fallback
+  'http://44.219.188.106:8000/api/v1',
+  // Production Python backend domain
   'https://api.magicmirror.live/api/v1',
   // Environment variable override
   API_BASE_URL,

@@ -12,8 +12,13 @@ from app.core.config import get_settings
 
 settings = get_settings()
 
-# Password hashing
-pwd_context = CryptContext(schemes=["bcrypt"], deprecated="auto")
+# Password hashing with bcrypt configuration to handle length limits
+pwd_context = CryptContext(
+    schemes=["bcrypt"], 
+    deprecated="auto",
+    bcrypt__rounds=12,
+    bcrypt__ident="2b"
+)
 
 
 def create_access_token(
@@ -67,8 +72,10 @@ def verify_password(plain_password: str, hashed_password: str) -> bool:
 
 
 def get_password_hash(password: str) -> str:
-    """Hash a password"""
-    return pwd_context.hash(password)
+    """Hash a password (truncates to 72 bytes for bcrypt compatibility)"""
+    # Bcrypt has a 72-byte limit, so truncate if necessary
+    safe_password = password[:72]
+    return pwd_context.hash(safe_password)
 
 
 def create_refresh_token(subject: Union[str, Any]) -> str:
