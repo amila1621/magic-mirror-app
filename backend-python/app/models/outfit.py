@@ -18,8 +18,8 @@ class Outfit(Base):
     # Foreign Keys
     user_id: Mapped[int] = mapped_column(ForeignKey("users.id"), nullable=False, index=True)
     
-    # Image information
-    image_path: Mapped[str] = mapped_column(String(500), nullable=False)
+    # Image information (nullable for privacy - photos stored on user's device)
+    image_path: Mapped[Optional[str]] = mapped_column(String(500), nullable=True)
     uses_local_storage: Mapped[bool] = mapped_column(Boolean, default=False, nullable=False)
     local_photo_reference: Mapped[Optional[str]] = mapped_column(String(255), nullable=True)
     privacy_note: Mapped[Optional[str]] = mapped_column(Text, nullable=True)

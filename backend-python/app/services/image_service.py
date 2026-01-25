@@ -29,43 +29,37 @@ class ImageService:
         
     async def process_upload(self, file_data: bytes, filename: str) -> Dict[str, Any]:
         """
-        Process uploaded image file
+        Process uploaded image file IN MEMORY ONLY (privacy-first)
         
         Args:
             file_data: Raw file bytes
             filename: Original filename
             
         Returns:
-            Processing results with file info and storage path
+            Processing results with image data in memory
         """
         try:
             # Validate file
             await self._validate_image(file_data, filename)
             
-            # Generate unique filename
+            # Generate unique file ID (but don't save to disk)
             file_id = str(uuid.uuid4())
             file_extension = self._get_file_extension(filename)
-            new_filename = f"{file_id}{file_extension}"
             
-            # Create storage path
-            storage_path = self.upload_dir / new_filename
-            
-            # Process and optimize image
+            # Process and optimize image IN MEMORY
             processed_data, image_info = await self._process_image(file_data)
-            
-            # Save processed image
-            async with aiofiles.open(storage_path, 'wb') as f:
-                await f.write(processed_data)
             
             # Generate file hash for deduplication
             file_hash = hashlib.sha256(file_data).hexdigest()[:16]
             
+            # Return in-memory data (NO FILE STORAGE for privacy)
             return {
                 'success': True,
                 'file_id': file_id,
-                'filename': new_filename,
-                'storage_path': str(storage_path),
-                'relative_path': f"uploads/{new_filename}",
+                'filename': f"{file_id}{file_extension}",
+                'storage_path': None,  # No storage - privacy first
+                'relative_path': None,  # No storage - privacy first
+                'image_data': processed_data,  # Keep in memory for AI analysis
                 'file_hash': file_hash,
                 'file_size': len(processed_data),
                 'original_size': len(file_data),

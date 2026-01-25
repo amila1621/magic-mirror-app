@@ -46,11 +46,19 @@ async def analyze_outfit(
     """Analyze outfit from uploaded image"""
     
     try:
+        # DEBUG: Log incoming request
+        print(f"[ANALYZE] Received request from user {current_user.id}")
+        print(f"[ANALYZE] Image filename: {image.filename}, Content-Type: {image.content_type}")
+        print(f"[ANALYZE] Analysis request string: {analysis_request[:200] if analysis_request else 'None'}")
+        
         # Parse analysis parameters
         try:
             request_data = json.loads(analysis_request)
             analysis_params = OutfitAnalysisRequest(**request_data)
+            print(f"[ANALYZE] Parsed params: {analysis_params}")
         except (json.JSONDecodeError, ValueError) as e:
+            print(f"[ANALYZE ERROR] Failed to parse: {str(e)}")
+            print(f"[ANALYZE ERROR] Raw data: {analysis_request}")
             raise HTTPException(
                 status_code=status.HTTP_400_BAD_REQUEST,
                 detail=f"Invalid analysis parameters: {str(e)}"
@@ -58,19 +66,25 @@ async def analyze_outfit(
         
         # Validate image file
         if not image.content_type or not image.content_type.startswith('image/'):
+            print(f"[ANALYZE ERROR] Invalid content type: {image.content_type}")
             raise HTTPException(
                 status_code=status.HTTP_400_BAD_REQUEST,
                 detail="File must be an image"
             )
         
         # Read image data
+        print(f"[ANALYZE] Reading image data...")
         image_data = await image.read()
+        print(f"[ANALYZE] Image size: {len(image_data)} bytes")
         
         # Process image
+        print(f"[ANALYZE] Processing image...")
         image_service = ImageService()
         upload_result = await image_service.process_upload(image_data, image.filename or "outfit.jpg")
+        print(f"[ANALYZE] Upload result: {upload_result}")
         
         if not upload_result['success']:
+            print(f"[ANALYZE ERROR] Upload failed: {upload_result.get('message')}")
             raise HTTPException(
                 status_code=status.HTTP_400_BAD_REQUEST,
                 detail=upload_result['message']
@@ -90,9 +104,9 @@ async def analyze_outfit(
                     'lifestyle': prefs.lifestyle
                 }
         
-        # Perform AI analysis
+        # Perform AI analysis (using in-memory image data)
         ai_service = AIAnalysisService()
-        analysis_result = await ai_service.analyze_outfit(image_data, user_preferences)
+        analysis_result = await ai_service.analyze_outfit(upload_result['image_data'], user_preferences)
         
         if not analysis_result['success']:
             raise HTTPException(
@@ -100,10 +114,10 @@ async def analyze_outfit(
                 detail=analysis_result['message']
             )
         
-        # Save outfit record to database
+        # Save outfit record to database (NO IMAGE PATH - privacy first)
         outfit = Outfit(
             user_id=current_user.id,
-            image_path=upload_result['storage_path'],
+            image_path=None,  # No storage - photos stay on user's device
             occasion=analysis_params.occasion,
             insights=analysis_result['analysis'].get('insights', {}),
             suggestions=analysis_result['analysis'].get('suggestions', []),
@@ -151,6 +165,9 @@ async def analyze_outfit(
     except HTTPException:
         raise
     except Exception as e:
+        print(f"[ANALYZE ERROR] Unexpected exception: {type(e).__name__}: {str(e)}")
+        import traceback
+        print(f"[ANALYZE ERROR] Traceback: {traceback.format_exc()}")
         raise HTTPException(
             status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
             detail=f"Analysis failed: {str(e)}"

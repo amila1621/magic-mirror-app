@@ -1,42 +1,88 @@
 version: '3.8'
 
-# Simple AWS Deployment Configuration
-# Single container with SQLite for simplicity
+# AWS AMD64 Deployment Configuration
+# Optimized for production deployment with PostgreSQL
 
 services:
+  # PostgreSQL Database
+  postgres:
+    image: postgres:15-alpine
+    container_name: fashion_insight_postgres
+    restart: always
+    platform: linux/amd64
+    environment:
+      POSTGRES_DB: fashion_insight
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: ***REDACTED_DB_PASSWORD***
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    networks:
+      - fashion_network
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres -d fashion_insight"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  # Redis Cache
+  redis:
+    image: redis:7-alpine
+    container_name: fashion_insight_redis
+    restart: always
+    command: redis-server --appendonly yes --requirepass ***REDACTED_REDIS_PASSWORD***
+    volumes:
+      - redis_data:/data
+    networks:
+      - fashion_network
+    healthcheck:
+      test: ["CMD", "redis-cli", "-a", "***REDACTED_REDIS_PASSWORD***", "ping"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  # FastAPI Application
   api:
-    build: .
+    image: itintdoc/fashion-insight-backend:latest
     container_name: fashion_insight_api
     restart: always
+    platform: linux/amd64
     ports:
-      - "80:8000"
-      - "443:8000"
-    environment:
-      - DEBUG=false
-      - ENVIRONMENT=production
-      - DATABASE_URL=sqlite+aiosqlite:///./fashion_insight.db
-      - SECRET_KEY=${SECRET_KEY:-your-super-secret-jwt-key-change-this}
-      - CLAUDE_API_KEY=${CLAUDE_API_KEY}
-      - CLAUDE_MODEL=claude-sonnet-4-5-20250929
+      - "8000:8000"   # API port (Nginx on port 80 will proxy to this)
+    env_file:
+      - .env
     volumes:
       - ./uploads:/app/uploads
-      - ./fashion_insight.db:/app/fashion_insight.db
-      - ./.env.aws:/app/.env
+      - ./logs:/app/logs
     command: ["python", "-m", "uvicorn", "app.main:app", "--host", "0.0.0.0", "--port", "8000", "--workers", "2"]
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    networks:
+      - fashion_network
     healthcheck:
       test: ["CMD", "curl", "-f", "http://localhost:8000/api/v1/health/"]
       interval: 30s
       timeout: 10s
       retries: 3
       start_period: 40s
+    logging:
+      driver: "json-file"
+      options:
+        max-size: "10m"
+        max-file: "3"
 
 volumes:
+  postgres_data:
+    driver: local
+  redis_data:
+    driver: local
   uploads:
     driver: local
-  database:
+  logs:
     driver: local
 
 networks:
-  default:
-    name: fashion_network
+  fashion_network:
     driver: bridge

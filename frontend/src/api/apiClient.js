@@ -24,29 +24,25 @@ const isEmulator = Platform.OS === 'android' && (
 
 console.log('isEmulator detected:', isEmulator);
 
-// API URLs for Python backend - PRODUCTION READY
+// API URLs for Python backend ONLY - Production First
 const API_URLS = [
-  // Primary: Current AWS Python backend
-  'http://3.70.225.95:8000/api/v1',
-  // Previous server for fallback
-  'http://44.219.188.106:8000/api/v1',
-  // Production Python backend domain
+  // Production domain (HTTPS - HIGHEST PRIORITY)
   'https://api.magicmirror.live/api/v1',
   // Environment variable override
   API_BASE_URL,
-  // For Android emulators, prioritize 10.0.2.2
+  // AWS Python backend IP (fallback)
+  'http://3.70.225.95:8000/api/v1',
+  // Local network IP for phone testing
+  'http://10.23.225.94:8000/api/v1',
+  // Local testing
+  'http://localhost:8000/api/v1',
+  // For Android emulators
   ...(isEmulator ? 
     ['http://10.0.2.2:8000/api/v1'] : 
     []),
-  // Development fallbacks
-  'http://localhost:8000/api/v1',
+  // Network alternatives  
   'http://10.226.20.94:8000/api/v1',
   'http://192.168.1.104:8000/api/v1',
-  // Old Laravel backend as final fallbacks
-  'https://magicmirror.live/api',
-  'http://18.192.213.28/api',
-  'https://mirror.dubaigulfwork.com/api',
-  'http://63.179.11.50/api',
 ].filter(Boolean);
 
 // Reset last successful URL to force fresh connection attempts
@@ -82,9 +78,9 @@ const apiClient = axios.create({
   timeout: 30000, // 30 seconds timeout
 });
 
-// Detect if we're using Python backend vs Laravel backend
+// All URLs are Python backend now
 const isPythonBackend = (url) => {
-  return url.includes('/api/v1') || url.includes(':8000');
+  return true; // Always Python backend
 };
 
 // Add request interceptor to attach auth token to requests

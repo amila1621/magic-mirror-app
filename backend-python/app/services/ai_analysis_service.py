@@ -409,17 +409,17 @@ class AIAnalysisService:
         wardrobe_items = []
         
         for garment in garments:
-            # Map to WardrobeItemData schema format
+            # Map to WardrobeItemData schema format - MATCH DATABASE SCHEMA
             item = {
-                'type': garment.get('type', 'unknown'),
-                'category': garment.get('category', 'unknown'),
-                'color': garment.get('color', 'unknown'),
-                'color_hex': garment.get('color_hex'),
+                'item_type': garment.get('type', 'unknown'),  # item_type for database
+                'item_category': garment.get('category', 'unknown'),  # item_category for database
+                'primary_color': garment.get('color', 'unknown'),  # primary_color for database
+                'primary_color_hex': garment.get('color_hex'),  # primary_color_hex for database
                 'pattern': garment.get('pattern', 'solid'),
-                'material_estimate': garment.get('material_estimate'),
-                'formality': garment.get('formality', 'casual'),
+                'material': garment.get('material_estimate'),  # material for database
+                'formality_level': garment.get('formality', 'casual'),  # formality_level for database
                 'fit_style': garment.get('fit_style', 'regular'),
-                'confidence': garment.get('confidence', 0.8)
+                'ai_confidence': garment.get('confidence', 0.8)  # ai_confidence for ai_attributes
             }
             wardrobe_items.append(item)
         

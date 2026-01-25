@@ -65,6 +65,11 @@ const outfitApi = {
   analyzeOutfit: async (imageUri, occasion) => {
     return retryRequest(async () => {
       try {
+        console.log('🔍 ANALYZE OUTFIT REQUEST');
+        console.log('Image URI:', imageUri);
+        console.log('Occasion:', occasion);
+        console.log('API Base URL:', apiClient.defaults.baseURL);
+        
         // Create form data for image upload
         const formData = new FormData();
         
@@ -72,6 +77,9 @@ const outfitApi = {
         const filename = imageUri.split('/').pop();
         const match = /\.(\w+)$/.exec(filename);
         const type = match ? `image/${match[1]}` : 'image/jpeg';
+        
+        console.log('Image filename:', filename);
+        console.log('Image type:', type);
         
         formData.append('image', {
           uri: imageUri,
@@ -88,6 +96,10 @@ const outfitApi = {
         
         // Get auth token from Zustand store
         const authToken = useAuthStore.getState().token;
+        console.log('Auth token present:', !!authToken);
+        console.log('Auth token (first 20 chars):', authToken?.substring(0, 20) + '...');
+        
+        console.log('🚀 Sending request to /outfits/analyze');
         
         // Make the API request with form data and explicit authorization
         const response = await apiClient.post('/outfits/analyze', formData, {
@@ -96,6 +108,10 @@ const outfitApi = {
             'Authorization': `Bearer ${authToken}`,
           },
         });
+        
+        console.log('✅ Analysis response received');
+        console.log('Response status:', response.status);
+        console.log('Response data keys:', Object.keys(response.data || {}));
         
         // Enhanced response processing for Python backend
         return {
@@ -123,7 +139,14 @@ const outfitApi = {
           }
         };
       } catch (error) {
-        console.error('Outfit analysis error:', error);
+        console.error('❌ Outfit analysis error:', error);
+        console.error('Error details:', {
+          message: error.message,
+          response: error.response?.data,
+          status: error.response?.status,
+          url: error.config?.url,
+          baseURL: error.config?.baseURL
+        });
         throw error;
       }
     });

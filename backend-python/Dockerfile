@@ -18,7 +18,7 @@ RUN apt-get update && apt-get install -y \
     libpq-dev \
     libffi-dev \
     libssl-dev \
-    libgl1-mesa-dri \
+    libgl1 \
     libglib2.0-0 \
     libsm6 \
     libxext6 \
@@ -43,12 +43,19 @@ USER appuser
 RUN pip install --user --no-cache-dir --upgrade pip && \
     pip install --user --no-cache-dir -r requirements.txt
 
+# Switch back to root to create directories
+USER root
+
+# Create uploads directory with proper permissions
+RUN mkdir -p /app/uploads /app/logs && \
+    chown -R appuser:appuser /app/uploads /app/logs && \
+    chmod 755 /app/uploads /app/logs
+
 # Copy application code
 COPY --chown=appuser:appuser . .
 
-# Create uploads directory with proper permissions
-RUN mkdir -p uploads && \
-    chmod 755 uploads
+# Switch back to non-root user
+USER appuser
 
 # Health check
 HEALTHCHECK --interval=30s --timeout=10s --start-period=5s --retries=3 \
