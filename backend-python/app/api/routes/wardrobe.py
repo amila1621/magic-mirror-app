@@ -127,104 +127,6 @@ async def search_wardrobe_items(
     )
 
 
-@router.get(
-    "/{item_id}",
-    response_model=WardrobeItemResponse,
-    summary="Get specific wardrobe item",
-    description="Get detailed information about a specific wardrobe item"
-)
-async def get_wardrobe_item(
-    item_id: int,
-    current_user: User = Depends(get_current_user),
-    db: AsyncSession = Depends(get_db)
-):
-    """Get specific wardrobe item"""
-    
-    stmt = select(WardrobeItem).where(
-        WardrobeItem.id == item_id,
-        WardrobeItem.user_id == current_user.id
-    )
-    result = await db.execute(stmt)
-    item = result.scalar_one_or_none()
-    
-    if not item:
-        raise HTTPException(
-            status_code=status.HTTP_404_NOT_FOUND,
-            detail="Wardrobe item not found"
-        )
-    
-    return WardrobeItemResponse.model_validate(item)
-
-
-@router.put(
-    "/{item_id}",
-    response_model=WardrobeItemResponse,
-    summary="Update wardrobe item",
-    description="Update wardrobe item details like tags, notes, or custom attributes"
-)
-async def update_wardrobe_item(
-    item_id: int,
-    item_update: WardrobeItemUpdate,
-    current_user: User = Depends(get_current_user),
-    db: AsyncSession = Depends(get_db)
-):
-    """Update wardrobe item details"""
-    
-    stmt = select(WardrobeItem).where(
-        WardrobeItem.id == item_id,
-        WardrobeItem.user_id == current_user.id
-    )
-    result = await db.execute(stmt)
-    item = result.scalar_one_or_none()
-    
-    if not item:
-        raise HTTPException(
-            status_code=status.HTTP_404_NOT_FOUND,
-            detail="Wardrobe item not found"
-        )
-    
-    # Update fields
-    update_data = item_update.model_dump(exclude_unset=True)
-    for field, value in update_data.items():
-        if hasattr(item, field):
-            setattr(item, field, value)
-    
-    await db.commit()
-    await db.refresh(item)
-    
-    return WardrobeItemResponse.model_validate(item)
-
-
-@router.delete(
-    "/{item_id}",
-    response_model=Dict[str, str],
-    summary="Delete wardrobe item",
-    description="Remove a wardrobe item from the user's collection"
-)
-async def delete_wardrobe_item(
-    item_id: int,
-    current_user: User = Depends(get_current_user),
-    db: AsyncSession = Depends(get_db)
-):
-    """Delete wardrobe item"""
-    
-    stmt = select(WardrobeItem).where(
-        WardrobeItem.id == item_id,
-        WardrobeItem.user_id == current_user.id
-    )
-    result = await db.execute(stmt)
-    item = result.scalar_one_or_none()
-    
-    if not item:
-        raise HTTPException(
-            status_code=status.HTTP_404_NOT_FOUND,
-            detail="Wardrobe item not found"
-        )
-    
-    await db.delete(item)
-    await db.commit()
-    
-    return {"message": "Wardrobe item deleted successfully"}
 
 
 @router.get(
@@ -560,3 +462,102 @@ async def filter_wardrobe_items(
         per_page=per_page,
         has_next=total > page * per_page
     )
+
+@router.get(
+    "/{item_id}",
+    response_model=WardrobeItemResponse,
+    summary="Get specific wardrobe item",
+    description="Get detailed information about a specific wardrobe item"
+)
+async def get_wardrobe_item(
+    item_id: int,
+    current_user: User = Depends(get_current_user),
+    db: AsyncSession = Depends(get_db)
+):
+    """Get specific wardrobe item"""
+    
+    stmt = select(WardrobeItem).where(
+        WardrobeItem.id == item_id,
+        WardrobeItem.user_id == current_user.id
+    )
+    result = await db.execute(stmt)
+    item = result.scalar_one_or_none()
+    
+    if not item:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="Wardrobe item not found"
+        )
+    
+    return WardrobeItemResponse.model_validate(item)
+
+
+@router.put(
+    "/{item_id}",
+    response_model=WardrobeItemResponse,
+    summary="Update wardrobe item",
+    description="Update wardrobe item details like tags, notes, or custom attributes"
+)
+async def update_wardrobe_item(
+    item_id: int,
+    item_update: WardrobeItemUpdate,
+    current_user: User = Depends(get_current_user),
+    db: AsyncSession = Depends(get_db)
+):
+    """Update wardrobe item details"""
+    
+    stmt = select(WardrobeItem).where(
+        WardrobeItem.id == item_id,
+        WardrobeItem.user_id == current_user.id
+    )
+    result = await db.execute(stmt)
+    item = result.scalar_one_or_none()
+    
+    if not item:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="Wardrobe item not found"
+        )
+    
+    # Update fields
+    update_data = item_update.model_dump(exclude_unset=True)
+    for field, value in update_data.items():
+        if hasattr(item, field):
+            setattr(item, field, value)
+    
+    await db.commit()
+    await db.refresh(item)
+    
+    return WardrobeItemResponse.model_validate(item)
+
+
+@router.delete(
+    "/{item_id}",
+    response_model=Dict[str, str],
+    summary="Delete wardrobe item",
+    description="Remove a wardrobe item from the user's collection"
+)
+async def delete_wardrobe_item(
+    item_id: int,
+    current_user: User = Depends(get_current_user),
+    db: AsyncSession = Depends(get_db)
+):
+    """Delete wardrobe item"""
+    
+    stmt = select(WardrobeItem).where(
+        WardrobeItem.id == item_id,
+        WardrobeItem.user_id == current_user.id
+    )
+    result = await db.execute(stmt)
+    item = result.scalar_one_or_none()
+    
+    if not item:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="Wardrobe item not found"
+        )
+    
+    await db.delete(item)
+    await db.commit()
+    
+    return {"message": "Wardrobe item deleted successfully"}

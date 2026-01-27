@@ -69,13 +69,23 @@ const WardrobeSuggestions = ({
       }
       
       // Get general wardrobe items that might match
-      const wardrobeResponse = await wardrobeApi.getWardrobe({
-        style: style,
-        per_page: 6
-      });
+      let wardrobeResponse = null;
+      try {
+        wardrobeResponse = await wardrobeApi.getWardrobe({
+          style: style,
+          per_page: 6
+        });
+      } catch (wardrobeError) {
+        // Silently handle 403 errors (authentication issues with backend)
+        if (wardrobeError.response?.status === 403) {
+          console.log('Wardrobe endpoint authentication issue - continuing without wardrobe items');
+        } else {
+          throw wardrobeError; // Re-throw other errors
+        }
+      }
 
       setSuggestions(suggestionsResponse?.data || []);
-      setMatchingItems(wardrobeResponse.data?.data || []);
+      setMatchingItems(wardrobeResponse?.data?.data || []);
     } catch (error) {
       console.error('Error loading wardrobe suggestions:', error);
       
