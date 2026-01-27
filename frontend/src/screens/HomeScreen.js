@@ -13,6 +13,7 @@ import {
   Dimensions,
   RefreshControl
 } from 'react-native';
+import AsyncStorage from '@react-native-async-storage/async-storage';
 import { LIGHT_THEME } from '../constants/colors';
 import { SCREENS } from '../constants/routes';
 import { useTheme } from '../utils/ThemeContext';
@@ -99,9 +100,37 @@ const STYLE_CATEGORIES = ['Minimalist', 'Bohemian', 'Streetwear', 'Classic', 'Pr
 const HomeScreen = ({ navigation }) => {
   const [isLoading, setIsLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
-  const { user: profile } = useAuthStore();
+  const { user: profile, isLoggedIn } = useAuthStore();
+  const token = useAuthStore((state) => state.token);
   const { theme, isDarkMode } = useTheme();
   const { isReduceMotion } = useAccessibility();
+  
+  // Debug: Check auth token state on mount
+  useEffect(() => {
+    const checkAuthState = async () => {
+      console.log('\n🏠 === HOMESCREEN AUTH STATE CHECK ===');
+      console.log('👤 isLoggedIn:', isLoggedIn);
+      console.log('👤 user:', profile ? profile.email : 'null');
+      console.log('🔐 Zustand token:', token ? `EXISTS (${token.substring(0, 20)}...)` : '❌ MISSING');
+      
+      try {
+        const storedToken = await AsyncStorage.getItem('auth_token');
+        const storedUser = await AsyncStorage.getItem('user_data');
+        console.log('💾 AsyncStorage token:', storedToken ? `EXISTS (${storedToken.substring(0, 20)}...)` : '❌ MISSING');
+        console.log('💾 AsyncStorage user:', storedUser ? 'EXISTS' : '❌ MISSING');
+        
+        if (isLoggedIn && !token && storedToken) {
+          console.log('⚠️ SYNC ISSUE: User logged in but token missing from Zustand!');
+          console.log('⚠️ This might cause 403 errors. Consider re-login.');
+        }
+      } catch (error) {
+        console.error('❌ Error checking auth state:', error);
+      }
+      console.log('🏠 === END AUTH STATE CHECK ===\n');
+    };
+    
+    checkAuthState();
+  }, [isLoggedIn, profile, token]);
   
   // Get screen dimensions for responsive design
   const { width: screenWidth } = Dimensions.get('window');
@@ -151,8 +180,16 @@ const HomeScreen = ({ navigation }) => {
 
   useEffect(() => {
     // Load initial data
-    fetchUserOutfits();
-    fetchSavedOutfits();
+    if (isLoggedIn) {
+      fetchUserOutfits();
+      fetchSavedOutfits();
+    } else {
+      // Set empty state when not authenticated
+      setFeaturedOutfits([]);
+      setSavedOutfits([]);
+      setLoadingOutfits(false);
+      setLoadingSaved(false);
+    }
     
     // Load style inspiration with immediate fallback if needed
     loadStyleInspirationData(1).catch(() => {
@@ -162,44 +199,33 @@ const HomeScreen = ({ navigation }) => {
         setStyleInspirationData(fallbackData);
       }
     });
-  }, []);
+  }, [isLoggedIn]);
 
-  // Fetch real user outfits from the API
+  // Fetch real user outfits from the API - using lookbook endpoint
   const fetchUserOutfits = async () => {
     try {
       setLoadingOutfits(true);
       setOutfitsError(null);
       
-      const response = await outfitApi.getOutfits();
-      console.log('Outfits API response:', response); // Add debug logging
+      // Use lookbook endpoint which returns recent outfits
+      const response = await outfitApi.getLookbook();
+      console.log('Featured Outfits from Lookbook API response:', response);
       
-      // Process the API response
-      if (response && response.data && response.data.success && Array.isArray(response.data.data.data)) {
-        // Extract outfits from nested response structure
-        let outfitsData = response.data.data.data || [];
-        
-        // Sort by most recent first and limit to 3 for featured section
-        outfitsData = outfitsData
-          .sort((a, b) => new Date(b.created_at) - new Date(a.created_at))
-          .slice(0, 3);
-        
-        // Transform to match the UI format needed
-        const formattedOutfits = outfitsData.map(outfit => ({
-          id: outfit.id,
-          title: outfit.title || 'My Outfit',
-          description: outfit.analysis_summary || 'Outfit analysis',
-          image: { uri: outfit.image_path || outfit.image_url },
-          matchScore: outfit.match_score || Math.floor(Math.random() * 30) + 70, // If no real score, generate one
-          created_at: outfit.created_at
-        }));
-        
-        setFeaturedOutfits(formattedOutfits);
-      } else if (response && response.data) {
-        // Alternative response format - ensure outfits is an array
-        const outfitsData = Array.isArray(response.data) ? response.data : [];
+      // Process the lookbook API response - extract recent outfits
+      let outfitsData = [];
+      
+      if (response && response.data) {
+        // Lookbook returns {recent: [], favorites: []}
+        if (response.data.recent && Array.isArray(response.data.recent)) {
+          outfitsData = response.data.recent;
+        }
         
         if (outfitsData.length > 0) {
-          const formattedOutfits = outfitsData.slice(0, 3).map(outfit => ({
+          // Limit to 3 for featured section (already sorted by created_at desc)
+          outfitsData = outfitsData.slice(0, 3);
+          
+          // Transform to match the UI format needed
+          const formattedOutfits = outfitsData.map(outfit => ({
             id: outfit.id,
             title: outfit.title || 'My Outfit',
             description: outfit.analysis_summary || 'Outfit analysis',
@@ -207,6 +233,7 @@ const HomeScreen = ({ navigation }) => {
             matchScore: outfit.match_score || Math.floor(Math.random() * 30) + 70,
             created_at: outfit.created_at
           }));
+          
           setFeaturedOutfits(formattedOutfits);
         } else {
           // No outfits found
@@ -217,7 +244,7 @@ const HomeScreen = ({ navigation }) => {
         setFeaturedOutfits([]);
       }
     } catch (error) {
-      console.error('Error fetching user outfits:', error);
+      console.error('Error fetching featured outfits:', error);
       setOutfitsError('Failed to load your outfits.');
       setFeaturedOutfits([]);
     } finally {
@@ -348,16 +375,20 @@ const HomeScreen = ({ navigation }) => {
       setStyleInspirationEndReached(false);
       
       // Refresh all data
-      await Promise.all([
-        fetchSavedOutfits(),
-        loadStyleInspirationData(1, true) // true for refresh
-      ]);
+      if (isLoggedIn) {
+        await Promise.all([
+          fetchSavedOutfits(),
+          loadStyleInspirationData(1, true) // true for refresh
+        ]);
+      } else {
+        await loadStyleInspirationData(1, true); // Only refresh style inspiration when not authenticated
+      }
     } catch (error) {
       console.error('Error refreshing data:', error);
     } finally {
       setRefreshing(false);
     }
-  }, []);
+  }, [isLoggedIn]);
 
   useEffect(() => {
     // Add scroll event listener to the main ScrollView

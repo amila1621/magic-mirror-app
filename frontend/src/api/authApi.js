@@ -302,34 +302,53 @@ const authApi = {
       
       console.log('🔵 OAuth backend response:', JSON.stringify(response, null, 2));
       
-      // Extract token (support both Laravel and Python backends)
-      const token = response.access_token || response.token;
+      // Extract token from response.data (since apiClient returns full response)
+      const token = response.data?.access_token || response.data?.token || response.access_token || response.token;
+      const user = response.data?.user || response.user;
+      
+      console.log('🔵 Extracted token:', token ? `EXISTS (${token.substring(0, 20)}...)` : '❌ MISSING');
+      console.log('🔵 Extracted user:', user ? user.email : '❌ MISSING');
+      
+      // Check if gender selection is needed (gender is null or undefined)
+      const needsGenderSelection = user && (user.gender === null || user.gender === undefined);
+      
+      console.log('🔵 User gender:', user?.gender);
+      console.log('🔵 Needs gender selection:', needsGenderSelection);
       
       // If successful, update auth state (but only if gender selection is not needed)
-      if (response && token) {
-        console.log('🔵 Token found, checking if gender selection is needed...');
+      if (response && token && user) {
+        console.log('🔵 Token and user found, storing in AsyncStorage...');
         
         // Always store the auth token and user data
         await AsyncStorage.setItem('auth_token', token);
-        await AsyncStorage.setItem('user_data', JSON.stringify(response.user));
+        await AsyncStorage.setItem('user_data', JSON.stringify(user));
+        
+        console.log('🔵 Stored in AsyncStorage successfully');
         
         // Only update Zustand store (which triggers navigation) if gender selection is not needed
-        if (!response.needs_gender_selection) {
+        if (!needsGenderSelection) {
           console.log('🔵 No gender selection needed, updating auth state...');
           const loginSuccess = useAuthStore.getState().loginSuccess;
           loginSuccess({
-            user: response.user,
+            user: user,
             token: token
           });
           console.log('🔵 Auth state updated successfully');
         } else {
-          console.log('🔵 Gender selection needed, deferring auth state update until gender is selected');
+          console.log('🔵 Gender selection needed, deferring auth state update');
+          // Return response with needs_gender_selection flag
+          return {
+            ...response.data,
+            needs_gender_selection: true,
+          };
         }
       } else {
-        console.log('🔴 No token in response:', response);
+        console.log('🔴 Missing required data:');
+        console.log('  - Token:', token ? 'EXISTS' : '❌ MISSING');
+        console.log('  - User:', user ? 'EXISTS' : '❌ MISSING');
       }
       
-      return response;
+      return response.data || response;
     } catch (error) {
       console.error(`OAuth ${provider} login error:`, error);
       throw error;
@@ -403,15 +422,19 @@ const authApi = {
   // Update user gender
   updateGender: async (gender) => {
     try {
-      const response = await apiClient.put('/user/gender', { gender });
+      // Use the correct endpoint: /users/profile (not /user/gender)
+      const response = await apiClient.put('/users/profile', { gender });
       
       // Update user data if successful
-      if (response && response.user) {
-        await AsyncStorage.setItem('user_data', JSON.stringify(response.user));
+      if (response && response.data) {
+        // Handle both direct user object and nested data structure
+        const userData = response.data.user || response.data || response;
+        
+        await AsyncStorage.setItem('user_data', JSON.stringify(userData));
         
         // Update Zustand store
         const updateUser = useAuthStore.getState().updateUser;
-        updateUser(response.user);
+        updateUser(userData);
       }
       
       return response;

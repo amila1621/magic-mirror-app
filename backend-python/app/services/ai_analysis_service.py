@@ -409,17 +409,18 @@ class AIAnalysisService:
         wardrobe_items = []
         
         for garment in garments:
-            # Map to WardrobeItemData schema format - MATCH DATABASE SCHEMA
+            # Map to WardrobeItemData Pydantic schema format
+            # Handle both old field names (item_type) and new field names (type)
             item = {
-                'item_type': garment.get('type', 'unknown'),  # item_type for database
-                'item_category': garment.get('category', 'unknown'),  # item_category for database
-                'primary_color': garment.get('color', 'unknown'),  # primary_color for database
-                'primary_color_hex': garment.get('color_hex'),  # primary_color_hex for database
+                'type': garment.get('type') or garment.get('item_type', 'unknown'),  # Pydantic field name
+                'category': garment.get('category') or garment.get('item_category', 'unknown'),  # Pydantic field name
+                'color': garment.get('color') or garment.get('primary_color', 'unknown'),  # Pydantic field name
+                'color_hex': garment.get('color_hex') or garment.get('color_hex_code'),  # Pydantic field name
                 'pattern': garment.get('pattern', 'solid'),
-                'material': garment.get('material_estimate'),  # material for database
-                'formality_level': garment.get('formality', 'casual'),  # formality_level for database
+                'material_estimate': garment.get('material_estimate') or garment.get('material'),  # Pydantic field name
+                'formality': garment.get('formality') or garment.get('formality_level', 'casual'),  # Pydantic field name
                 'fit_style': garment.get('fit_style', 'regular'),
-                'ai_confidence': garment.get('confidence', 0.8)  # ai_confidence for ai_attributes
+                'confidence': garment.get('confidence') or garment.get('ai_confidence', 0.8)  # Pydantic field name
             }
             wardrobe_items.append(item)
         

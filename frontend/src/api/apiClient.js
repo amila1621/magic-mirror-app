@@ -87,27 +87,45 @@ const isPythonBackend = (url) => {
 apiClient.interceptors.request.use(
   async (config) => {
     try {
+      console.log('\n🔍 === API REQUEST INTERCEPTOR ===' );
+      console.log('📍 Endpoint:', config.url);
+      console.log('📍 Method:', config.method?.toUpperCase());
+      
       // First try to get token from Zustand store
       const token = useAuthStore.getState().token;
+      const isLoggedIn = useAuthStore.getState().isLoggedIn;
+      
+      console.log('🔐 Zustand State:');
+      console.log('  - isLoggedIn:', isLoggedIn);
+      console.log('  - token:', token ? `EXISTS (${token.substring(0, 20)}...)` : '❌ MISSING');
       
       // If token exists in store, use it
       if (token) {
         config.headers.Authorization = `Bearer ${token}`;
+        console.log('✅ Token attached from Zustand store');
+        console.log('📤 Authorization header:', `Bearer ${token.substring(0, 20)}...`);
         return config;
       }
       
       // Fallback to AsyncStorage if not in store
       const storedToken = await AsyncStorage.getItem('auth_token');
       
+      console.log('💾 AsyncStorage token:', storedToken ? `EXISTS (${storedToken.substring(0, 20)}...)` : '❌ MISSING');
+      
       // If token exists in storage, add it to the request headers
       if (storedToken) {
         config.headers.Authorization = `Bearer ${storedToken}`;
+        console.log('✅ Token attached from AsyncStorage');
+        console.log('📤 Authorization header:', `Bearer ${storedToken.substring(0, 20)}...`);
+      } else {
+        console.log('⚠️ NO TOKEN FOUND - Request will be sent without authentication');
       }
     } catch (error) {
-      console.error('Auth token retrieval error:', error);
+      console.error('❌ Auth token retrieval error:', error);
       // Continue with request even if token retrieval fails
     }
     
+    console.log('🔍 === END REQUEST INTERCEPTOR ===\n');
     return config;
   },
   (error) => {
@@ -143,27 +161,35 @@ apiClient.interceptors.response.use(
       }
     }
     
-    // Handle different response formats
-    const currentUrl = apiClient.defaults.baseURL;
-    
-    if (isPythonBackend(currentUrl)) {
-      // Python backend returns data directly
-      return response.data;
-    } else {
-      // Laravel backend might wrap data
-      return response.data.data || response.data;
-    }
+    // Return full response object for better error handling and data access
+    return response;
   },
   async (error) => {
-    console.log('API Error:', error);
+    console.log('\n❌ === API ERROR INTERCEPTOR ===');
+    console.log('📍 Endpoint:', error.config?.url);
+    console.log('📍 Method:', error.config?.method?.toUpperCase());
     
     // Add more detailed error information to help with debugging
     const enhancedError = error;
     
     if (error.response) {
       // The server responded with a status code outside the 2xx range
-      console.log('Error response data:', error.response.data);
-      console.log('Error response status:', error.response.status);
+      console.log('🔴 Error response status:', error.response.status);
+      console.log('🔴 Error response data:', JSON.stringify(error.response.data, null, 2));
+      
+      // Special handling for 403 authentication errors
+      if (error.response.status === 403) {
+        console.log('\n⚠️ === 403 FORBIDDEN ERROR - AUTHENTICATION ISSUE ===');
+        const token = useAuthStore.getState().token;
+        const storedToken = await AsyncStorage.getItem('auth_token');
+        console.log('🔐 Token in Zustand:', token ? 'EXISTS' : '❌ MISSING');
+        console.log('💾 Token in Storage:', storedToken ? 'EXISTS' : '❌ MISSING');
+        console.log('📤 Authorization header sent:', error.config?.headers?.Authorization ? 'YES' : '❌ NO');
+        if (error.config?.headers?.Authorization) {
+          console.log('📤 Header value:', error.config.headers.Authorization.substring(0, 30) + '...');
+        }
+        console.log('⚠️ === END 403 ANALYSIS ===\n');
+      }
       enhancedError.responseData = error.response.data;
       enhancedError.status = error.response.status;
       
@@ -171,9 +197,17 @@ apiClient.interceptors.response.use(
       const currentUrl = apiClient.defaults.baseURL;
       if (isPythonBackend(currentUrl)) {
         // Python backend error format
-        enhancedError.message = error.response.data?.detail || 
-                               error.response.data?.message || 
-                               `HTTP ${error.response.status} Error`;
+        const detail = error.response.data?.detail;
+        if (Array.isArray(detail)) {
+          // Handle validation errors which come as an array of objects
+          enhancedError.message = detail.map(err => 
+            typeof err === 'object' ? (err.msg || err.message || JSON.stringify(err)) : String(err)
+          ).join('; ');
+        } else {
+          enhancedError.message = detail || 
+                                 error.response.data?.message || 
+                                 `HTTP ${error.response.status} Error`;
+        }
       } else {
         // Laravel backend error format
         enhancedError.message = error.response.data?.message || 

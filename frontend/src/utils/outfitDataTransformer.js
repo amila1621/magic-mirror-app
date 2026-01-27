@@ -115,8 +115,8 @@ export const transformOutfitData = (rawData, options = {}) => {
       primaryHex: extractPrimaryColorHex(rawData),
       secondary: extractSecondaryColors(rawData),
       secondaryHex: extractSecondaryColorsHex(rawData),
-      harmony: rawData.insights?.colors?.harmony || rawData.colors?.harmony || 0,
-      harmony_rating: rawData.insights?.colors?.harmony_rating || rawData.colors?.harmony_rating || rawData.colors?.harmony || 0,
+      harmony: rawData.insights?.color_analysis?.color_harmony || rawData.insights?.colors?.harmony || rawData.colors?.harmony || 0,
+      harmony_rating: rawData.insights?.color_analysis?.color_harmony || rawData.insights?.colors?.harmony_rating || rawData.colors?.harmony_rating || rawData.colors?.harmony || 0,
       harmony_assessment: rawData.insights?.colors?.harmony_assessment || rawData.insights?.colors?.color_confidence || rawData.colors?.harmony_assessment || rawData.colors?.color_confidence,
       palette: rawData.insights?.colors?.palette || rawData.colors?.palette
     },
@@ -175,7 +175,7 @@ const transformSuggestions = (suggestions) => {
       };
     } else if (typeof suggestion === 'object' && suggestion !== null) {
       return {
-        text: suggestion.text || String(suggestion),
+        text: suggestion.suggestion || suggestion.text || String(suggestion),
         type: suggestion.type || 'general',
         index: index + 1,
         ...suggestion // preserve any additional properties

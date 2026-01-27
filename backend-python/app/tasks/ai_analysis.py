@@ -114,20 +114,20 @@ async def _process_outfit_analysis(task, outfit_id: int, user_preferences: Optio
         outfit.analysis_confidence = analysis_result['confidence_score']
         outfit.ai_processing_status = 'completed'
         
-        # Save wardrobe items
+        # Save wardrobe items (convert from Pydantic schema to database fields)
         for item_data in analysis_result['wardrobe_items']:
             wardrobe_item = WardrobeItem(
                 user_id=outfit.user_id,
                 outfit_id=outfit.id,
-                item_type=item_data['item_type'],
-                item_category=item_data['item_category'],
-                primary_color=item_data['primary_color'],
-                primary_color_hex=item_data.get('primary_color_hex'),
+                item_type=item_data['type'],  # Pydantic: type -> DB: item_type
+                item_category=item_data['category'],  # Pydantic: category -> DB: item_category
+                primary_color=item_data['color'],  # Pydantic: color -> DB: primary_color
+                primary_color_hex=item_data.get('color_hex'),  # Pydantic: color_hex -> DB: primary_color_hex
                 pattern=item_data.get('pattern', 'solid'),
-                material=item_data.get('material'),
-                formality_level=item_data.get('formality_level', 'casual'),
+                material=item_data.get('material_estimate'),  # Pydantic: material_estimate -> DB: material
+                formality_level=item_data.get('formality', 'casual'),  # Pydantic: formality -> DB: formality_level
                 fit_style=item_data.get('fit_style', 'regular'),
-                ai_attributes={'confidence': item_data.get('ai_confidence', 0.8)}
+                ai_attributes={'confidence': item_data.get('confidence', 0.8)}  # Pydantic: confidence -> DB: ai_attributes
             )
             db.add(wardrobe_item)
         

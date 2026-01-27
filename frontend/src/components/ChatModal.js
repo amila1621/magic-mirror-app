@@ -71,7 +71,7 @@ const ChatModal = ({ visible, onClose, outfitData, analysisResults }) => {
 
       // Call the chat API
       const response = await chatApi.chatWithAI(
-        outfitData?.id || analysisResults?.id,
+        outfitData?.outfit_id || outfitData?.id || analysisResults?.outfit_id || analysisResults?.id,
         userMessage,
         chatHistory
       );

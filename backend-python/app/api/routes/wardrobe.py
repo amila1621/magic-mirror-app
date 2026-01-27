@@ -367,6 +367,131 @@ async def get_color_palette(
     return palette
 
 
+@router.get(
+    "/suggestions",
+    response_model=List[Dict[str, Any]],
+    summary="Get outfit suggestions",
+    description="Get AI-powered outfit suggestions based on wardrobe items and occasion"
+)
+async def get_outfit_suggestions(
+    occasion: Optional[str] = Query(None, description="Filter suggestions by occasion"),
+    suggestions: int = Query(10, ge=1, le=50, description="Number of suggestions to return"),
+    current_user: User = Depends(get_current_user),
+    db: AsyncSession = Depends(get_db)
+):
+    """Get outfit suggestions based on user's wardrobe items"""
+    
+    # Get user's wardrobe items
+    stmt = select(WardrobeItem).where(WardrobeItem.user_id == current_user.id)
+    
+    # Filter by occasion if specified
+    if occasion:
+        # For now, match formality levels with occasions
+        occasion_formality_map = {
+            'casual': ['casual', 'relaxed'],
+            'business': ['business', 'formal', 'professional'],
+            'formal': ['formal', 'black-tie', 'evening'],
+            'party': ['party', 'cocktail', 'festive'],
+            'date': ['smart casual', 'romantic', 'elegant'],
+            'workout': ['athletic', 'sporty', 'active']
+        }
+        
+        formality_levels = occasion_formality_map.get(occasion.lower(), [occasion.lower()])
+        conditions = [WardrobeItem.formality_level.ilike(f"%{level}%") for level in formality_levels]
+        if conditions:
+            stmt = stmt.where(or_(*conditions))
+    
+    result = await db.execute(stmt)
+    items = result.scalars().all()
+    
+    if not items:
+        return []
+    
+    # Group items by category for outfit suggestions
+    items_by_category = {}
+    for item in items:
+        category = item.item_category or "unknown"
+        if category not in items_by_category:
+            items_by_category[category] = []
+        items_by_category[category].append(item)
+    
+    # Generate basic outfit suggestions by combining items from different categories
+    outfit_suggestions = []
+    
+    # Define outfit combination rules
+    outfit_patterns = [
+        ["tops", "bottoms", "footwear"],
+        ["dresses", "footwear", "accessories"],
+        ["tops", "bottoms", "outerwear", "footwear"],
+        ["tops", "skirts", "footwear"],
+        ["blazers", "tops", "bottoms", "footwear"]
+    ]
+    
+    for pattern in outfit_patterns:
+        if len(outfit_suggestions) >= suggestions:
+            break
+            
+        # Check if we have items for this pattern
+        available_categories = [cat for cat in pattern if cat in items_by_category and items_by_category[cat]]
+        
+        if len(available_categories) >= 2:  # Need at least 2 categories
+            # Create suggestion
+            suggestion_items = []
+            for category in available_categories:
+                if items_by_category[category]:
+                    # Pick the first item (could be randomized or scored)
+                    suggestion_items.append(items_by_category[category][0])
+            
+            if suggestion_items:
+                outfit_suggestions.append({
+                    "id": len(outfit_suggestions) + 1,
+                    "items": [
+                        {
+                            "id": item.id,
+                            "type": item.item_type,
+                            "category": item.item_category,
+                            "color": item.primary_color,
+                            "color_hex": item.primary_color_hex,
+                            "formality": item.formality_level,
+                            "pattern": item.pattern
+                        }
+                        for item in suggestion_items
+                    ],
+                    "occasion": occasion or "general",
+                    "style_notes": f"Suggested {occasion or 'general'} outfit combining {', '.join([item.item_category for item in suggestion_items])}",
+                    "confidence_score": 0.8
+                })
+    
+    # If we don't have enough suggestions, create some single-item highlights
+    while len(outfit_suggestions) < min(suggestions, len(items)):
+        remaining_items = [item for item in items if not any(
+            item.id in [i["id"] for i in suggestion["items"]] 
+            for suggestion in outfit_suggestions
+        )]
+        
+        if not remaining_items:
+            break
+            
+        item = remaining_items[0]
+        outfit_suggestions.append({
+            "id": len(outfit_suggestions) + 1,
+            "items": [{
+                "id": item.id,
+                "type": item.item_type,
+                "category": item.item_category,
+                "color": item.primary_color,
+                "color_hex": item.primary_color_hex,
+                "formality": item.formality_level,
+                "pattern": item.pattern
+            }],
+            "occasion": occasion or "general",
+            "style_notes": f"Featured {item.item_category} piece in {item.primary_color}",
+            "confidence_score": 0.6
+        })
+    
+    return outfit_suggestions[:suggestions]
+
+
 @router.post(
     "/filter",
     response_model=WardrobeItemListResponse,

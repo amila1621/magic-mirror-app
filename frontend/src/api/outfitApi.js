@@ -118,7 +118,7 @@ const outfitApi = {
           ...response,
           // Add enhanced data processing
           enhanced: {
-            wardrobeInsights: response.wardrobe_items?.map(item => ({
+            wardrobeInsights: response?.wardrobe_items?.map(item => ({
               type: item.type,
               category: item.category,
               color: item.color,
@@ -129,13 +129,13 @@ const outfitApi = {
               fitStyle: item.fit_style || 'regular',
               confidence: item.confidence || 0.8
             })) || [],
-            styleAssessment: response.insights?.style_assessment || {},
-            colorAnalysis: response.insights?.color_analysis || {},
-            fitAnalysis: response.insights?.fit_analysis || {},
-            occasionAnalysis: response.insights?.occasion_analysis || {},
-            overallRating: response.overall_rating || 0.7,
-            confidenceScore: response.confidence_score || 0.7,
-            suggestions: response.suggestions || []
+            styleAssessment: response?.insights?.style_assessment || {},
+            colorAnalysis: response?.insights?.color_analysis || {},
+            fitAnalysis: response?.insights?.fit_analysis || {},
+            occasionAnalysis: response?.insights?.occasion_analysis || {},
+            overallRating: response?.overall_rating || 0.7,
+            confidenceScore: response?.confidence_score || 0.7,
+            suggestions: response?.suggestions || []
           }
         };
       } catch (error) {
@@ -220,7 +220,7 @@ const outfitApi = {
           ...response,
           // Add enhanced data processing for base64 analysis
           enhanced: {
-            wardrobeInsights: response.wardrobe_items?.map(item => ({
+            wardrobeInsights: response?.wardrobe_items?.map(item => ({
               type: item.type,
               category: item.category,
               color: item.color,
@@ -231,13 +231,13 @@ const outfitApi = {
               fitStyle: item.fit_style || 'regular',
               confidence: item.confidence || 0.8
             })) || [],
-            styleAssessment: response.insights?.style_assessment || {},
-            colorAnalysis: response.insights?.color_analysis || {},
-            fitAnalysis: response.insights?.fit_analysis || {},
-            occasionAnalysis: response.insights?.occasion_analysis || {},
-            overallRating: response.overall_rating || 0.7,
-            confidenceScore: response.confidence_score || 0.7,
-            suggestions: response.suggestions || []
+            styleAssessment: response?.insights?.style_assessment || {},
+            colorAnalysis: response?.insights?.color_analysis || {},
+            fitAnalysis: response?.insights?.fit_analysis || {},
+            occasionAnalysis: response?.insights?.occasion_analysis || {},
+            overallRating: response?.overall_rating || 0.7,
+            confidenceScore: response?.confidence_score || 0.7,
+            suggestions: response?.suggestions || []
           }
         };
       } catch (error) {
@@ -251,10 +251,15 @@ const outfitApi = {
   getOutfits: async () => {
     return retryRequest(async () => {
       try {
+        console.log('\n📋 === GET OUTFITS REQUEST ===');
+        const authToken = useAuthStore.getState().token;
+        console.log('🔐 Token at request time:', authToken ? `EXISTS (${authToken.substring(0, 20)}...)` : '❌ MISSING');
+        
         const response = await apiClient.get('/outfits');
+        console.log('✅ GET /outfits SUCCESS:', response.data);
         return response;
       } catch (error) {
-        console.error('Get outfits error:', error);
+        console.error('❌ GET /outfits ERROR:', error.response?.status, error.response?.data || error.message);
         throw error;
       }
     }, CACHE_KEYS.OUTFITS);
@@ -316,8 +321,8 @@ const outfitApi = {
   saveToLookbook: async (analysisResults) => {
     return retryRequest(async () => {
       try {
-        // Create outfit first if it doesn't exist
-        let outfitId = analysisResults.id;
+        // Check if we have an outfit_id from the analysis response
+        let outfitId = analysisResults.outfit_id || analysisResults.id;
         let response;
         
         if (!outfitId) {
@@ -334,7 +339,7 @@ const outfitApi = {
             colors: analysisResults.colors?.secondary || [],
             // Store recommendations if available
             recommendations: Array.isArray(analysisResults.suggestions) 
-              ? analysisResults.suggestions.map(sugg => typeof sugg === 'object' ? sugg.text || String(sugg) : sugg).join(". ")
+              ? analysisResults.suggestions.map(sugg => typeof sugg === 'object' ? sugg.suggestion || sugg.text || String(sugg) : sugg).join(". ")
               : ''
           };
           

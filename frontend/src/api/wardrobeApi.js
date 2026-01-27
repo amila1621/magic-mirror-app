@@ -38,9 +38,14 @@ const wardrobeApi = {
   },
 
   // Get outfit suggestions based on wardrobe
-  getOutfitSuggestions: async (occasion = null) => {
+  getOutfitSuggestions: async (occasion = null, limit = 10) => {
     try {
-      const url = occasion ? `/wardrobe/suggestions?occasion=${occasion}` : '/wardrobe/suggestions';
+      const params = new URLSearchParams();
+      if (occasion) params.append('occasion', occasion);
+      if (limit) params.append('suggestions', limit.toString()); // Convert to string for URL
+      
+      const queryString = params.toString();
+      const url = `/wardrobe/suggestions${queryString ? `?${queryString}` : ''}`;
       const response = await apiClient.get(url);
       return response;
     } catch (error) {

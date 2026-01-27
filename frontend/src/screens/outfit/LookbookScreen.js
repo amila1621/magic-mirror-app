@@ -34,20 +34,24 @@ const LookbookScreen = () => {
           const response = await outfitApi.getLookbook();
           console.log('Lookbook API response:', response);
           
-          // Handle different response formats
-          let lookbookData;
-          if (response.data && Array.isArray(response.data)) {
-            lookbookData = response.data;
-          } else if (response.data && response.data.data && Array.isArray(response.data.data)) {
-            lookbookData = response.data.data;
-          } else if (Array.isArray(response)) {
-            lookbookData = response;
+          // Handle Python backend lookbook format: {recent: [], favorites: [], total_outfits: N, total_favorites: N}
+          let lookbookData = [];
+          
+          if (response.data) {
+            // Combine recent and favorites arrays
+            const recent = response.data.recent || [];
+            const favorites = response.data.favorites || [];
+            
+            // Favorites first, then recent (removing duplicates)
+            const favoriteIds = new Set(favorites.map(f => f.id));
+            const recentFiltered = recent.filter(r => !favoriteIds.has(r.id));
+            
+            lookbookData = [...favorites, ...recentFiltered];
+            console.log('Parsed lookbook data:', lookbookData.length, 'items');
           } else {
             console.log('Unexpected response format:', response);
-            lookbookData = [];
           }
           
-          console.log('Parsed lookbook data:', lookbookData);
           setOutfits(lookbookData);
 
           // Update the saved outfits count in the global state

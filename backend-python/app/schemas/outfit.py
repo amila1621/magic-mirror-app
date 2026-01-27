@@ -96,6 +96,7 @@ class OutfitAnalysisResponse(BaseModel):
     wardrobe_items: List[WardrobeItemData] = Field(..., description="Individual garments identified")
     suggestions: List[OutfitSuggestion] = Field(..., description="Styling suggestions")
     processing_info: Optional[Dict[str, Any]] = Field(None, description="Image processing details")
+    outfit_id: Optional[int] = Field(None, description="ID of the created outfit record")
     
     model_config = ConfigDict(
         json_schema_extra={

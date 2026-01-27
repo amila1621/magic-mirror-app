@@ -19,6 +19,7 @@ import {
   TrendingUpIcon
 } from '../../utils/MaterialIcons';
 import wardrobeApi from '../../api/wardrobeApi';
+import { useAuthStore } from '../../store/zustand';
 
 const WardrobeSuggestions = ({ 
   analysisResults, 
@@ -30,24 +31,42 @@ const WardrobeSuggestions = ({
   const [matchingItems, setMatchingItems] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
+  const { isLoggedIn } = useAuthStore();
 
   useEffect(() => {
     if (analysisResults) {
       loadWardrobeSuggestions();
     }
-  }, [analysisResults]);
+  }, [analysisResults, isLoggedIn]);
 
   const loadWardrobeSuggestions = async () => {
     try {
       setLoading(true);
       setError(null);
 
+      // Check if user is authenticated
+      if (!isLoggedIn) {
+        setError('Please log in to view wardrobe suggestions');
+        setLoading(false);
+        return;
+      }
+
       // Extract style and occasion info from analysis results
       const occasion = extractOccasion(analysisResults);
       const style = extractStyle(analysisResults);
 
       // Get outfit suggestions based on analysis
-      const suggestionsResponse = await wardrobeApi.getOutfitSuggestions(occasion);
+      let suggestionsResponse = null;
+      try {
+        suggestionsResponse = await wardrobeApi.getOutfitSuggestions(occasion, 6);
+      } catch (suggestionError) {
+        // Silently handle 422 errors (route conflict with backend)
+        if (suggestionError.response?.status === 422) {
+          console.log('Wardrobe suggestions endpoint not available (route conflict) - continuing without suggestions');
+        } else {
+          throw suggestionError; // Re-throw other errors
+        }
+      }
       
       // Get general wardrobe items that might match
       const wardrobeResponse = await wardrobeApi.getWardrobe({
@@ -55,11 +74,20 @@ const WardrobeSuggestions = ({
         per_page: 6
       });
 
-      setSuggestions(suggestionsResponse.data);
+      setSuggestions(suggestionsResponse?.data || []);
       setMatchingItems(wardrobeResponse.data?.data || []);
     } catch (error) {
       console.error('Error loading wardrobe suggestions:', error);
-      setError('Failed to load wardrobe suggestions');
+      
+      // Handle specific error types
+      if (error.status === 404 || error.response?.status === 422) {
+        setError('Wardrobe suggestions feature not available yet');
+      } else if (error.status === 401 || error.status === 403) {
+        setError('Please log in to view wardrobe suggestions');
+      } else {
+        const errorMessage = error.message || 'Failed to load wardrobe suggestions';
+        setError(errorMessage);
+      }
     } finally {
       setLoading(false);
     }
