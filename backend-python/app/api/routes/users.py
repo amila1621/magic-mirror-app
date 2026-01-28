@@ -4,16 +4,18 @@ User management endpoints
 
 from fastapi import APIRouter, Depends, HTTPException, status
 from sqlalchemy.ext.asyncio import AsyncSession
-from sqlalchemy import select
+from sqlalchemy import select, func
 from typing import Dict, Any
 
 from app.core.database import get_db
 from app.api.dependencies.auth import get_current_user
 from app.models.user import User
 from app.models.style_preference import StylePreference
+from app.models.outfit import Outfit
+from app.models.wardrobe_item import WardrobeItem
 from app.schemas.user import (
-    UserUpdate, 
-    UserProfile, 
+    UserUpdate,
+    UserProfile,
     StylePreferenceCreate,
     StylePreferenceUpdate,
     StylePreferenceResponse
@@ -226,23 +228,64 @@ async def get_user_stats(
     db: AsyncSession = Depends(get_db)
 ):
     """Get current user's statistics"""
-    
-    # In a real implementation, you would query for:
-    # - Number of outfit analyses
-    # - Number of wardrobe items
-    # - Favorite styles/colors
-    # - Usage patterns
-    # - etc.
-    
+
+    # Query actual counts from database
+    total_outfits_stmt = select(func.count(Outfit.id)).where(Outfit.user_id == current_user.id)
+    total_outfits_result = await db.execute(total_outfits_stmt)
+    total_outfits = total_outfits_result.scalar() or 0
+
+    favorite_outfits_stmt = select(func.count(Outfit.id)).where(
+        Outfit.user_id == current_user.id,
+        Outfit.is_favorite == True
+    )
+    favorite_outfits_result = await db.execute(favorite_outfits_stmt)
+    favorite_outfits = favorite_outfits_result.scalar() or 0
+
+    total_wardrobe_items_stmt = select(func.count(WardrobeItem.id)).where(WardrobeItem.user_id == current_user.id)
+    total_wardrobe_items_result = await db.execute(total_wardrobe_items_stmt)
+    total_wardrobe_items = total_wardrobe_items_result.scalar() or 0
+
     return {
         "user_id": current_user.id,
         "account_created": current_user.created_at,
         "is_premium": current_user.is_premium,
-        "total_outfits": 0,  # TODO: Query actual count
-        "total_wardrobe_items": 0,  # TODO: Query actual count
-        "total_combinations": 0,  # TODO: Query actual count
-        "favorite_outfits": 0,  # TODO: Query actual count
-        "analysis_count_this_month": 0,  # TODO: Query actual count
+        "total_outfits": total_outfits,
+        "total_wardrobe_items": total_wardrobe_items,
+        "total_combinations": 0,  # TODO: Query actual count from combinations table
+        "favorite_outfits": favorite_outfits,
+        "analysis_count_this_month": 0,  # TODO: Query actual count with date filter
+    }
+
+
+@router.get(
+    "/activity",
+    response_model=Dict[str, Any],
+    summary="Get user activity",
+    description="Get current user's fashion activity metrics for profile display"
+)
+async def get_user_activity(
+    current_user: User = Depends(get_current_user),
+    db: AsyncSession = Depends(get_db)
+):
+    """Get current user's activity data - used by frontend ProfileScreen"""
+
+    # Count total analyzed outfits
+    analyzed_outfits_stmt = select(func.count(Outfit.id)).where(Outfit.user_id == current_user.id)
+    analyzed_outfits_result = await db.execute(analyzed_outfits_stmt)
+    analyzed_outfits_count = analyzed_outfits_result.scalar() or 0
+
+    # Count saved/favorite outfits
+    saved_outfits_stmt = select(func.count(Outfit.id)).where(
+        Outfit.user_id == current_user.id,
+        Outfit.is_favorite == True
+    )
+    saved_outfits_result = await db.execute(saved_outfits_stmt)
+    saved_outfits_count = saved_outfits_result.scalar() or 0
+
+    return {
+        "analyzedOutfitsCount": analyzed_outfits_count,
+        "savedOutfitsCount": saved_outfits_count,
+        "user_id": current_user.id
     }
 
 
