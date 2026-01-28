@@ -2,10 +2,11 @@
 User management endpoints
 """
 
-from fastapi import APIRouter, Depends, HTTPException, status
+from fastapi import APIRouter, Depends, HTTPException, status, Query
 from sqlalchemy.ext.asyncio import AsyncSession
-from sqlalchemy import select, func
-from typing import Dict, Any
+from sqlalchemy import select, func, desc
+from typing import Dict, Any, List
+from datetime import datetime, timedelta
 
 from app.core.database import get_db
 from app.api.dependencies.auth import get_current_user
@@ -20,6 +21,7 @@ from app.schemas.user import (
     StylePreferenceUpdate,
     StylePreferenceResponse
 )
+from app.schemas.outfit import OutfitResponse
 
 router = APIRouter()
 
@@ -287,6 +289,46 @@ async def get_user_activity(
         "savedOutfitsCount": saved_outfits_count,
         "user_id": current_user.id
     }
+
+
+@router.get(
+    "/history",
+    response_model=List[OutfitResponse],
+    summary="Get user history",
+    description="Get user's outfit analysis history with optional filtering"
+)
+async def get_activity_history(
+    filter: str = Query("all", description="Filter history by: all, today, week, month"),
+    current_user: User = Depends(get_current_user),
+    db: AsyncSession = Depends(get_db)
+):
+    """Get user's outfit analysis history"""
+
+    # Base query
+    stmt = select(Outfit).where(Outfit.user_id == current_user.id)
+
+    # Apply time filters
+    now = datetime.utcnow()
+    if filter == "today":
+        start_of_day = now.replace(hour=0, minute=0, second=0, microsecond=0)
+        stmt = stmt.where(Outfit.created_at >= start_of_day)
+    elif filter == "week":
+        start_of_week = now - timedelta(days=7)
+        stmt = stmt.where(Outfit.created_at >= start_of_week)
+    elif filter == "month":
+        start_of_month = now - timedelta(days=30)
+        stmt = stmt.where(Outfit.created_at >= start_of_month)
+    # "all" doesn't add any filter
+
+    # Order by most recent first
+    stmt = stmt.order_by(desc(Outfit.created_at))
+
+    # Execute query
+    result = await db.execute(stmt)
+    outfits = result.scalars().all()
+
+    # Convert to response schema
+    return [OutfitResponse.model_validate(outfit) for outfit in outfits]
 
 
 @router.post(
