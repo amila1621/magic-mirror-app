@@ -1,6 +1,7 @@
 import { create } from 'zustand';
 import { persist } from 'zustand/middleware';
 import secureZustandStorage from '../../utils/secureZustandStorage';
+import Logger from '../../utils/logger';
 
 // Create auth store with persistence
 const useAuthStore = create(
@@ -17,7 +18,7 @@ const useAuthStore = create(
       loginStart: () => set({ isLoading: true, error: null }),
       
       loginSuccess: (userData) => {
-        console.log('🔵 Auth store loginSuccess called with:', JSON.stringify(userData, null, 2));
+        Logger.auth('Auth store loginSuccess called', userData);
         
         // Safely extract user data
         const user = userData?.user || userData || {};
@@ -28,7 +29,7 @@ const useAuthStore = create(
           subscription: user?.subscription_type || user?.subscription || 'free'
         };
         
-        console.log('🔵 Setting auth state: isLoggedIn = true');
+        Logger.debug('Setting auth state: isLoggedIn = true');
         set({ 
           isLoading: false, 
           isLoggedIn: true, 
@@ -36,7 +37,7 @@ const useAuthStore = create(
           token: userData?.token, 
           error: null 
         });
-        console.log('🔵 Auth state set successfully');
+        Logger.debug('Auth state set successfully');
       },
       
       loginFailure: (error) => set({ 
@@ -49,7 +50,7 @@ const useAuthStore = create(
         try {
           await secureZustandStorage.removeItem('auth-storage');
         } catch (error) {
-          console.error('Error clearing secure storage:', error);
+          Logger.error('Error clearing secure storage:', error);
         }
         
         set({ 
@@ -65,7 +66,7 @@ const useAuthStore = create(
       }),
       
       registerSuccess: (userData) => {
-        console.log('🔵 Auth store registerSuccess called with:', JSON.stringify(userData, null, 2));
+        Logger.auth('Auth store registerSuccess called', userData);
         
         // Safely extract user data
         const user = userData?.user || userData || {};
@@ -76,7 +77,7 @@ const useAuthStore = create(
           subscription: user?.subscription_type || user?.subscription || 'free'
         };
         
-        console.log('🔵 Setting auth state after registration: isLoggedIn = true');
+        Logger.debug('Setting auth state after registration: isLoggedIn = true');
         set({ 
           isLoading: false, 
           isLoggedIn: true, 
@@ -84,7 +85,7 @@ const useAuthStore = create(
           token: userData?.token, 
           error: null 
         });
-        console.log('🔵 Auth state set successfully after registration');
+        Logger.debug('Auth state set successfully after registration');
       },
       
       registerFailure: (error) => set({ 

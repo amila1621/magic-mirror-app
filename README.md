@@ -1,6 +1,6 @@
 # Fashion Insight App
 
-A React Native mobile application with Laravel backend that provides AI-powered fashion analysis and outfit recommendations.
+A React Native mobile application with Python FastAPI backend that provides AI-powered fashion analysis and outfit recommendations.
 
 ## 🚀 Features
 
@@ -20,75 +20,24 @@ A React Native mobile application with Laravel backend that provides AI-powered 
 - **Axios** for API calls
 - **React Native Elements** for UI components
 
-### Backend (Laravel)
-- **Laravel 12** with PHP 8.2
-- **MySQL** database
-- **Laravel Sanctum** for API authentication
+### Backend (Python FastAPI)
+- **Python 3.9+** with FastAPI
+- **MongoDB** database
+- **JWT** for API authentication
 - **Claude AI** integration for fashion analysis
-- **AWS S3** for image storage
+- **AWS** for deployment
 
 ## 📱 Project Structure
 
 - `frontend/` - React Native application built with Expo
-- `backend/` - Laravel API backend
-- `backend/deployment/` - AWS deployment scripts
+- `backend-python/` - Python FastAPI backend
 
 ## Prerequisites
 
 - Node.js 16+ and npm/yarn
-- PHP 8.1+ and Composer
-- MySQL 8.0+
+- Python 3.9+ (for backend development)
 
 ## Setup Instructions
-
-### Backend Setup (Laravel)
-
-1. Navigate to the backend directory:
-   ```
-   cd backend
-   ```
-
-2. Install PHP dependencies:
-   ```
-   composer install
-   ```
-
-3. Copy and configure environment file:
-   ```
-   cp .env.example .env
-   ```
-
-4. Generate application key (if not done already):
-   ```
-   php artisan key:generate
-   ```
-
-5. Configure your database in the `.env` file:
-   ```
-   DB_CONNECTION=mysql
-   DB_HOST=127.0.0.1
-   DB_PORT=3306
-   DB_DATABASE=fashion_insight
-   DB_USERNAME=your_db_username
-   DB_PASSWORD=your_db_password
-   ```
-
-6. Run database migrations:
-   ```
-   php artisan migrate
-   ```
-
-7. Seed the database with initial data (optional):
-   ```
-   php artisan db:seed
-   ```
-
-8. Start the Laravel development server:
-   ```
-   php artisan serve
-   ```
-
-   This will start the backend at http://localhost:8000
 
 ### Frontend Setup (React Native)
 
@@ -103,8 +52,9 @@ A React Native mobile application with Laravel backend that provides AI-powered 
    ```
 
 3. Configure the API URL:
-   - Check `.env` file or `src/api/apiClient.js` to verify the API_BASE_URL points to your local backend
-   - Default is `http://localhost:8000/api`
+   - Check `.env` file or `src/api/apiClient.js` to verify the API_BASE_URL points to your backend
+   - Production: `https://api.magicmirror.live/api/v1`
+   - Local: `http://localhost:8000/api/v1`
 
 4. Start the Expo development server:
    ```
@@ -122,48 +72,44 @@ The backend API provides the following endpoints:
 
 ### Authentication Endpoints
 
-- `POST /api/auth/register` - Register a new user
-- `POST /api/auth/login` - Login with credentials
-- `POST /api/auth/logout` - Logout (requires auth)
+- `POST /api/v1/auth/register` - Register a new user
+- `POST /api/v1/auth/login` - Login with credentials
+- `POST /api/v1/auth/logout` - Logout (requires auth)
 
 ### Outfit Analysis Endpoints
 
-- `POST /api/outfits/analyze` - Analyze an outfit from image
-- `GET /api/outfits` - List all outfit analyses
-- `GET /api/outfits/{id}` - Get specific outfit analysis
-- `PUT /api/outfits/{id}` - Update outfit details
-- `DELETE /api/outfits/{id}` - Delete an outfit
+- `POST /api/v1/outfits/analyze` - Analyze an outfit from image
+- `GET /api/v1/outfits` - List all outfit analyses
+- `GET /api/v1/outfits/{id}` - Get specific outfit analysis
+- `PUT /api/v1/outfits/{id}` - Update outfit details
+- `DELETE /api/v1/outfits/{id}` - Delete an outfit
 
 ### User Endpoints
 
-- `GET /api/user/profile` - Get user profile
-- `PUT /api/user/profile` - Update profile
-- `GET /api/user/style-preferences` - Get style preferences
-- `PUT /api/user/style-preferences` - Update style preferences
+- `GET /api/v1/user/profile` - Get user profile
+- `PUT /api/v1/user/profile` - Update profile
+- `GET /api/v1/user/style-preferences` - Get style preferences
+- `PUT /api/v1/user/style-preferences` - Update style preferences
 
 ### Subscription Endpoints
 
-- `GET /api/user/subscription` - Get subscription status
-- `POST /api/user/subscription` - Subscribe to premium plan
-- `DELETE /api/user/subscription` - Cancel subscription
+- `GET /api/v1/user/subscription` - Get subscription status
+- `POST /api/v1/user/subscription` - Subscribe to premium plan
+- `DELETE /api/v1/user/subscription` - Cancel subscription
 
 ## Troubleshooting
-
-### Cross-Origin (CORS) Issues
-
-If you encounter CORS issues, ensure:
-
-1. Backend CORS configuration in `config/cors.php` includes your frontend domain
-2. Sanctum stateful domains in `config/sanctum.php` include your frontend domain
-3. Session domain in `.env` is set correctly
 
 ### API Connection Issues
 
 If frontend can't connect to backend:
 
 1. Check that backend server is running at the expected URL
-2. Verify API URL in frontend configuration
+2. Verify API URL in frontend configuration (`src/api/apiClient.js`)
 3. Check for any network restrictions or firewall settings
+
+### Network Issues on Emulator
+
+For Android emulators, use `http://10.0.2.2:8000/api/v1` instead of `localhost`
 
 ## UI Components
 
@@ -208,35 +154,35 @@ export const SCREENS = {
     LOGIN: 'Login',
     REGISTER: 'Register',
     FORGOT_PASSWORD: 'ForgotPassword',
-    
+
     // Main navigation flow screens
     MAIN_STACK: 'MainStack',
     HOME: 'Home',
     CAMERA: 'Camera',
     INSIGHTS: 'Insights',
     PROFILE: 'Profile',
-    
+
     // Camera flow screens
     PHOTO_PREVIEW: 'PhotoPreview',
-    
+
     // Profile screens
     SETTINGS: 'Settings',
     EDIT_PROFILE: 'EditProfile',
     SUBSCRIPTION: 'Subscription',
-    
+
     // Insight screens
     INSIGHT_DETAILS: 'InsightDetails',
     TREND_REPORTS: 'TrendReports',
-    
+
     // Saved outfits and history
     LOOKBOOK: 'Lookbook',
     HISTORY: 'History',
-    
+
     // Outfit and style screens
     OUTFIT_DETAILS: 'OutfitDetails',
     STYLE_INSPIRATION: 'StyleInspiration',
     COLOR_TRENDS: 'ColorTrends',
-    
+
     // Test screens
     CONNECTION_TEST: 'ConnectionTest',
     API_TEST: 'ApiTest',
@@ -252,7 +198,7 @@ The app uses a combination of Stack and Tab navigators:
    - Conditionally renders auth screens or main app based on `isLoggedIn` state
    - Provides direct access to various standalone screens
 
-2. **Bottom Tab Navigator**: (`MainTabNavigator`) 
+2. **Bottom Tab Navigator**: (`MainTabNavigator`)
    - Accessible as a screen named "Main" in the Root Stack
    - Contains the primary app sections:
      - Home
@@ -305,6 +251,6 @@ navigation.reset({
 
 ## Additional Resources
 
-- [Laravel Documentation](https://laravel.com/docs)
+- [FastAPI Documentation](https://fastapi.tiangolo.com/)
 - [React Native Documentation](https://reactnative.dev/docs/getting-started)
 - [Expo Documentation](https://docs.expo.dev/)

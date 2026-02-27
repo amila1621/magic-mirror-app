@@ -2,6 +2,8 @@ import React, { useState, useEffect } from 'react';
 import { View, Text, TouchableOpacity, StyleSheet, ScrollView, Alert } from 'react-native';
 import { apiClient } from '../api';
 import useAuthStore from '../store/zustand/authStore';
+import { NETWORK_TEST_URL_1, NETWORK_TEST_URL_2 } from '@env';
+import Logger from '../utils/logger';
 
 // Network diagnostic component to help debug API connection issues
 export default function NetworkDiagnostic() {
@@ -11,10 +13,9 @@ export default function NetworkDiagnostic() {
 
   const testUrls = [
     'https://api.magicmirror.live/api/v1/health',
-    'http://192.168.121.94:8000/api/status',
-    'http://localhost:8000/api/status',
-    'http://10.0.2.2:8000/api/status',
-  ];
+    NETWORK_TEST_URL_1,
+    NETWORK_TEST_URL_2,
+  ].filter(Boolean);
 
   const runNetworkTest = async () => {
     setIsRunning(true);
@@ -25,7 +26,7 @@ export default function NetworkDiagnostic() {
     // Test each URL
     for (const url of testUrls) {
       try {
-        console.log(`Testing: ${url}`);
+        Logger.debug(`Testing: ${url}`);
         
         const response = await fetch(url, {
           method: 'GET',

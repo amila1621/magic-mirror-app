@@ -14,7 +14,7 @@ const authApi = {
       // Call the API
       const response = await apiClient.post('/auth/register', userData);
       
-      console.log('🔵 Registration API response:', JSON.stringify(response, null, 2));
+      Logger.auth(' Registration API response:', JSON.stringify(response, null, 2));
       
       // Extract token (support both Laravel and Python backends)
       const token = response.access_token || response.token;
@@ -30,7 +30,7 @@ const authApi = {
           subscription_type: response.subscription_type || 'free'
         };
         
-        console.log('🔵 Extracted user data:', JSON.stringify(user, null, 2));
+        Logger.auth(' Extracted user data:', JSON.stringify(user, null, 2));
         
         // Store the auth token and user data
         await AsyncStorage.setItem('auth_token', token);
@@ -47,7 +47,7 @@ const authApi = {
     } catch (error) {
       // Update Zustand store with error
       useAuthStore.getState().registerFailure(error.message || 'Registration failed');
-      console.error('Registration error:', error);
+      Logger.error('Registration error:', error);
       throw error;
     }
   },
@@ -62,7 +62,7 @@ const authApi = {
       // Call the API
       const response = await apiClient.post('/auth/login', credentials);
       
-      console.log('🔵 Login API response:', JSON.stringify(response, null, 2));
+      Logger.auth(' Login API response:', JSON.stringify(response, null, 2));
       
       // Extract token (support both Laravel and Python backends)
       const token = response.access_token || response.token;
@@ -78,7 +78,7 @@ const authApi = {
           subscription_type: response.subscription_type || 'free'
         };
         
-        console.log('🔵 Extracted user data for login:', JSON.stringify(user, null, 2));
+        Logger.auth(' Extracted user data for login:', JSON.stringify(user, null, 2));
         
         // Store the auth token and user data
         await AsyncStorage.setItem('auth_token', token);
@@ -95,7 +95,7 @@ const authApi = {
     } catch (error) {
       // Update Zustand store with error
       useAuthStore.getState().loginFailure(error.message || 'Login failed');
-      console.error('Login error:', error);
+      Logger.error('Login error:', error);
       throw error;
     }
   },
@@ -118,7 +118,7 @@ const authApi = {
       
       return response;
     } catch (error) {
-      console.error('Logout error:', error);
+      Logger.error('Logout error:', error);
       
       // Even if the API call fails, still clear local storage and update store
       await AsyncStorage.removeItem('auth_token');
@@ -135,7 +135,7 @@ const authApi = {
       const token = await AsyncStorage.getItem('auth_token');
       return !!token; // Convert to boolean
     } catch (error) {
-      console.error('Auth check error:', error);
+      Logger.error('Auth check error:', error);
       return false;
     }
   },
@@ -146,7 +146,7 @@ const authApi = {
       const userData = await AsyncStorage.getItem('user_data');
       return userData ? JSON.parse(userData) : null;
     } catch (error) {
-      console.error('Get user data error:', error);
+      Logger.error('Get user data error:', error);
       return null;
     }
   },
@@ -157,7 +157,7 @@ const authApi = {
       const response = await apiClient.post('/auth/forgot-password', { email });
       return response;
     } catch (error) {
-      console.error('Forgot password error:', error);
+      Logger.error('Forgot password error:', error);
       throw error;
     }
   },
@@ -168,7 +168,7 @@ const authApi = {
       const response = await apiClient.post('/auth/reset-password', resetData);
       return response;
     } catch (error) {
-      console.error('Reset password error:', error);
+      Logger.error('Reset password error:', error);
       throw error;
     }
   },
@@ -179,7 +179,7 @@ const authApi = {
       const response = await apiClient.post('/auth/verify-reset-token', { token });
       return response;
     } catch (error) {
-      console.error('Verify reset token error:', error);
+      Logger.error('Verify reset token error:', error);
       throw error;
     }
   },
@@ -190,7 +190,7 @@ const authApi = {
       const response = await apiClient.post('/auth/send-email-verification');
       return response;
     } catch (error) {
-      console.error('Send email verification error:', error);
+      Logger.error('Send email verification error:', error);
       throw error;
     }
   },
@@ -211,7 +211,7 @@ const authApi = {
       
       return response;
     } catch (error) {
-      console.error('Verify email error:', error);
+      Logger.error('Verify email error:', error);
       throw error;
     }
   },
@@ -222,7 +222,7 @@ const authApi = {
       const response = await apiClient.post('/auth/change-password', passwordData);
       return response;
     } catch (error) {
-      console.error('Change password error:', error);
+      Logger.error('Change password error:', error);
       throw error;
     }
   },
@@ -243,7 +243,7 @@ const authApi = {
       
       return response;
     } catch (error) {
-      console.error('Update profile error:', error);
+      Logger.error('Update profile error:', error);
       throw error;
     }
   },
@@ -270,7 +270,7 @@ const authApi = {
       
       return response;
     } catch (error) {
-      console.error('Refresh token error:', error);
+      Logger.error('Refresh token error:', error);
       throw error;
     }
   },
@@ -290,7 +290,7 @@ const authApi = {
       
       return response;
     } catch (error) {
-      console.error('Delete account error:', error);
+      Logger.error('Delete account error:', error);
       throw error;
     }
   },
@@ -300,42 +300,42 @@ const authApi = {
     try {
       const response = await apiClient.post(`/auth/oauth/${provider}`, oauthData);
       
-      console.log('🔵 OAuth backend response:', JSON.stringify(response, null, 2));
+      Logger.auth(' OAuth backend response:', JSON.stringify(response, null, 2));
       
       // Extract token from response.data (since apiClient returns full response)
       const token = response.data?.access_token || response.data?.token || response.access_token || response.token;
       const user = response.data?.user || response.user;
       
-      console.log('🔵 Extracted token:', token ? `EXISTS (${token.substring(0, 20)}...)` : '❌ MISSING');
-      console.log('🔵 Extracted user:', user ? user.email : '❌ MISSING');
+      Logger.auth(' Extracted token:', token ? `EXISTS (${token.substring(0, 20)}...)` : '❌ MISSING');
+      Logger.auth(' Extracted user:', user ? user.email : '❌ MISSING');
       
       // Check if gender selection is needed (gender is null or undefined)
       const needsGenderSelection = user && (user.gender === null || user.gender === undefined);
       
-      console.log('🔵 User gender:', user?.gender);
-      console.log('🔵 Needs gender selection:', needsGenderSelection);
+      Logger.auth(' User gender:', user?.gender);
+      Logger.auth(' Needs gender selection:', needsGenderSelection);
       
       // If successful, update auth state (but only if gender selection is not needed)
       if (response && token && user) {
-        console.log('🔵 Token and user found, storing in AsyncStorage...');
+        Logger.auth(' Token and user found, storing in AsyncStorage...');
         
         // Always store the auth token and user data
         await AsyncStorage.setItem('auth_token', token);
         await AsyncStorage.setItem('user_data', JSON.stringify(user));
         
-        console.log('🔵 Stored in AsyncStorage successfully');
+        Logger.auth(' Stored in AsyncStorage successfully');
         
         // Only update Zustand store (which triggers navigation) if gender selection is not needed
         if (!needsGenderSelection) {
-          console.log('🔵 No gender selection needed, updating auth state...');
+          Logger.auth(' No gender selection needed, updating auth state...');
           const loginSuccess = useAuthStore.getState().loginSuccess;
           loginSuccess({
             user: user,
             token: token
           });
-          console.log('🔵 Auth state updated successfully');
+          Logger.auth(' Auth state updated successfully');
         } else {
-          console.log('🔵 Gender selection needed, deferring auth state update');
+          Logger.auth(' Gender selection needed, deferring auth state update');
           // Return response with needs_gender_selection flag
           return {
             ...response.data,
@@ -343,14 +343,14 @@ const authApi = {
           };
         }
       } else {
-        console.log('🔴 Missing required data:');
-        console.log('  - Token:', token ? 'EXISTS' : '❌ MISSING');
-        console.log('  - User:', user ? 'EXISTS' : '❌ MISSING');
+        Logger.log('🔴 Missing required data:');
+        Logger.log('  - Token:', token ? 'EXISTS' : '❌ MISSING');
+        Logger.log('  - User:', user ? 'EXISTS' : '❌ MISSING');
       }
       
       return response.data || response;
     } catch (error) {
-      console.error(`OAuth ${provider} login error:`, error);
+      Logger.error(`OAuth ${provider} login error:`, error);
       throw error;
     }
   },
@@ -371,7 +371,7 @@ const authApi = {
       
       return response;
     } catch (error) {
-      console.error(`Link OAuth ${provider} error:`, error);
+      Logger.error(`Link OAuth ${provider} error:`, error);
       throw error;
     }
   },
@@ -392,7 +392,7 @@ const authApi = {
       
       return response;
     } catch (error) {
-      console.error(`Unlink OAuth ${provider} error:`, error);
+      Logger.error(`Unlink OAuth ${provider} error:`, error);
       throw error;
     }
   },
@@ -403,7 +403,7 @@ const authApi = {
       const response = await apiClient.get('/auth/sessions');
       return response;
     } catch (error) {
-      console.error('Get sessions error:', error);
+      Logger.error('Get sessions error:', error);
       throw error;
     }
   },
@@ -414,7 +414,7 @@ const authApi = {
       const response = await apiClient.delete(`/auth/sessions/${sessionId}`);
       return response;
     } catch (error) {
-      console.error('Revoke session error:', error);
+      Logger.error('Revoke session error:', error);
       throw error;
     }
   },
@@ -434,12 +434,13 @@ const authApi = {
         
         // Update Zustand store
         const updateUser = useAuthStore.getState().updateUser;
+import Logger from '../utils/logger';
         updateUser(userData);
       }
       
       return response;
     } catch (error) {
-      console.error('Update gender error:', error);
+      Logger.error('Update gender error:', error);
       throw error;
     }
   }

@@ -26,7 +26,7 @@ class ErrorHandler {
     const errorData = error.response?.data || error.responseData || {};
     const errorMessage = errorData.message || error.message || 'Unknown error occurred';
     
-    console.log(`Error Handler - Status: ${statusCode}, Message: ${errorMessage}`, error);
+    Logger.log(`Error Handler - Status: ${statusCode}, Message: ${errorMessage}`, error);
     
     switch (statusCode) {
       case 400:
@@ -296,6 +296,7 @@ class ErrorHandler {
    */
   static handleNetworkError(error, retryCallback) {
     const isNetworkError = error.message === 'Network Error' || 
+import Logger from '../utils/logger';
                           error.code === 'NETWORK_ERROR' ||
                           !navigator.onLine;
     

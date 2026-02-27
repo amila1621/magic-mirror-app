@@ -6,6 +6,10 @@
 
 set -e
 
+# Get the directory where this script is located
+SCRIPT_DIR="$( cd "$( dirname "${BASH_SOURCE[0]}" )" && pwd )"
+cd "$SCRIPT_DIR"
+
 # Configuration
 DOCKER_USERNAME="itintdoc"
 IMAGE_NAME="fashion-insight-backend"
@@ -14,6 +18,7 @@ FULL_IMAGE="$DOCKER_USERNAME/$IMAGE_NAME:$TAG"
 
 echo "🐳 Building and Pushing AMD64 Docker Image"
 echo "📦 Image: $FULL_IMAGE"
+echo "📁 Working directory: $SCRIPT_DIR"
 echo ""
 
 # Check if Docker is running

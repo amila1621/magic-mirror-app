@@ -50,10 +50,11 @@
   },
   "devDependencies": {
     "@babel/core": "^7.23.9",
-    "@react-native-community/cli": "^12.3.2",
+    "@react-native-community/cli": "^20.1.2",
     "@testing-library/jest-native": "^5.4.3",
     "@testing-library/react-native": "^13.2.0",
     "babel-plugin-transform-inline-environment-variables": "^0.4.4",
+    "babel-plugin-transform-remove-console": "^6.9.4",
     "identity-obj-proxy": "^3.0.0",
     "jest": "~29.7.0",
     "jest-expo": "~53.0.10",

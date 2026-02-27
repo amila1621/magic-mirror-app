@@ -28,7 +28,7 @@ const retryRequest = async (apiCall, cacheKey = null, retries = MAX_RETRIES) => 
           timestamp: Date.now()
         }));
       } catch (cacheError) {
-        console.log('Error caching data:', cacheError);
+        Logger.log('Error caching data:', cacheError);
       }
     }
     
@@ -40,17 +40,17 @@ const retryRequest = async (apiCall, cacheKey = null, retries = MAX_RETRIES) => 
         const cachedData = await AsyncStorage.getItem(cacheKey);
         if (cachedData) {
           const parsed = JSON.parse(cachedData);
-          console.log(`Using cached data for ${cacheKey} from ${new Date(parsed.timestamp)}`);
+          Logger.log(`Using cached data for ${cacheKey} from ${new Date(parsed.timestamp)}`);
           return parsed.data;
         }
       } catch (cacheError) {
-        console.log('Error reading cache:', cacheError);
+        Logger.log('Error reading cache:', cacheError);
       }
     }
     
     // Only retry on network errors
     if (error.message === 'Network Error' && retries > 0) {
-      console.log(`Network error, retrying... (${MAX_RETRIES - retries + 1}/${MAX_RETRIES})`);
+      Logger.log(`Network error, retrying... (${MAX_RETRIES - retries + 1}/${MAX_RETRIES})`);
       // Wait before retrying
       await new Promise(resolve => setTimeout(resolve, RETRY_DELAY));
       return retryRequest(apiCall, cacheKey, retries - 1);
@@ -65,10 +65,10 @@ const outfitApi = {
   analyzeOutfit: async (imageUri, occasion) => {
     return retryRequest(async () => {
       try {
-        console.log('🔍 ANALYZE OUTFIT REQUEST');
-        console.log('Image URI:', imageUri);
-        console.log('Occasion:', occasion);
-        console.log('API Base URL:', apiClient.defaults.baseURL);
+        Logger.debug(' ANALYZE OUTFIT REQUEST');
+        Logger.log('Image URI:', imageUri);
+        Logger.log('Occasion:', occasion);
+        Logger.log('API Base URL:', apiClient.defaults.baseURL);
         
         // Create form data for image upload
         const formData = new FormData();
@@ -78,8 +78,8 @@ const outfitApi = {
         const match = /\.(\w+)$/.exec(filename);
         const type = match ? `image/${match[1]}` : 'image/jpeg';
         
-        console.log('Image filename:', filename);
-        console.log('Image type:', type);
+        Logger.log('Image filename:', filename);
+        Logger.log('Image type:', type);
         
         formData.append('image', {
           uri: imageUri,
@@ -96,10 +96,10 @@ const outfitApi = {
         
         // Get auth token from Zustand store
         const authToken = useAuthStore.getState().token;
-        console.log('Auth token present:', !!authToken);
-        console.log('Auth token (first 20 chars):', authToken?.substring(0, 20) + '...');
+        Logger.log('Auth token present:', !!authToken);
+        Logger.log('Auth token (first 20 chars):', authToken?.substring(0, 20) + '...');
         
-        console.log('🚀 Sending request to /outfits/analyze');
+        Logger.log('🚀 Sending request to /outfits/analyze');
         
         // Make the API request with form data and explicit authorization
         const response = await apiClient.post('/outfits/analyze', formData, {
@@ -109,9 +109,9 @@ const outfitApi = {
           },
         });
         
-        console.log('✅ Analysis response received');
-        console.log('Response status:', response.status);
-        console.log('Response data keys:', Object.keys(response.data || {}));
+        Logger.debug(' Analysis response received');
+        Logger.log('Response status:', response.status);
+        Logger.log('Response data keys:', Object.keys(response.data || {}));
         
         // Enhanced response processing for Python backend
         return {
@@ -139,8 +139,8 @@ const outfitApi = {
           }
         };
       } catch (error) {
-        console.error('❌ Outfit analysis error:', error);
-        console.error('Error details:', {
+        Logger.error('❌ Outfit analysis error:', error);
+        Logger.error('Error details:', {
           message: error.message,
           response: error.response?.data,
           status: error.response?.status,
@@ -241,7 +241,7 @@ const outfitApi = {
           }
         };
       } catch (error) {
-        console.error('Base64 outfit analysis error:', error);
+        Logger.error('Base64 outfit analysis error:', error);
         throw error;
       }
     });
@@ -251,15 +251,15 @@ const outfitApi = {
   getOutfits: async () => {
     return retryRequest(async () => {
       try {
-        console.log('\n📋 === GET OUTFITS REQUEST ===');
+        Logger.log('\n📋 === GET OUTFITS REQUEST ===');
         const authToken = useAuthStore.getState().token;
-        console.log('🔐 Token at request time:', authToken ? `EXISTS (${authToken.substring(0, 20)}...)` : '❌ MISSING');
+        Logger.auth(' Token at request time:', authToken ? `EXISTS (${authToken.substring(0, 20)}...)` : '❌ MISSING');
         
         const response = await apiClient.get('/outfits');
-        console.log('✅ GET /outfits SUCCESS:', response.data);
+        Logger.debug(' GET /outfits SUCCESS:', response.data);
         return response;
       } catch (error) {
-        console.error('❌ GET /outfits ERROR:', error.response?.status, error.response?.data || error.message);
+        Logger.error('❌ GET /outfits ERROR:', error.response?.status, error.response?.data || error.message);
         throw error;
       }
     }, CACHE_KEYS.OUTFITS);
@@ -272,7 +272,7 @@ const outfitApi = {
         const response = await apiClient.get(`/outfits/${outfitId}`);
         return response;
       } catch (error) {
-        console.error(`Get outfit ${outfitId} error:`, error);
+        Logger.error(`Get outfit ${outfitId} error:`, error);
         throw error;
       }
     }, `${CACHE_KEYS.OUTFIT_DETAILS}${outfitId}`);
@@ -285,7 +285,7 @@ const outfitApi = {
         const response = await apiClient.get('/outfits/lookbook');
         return response;
       } catch (error) {
-        console.error('Get lookbook error:', error);
+        Logger.error('Get lookbook error:', error);
         throw error;
       }
     }, CACHE_KEYS.LOOKBOOK);
@@ -298,7 +298,7 @@ const outfitApi = {
         const response = await apiClient.put(`/outfits/${outfitId}`, data);
         return response;
       } catch (error) {
-        console.error(`Update outfit ${outfitId} error:`, error);
+        Logger.error(`Update outfit ${outfitId} error:`, error);
         throw error;
       }
     });
@@ -311,7 +311,7 @@ const outfitApi = {
         const response = await apiClient.delete(`/outfits/${outfitId}`);
         return response;
       } catch (error) {
-        console.error(`Delete outfit ${outfitId} error:`, error);
+        Logger.error(`Delete outfit ${outfitId} error:`, error);
         throw error;
       }
     });
@@ -358,7 +358,7 @@ const outfitApi = {
         
         return response;
       } catch (error) {
-        console.error('Save to lookbook error:', error);
+        Logger.error('Save to lookbook error:', error);
         throw error;
       }
     });
@@ -405,7 +405,7 @@ const outfitApi = {
         
         return response;
       } catch (error) {
-        console.error('Style analysis error:', error);
+        Logger.error('Style analysis error:', error);
         throw error;
       }
     });
@@ -452,7 +452,7 @@ const outfitApi = {
         
         return response;
       } catch (error) {
-        console.error('Color analysis error:', error);
+        Logger.error('Color analysis error:', error);
         throw error;
       }
     });
@@ -465,7 +465,7 @@ const outfitApi = {
         const response = await apiClient.post('/outfits/recommendations', preferences);
         return response;
       } catch (error) {
-        console.error('Get recommendations error:', error);
+        Logger.error('Get recommendations error:', error);
         throw error;
       }
     });
@@ -478,7 +478,7 @@ const outfitApi = {
         const response = await apiClient.get(`/outfits/trends?category=${category}`);
         return response;
       } catch (error) {
-        console.error('Get style trends error:', error);
+        Logger.error('Get style trends error:', error);
         throw error;
       }
     });
@@ -491,7 +491,7 @@ const outfitApi = {
         const response = await apiClient.get(`/outfits/${outfitId}/colors`);
         return response;
       } catch (error) {
-        console.error('Get color palette error:', error);
+        Logger.error('Get color palette error:', error);
         throw error;
       }
     });
@@ -504,7 +504,7 @@ const outfitApi = {
         const response = await apiClient.get(`/outfits/${outfitId}/match-score`);
         return response;
       } catch (error) {
-        console.error('Get match score error:', error);
+        Logger.error('Get match score error:', error);
         throw error;
       }
     });
@@ -517,7 +517,7 @@ const outfitApi = {
         const response = await apiClient.post(`/outfits/${outfitId}/share`, shareData);
         return response;
       } catch (error) {
-        console.error('Share outfit error:', error);
+        Logger.error('Share outfit error:', error);
         throw error;
       }
     });
@@ -530,7 +530,7 @@ const outfitApi = {
         const response = await apiClient.get(`/outfits/history?page=${page}&limit=${limit}`);
         return response;
       } catch (error) {
-        console.error('Get outfit history error:', error);
+        Logger.error('Get outfit history error:', error);
         throw error;
       }
     });
@@ -547,7 +547,7 @@ const outfitApi = {
         const response = await apiClient.get(`/outfits/search?${params}`);
         return response;
       } catch (error) {
-        console.error('Search outfits error:', error);
+        Logger.error('Search outfits error:', error);
         throw error;
       }
     });
@@ -560,7 +560,7 @@ const outfitApi = {
         const response = await apiClient.get(`/outfits/${outfitId}/similar?limit=${limit}`);
         return response;
       } catch (error) {
-        console.error('Get similar outfits error:', error);
+        Logger.error('Get similar outfits error:', error);
         throw error;
       }
     });
@@ -573,7 +573,7 @@ const outfitApi = {
         const response = await apiClient.post(`/outfits/${outfitId}/rate`, { rating });
         return response;
       } catch (error) {
-        console.error('Rate outfit error:', error);
+        Logger.error('Rate outfit error:', error);
         throw error;
       }
     });
@@ -583,10 +583,11 @@ const outfitApi = {
   clearCache: async () => {
     try {
       const keys = Object.values(CACHE_KEYS);
+import Logger from '../utils/logger';
       await AsyncStorage.multiRemove(keys);
-      console.log('Outfit cache cleared');
+      Logger.log('Outfit cache cleared');
     } catch (error) {
-      console.error('Error clearing outfit cache:', error);
+      Logger.error('Error clearing outfit cache:', error);
     }
   },
 
@@ -600,7 +601,7 @@ const outfitApi = {
     // }, 'user_analysis_history');
     
     // For now, return empty array to avoid 404 errors
-    console.log('getUserAnalysisHistory: Backend endpoint not implemented yet');
+    Logger.log('getUserAnalysisHistory: Backend endpoint not implemented yet');
     return [];
   }
 };

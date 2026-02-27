@@ -16,7 +16,7 @@ settings = get_settings()
 pwd_context = CryptContext(
     schemes=["bcrypt"], 
     deprecated="auto",
-    bcrypt__rounds=12,
+    bcrypt__rounds=14,
     bcrypt__ident="2b"
 )
 

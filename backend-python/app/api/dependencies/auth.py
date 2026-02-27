@@ -10,6 +10,7 @@ from typing import Optional
 
 from app.core.database import get_db
 from app.core.security import verify_token
+from app.services.token_blacklist_service import token_blacklist_service
 from app.models.user import User
 
 security = HTTPBearer()
@@ -24,6 +25,10 @@ async def get_current_user_optional(
         return None
         
     try:
+        # Check if token is blacklisted
+        if await token_blacklist_service.is_token_blacklisted(credentials.credentials):
+            return None
+            
         user_id = verify_token(credentials.credentials)
         stmt = select(User).where(User.id == int(user_id))
         result = await db.execute(stmt)
@@ -50,6 +55,14 @@ async def get_current_user(
         )
     
     try:
+        # Check if token is blacklisted
+        if await token_blacklist_service.is_token_blacklisted(credentials.credentials):
+            raise HTTPException(
+                status_code=status.HTTP_401_UNAUTHORIZED,
+                detail="Token has been invalidated",
+                headers={"WWW-Authenticate": "Bearer"},
+            )
+            
         user_id = verify_token(credentials.credentials)
         stmt = select(User).where(User.id == int(user_id))
         result = await db.execute(stmt)

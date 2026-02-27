@@ -14,6 +14,7 @@ import cv2
 import numpy as np
 from anthropic import AsyncAnthropic
 import httpx
+from fastapi import HTTPException
 
 from app.core.config import get_settings
 from app.core.cache_decorators import cache_result, cache_if_successful
@@ -367,13 +368,38 @@ class AIAnalysisService:
                 return message.content[0].text
                 
             except Exception as e:
+                # Handle specific Anthropic API errors
+                if hasattr(e, 'status_code'):
+                    if e.status_code == 400 and 'credit balance is too low' in str(e):
+                        logger.error("Claude API credit balance insufficient")
+                        raise HTTPException(
+                            status_code=503,
+                            detail="AI analysis service temporarily unavailable due to insufficient API credits. Please contact support."
+                        )
+                    elif e.status_code == 401:
+                        logger.error("Claude API authentication failed")
+                        raise HTTPException(
+                            status_code=503,
+                            detail="AI analysis service authentication error. Please contact support."
+                        )
+                    elif e.status_code == 429:
+                        logger.error("Claude API rate limit exceeded")
+                        raise HTTPException(
+                            status_code=503,
+                            detail="AI analysis service is experiencing high demand. Please try again in a few minutes."
+                        )
+                
                 if attempt < max_retries - 1:
                     delay = base_delay * (2 ** attempt)
                     logger.warning(f"Claude API attempt {attempt + 1} failed, retrying in {delay}s: {e}")
                     await asyncio.sleep(delay)
                     continue
                 else:
-                    raise e
+                    logger.error(f"Claude API failed after {max_retries} attempts: {e}")
+                    raise HTTPException(
+                        status_code=503,
+                        detail="AI analysis service temporarily unavailable. Please try again later."
+                    )
     
     def _parse_claude_response(self, response_text: str) -> Dict[str, Any]:
         """Parse and validate Claude's JSON response"""

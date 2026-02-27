@@ -169,4 +169,34 @@ backend-python/docker-compose.simple.yml
 backend-python/Dockerfile.simple
 backend-python/minimal_start.py
 backend-python/docker-compose.aws.yml
-backend-python/docker-compose.aws.yml
+
+# Security: Additional security exclusions
+**/.env.local
+**/.env.*.local
+**/security-audit-*.json
+**/vulnerability-report-*.txt
+**/console-logs-*.txt
+**/test-security-*.js
+**/penetration-test-*
+
+# Security: Code analysis reports
+**/sonarqube-report/
+**/security-scan-results/
+**/*security-report*
+
+# Security: Sensitive configuration backups
+**/*.key.backup
+**/*.cert.backup
+**/*.pem.backup
+**/secrets-backup/
+**/config-backup/
+
+# Security: API testing tools output
+**/postman-collections/sensitive/
+**/insomnia-workspace/sensitive/
+**/api-tests-sensitive/
+
+# Security: Development certificates
+**/dev-certs/
+**/localhost.key
+**/localhost.crt

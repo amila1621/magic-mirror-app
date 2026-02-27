@@ -28,7 +28,7 @@ class LocalPhotoStorage {
       
       this.initialized = true;
     } catch (error) {
-      console.error('Failed to initialize local photo storage:', error);
+      Logger.error('Failed to initialize local photo storage:', error);
     }
   }
 
@@ -37,7 +37,7 @@ class LocalPhotoStorage {
       const indexData = await AsyncStorage.getItem(PHOTOS_INDEX_KEY);
       this.photosIndex = indexData ? JSON.parse(indexData) : {};
     } catch (error) {
-      console.error('Failed to load photos index:', error);
+      Logger.error('Failed to load photos index:', error);
       this.photosIndex = {};
     }
   }
@@ -46,7 +46,7 @@ class LocalPhotoStorage {
     try {
       await AsyncStorage.setItem(PHOTOS_INDEX_KEY, JSON.stringify(this.photosIndex));
     } catch (error) {
-      console.error('Failed to save photos index:', error);
+      Logger.error('Failed to save photos index:', error);
     }
   }
 
@@ -101,7 +101,7 @@ class LocalPhotoStorage {
         photoRecord,
       };
     } catch (error) {
-      console.error('Failed to save photo locally:', error);
+      Logger.error('Failed to save photo locally:', error);
       return {
         success: false,
         error: error.message,
@@ -141,7 +141,7 @@ class LocalPhotoStorage {
         uri: photoRecord.localPath,
       };
     } catch (error) {
-      console.error('Failed to get local photo:', error);
+      Logger.error('Failed to get local photo:', error);
       return {
         success: false,
         error: error.message,
@@ -175,7 +175,7 @@ class LocalPhotoStorage {
         message: 'Photo deleted successfully',
       };
     } catch (error) {
-      console.error('Failed to delete local photo:', error);
+      Logger.error('Failed to delete local photo:', error);
       return {
         success: false,
         error: error.message,
@@ -217,7 +217,7 @@ class LocalPhotoStorage {
         count: validPhotos.length,
       };
     } catch (error) {
-      console.error('Failed to get all local photos:', error);
+      Logger.error('Failed to get all local photos:', error);
       return {
         success: false,
         error: error.message,
@@ -244,7 +244,7 @@ class LocalPhotoStorage {
         mimeType: 'image/jpeg',
       };
     } catch (error) {
-      console.error('Failed to convert photo to base64:', error);
+      Logger.error('Failed to convert photo to base64:', error);
       return {
         success: false,
         error: error.message,
@@ -260,7 +260,7 @@ class LocalPhotoStorage {
         await this.cleanupOldestPhotos();
       }
     } catch (error) {
-      console.error('Failed to ensure storage space:', error);
+      Logger.error('Failed to ensure storage space:', error);
     }
   }
 
@@ -278,7 +278,7 @@ class LocalPhotoStorage {
       
       return totalSize;
     } catch (error) {
-      console.error('Failed to calculate total size:', error);
+      Logger.error('Failed to calculate total size:', error);
       return 0;
     }
   }
@@ -297,7 +297,7 @@ class LocalPhotoStorage {
         await this.deleteLocalPhoto(photos[i].id);
       }
     } catch (error) {
-      console.error('Failed to cleanup oldest photos:', error);
+      Logger.error('Failed to cleanup oldest photos:', error);
     }
   }
 
@@ -319,10 +319,10 @@ class LocalPhotoStorage {
       }
       
       if (orphanedFiles.length > 0) {
-        console.log(`Cleaned up ${orphanedFiles.length} orphaned photo files`);
+        Logger.log(`Cleaned up ${orphanedFiles.length} orphaned photo files`);
       }
     } catch (error) {
-      console.error('Failed to cleanup orphaned files:', error);
+      Logger.error('Failed to cleanup orphaned files:', error);
     }
   }
 
@@ -346,7 +346,7 @@ class LocalPhotoStorage {
         },
       };
     } catch (error) {
-      console.error('Failed to get storage stats:', error);
+      Logger.error('Failed to get storage stats:', error);
       return {
         success: false,
         error: error.message,
@@ -362,6 +362,7 @@ class LocalPhotoStorage {
 
       // Delete all photo files
       const photos = Object.values(this.photosIndex);
+import Logger from '../utils/logger';
       for (const photo of photos) {
         await FileSystem.deleteAsync(photo.localPath, { idempotent: true });
       }
@@ -375,7 +376,7 @@ class LocalPhotoStorage {
         message: 'All photos cleared successfully',
       };
     } catch (error) {
-      console.error('Failed to clear all photos:', error);
+      Logger.error('Failed to clear all photos:', error);
       return {
         success: false,
         error: error.message,

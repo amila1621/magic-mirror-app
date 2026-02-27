@@ -2,7 +2,7 @@
 Authentication endpoints
 """
 
-from fastapi import APIRouter, Depends, HTTPException, status
+from fastapi import APIRouter, Depends, HTTPException, status, Request
 from sqlalchemy.ext.asyncio import AsyncSession
 from typing import Dict, Any
 import json
@@ -21,6 +21,7 @@ from app.schemas.auth import (
 )
 from app.services.auth_service import AuthService
 from app.api.dependencies.auth import get_current_user
+from app.services.token_blacklist_service import token_blacklist_service
 from app.models.user import User
 
 router = APIRouter()
@@ -154,16 +155,30 @@ async def refresh_token(
     description="Logout current user (invalidate tokens)"
 )
 async def logout(
+    request: Request,
     current_user: User = Depends(get_current_user)
 ):
-    """Logout current user"""
+    """Logout current user and invalidate token"""
     
-    # In a real implementation, you might:
-    # 1. Add tokens to a blacklist/redis
-    # 2. Clear refresh tokens from database
-    # 3. Log the logout event
-    
-    return {"message": "Logged out successfully"}
+    try:
+        # Extract token from Authorization header
+        auth_header = request.headers.get("Authorization")
+        if auth_header and auth_header.startswith("Bearer "):
+            token = auth_header.split(" ")[1]
+            
+            # Blacklist the current token
+            success = await token_blacklist_service.blacklist_token(token, current_user.id)
+            
+            if success:
+                return {"message": "Logged out successfully"}
+            else:
+                return {"message": "Logout completed, but token may still be valid"}
+        else:
+            return {"message": "No valid token found to invalidate"}
+            
+    except Exception as e:
+        # Even if blacklisting fails, consider logout successful for UX
+        return {"message": "Logged out successfully"}
 
 
 @router.get(

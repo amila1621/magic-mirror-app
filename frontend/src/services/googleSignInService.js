@@ -10,9 +10,9 @@ class GoogleSignInService {
 
   configure() {
     try {
-      console.log('Google Sign-In configured successfully');
-      console.log('Platform:', Platform.OS);
-      console.log('Web Client ID:', GOOGLE_CONFIG.webClientId);
+      Logger.log('Google Sign-In configured successfully');
+      Logger.log('Platform:', Platform.OS);
+      Logger.log('Web Client ID:', GOOGLE_CONFIG.webClientId);
       
       // Configure native Google Sign-In with platform-specific client IDs
       const config = {
@@ -25,23 +25,23 @@ class GoogleSignInService {
       // Add iOS client ID if on iOS
       if (Platform.OS === 'ios' && GOOGLE_CONFIG.iosClientId) {
         config.iosClientId = GOOGLE_CONFIG.iosClientId;
-        console.log('iOS Client ID:', GOOGLE_CONFIG.iosClientId);
+        Logger.log('iOS Client ID:', GOOGLE_CONFIG.iosClientId);
       }
       
       // Add Android client ID if on Android (optional but recommended)
       if (Platform.OS === 'android' && GOOGLE_CONFIG.androidClientId) {
         // Note: For Android, the client ID is matched via SHA-1 fingerprint
         // The webClientId is used to get the ID token
-        console.log('Android Client ID (SHA-1 matched):', GOOGLE_CONFIG.androidClientId);
+        Logger.log('Android Client ID (SHA-1 matched):', GOOGLE_CONFIG.androidClientId);
       }
       
-      console.log('Configuring GoogleSignin with:', JSON.stringify(config, null, 2));
+      Logger.log('Configuring GoogleSignin with:', JSON.stringify(config, null, 2));
       
       GoogleSignin.configure(config);
       
       this.isConfigured = true;
     } catch (error) {
-      console.error('Error configuring Google Sign-In:', error);
+      Logger.error('Error configuring Google Sign-In:', error);
       this.isConfigured = false;
     }
   }
@@ -49,52 +49,52 @@ class GoogleSignInService {
   async signIn() {
     try {
       if (!this.isConfigured) {
-        console.error('Google Sign-In not configured');
+        Logger.error('Google Sign-In not configured');
         throw new Error('Google Sign-In not configured');
       }
 
-      console.log('🔵 Starting Google Sign-In...');
+      Logger.auth(' Starting Google Sign-In...');
       
       // Check if Google Play Services are available
       await GoogleSignin.hasPlayServices({ showPlayServicesUpdateDialog: true });
-      console.log('🔵 Google Play Services available');
+      Logger.auth(' Google Play Services available');
       
       // Sign in
       const response = await GoogleSignin.signIn();
-      console.log('🔵 Google Sign-In successful');
-      console.log('🔵 Raw response from GoogleSignin:', JSON.stringify(response, null, 2));
+      Logger.auth(' Google Sign-In successful');
+      Logger.auth(' Raw response from GoogleSignin:', JSON.stringify(response, null, 2));
       
       // Extract data from response (wrapped in data property)
       const userInfo = response.data || response;
       
       // Check the structure of the response
-      console.log('🔵 Response structure:');
-      console.log('  - userInfo.user:', userInfo.user ? 'EXISTS' : '❌ MISSING');
-      console.log('  - userInfo.idToken:', userInfo.idToken ? 'Present' : '❌ MISSING');
-      console.log('  - userInfo.serverAuthCode:', userInfo.serverAuthCode ? 'Present' : '❌ MISSING');
+      Logger.auth(' Response structure:');
+      Logger.log('  - userInfo.user:', userInfo.user ? 'EXISTS' : '❌ MISSING');
+      Logger.log('  - userInfo.idToken:', userInfo.idToken ? 'Present' : '❌ MISSING');
+      Logger.log('  - userInfo.serverAuthCode:', userInfo.serverAuthCode ? 'Present' : '❌ MISSING');
       
       // Get tokens
       const tokens = await GoogleSignin.getTokens();
-      console.log('🔵 Tokens object:', JSON.stringify(tokens, null, 2));
-      console.log('🔵 Access Token:', tokens.accessToken ? 'Present' : '❌ MISSING');
+      Logger.auth(' Tokens object:', JSON.stringify(tokens, null, 2));
+      Logger.auth(' Access Token:', tokens.accessToken ? 'Present' : '❌ MISSING');
       
       // Validate that we have the necessary data
       if (!userInfo.user) {
-        console.error('🔴 ERROR: userInfo.user is undefined!');
-        console.error('🔴 Full response object:', JSON.stringify(response, null, 2));
+        Logger.error('🔴 ERROR: userInfo.user is undefined!');
+        Logger.error('🔴 Full response object:', JSON.stringify(response, null, 2));
         throw new Error('User information not returned from Google Sign-In');
       }
       
       if (!userInfo.idToken) {
-        console.error('🔴 ERROR: No ID Token received!');
-        console.error('🔴 This usually means webClientId is not configured correctly');
-        console.error('🔴 Check your Google Cloud Console OAuth client settings');
+        Logger.error('🔴 ERROR: No ID Token received!');
+        Logger.error('🔴 This usually means webClientId is not configured correctly');
+        Logger.error('🔴 Check your Google Cloud Console OAuth client settings');
         throw new Error('No ID Token received. Please check Google Sign-In configuration.');
       }
       
-      console.log('🔵 User email:', userInfo.user.email);
-      console.log('🔵 User name:', userInfo.user.name);
-      console.log('🔵 ID Token present:', userInfo.idToken ? 'YES' : 'NO');
+      Logger.auth(' User email:', userInfo.user.email);
+      Logger.auth(' User name:', userInfo.user.name);
+      Logger.auth(' ID Token present:', userInfo.idToken ? 'YES' : 'NO');
       
       return {
         success: true,
@@ -111,8 +111,8 @@ class GoogleSignInService {
         serverAuthCode: userInfo.serverAuthCode, // For backend token exchange
       };
     } catch (error) {
-      console.error('🔴 Google Sign-In error:', error);
-      console.error('🔴 Error details:', JSON.stringify(error, null, 2));
+      Logger.error('🔴 Google Sign-In error:', error);
+      Logger.error('🔴 Error details:', JSON.stringify(error, null, 2));
       
       // Handle specific error cases
       let errorMessage = 'Google Sign-In failed';
@@ -155,10 +155,10 @@ class GoogleSignInService {
   async signOut() {
     try {
       await GoogleSignin.signOut();
-      console.log('🔵 Google Sign-Out successful');
+      Logger.auth(' Google Sign-Out successful');
       return { success: true };
     } catch (error) {
-      console.error('🔴 Google Sign-Out error:', error);
+      Logger.error('🔴 Google Sign-Out error:', error);
       return { success: false, error: error.message };
     }
   }
@@ -166,10 +166,10 @@ class GoogleSignInService {
   async revokeAccess() {
     try {
       await GoogleSignin.revokeAccess();
-      console.log('🔵 Google access revoked');
+      Logger.auth(' Google access revoked');
       return { success: true };
     } catch (error) {
-      console.error('🔴 Google revoke access error:', error);
+      Logger.error('🔴 Google revoke access error:', error);
       return { success: false, error: error.message };
     }
   }
@@ -178,7 +178,7 @@ class GoogleSignInService {
     try {
       return await GoogleSignin.isSignedIn();
     } catch (error) {
-      console.error('Error checking sign-in status:', error);
+      Logger.error('Error checking sign-in status:', error);
       return false;
     }
   }
@@ -188,7 +188,7 @@ class GoogleSignInService {
       const userInfo = await GoogleSignin.getCurrentUser();
       return userInfo;
     } catch (error) {
-      console.error('Error getting current user:', error);
+      Logger.error('Error getting current user:', error);
       return null;
     }
   }
@@ -196,9 +196,10 @@ class GoogleSignInService {
   async getTokens() {
     try {
       const tokens = await GoogleSignin.getTokens();
+import Logger from '../utils/logger';
       return tokens;
     } catch (error) {
-      console.error('Error getting tokens:', error);
+      Logger.error('Error getting tokens:', error);
       return null;
     }
   }

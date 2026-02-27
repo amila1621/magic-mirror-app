@@ -17,7 +17,7 @@ class ErrorBoundary extends React.Component {
   componentDidCatch(error, errorInfo) {
     // Only log in development
     if (__DEV__) {
-      console.error('Error Boundary caught an error:', error, errorInfo);
+      Logger.error('Error Boundary caught an error:', error, errorInfo);
     }
     
     this.setState({
@@ -50,7 +50,7 @@ class ErrorBoundary extends React.Component {
       this.props.onReportError(this.state.error, this.state.errorInfo);
     } else {
       // Default behavior - you could send to crash reporting service
-      console.log('Error reported:', this.state.error);
+      Logger.log('Error reported:', this.state.error);
     }
   };
 
@@ -107,6 +107,7 @@ class ErrorBoundary extends React.Component {
 }
 
 const styles = StyleSheet.create({
+import Logger from '../utils/logger';
   container: {
     flex: 1,
     justifyContent: 'center',

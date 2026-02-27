@@ -108,25 +108,25 @@ const HomeScreen = ({ navigation }) => {
   // Debug: Check auth token state on mount
   useEffect(() => {
     const checkAuthState = async () => {
-      console.log('\n🏠 === HOMESCREEN AUTH STATE CHECK ===');
-      console.log('👤 isLoggedIn:', isLoggedIn);
-      console.log('👤 user:', profile ? profile.email : 'null');
-      console.log('🔐 Zustand token:', token ? `EXISTS (${token.substring(0, 20)}...)` : '❌ MISSING');
+      Logger.log('\n🏠 === HOMESCREEN AUTH STATE CHECK ===');
+      Logger.log('👤 isLoggedIn:', isLoggedIn);
+      Logger.log('👤 user:', profile ? profile.email : 'null');
+      Logger.auth(' Zustand token:', token ? `EXISTS (${token.substring(0, 20)}...)` : '❌ MISSING');
       
       try {
         const storedToken = await AsyncStorage.getItem('auth_token');
         const storedUser = await AsyncStorage.getItem('user_data');
-        console.log('💾 AsyncStorage token:', storedToken ? `EXISTS (${storedToken.substring(0, 20)}...)` : '❌ MISSING');
-        console.log('💾 AsyncStorage user:', storedUser ? 'EXISTS' : '❌ MISSING');
+        Logger.log('💾 AsyncStorage token:', storedToken ? `EXISTS (${storedToken.substring(0, 20)}...)` : '❌ MISSING');
+        Logger.log('💾 AsyncStorage user:', storedUser ? 'EXISTS' : '❌ MISSING');
         
         if (isLoggedIn && !token && storedToken) {
-          console.log('⚠️ SYNC ISSUE: User logged in but token missing from Zustand!');
-          console.log('⚠️ This might cause 403 errors. Consider re-login.');
+          Logger.warn(' SYNC ISSUE: User logged in but token missing from Zustand!');
+          Logger.warn(' This might cause 403 errors. Consider re-login.');
         }
       } catch (error) {
-        console.error('❌ Error checking auth state:', error);
+        Logger.error('❌ Error checking auth state:', error);
       }
-      console.log('🏠 === END AUTH STATE CHECK ===\n');
+      Logger.log('🏠 === END AUTH STATE CHECK ===\n');
     };
     
     checkAuthState();
@@ -209,7 +209,7 @@ const HomeScreen = ({ navigation }) => {
       
       // Use lookbook endpoint which returns recent outfits
       const response = await outfitApi.getLookbook();
-      console.log('Featured Outfits from Lookbook API response:', response);
+      Logger.log('Featured Outfits from Lookbook API response:', response);
       
       // Process the lookbook API response - extract recent outfits
       let outfitsData = [];
@@ -244,7 +244,7 @@ const HomeScreen = ({ navigation }) => {
         setFeaturedOutfits([]);
       }
     } catch (error) {
-      console.error('Error fetching featured outfits:', error);
+      Logger.error('Error fetching featured outfits:', error);
       setOutfitsError('Failed to load your outfits.');
       setFeaturedOutfits([]);
     } finally {
@@ -254,14 +254,14 @@ const HomeScreen = ({ navigation }) => {
 
   // Fetch saved outfits from the lookbook API
   const fetchSavedOutfits = async () => {
-    console.log('Fetching saved outfits...');
+    Logger.log('Fetching saved outfits...');
     try {
       setLoadingSaved(true);
       setSavedOutfitsError(null);
       
       
       const response = await outfitApi.getLookbook();
-      console.log('Lookbook API response:', response); // Debug logging
+      Logger.log('Lookbook API response:', response); // Debug logging
       
       // Process the API response - Handle different possible response structures
       if (response && response.data) {
@@ -271,33 +271,33 @@ const HomeScreen = ({ navigation }) => {
         if (response.data.success && Array.isArray(response.data.data)) {
           // First response structure
           savedData = response.data.data || [];
-          console.log('Found data in first structure', savedData.length);
+          Logger.log('Found data in first structure', savedData.length);
         } else if (response.data.success && response.data.data && Array.isArray(response.data.data.data)) {
           // Second response structure (with nested data)
           savedData = response.data.data.data || [];
-          console.log('Found data in second structure', savedData.length);
+          Logger.log('Found data in second structure', savedData.length);
         } else if (Array.isArray(response.data)) {
           // Third response structure (direct array)
           savedData = response.data;
-          console.log('Found data in third structure', savedData.length);
+          Logger.log('Found data in third structure', savedData.length);
         } else if (response.data.outfits && Array.isArray(response.data.outfits)) {
           // Fourth possible structure
           savedData = response.data.outfits;
-          console.log('Found data in fourth structure', savedData.length);
+          Logger.log('Found data in fourth structure', savedData.length);
         } else {
           // Try to find any array in the response that might contain outfits
-          console.log('Searching for arrays in response structure');
+          Logger.log('Searching for arrays in response structure');
           for (const key in response.data) {
             if (Array.isArray(response.data[key])) {
               savedData = response.data[key];
-              console.log(`Found potential data array in key: ${key}`, savedData.length);
+              Logger.log(`Found potential data array in key: ${key}`, savedData.length);
               break;
             }
           }
         }
         
         if (savedData && savedData.length > 0) {
-          console.log('Processing saved outfits data:', savedData.length, 'items');
+          Logger.log('Processing saved outfits data:', savedData.length, 'items');
           
           // Sort by most recent first and limit to 3 for featured section
           savedData = savedData
@@ -307,7 +307,7 @@ const HomeScreen = ({ navigation }) => {
           // Transform to match the UI format needed
           const formattedSaved = savedData.map(outfit => {
             // Log each outfit to debug
-            console.log('Processing outfit:', outfit?.id || 'unknown id');
+            Logger.log('Processing outfit:', outfit?.id || 'unknown id');
             
             return {
               id: outfit.id || `saved-${Math.random().toString(36).substr(2, 9)}`,
@@ -323,20 +323,20 @@ const HomeScreen = ({ navigation }) => {
             };
           });
           
-          console.log('Setting saved outfits:', formattedSaved.length, 'items');
+          Logger.log('Setting saved outfits:', formattedSaved.length, 'items');
           setSavedOutfits(formattedSaved);
         } else {
           // No outfits found
-          console.log('No saved outfits found in API response');
+          Logger.log('No saved outfits found in API response');
           setSavedOutfits([]);
         }
       } else {
         // Empty response
-        console.log('Empty API response');
+        Logger.log('Empty API response');
         setSavedOutfits([]);
       }
     } catch (error) {
-      console.error('Error fetching saved outfits:', error);
+      Logger.error('Error fetching saved outfits:', error);
       setSavedOutfitsError('Failed to load your saved outfits.');
       setSavedOutfits([]);
     } finally {
@@ -384,7 +384,7 @@ const HomeScreen = ({ navigation }) => {
         await loadStyleInspirationData(1, true); // Only refresh style inspiration when not authenticated
       }
     } catch (error) {
-      console.error('Error refreshing data:', error);
+      Logger.error('Error refreshing data:', error);
     } finally {
       setRefreshing(false);
     }
@@ -416,7 +416,7 @@ const HomeScreen = ({ navigation }) => {
         ? `${genderQuery} fashion style` 
         : 'fashion style';
         
-      console.log("HomeScreen - Using query for style inspiration:", queryString);
+      Logger.log("HomeScreen - Using query for style inspiration:", queryString);
       
       // Make the API call to Unsplash with gender-specific query
       const response = await fetchStyleInspiration({
@@ -457,7 +457,7 @@ const HomeScreen = ({ navigation }) => {
       setStyleInspirationPage(page);
       
     } catch (error) {
-      console.error('Error fetching style inspiration:', error);
+      Logger.error('Error fetching style inspiration:', error);
       
       // Fallback to mock data in case of error
       const startIndex = (page - 1) * ITEMS_PER_PAGE;
@@ -1046,6 +1046,7 @@ const HomeScreen = ({ navigation }) => {
 };
 
 const styles = StyleSheet.create({
+import Logger from '../utils/logger';
   container: {
     flex: 1,
     backgroundColor: LIGHT_THEME.background,
