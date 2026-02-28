@@ -57,6 +57,7 @@ class User(Base):
     outfits: Mapped[List["Outfit"]] = relationship("Outfit", back_populates="user", cascade="all, delete-orphan")
     wardrobe_items: Mapped[List["WardrobeItem"]] = relationship("WardrobeItem", back_populates="user", cascade="all, delete-orphan")
     style_preferences: Mapped[Optional["StylePreference"]] = relationship("StylePreference", back_populates="user", uselist=False, cascade="all, delete-orphan")
+    feature_quotas: Mapped[List["FeatureQuota"]] = relationship("FeatureQuota", back_populates="user", cascade="all, delete-orphan")
     
     def __repr__(self) -> str:
         return f"<User(id={self.id}, email='{self.email}', name='{self.name}')>"

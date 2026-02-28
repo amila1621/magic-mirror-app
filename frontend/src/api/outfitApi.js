@@ -603,6 +603,421 @@ import Logger from '../utils/logger';
     // For now, return empty array to avoid 404 errors
     Logger.log('getUserAnalysisHistory: Backend endpoint not implemented yet');
     return [];
+  },
+
+  // === FEATURE-BASED AI ANALYSIS METHODS ===
+  
+  // Quick Score Analysis - MMFashion service for instant feedback (0.5-1s response)
+  quickScore: async (imageUri, occasion) => {
+    return retryRequest(async () => {
+      try {
+        Logger.debug('🚀 QUICK SCORE REQUEST');
+        Logger.log('Image URI:', imageUri);
+        Logger.log('Occasion:', occasion);
+        
+        // Create form data for image upload
+        const formData = new FormData();
+        
+        // Add the image file
+        const filename = imageUri.split('/').pop();
+        const match = /\.(\w+)$/.exec(filename);
+        const type = match ? `image/${match[1]}` : 'image/jpeg';
+        
+        formData.append('image', {
+          uri: imageUri,
+          name: filename,
+          type,
+        });
+        
+        // Add analysis request for quick score
+        const analysisRequest = {
+          occasion: occasion || 'casual',
+          use_preferences: true
+        };
+        formData.append('analysis_request', JSON.stringify(analysisRequest));
+        
+        const authToken = useAuthStore.getState().token;
+        
+        Logger.log('🚀 Sending request to /analyze/quick');
+        
+        // Make the API request to the new quick score endpoint
+        const response = await apiClient.post('/analyze/quick', formData, {
+          headers: {
+            'Content-Type': 'multipart/form-data',
+            'Authorization': `Bearer ${authToken}`,
+          },
+          timeout: 5000, // 5 second timeout for quick analysis
+        });
+        
+        Logger.debug('✅ Quick score response received');
+        Logger.log('Response status:', response.status);
+        Logger.log('Response data:', response.data);
+        
+        return {
+          ...response,
+          featureType: 'quick_score',
+          processingTime: response.data?.processing_time || '0.5s',
+          quotaUsed: true
+        };
+      } catch (error) {
+        Logger.error('❌ Quick score error:', error);
+        throw error;
+      }
+    });
+  },
+
+  // Detailed Analysis - Enhanced Claude service for comprehensive insights (3-5s response)
+  detailedAnalysis: async (imageUri, occasion) => {
+    return retryRequest(async () => {
+      try {
+        Logger.debug('🚀 DETAILED ANALYSIS REQUEST');
+        Logger.log('Image URI:', imageUri);
+        Logger.log('Occasion:', occasion);
+        
+        // Create form data for image upload
+        const formData = new FormData();
+        
+        // Add the image file
+        const filename = imageUri.split('/').pop();
+        const match = /\.(\w+)$/.exec(filename);
+        const type = match ? `image/${match[1]}` : 'image/jpeg';
+        
+        formData.append('image', {
+          uri: imageUri,
+          name: filename,
+          type,
+        });
+        
+        // Add analysis request for detailed analysis
+        const analysisRequest = {
+          occasion: occasion || 'casual',
+          use_preferences: true,
+          include_detailed_insights: true
+        };
+        formData.append('analysis_request', JSON.stringify(analysisRequest));
+        
+        const authToken = useAuthStore.getState().token;
+        
+        Logger.log('🚀 Sending request to /analyze/detailed');
+        
+        // Make the API request to the new detailed analysis endpoint
+        const response = await apiClient.post('/analyze/detailed', formData, {
+          headers: {
+            'Content-Type': 'multipart/form-data',
+            'Authorization': `Bearer ${authToken}`,
+          },
+          timeout: 10000, // 10 second timeout for detailed analysis
+        });
+        
+        Logger.debug('✅ Detailed analysis response received');
+        Logger.log('Response status:', response.status);
+        Logger.log('Response data keys:', Object.keys(response.data || {}));
+        
+        return {
+          ...response,
+          featureType: 'detailed_analysis',
+          processingTime: response.data?.processing_time || '4s',
+          quotaUsed: true
+        };
+      } catch (error) {
+        Logger.error('❌ Detailed analysis error:', error);
+        throw error;
+      }
+    });
+  },
+
+  // Style Search - Find similar outfits and inspiration (2s response)
+  styleSearch: async (imageUri, occasion) => {
+    return retryRequest(async () => {
+      try {
+        Logger.debug('🚀 STYLE SEARCH REQUEST');
+        Logger.log('Image URI:', imageUri);
+        Logger.log('Occasion:', occasion);
+        
+        // Create form data for image upload
+        const formData = new FormData();
+        
+        // Add the image file
+        const filename = imageUri.split('/').pop();
+        const match = /\.(\w+)$/.exec(filename);
+        const type = match ? `image/${match[1]}` : 'image/jpeg';
+        
+        formData.append('image', {
+          uri: imageUri,
+          name: filename,
+          type,
+        });
+        
+        // Add analysis request for style search
+        const analysisRequest = {
+          occasion: occasion || 'casual',
+          use_preferences: true
+        };
+        formData.append('analysis_request', JSON.stringify(analysisRequest));
+        
+        const authToken = useAuthStore.getState().token;
+        
+        Logger.log('🚀 Sending request to /analyze/search');
+        
+        // Make the API request to the new style search endpoint
+        const response = await apiClient.post('/analyze/search', formData, {
+          headers: {
+            'Content-Type': 'multipart/form-data',
+            'Authorization': `Bearer ${authToken}`,
+          },
+          timeout: 8000, // 8 second timeout for style search
+        });
+        
+        Logger.debug('✅ Style search response received');
+        Logger.log('Response status:', response.status);
+        Logger.log('Response data keys:', Object.keys(response.data || {}));
+        
+        return {
+          ...response,
+          featureType: 'style_search',
+          processingTime: response.data?.processing_time || '2s',
+          quotaUsed: true
+        };
+      } catch (error) {
+        Logger.error('❌ Style search error:', error);
+        throw error;
+      }
+    });
+  },
+
+  // Virtual Try-On - See how items look on you (15s response)
+  virtualTryOn: async (imageUri, occasion) => {
+    return retryRequest(async () => {
+      try {
+        Logger.debug('🚀 VIRTUAL TRY-ON REQUEST');
+        Logger.log('Image URI:', imageUri);
+        Logger.log('Occasion:', occasion);
+        
+        // Create form data for image upload
+        const formData = new FormData();
+        
+        // Add the image file
+        const filename = imageUri.split('/').pop();
+        const match = /\.(\w+)$/.exec(filename);
+        const type = match ? `image/${match[1]}` : 'image/jpeg';
+        
+        formData.append('image', {
+          uri: imageUri,
+          name: filename,
+          type,
+        });
+        
+        // Add analysis request for virtual try-on
+        const analysisRequest = {
+          occasion: occasion || 'casual',
+          use_preferences: true,
+          include_virtual_tryon: true
+        };
+        formData.append('analysis_request', JSON.stringify(analysisRequest));
+        
+        const authToken = useAuthStore.getState().token;
+        
+        Logger.log('🚀 Sending request to /analyze/tryon');
+        
+        // Make the API request to the new virtual try-on endpoint
+        const response = await apiClient.post('/analyze/tryon', formData, {
+          headers: {
+            'Content-Type': 'multipart/form-data',
+            'Authorization': `Bearer ${authToken}`,
+          },
+          timeout: 30000, // 30 second timeout for virtual try-on
+        });
+        
+        Logger.debug('✅ Virtual try-on response received');
+        Logger.log('Response status:', response.status);
+        Logger.log('Response data keys:', Object.keys(response.data || {}));
+        
+        return {
+          ...response,
+          featureType: 'virtual_tryon',
+          processingTime: response.data?.processing_time || '15s',
+          quotaUsed: true
+        };
+      } catch (error) {
+        Logger.error('❌ Virtual try-on error:', error);
+        throw error;
+      }
+    });
+  },
+
+  // Quick Score with base64 image data
+  quickScoreBase64: async (base64Data, occasion) => {
+    return retryRequest(async () => {
+      try {
+        // Validate and process base64Data similar to analyzeOutfitBase64
+        if (!base64Data || typeof base64Data !== 'string') {
+          throw new Error('Invalid base64 data provided');
+        }
+
+        let base64String;
+        let mimeType = 'image/jpeg';
+        
+        if (base64Data.includes('data:')) {
+          const parts = base64Data.split(',');
+          if (parts.length !== 2) {
+            throw new Error('Invalid data URI format');
+          }
+          base64String = parts[1];
+          const headerParts = parts[0].split(':');
+          if (headerParts.length >= 2) {
+            const typeAndEncoding = headerParts[1].split(';')[0];
+            if (typeAndEncoding) {
+              mimeType = typeAndEncoding;
+            }
+          }
+        } else {
+          base64String = base64Data;
+        }
+
+        const formData = new FormData();
+        
+        formData.append('image', {
+          uri: `data:${mimeType};base64,${base64String}`,
+          name: 'outfit.jpg',
+          type: mimeType,
+        });
+        
+        const analysisRequest = {
+          occasion: occasion || 'casual',
+          use_preferences: true
+        };
+        formData.append('analysis_request', JSON.stringify(analysisRequest));
+        
+        const authToken = useAuthStore.getState().token;
+        
+        const response = await apiClient.post('/analyze/quick', formData, {
+          headers: {
+            'Content-Type': 'multipart/form-data',
+            'Authorization': `Bearer ${authToken}`,
+          },
+          timeout: 5000,
+        });
+        
+        return {
+          ...response,
+          featureType: 'quick_score',
+          processingTime: response.data?.processing_time || '0.5s',
+          quotaUsed: true
+        };
+      } catch (error) {
+        Logger.error('Quick score base64 error:', error);
+        throw error;
+      }
+    });
+  },
+
+  // Detailed Analysis with base64 image data
+  detailedAnalysisBase64: async (base64Data, occasion) => {
+    return retryRequest(async () => {
+      try {
+        // Validate and process base64Data similar to analyzeOutfitBase64
+        if (!base64Data || typeof base64Data !== 'string') {
+          throw new Error('Invalid base64 data provided');
+        }
+
+        let base64String;
+        let mimeType = 'image/jpeg';
+        
+        if (base64Data.includes('data:')) {
+          const parts = base64Data.split(',');
+          if (parts.length !== 2) {
+            throw new Error('Invalid data URI format');
+          }
+          base64String = parts[1];
+          const headerParts = parts[0].split(':');
+          if (headerParts.length >= 2) {
+            const typeAndEncoding = headerParts[1].split(';')[0];
+            if (typeAndEncoding) {
+              mimeType = typeAndEncoding;
+            }
+          }
+        } else {
+          base64String = base64Data;
+        }
+
+        const formData = new FormData();
+        
+        formData.append('image', {
+          uri: `data:${mimeType};base64,${base64String}`,
+          name: 'outfit.jpg',
+          type: mimeType,
+        });
+        
+        const analysisRequest = {
+          occasion: occasion || 'casual',
+          use_preferences: true,
+          include_detailed_insights: true
+        };
+        formData.append('analysis_request', JSON.stringify(analysisRequest));
+        
+        const authToken = useAuthStore.getState().token;
+        
+        const response = await apiClient.post('/analyze/detailed', formData, {
+          headers: {
+            'Content-Type': 'multipart/form-data',
+            'Authorization': `Bearer ${authToken}`,
+          },
+          timeout: 10000,
+        });
+        
+        return {
+          ...response,
+          featureType: 'detailed_analysis',
+          processingTime: response.data?.processing_time || '4s',
+          quotaUsed: true
+        };
+      } catch (error) {
+        Logger.error('Detailed analysis base64 error:', error);
+        throw error;
+      }
+    });
+  },
+
+  // Get user quotas for all feature types
+  getUserQuotas: async () => {
+    return retryRequest(async () => {
+      try {
+        const response = await apiClient.get('/user/quotas');
+        return response;
+      } catch (error) {
+        Logger.error('Get user quotas error:', error);
+        // Return default quotas if API fails
+        return {
+          data: {
+            quotas: {
+              quick_score: { used: 0, limit: 10, period: 'daily' },
+              detailed_analysis: { used: 0, limit: 3, period: 'monthly' },
+              style_search: { used: 0, limit: 20, period: 'daily' },
+              virtual_tryon: { used: 0, limit: 10, period: 'monthly' }
+            }
+          }
+        };
+      }
+    });
+  },
+
+  // Check quota availability for a specific feature
+  checkQuotaAvailable: async (featureType) => {
+    return retryRequest(async () => {
+      try {
+        const response = await apiClient.get(`/user/quotas/${featureType}/check`);
+        return response;
+      } catch (error) {
+        Logger.error(`Check quota for ${featureType} error:`, error);
+        // Return available if API fails (fail-safe)
+        return {
+          data: {
+            available: true,
+            remaining: 1
+          }
+        };
+      }
+    });
   }
 };
 

@@ -9,6 +9,8 @@ from .outfit_combination import OutfitCombination, combination_items
 from .style_preference import StylePreference
 from .tag import Tag
 from .feedback import Feedback
+from .feature_quota import FeatureQuota, FeatureType, QuotaPeriod
+from .feature_usage import FeatureUsage, UsageStatus, AIModel
 
 # Import Base for migrations
 from app.core.database import Base
@@ -22,6 +24,12 @@ __all__ = [
     "StylePreference",
     "Tag",
     "Feedback",
+    "FeatureQuota",
+    "FeatureUsage",
+    "FeatureType",
+    "QuotaPeriod", 
+    "UsageStatus",
+    "AIModel",
     "outfit_tags",
     "combination_items",
 ]

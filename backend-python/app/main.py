@@ -11,7 +11,7 @@ from contextlib import asynccontextmanager
 from app.core.config import get_settings
 from app.core.database import engine, create_db_and_tables
 from app.core.cache_middleware import cache_lifespan, setup_cache_middleware
-from app.api.routes import auth, users, outfits, wardrobe, health, system
+from app.api.routes import auth, users, outfits, wardrobe, health, system, analyze
 from app.api.dependencies.auth import get_current_user
 
 settings = get_settings()
@@ -99,6 +99,13 @@ app.include_router(
     system.router,
     prefix=f"{settings.API_V1_STR}/system",
     tags=["System"]
+)
+
+# Add new feature-based AI analysis routes
+app.include_router(
+    analyze.router,
+    prefix=f"{settings.API_V1_STR}/analyze", 
+    tags=["AI Analysis"]
 )
 
 # Add single user route for compatibility with frontend

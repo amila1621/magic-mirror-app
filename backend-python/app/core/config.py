@@ -24,6 +24,34 @@ class Settings(BaseSettings):
     CLAUDE_API_KEY: str = Field(..., description="Claude AI API key")
     CLAUDE_MODEL: str = Field(default="claude-3-5-sonnet-20241022", description="Claude model")
     
+    # AI Model Configuration
+    MMFASHION_ENDPOINT: str = Field(default="http://localhost:8001", description="MMFashion model endpoint")
+    FASHIONCLIP_ENDPOINT: str = Field(default="http://localhost:8002", description="FashionCLIP model endpoint")
+    CATVTON_ENDPOINT: str = Field(default="http://localhost:8003", description="CatVTON model endpoint")
+    
+    # Model Availability
+    ENABLE_MMFASHION: bool = Field(default=True, description="Enable MMFashion model")
+    ENABLE_FASHIONCLIP: bool = Field(default=True, description="Enable FashionCLIP model")
+    ENABLE_CATVTON: bool = Field(default=True, description="Enable CatVTON model")
+    ENABLE_CLAUDE_FALLBACK: bool = Field(default=True, description="Enable Claude as fallback")
+    
+    # Default Quota Limits
+    DEFAULT_QUICK_SCORE_QUOTA: int = Field(default=100, description="Daily quota for quick score")
+    DEFAULT_DETAILED_ANALYSIS_QUOTA: int = Field(default=10, description="Daily quota for detailed analysis")
+    DEFAULT_STYLE_SEARCH_QUOTA: int = Field(default=50, description="Daily quota for style search")
+    DEFAULT_VIRTUAL_TRYON_QUOTA: int = Field(default=5, description="Daily quota for virtual try-on")
+    
+    # Cost Configuration
+    MMFASHION_COST_PER_USE: float = Field(default=0.01, description="MMFashion cost per use")
+    CLAUDE_COST_PER_USE: float = Field(default=0.05, description="Claude cost per use")
+    FASHIONCLIP_COST_PER_USE: float = Field(default=0.02, description="FashionCLIP cost per use")
+    CATVTON_COST_PER_USE: float = Field(default=0.10, description="CatVTON cost per use")
+    
+    # Model Performance Settings
+    MODEL_TIMEOUT_SECONDS: int = Field(default=30, description="Model timeout in seconds")
+    MAX_CONCURRENT_REQUESTS: int = Field(default=10, description="Max concurrent requests per model")
+    RETRY_ATTEMPTS: int = Field(default=2, description="Number of retry attempts on model failure")
+    
     # Redis
     REDIS_URL: str = Field(default="redis://localhost:6379/0", description="Redis connection URL")
     

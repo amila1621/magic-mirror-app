@@ -1,0 +1,112 @@
+{
+  "backend": {
+    "passed": 0,
+    "failed": 3,
+    "tests": [
+      {
+        "name": "Backend File Structure",
+        "status": "FAILED",
+        "error": "Required backend file missing: backend-python/app/api/routes/multi_ai_analysis.py",
+        "result": null
+      },
+      {
+        "name": "Feature Router Logic",
+        "status": "FAILED",
+        "error": "Feature router missing required method: select_ai_model",
+        "result": null
+      },
+      {
+        "name": "Database Migration",
+        "status": "FAILED",
+        "error": "Database migration file not found",
+        "result": null
+      }
+    ]
+  },
+  "mmfashion": {
+    "passed": 0,
+    "failed": 2,
+    "tests": [
+      {
+        "name": "MMFashion Structure",
+        "status": "FAILED",
+        "error": "Required MMFashion file missing: backend-python/services/fashion_analysis/main.py",
+        "result": null
+      },
+      {
+        "name": "MMFashion API",
+        "status": "FAILED",
+        "error": "ENOENT: no such file or directory, open 'backend-python/services/fashion_analysis/main.py'",
+        "result": null
+      }
+    ]
+  },
+  "frontend": {
+    "passed": 3,
+    "failed": 0,
+    "tests": [
+      {
+        "name": "Frontend Components",
+        "status": "PASSED",
+        "duration": "1ms",
+        "result": {
+          "message": "Frontend components implemented",
+          "files_checked": 3
+        }
+      },
+      {
+        "name": "Feature Selection Modal",
+        "status": "PASSED",
+        "duration": "0ms",
+        "result": {
+          "message": "Feature selection modal complete",
+          "features_found": 4
+        }
+      },
+      {
+        "name": "Quick Score UI",
+        "status": "PASSED",
+        "duration": "0ms",
+        "result": {
+          "message": "Quick score UI component complete"
+        }
+      }
+    ]
+  },
+  "integration": {
+    "passed": 2,
+    "failed": 2,
+    "tests": [
+      {
+        "name": "API Endpoint Mapping",
+        "status": "FAILED",
+        "error": "ENOENT: no such file or directory, open 'backend-python/app/api/routes/multi_ai_analysis.py'",
+        "result": null
+      },
+      {
+        "name": "Configuration Files",
+        "status": "PASSED",
+        "duration": "1ms",
+        "result": {
+          "message": "Configuration files valid"
+        }
+      },
+      {
+        "name": "Environment Setup",
+        "status": "PASSED",
+        "duration": "0ms",
+        "result": {
+          "message": "Environment setup ready",
+          "env_files": 2
+        }
+      },
+      {
+        "name": "Performance Config",
+        "status": "FAILED",
+        "error": "ENOENT: no such file or directory, open 'backend-python/services/fashion_analysis/main.py'",
+        "result": null
+      }
+    ]
+  },
+  "overall": "NEEDS_WORK"
+}

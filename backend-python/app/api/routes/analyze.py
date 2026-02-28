@@ -1,0 +1,750 @@
+"""
+Feature-based AI Analysis endpoints
+
+New endpoint structure:
+- /api/analyze/quick - MMFashion quick scoring
+- /api/analyze/detailed - Claude detailed analysis  
+- /api/analyze/search - FashionCLIP style search
+- /api/analyze/tryon - Virtual try-on processing
+"""
+
+from fastapi import APIRouter, Depends, HTTPException, status, UploadFile, File, Form, Query
+from sqlalchemy.ext.asyncio import AsyncSession
+from sqlalchemy import select, desc, and_
+from typing import Dict, Any, Optional, List
+import json
+import base64
+import uuid
+from pydantic import BaseModel, Field
+from datetime import datetime
+
+from app.core.database import get_db
+from app.api.dependencies.auth import get_current_user
+from app.models.user import User
+from app.models.outfit import Outfit
+from app.models.feature_quota import FeatureType, FeatureQuota
+from app.models.feature_usage import FeatureUsage, UsageStatus
+from app.services.feature_router import (
+    feature_router, 
+    RoutingRequest, 
+    RoutingStrategy, 
+    ModelCapability
+)
+from app.services.ai_analysis_service import AIAnalysisService
+from app.services.image_service import ImageService
+import logging
+
+logger = logging.getLogger(__name__)
+router = APIRouter()
+
+
+# Pydantic models for requests and responses
+class BaseAnalysisRequest(BaseModel):
+    """Base analysis request"""
+    occasion: Optional[str] = Field(None, description="Occasion for the outfit")
+    style_preferences: Optional[Dict[str, Any]] = Field(None, description="User style preferences")
+    routing_strategy: RoutingStrategy = Field(RoutingStrategy.LOAD_BALANCED, description="Routing strategy")
+    max_cost: Optional[float] = Field(None, description="Maximum cost per analysis")
+    max_processing_time_ms: Optional[int] = Field(None, description="Maximum processing time in ms")
+    session_id: Optional[str] = Field(None, description="Session ID for tracking")
+    priority: int = Field(5, description="Request priority 1-10")
+
+
+class QuickScoreRequest(BaseAnalysisRequest):
+    """Quick score analysis request"""
+    include_colors: bool = Field(True, description="Include color analysis")
+    include_patterns: bool = Field(True, description="Include pattern recognition")
+
+
+class DetailedAnalysisRequest(BaseAnalysisRequest):
+    """Detailed analysis request"""
+    include_suggestions: bool = Field(True, description="Include styling suggestions")
+    include_fabric_analysis: bool = Field(False, description="Include fabric detection")
+    analysis_depth: str = Field("standard", description="Analysis depth: basic, standard, comprehensive")
+
+
+class StyleSearchRequest(BaseAnalysisRequest):
+    """Style search request"""
+    search_query: Optional[str] = Field(None, description="Text search query")
+    style_tags: Optional[List[str]] = Field(None, description="Style tags to search for")
+    max_results: int = Field(20, description="Maximum number of results")
+
+
+class VirtualTryOnRequest(BaseAnalysisRequest):
+    """Virtual try-on request"""
+    garment_type: str = Field(..., description="Type of garment to try on")
+    fit_preferences: Optional[Dict[str, Any]] = Field(None, description="Fit preferences")
+
+
+class AnalysisResponse(BaseModel):
+    """Analysis response"""
+    request_id: str = Field(..., description="Unique request ID")
+    feature_type: str = Field(..., description="Type of analysis performed")
+    model_used: str = Field(..., description="AI model used")
+    status: str = Field(..., description="Processing status")
+    results: Optional[Dict[str, Any]] = Field(None, description="Analysis results")
+    processing_time_ms: Optional[int] = Field(None, description="Processing time")
+    cost: Optional[float] = Field(None, description="Analysis cost")
+    confidence_score: Optional[float] = Field(None, description="Model confidence score")
+    routing_info: Dict[str, Any] = Field(..., description="Routing decision information")
+    quota_remaining: int = Field(..., description="Remaining quota for this feature")
+
+
+class BatchAnalysisRequest(BaseModel):
+    """Batch analysis request"""
+    features: List[str] = Field(..., description="List of features to analyze")
+    base_request: BaseAnalysisRequest = Field(..., description="Base request parameters")
+
+
+class QuotaStatusResponse(BaseModel):
+    """User quota status response"""
+    user_id: int
+    quotas: List[Dict[str, Any]]
+    total_cost_today: float
+    requests_today: int
+
+
+@router.post(
+    "/quick",
+    response_model=AnalysisResponse,
+    summary="Quick outfit scoring",
+    description="Fast AI-powered outfit scoring using MMFashion model"
+)
+async def quick_score_analysis(
+    image: UploadFile = File(..., description="Outfit image file"),
+    request_data: str = Form(..., description="JSON string with analysis parameters"),
+    current_user: User = Depends(get_current_user),
+    db: AsyncSession = Depends(get_db)
+):
+    """Quick outfit scoring for rapid feedback"""
+    
+    try:
+        # Parse request data
+        try:
+            analysis_request = QuickScoreRequest.model_validate_json(request_data)
+        except Exception as e:
+            raise HTTPException(
+                status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
+                detail=f"Invalid request data: {str(e)}"
+            )
+        
+        # Generate request ID
+        request_id = str(uuid.uuid4())
+        logger.info(f"Quick score request {request_id} from user {current_user.id}")
+        
+        # Prepare routing request
+        required_capabilities = [ModelCapability.QUICK_SCORING]
+        if analysis_request.include_colors:
+            required_capabilities.append(ModelCapability.COLOR_ANALYSIS)
+        if analysis_request.include_patterns:
+            required_capabilities.append(ModelCapability.PATTERN_RECOGNITION)
+        
+        routing_request = RoutingRequest(
+            user_id=current_user.id,
+            feature_type=FeatureType.QUICK_SCORE,
+            input_data={
+                "occasion": analysis_request.occasion,
+                "include_colors": analysis_request.include_colors,
+                "include_patterns": analysis_request.include_patterns,
+                "image_filename": image.filename
+            },
+            priority=analysis_request.priority,
+            strategy=analysis_request.routing_strategy,
+            max_cost=analysis_request.max_cost,
+            max_processing_time_ms=analysis_request.max_processing_time_ms,
+            required_capabilities=required_capabilities,
+            session_id=analysis_request.session_id or request_id
+        )
+        
+        # Route to appropriate model
+        routing_result = await feature_router.route_request(db, routing_request)
+        
+        # Process image and analyze
+        image_service = ImageService()
+        ai_service = AIAnalysisService()
+        
+        # Read and process image
+        image_content = await image.read()
+        processed_image = await image_service.process_image(image_content, image.filename)
+        
+        # Mark usage as started
+        await feature_router.mark_usage_started(
+            db, 
+            routing_result.usage_record.id,
+            "quick-score-server-1"
+        )
+        
+        # Perform analysis based on selected model
+        start_time = datetime.utcnow()
+        try:
+            if routing_result.selected_model.ai_model.value == "mmfashion":
+                # Use MMFashion for quick scoring
+                results = await ai_service.quick_score_with_mmfashion(
+                    processed_image,
+                    analysis_request.dict()
+                )
+            else:
+                # Fallback to basic analysis
+                results = await ai_service.basic_quick_analysis(
+                    processed_image,
+                    analysis_request.dict()
+                )
+            
+            processing_time = int((datetime.utcnow() - start_time).total_seconds() * 1000)
+            
+            # Mark usage as completed
+            await feature_router.mark_usage_completed(
+                db,
+                routing_result.usage_record.id,
+                results,
+                processing_time,
+                results.get("confidence_score"),
+                results.get("quality_score")
+            )
+            
+            return AnalysisResponse(
+                request_id=request_id,
+                feature_type="quick_score",
+                model_used=routing_result.selected_model.name,
+                status="completed",
+                results=results,
+                processing_time_ms=processing_time,
+                cost=routing_result.estimated_cost,
+                confidence_score=results.get("confidence_score"),
+                routing_info={
+                    "strategy": routing_result.routing_strategy.value,
+                    "reason": routing_result.routing_reason,
+                    "fallbacks_available": len(routing_result.fallback_models)
+                },
+                quota_remaining=routing_result.quota.remaining_quota
+            )
+            
+        except Exception as analysis_error:
+            logger.error(f"Analysis failed for request {request_id}: {analysis_error}")
+            
+            # Mark usage as failed
+            await feature_router.mark_usage_failed(
+                db,
+                routing_result.usage_record.id,
+                str(analysis_error),
+                "ANALYSIS_ERROR"
+            )
+            
+            # Try fallback if available
+            fallback_result = await feature_router.get_fallback_model(
+                db, 
+                routing_result.usage_record.id
+            )
+            
+            if fallback_result:
+                try:
+                    fallback_results = await ai_service.basic_quick_analysis(
+                        processed_image,
+                        analysis_request.dict()
+                    )
+                    
+                    await feature_router.mark_usage_completed(
+                        db,
+                        fallback_result.usage_record.id,
+                        fallback_results
+                    )
+                    
+                    return AnalysisResponse(
+                        request_id=request_id,
+                        feature_type="quick_score",
+                        model_used=fallback_result.selected_model.name + " (fallback)",
+                        status="completed",
+                        results=fallback_results,
+                        cost=fallback_result.estimated_cost,
+                        routing_info={
+                            "strategy": "fallback",
+                            "reason": fallback_result.routing_reason,
+                            "original_error": str(analysis_error)
+                        },
+                        quota_remaining=fallback_result.quota.remaining_quota
+                    )
+                except:
+                    pass
+            
+            raise HTTPException(
+                status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
+                detail=f"Analysis failed: {str(analysis_error)}"
+            )
+    
+    except HTTPException:
+        raise
+    except Exception as e:
+        logger.error(f"Unexpected error in quick_score_analysis: {e}")
+        raise HTTPException(
+            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
+            detail="Internal server error"
+        )
+
+
+@router.post(
+    "/detailed", 
+    response_model=AnalysisResponse,
+    summary="Detailed outfit analysis",
+    description="Comprehensive AI-powered outfit analysis using Claude Anthropic"
+)
+async def detailed_analysis(
+    image: UploadFile = File(..., description="Outfit image file"),
+    request_data: str = Form(..., description="JSON string with analysis parameters"),
+    current_user: User = Depends(get_current_user),
+    db: AsyncSession = Depends(get_db)
+):
+    """Detailed outfit analysis with comprehensive insights"""
+    
+    try:
+        # Parse request
+        analysis_request = DetailedAnalysisRequest.model_validate_json(request_data)
+        request_id = str(uuid.uuid4())
+        
+        # Required capabilities for detailed analysis
+        required_capabilities = [ModelCapability.DETAILED_ANALYSIS, ModelCapability.COLOR_ANALYSIS]
+        if analysis_request.include_fabric_analysis:
+            required_capabilities.append(ModelCapability.FABRIC_DETECTION)
+        
+        routing_request = RoutingRequest(
+            user_id=current_user.id,
+            feature_type=FeatureType.DETAILED_ANALYSIS,
+            input_data={
+                "occasion": analysis_request.occasion,
+                "include_suggestions": analysis_request.include_suggestions,
+                "include_fabric_analysis": analysis_request.include_fabric_analysis,
+                "analysis_depth": analysis_request.analysis_depth,
+                "image_filename": image.filename
+            },
+            strategy=analysis_request.routing_strategy,
+            max_cost=analysis_request.max_cost,
+            max_processing_time_ms=analysis_request.max_processing_time_ms,
+            required_capabilities=required_capabilities,
+            session_id=analysis_request.session_id or request_id
+        )
+        
+        # Route and process
+        routing_result = await feature_router.route_request(db, routing_request)
+        
+        # Process image
+        image_service = ImageService()
+        ai_service = AIAnalysisService()
+        
+        image_content = await image.read()
+        processed_image = await image_service.process_image(image_content, image.filename)
+        
+        await feature_router.mark_usage_started(db, routing_result.usage_record.id)
+        
+        # Perform detailed analysis
+        start_time = datetime.utcnow()
+        try:
+            results = await ai_service.detailed_analysis_with_claude(
+                processed_image,
+                analysis_request.dict()
+            )
+            
+            processing_time = int((datetime.utcnow() - start_time).total_seconds() * 1000)
+            
+            await feature_router.mark_usage_completed(
+                db,
+                routing_result.usage_record.id,
+                results,
+                processing_time,
+                results.get("confidence_score")
+            )
+            
+            return AnalysisResponse(
+                request_id=request_id,
+                feature_type="detailed_analysis",
+                model_used=routing_result.selected_model.name,
+                status="completed",
+                results=results,
+                processing_time_ms=processing_time,
+                cost=routing_result.estimated_cost,
+                confidence_score=results.get("confidence_score"),
+                routing_info={
+                    "strategy": routing_result.routing_strategy.value,
+                    "reason": routing_result.routing_reason
+                },
+                quota_remaining=routing_result.quota.remaining_quota
+            )
+            
+        except Exception as analysis_error:
+            await feature_router.mark_usage_failed(
+                db,
+                routing_result.usage_record.id,
+                str(analysis_error)
+            )
+            raise HTTPException(
+                status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
+                detail=f"Detailed analysis failed: {str(analysis_error)}"
+            )
+    
+    except HTTPException:
+        raise
+    except Exception as e:
+        logger.error(f"Unexpected error in detailed_analysis: {e}")
+        raise HTTPException(
+            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
+            detail="Internal server error"
+        )
+
+
+@router.post(
+    "/search",
+    response_model=AnalysisResponse, 
+    summary="Style search",
+    description="Find similar styles using FashionCLIP"
+)
+async def style_search(
+    image: UploadFile = File(..., description="Outfit image file"),
+    request_data: str = Form(..., description="JSON string with search parameters"),
+    current_user: User = Depends(get_current_user),
+    db: AsyncSession = Depends(get_db)
+):
+    """Style search using FashionCLIP for finding similar outfits"""
+    
+    try:
+        analysis_request = StyleSearchRequest.model_validate_json(request_data)
+        request_id = str(uuid.uuid4())
+        
+        routing_request = RoutingRequest(
+            user_id=current_user.id,
+            feature_type=FeatureType.STYLE_SEARCH,
+            input_data={
+                "search_query": analysis_request.search_query,
+                "style_tags": analysis_request.style_tags,
+                "max_results": analysis_request.max_results,
+                "image_filename": image.filename
+            },
+            strategy=analysis_request.routing_strategy,
+            required_capabilities=[ModelCapability.STYLE_SEARCH],
+            session_id=analysis_request.session_id or request_id
+        )
+        
+        routing_result = await feature_router.route_request(db, routing_request)
+        
+        # Process and analyze
+        image_service = ImageService()
+        ai_service = AIAnalysisService()
+        
+        image_content = await image.read()
+        processed_image = await image_service.process_image(image_content, image.filename)
+        
+        await feature_router.mark_usage_started(db, routing_result.usage_record.id)
+        
+        start_time = datetime.utcnow()
+        try:
+            results = await ai_service.style_search_with_fashionclip(
+                processed_image,
+                analysis_request.dict()
+            )
+            
+            processing_time = int((datetime.utcnow() - start_time).total_seconds() * 1000)
+            
+            await feature_router.mark_usage_completed(
+                db,
+                routing_result.usage_record.id,
+                results,
+                processing_time
+            )
+            
+            return AnalysisResponse(
+                request_id=request_id,
+                feature_type="style_search",
+                model_used=routing_result.selected_model.name,
+                status="completed",
+                results=results,
+                processing_time_ms=processing_time,
+                cost=routing_result.estimated_cost,
+                routing_info={
+                    "strategy": routing_result.routing_strategy.value,
+                    "reason": routing_result.routing_reason
+                },
+                quota_remaining=routing_result.quota.remaining_quota
+            )
+            
+        except Exception as analysis_error:
+            await feature_router.mark_usage_failed(
+                db,
+                routing_result.usage_record.id,
+                str(analysis_error)
+            )
+            raise HTTPException(
+                status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
+                detail=f"Style search failed: {str(analysis_error)}"
+            )
+    
+    except HTTPException:
+        raise
+    except Exception as e:
+        logger.error(f"Unexpected error in style_search: {e}")
+        raise HTTPException(
+            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
+            detail="Internal server error"
+        )
+
+
+@router.post(
+    "/tryon",
+    response_model=AnalysisResponse,
+    summary="Virtual try-on",
+    description="Virtual try-on processing using CatVTON"
+)
+async def virtual_tryon(
+    image: UploadFile = File(..., description="Person image file"),
+    garment_image: UploadFile = File(..., description="Garment image file"),
+    request_data: str = Form(..., description="JSON string with try-on parameters"),
+    current_user: User = Depends(get_current_user),
+    db: AsyncSession = Depends(get_db)
+):
+    """Virtual try-on using CatVTON model"""
+    
+    try:
+        analysis_request = VirtualTryOnRequest.model_validate_json(request_data)
+        request_id = str(uuid.uuid4())
+        
+        routing_request = RoutingRequest(
+            user_id=current_user.id,
+            feature_type=FeatureType.VIRTUAL_TRYON,
+            input_data={
+                "garment_type": analysis_request.garment_type,
+                "fit_preferences": analysis_request.fit_preferences,
+                "person_image": image.filename,
+                "garment_image": garment_image.filename
+            },
+            strategy=analysis_request.routing_strategy,
+            required_capabilities=[ModelCapability.VIRTUAL_TRYON],
+            session_id=analysis_request.session_id or request_id
+        )
+        
+        routing_result = await feature_router.route_request(db, routing_request)
+        
+        # Process images
+        image_service = ImageService()
+        ai_service = AIAnalysisService()
+        
+        person_image_content = await image.read()
+        garment_image_content = await garment_image.read()
+        
+        processed_person = await image_service.process_image(person_image_content, image.filename)
+        processed_garment = await image_service.process_image(garment_image_content, garment_image.filename)
+        
+        await feature_router.mark_usage_started(db, routing_result.usage_record.id)
+        
+        start_time = datetime.utcnow()
+        try:
+            results = await ai_service.virtual_tryon_with_catvton(
+                processed_person,
+                processed_garment,
+                analysis_request.dict()
+            )
+            
+            processing_time = int((datetime.utcnow() - start_time).total_seconds() * 1000)
+            
+            await feature_router.mark_usage_completed(
+                db,
+                routing_result.usage_record.id,
+                results,
+                processing_time
+            )
+            
+            return AnalysisResponse(
+                request_id=request_id,
+                feature_type="virtual_tryon",
+                model_used=routing_result.selected_model.name,
+                status="completed",
+                results=results,
+                processing_time_ms=processing_time,
+                cost=routing_result.estimated_cost,
+                routing_info={
+                    "strategy": routing_result.routing_strategy.value,
+                    "reason": routing_result.routing_reason
+                },
+                quota_remaining=routing_result.quota.remaining_quota
+            )
+            
+        except Exception as analysis_error:
+            await feature_router.mark_usage_failed(
+                db,
+                routing_result.usage_record.id,
+                str(analysis_error)
+            )
+            raise HTTPException(
+                status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
+                detail=f"Virtual try-on failed: {str(analysis_error)}"
+            )
+    
+    except HTTPException:
+        raise
+    except Exception as e:
+        logger.error(f"Unexpected error in virtual_tryon: {e}")
+        raise HTTPException(
+            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
+            detail="Internal server error"
+        )
+
+
+@router.post(
+    "/batch",
+    response_model=List[AnalysisResponse],
+    summary="Batch analysis",
+    description="Run multiple analysis types on the same image"
+)
+async def batch_analysis(
+    image: UploadFile = File(..., description="Outfit image file"),
+    request_data: str = Form(..., description="JSON string with batch analysis parameters"),
+    current_user: User = Depends(get_current_user),
+    db: AsyncSession = Depends(get_db)
+):
+    """Run multiple analysis features on a single image"""
+    
+    try:
+        batch_request = BatchAnalysisRequest.model_validate_json(request_data)
+        batch_id = str(uuid.uuid4())
+        
+        results = []
+        image_content = await image.read()
+        
+        for feature in batch_request.features:
+            try:
+                feature_type = FeatureType(feature)
+                
+                routing_request = RoutingRequest(
+                    user_id=current_user.id,
+                    feature_type=feature_type,
+                    input_data=batch_request.base_request.dict(),
+                    strategy=batch_request.base_request.routing_strategy,
+                    session_id=f"{batch_id}-{feature}"
+                )
+                
+                routing_result = await feature_router.route_request(db, routing_request)
+                
+                # Process based on feature type
+                ai_service = AIAnalysisService()
+                image_service = ImageService()
+                
+                processed_image = await image_service.process_image(image_content, image.filename)
+                
+                await feature_router.mark_usage_started(db, routing_result.usage_record.id)
+                
+                start_time = datetime.utcnow()
+                
+                # Route to appropriate analysis method
+                if feature_type == FeatureType.QUICK_SCORE:
+                    analysis_results = await ai_service.quick_score_with_mmfashion(processed_image, {})
+                elif feature_type == FeatureType.DETAILED_ANALYSIS:
+                    analysis_results = await ai_service.detailed_analysis_with_claude(processed_image, {})
+                elif feature_type == FeatureType.STYLE_SEARCH:
+                    analysis_results = await ai_service.style_search_with_fashionclip(processed_image, {})
+                else:
+                    continue  # Skip unsupported features
+                
+                processing_time = int((datetime.utcnow() - start_time).total_seconds() * 1000)
+                
+                await feature_router.mark_usage_completed(
+                    db,
+                    routing_result.usage_record.id,
+                    analysis_results,
+                    processing_time
+                )
+                
+                results.append(AnalysisResponse(
+                    request_id=f"{batch_id}-{feature}",
+                    feature_type=feature,
+                    model_used=routing_result.selected_model.name,
+                    status="completed",
+                    results=analysis_results,
+                    processing_time_ms=processing_time,
+                    cost=routing_result.estimated_cost,
+                    routing_info={
+                        "strategy": routing_result.routing_strategy.value,
+                        "reason": routing_result.routing_reason
+                    },
+                    quota_remaining=routing_result.quota.remaining_quota
+                ))
+                
+            except Exception as feature_error:
+                logger.error(f"Batch feature {feature} failed: {feature_error}")
+                results.append(AnalysisResponse(
+                    request_id=f"{batch_id}-{feature}",
+                    feature_type=feature,
+                    model_used="error",
+                    status="failed",
+                    routing_info={
+                        "error": str(feature_error)
+                    },
+                    quota_remaining=0
+                ))
+        
+        return results
+        
+    except Exception as e:
+        logger.error(f"Batch analysis failed: {e}")
+        raise HTTPException(
+            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
+            detail=f"Batch analysis failed: {str(e)}"
+        )
+
+
+@router.get(
+    "/quota/status",
+    response_model=QuotaStatusResponse,
+    summary="Get user quota status",
+    description="Get current quota status for all AI features"
+)
+async def get_quota_status(
+    current_user: User = Depends(get_current_user),
+    db: AsyncSession = Depends(get_db)
+):
+    """Get user's current quota status across all features"""
+    
+    try:
+        # Get all quotas for user
+        stmt = select(FeatureQuota).where(FeatureQuota.user_id == current_user.id)
+        result = await db.execute(stmt)
+        quotas = result.scalars().all()
+        
+        # Get today's usage statistics
+        today_start = datetime.utcnow().replace(hour=0, minute=0, second=0, microsecond=0)
+        usage_stmt = select(FeatureUsage).where(
+            and_(
+                FeatureUsage.user_id == current_user.id,
+                FeatureUsage.created_at >= today_start
+            )
+        )
+        usage_result = await db.execute(usage_stmt)
+        today_usage = usage_result.scalars().all()
+        
+        total_cost_today = sum(usage.cost or 0 for usage in today_usage)
+        requests_today = len(today_usage)
+        
+        quota_data = []
+        for quota in quotas:
+            quota_data.append({
+                "feature_type": quota.feature_type.value,
+                "quota_limit": quota.quota_limit,
+                "used_count": quota.used_count,
+                "remaining": quota.remaining_quota,
+                "usage_percentage": quota.usage_percentage,
+                "reset_period": quota.reset_period.value,
+                "next_reset": quota.next_reset_at.isoformat() if quota.next_reset_at else None,
+                "is_enabled": quota.is_enabled,
+                "cost_per_use": quota.cost_per_use,
+                "total_cost": quota.total_cost,
+                "budget_limit": quota.budget_limit,
+                "can_use": quota.can_use_feature
+            })
+        
+        return QuotaStatusResponse(
+            user_id=current_user.id,
+            quotas=quota_data,
+            total_cost_today=total_cost_today,
+            requests_today=requests_today
+        )
+        
+    except Exception as e:
+        logger.error(f"Failed to get quota status: {e}")
+        raise HTTPException(
+            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
+            detail="Failed to retrieve quota status"
+        )
