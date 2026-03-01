@@ -5,6 +5,7 @@
 
 import { Alert } from 'react-native';
 import errorLogger from './errorLogger';
+import Logger from '../utils/logger';
 
 class ErrorHandler {
   /**
@@ -296,7 +297,6 @@ class ErrorHandler {
    */
   static handleNetworkError(error, retryCallback) {
     const isNetworkError = error.message === 'Network Error' || 
-import Logger from '../utils/logger';
                           error.code === 'NETWORK_ERROR' ||
                           !navigator.onLine;
     

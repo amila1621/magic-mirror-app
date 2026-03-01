@@ -1,5 +1,6 @@
 import * as FileSystem from 'expo-file-system';
 import AsyncStorage from '@react-native-async-storage/async-storage';
+import Logger from '../utils/logger';
 
 const PHOTOS_DIR = `${FileSystem.documentDirectory}outfit_photos/`;
 const PHOTOS_INDEX_KEY = 'local_photos_index';
@@ -362,7 +363,6 @@ class LocalPhotoStorage {
 
       // Delete all photo files
       const photos = Object.values(this.photosIndex);
-import Logger from '../utils/logger';
       for (const photo of photos) {
         await FileSystem.deleteAsync(photo.localPath, { idempotent: true });
       }

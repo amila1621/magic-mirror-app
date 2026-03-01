@@ -2,6 +2,7 @@ import apiClient from './apiClient';
 import useAuthStore from '../store/zustand/authStore';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import ErrorHandler from '../utils/errorHandler';
+import Logger from '../utils/logger';
 
 // Maximum number of retries on network error
 const MAX_RETRIES = 2;
@@ -583,7 +584,6 @@ const outfitApi = {
   clearCache: async () => {
     try {
       const keys = Object.values(CACHE_KEYS);
-import Logger from '../utils/logger';
       await AsyncStorage.multiRemove(keys);
       Logger.log('Outfit cache cleared');
     } catch (error) {

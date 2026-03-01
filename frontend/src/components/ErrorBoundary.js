@@ -2,6 +2,7 @@ import React from 'react';
 import { View, Text, StyleSheet, TouchableOpacity } from 'react-native';
 import { COLORS } from '../constants/colors';
 import errorLogger from '../utils/errorLogger';
+import Logger from '../utils/logger';
 
 class ErrorBoundary extends React.Component {
   constructor(props) {
@@ -107,7 +108,6 @@ class ErrorBoundary extends React.Component {
 }
 
 const styles = StyleSheet.create({
-import Logger from '../utils/logger';
   container: {
     flex: 1,
     justifyContent: 'center',

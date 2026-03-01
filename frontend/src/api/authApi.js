@@ -1,6 +1,7 @@
 import apiClient from './apiClient';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import useAuthStore from '../store/zustand/authStore';
+import Logger from '../utils/logger';
 
 // Authentication API service
 const authApi = {
@@ -434,7 +435,6 @@ const authApi = {
         
         // Update Zustand store
         const updateUser = useAuthStore.getState().updateUser;
-import Logger from '../utils/logger';
         updateUser(userData);
       }
       

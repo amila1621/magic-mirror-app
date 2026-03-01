@@ -346,7 +346,6 @@ const LoginScreen = ({ navigation }) => {
 };
 
 const styles = StyleSheet.create({
-import Logger from '../../utils/logger';
   container: {
     flex: 1,
     backgroundColor: COLORS.background,

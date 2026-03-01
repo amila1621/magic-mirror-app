@@ -1,6 +1,7 @@
 import { GoogleSignin } from '@react-native-google-signin/google-signin';
 import { Platform } from 'react-native';
 import GOOGLE_CONFIG from '../config/googleConfig';
+import Logger from '../utils/logger';
 
 class GoogleSignInService {
   constructor() {
@@ -196,7 +197,6 @@ class GoogleSignInService {
   async getTokens() {
     try {
       const tokens = await GoogleSignin.getTokens();
-import Logger from '../utils/logger';
       return tokens;
     } catch (error) {
       Logger.error('Error getting tokens:', error);
