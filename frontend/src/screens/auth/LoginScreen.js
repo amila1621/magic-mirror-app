@@ -25,6 +25,7 @@ import {
 } from '../../utils/accessibility';
 import googleSignInService from '../../services/googleSignInService';
 import GenderSelectionModal from '../../components/GenderSelectionModal';
+import Logger from '../../utils/logger';
 
 const LoginScreen = ({ navigation }) => {
   const [email, setEmail] = useState('');

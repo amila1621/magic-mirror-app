@@ -3,6 +3,7 @@ import useAuthStore from '../store/zustand/authStore';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import ErrorHandler from '../utils/errorHandler';
 import Logger from '../utils/logger';
+import imageCacheService from '../services/imageCacheService';
 
 // Maximum number of retries on network error
 const MAX_RETRIES = 2;
@@ -113,6 +114,17 @@ const outfitApi = {
         Logger.debug(' Analysis response received');
         Logger.log('Response status:', response.status);
         Logger.log('Response data keys:', Object.keys(response.data || {}));
+        
+        // Store image reference if outfit was created with an ID
+        if (response?.outfit_id) {
+          try {
+            const imageRef = await imageCacheService.storeOutfitImageRef(response.outfit_id, imageUri);
+            Logger.log('📱 Image reference stored for outfit:', response.outfit_id);
+          } catch (error) {
+            Logger.error('Failed to store image reference:', error);
+            // Don't fail the whole request if image caching fails
+          }
+        }
         
         // Enhanced response processing for Python backend
         return {
@@ -284,6 +296,45 @@ const outfitApi = {
     return retryRequest(async () => {
       try {
         const response = await apiClient.get('/outfits/lookbook');
+        
+        // Add cached image URLs to outfits
+        if (response.favorites && Array.isArray(response.favorites)) {
+          for (const outfit of response.favorites) {
+            try {
+              const imageRef = await imageCacheService.getOutfitImageRef(outfit.id);
+              if (imageRef) {
+                outfit.thumbnail_url = imageRef.thumbnailUri;
+                outfit.has_local_image = true;
+                Logger.log(`✅ Found cached image for outfit ${outfit.id}`);
+              } else {
+                outfit.has_local_image = false;
+                Logger.log(`❌ No cached image for outfit ${outfit.id}`);
+              }
+            } catch (error) {
+              Logger.error(`Failed to get cached image for outfit ${outfit.id}:`, error);
+              outfit.has_local_image = false;
+            }
+          }
+        }
+        
+        // Also check recent outfits if they exist
+        if (response.recent && Array.isArray(response.recent)) {
+          for (const outfit of response.recent) {
+            try {
+              const imageRef = await imageCacheService.getOutfitImageRef(outfit.id);
+              if (imageRef) {
+                outfit.thumbnail_url = imageRef.thumbnailUri;
+                outfit.has_local_image = true;
+              } else {
+                outfit.has_local_image = false;
+              }
+            } catch (error) {
+              Logger.error(`Failed to get cached image for recent outfit ${outfit.id}:`, error);
+              outfit.has_local_image = false;
+            }
+          }
+        }
+        
         return response;
       } catch (error) {
         Logger.error('Get lookbook error:', error);
@@ -1018,6 +1069,38 @@ const outfitApi = {
         };
       }
     });
+  },
+
+  // Image Cache Management Functions
+  getCacheStats: async () => {
+    try {
+      return await imageCacheService.getCacheStats();
+    } catch (error) {
+      Logger.error('Failed to get cache stats:', error);
+      return { totalItems: 0, totalSizeMB: '0', lastUpdated: 0 };
+    }
+  },
+
+  clearImageCache: async () => {
+    try {
+      const success = await imageCacheService.clearCache();
+      if (success) {
+        Logger.log('🗑️ Image cache cleared successfully');
+      }
+      return success;
+    } catch (error) {
+      Logger.error('Failed to clear image cache:', error);
+      return false;
+    }
+  },
+
+  getThumbnail: async (imageUri, outfitId = null) => {
+    try {
+      return await imageCacheService.getThumbnail(imageUri, outfitId);
+    } catch (error) {
+      Logger.error('Failed to get thumbnail:', error);
+      return { uri: imageUri, fromCache: false, error: error.message };
+    }
   }
 };
 

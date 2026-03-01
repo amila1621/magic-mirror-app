@@ -18,7 +18,7 @@ const authApi = {
       Logger.auth(' Registration API response:', JSON.stringify(response, null, 2));
       
       // Extract token (support both Laravel and Python backends)
-      const token = response.access_token || response.token;
+      const token = response.tokens?.access_token || response.access_token || response.token;
       
       // If successful, update auth state
       if (response && token) {
@@ -66,7 +66,7 @@ const authApi = {
       Logger.auth(' Login API response:', JSON.stringify(response, null, 2));
       
       // Extract token (support both Laravel and Python backends)
-      const token = response.access_token || response.token;
+      const token = response.tokens?.access_token || response.access_token || response.token;
       
       // If successful, update auth state
       if (response && token) {
@@ -255,7 +255,7 @@ const authApi = {
       const response = await apiClient.post('/auth/refresh');
       
       // Extract token (support both Laravel and Python backends)
-      const token = response.access_token || response.token;
+      const token = response.tokens?.access_token || response.access_token || response.token;
       
       // Update token in storage if successful
       if (response && token) {
