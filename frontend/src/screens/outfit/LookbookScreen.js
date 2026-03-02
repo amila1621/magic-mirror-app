@@ -14,6 +14,7 @@ import { useNavigation, useFocusEffect } from '@react-navigation/native';
 import { COLORS } from '../../constants/colors';
 import { SCREENS } from '../../constants/routes';
 import outfitApi from '../../api/outfitApi';
+import { getCurrentBaseUrl } from '../../api/apiClient';
 import { useAuthStore } from '../../store/zustand';
 
 import { AddIcon, LookbookIcon, DeleteIcon } from '../../utils/Icons';
@@ -142,9 +143,13 @@ const LookbookScreen = () => {
           }}
         >
           <View style={styles.imageContainer}>
-            {item.image_url ? (
-              <Image 
-                source={{ uri: item.image_url }} 
+            {(item.thumbnail_url || item.image_url) ? (
+              <Image
+                source={{ uri: item.thumbnail_url || (
+                  item.image_url?.startsWith('http')
+                    ? item.image_url
+                    : `${getCurrentBaseUrl().replace('/api/v1', '')}${item.image_url}`
+                )}}
                 style={{ width: '100%', height: '100%' }}
                 resizeMode="cover"
               />

@@ -13,6 +13,7 @@ import { COLORS } from '../../constants/colors';
 import { SCREENS } from '../../constants/routes'; // Import SCREENS constants
 import { FilterIcon, CalendarIcon } from '../../utils/Icons';
 import { userApi } from '../../api';
+import { getCurrentBaseUrl } from '../../api/apiClient';
 import { AppHeader } from '../../components';
 
 const HistoryScreen = ({ navigation }) => {
@@ -61,8 +62,13 @@ const HistoryScreen = ({ navigation }) => {
       style={styles.historyItem}
       onPress={() => navigation.navigate(SCREENS.OUTFIT_DETAILS, { id: item.id })} // Use SCREENS constant
     >
-      <Image 
-        source={{ uri: item.imageUrl }} 
+      <Image
+        source={{ uri: (() => {
+          const raw = item.image_url || item.imageUrl;
+          if (!raw) return undefined;
+          if (raw.startsWith('http')) return raw;
+          return `${getCurrentBaseUrl().replace('/api/v1', '')}${raw}`;
+        })() }}
         style={styles.historyImage}
         defaultSource={require('../../../assets/images/placeholder-outfit.png')}
       />

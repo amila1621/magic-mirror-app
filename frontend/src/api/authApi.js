@@ -423,8 +423,7 @@ const authApi = {
   // Update user gender
   updateGender: async (gender) => {
     try {
-      // Use the correct endpoint: /users/profile (not /user/gender)
-      const response = await apiClient.put('/users/profile', { gender });
+      const response = await apiClient.put('/user/profile', { gender });
       
       // Update user data if successful
       if (response && response.data) {

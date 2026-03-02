@@ -13,6 +13,7 @@ import {
 import { COLORS } from '../../constants/colors';
 import { BackIcon, HeartIcon, ShareIcon, ColorLensIcon, TrendingUpIcon, ChatIcon, FullBodyIcon } from '../../utils/MaterialIcons';
 import outfitApi from '../../api/outfitApi';
+import { getCurrentBaseUrl } from '../../api/apiClient';
 import { AppHeader } from '../../components';
 import { AIChatModal } from '../../components/chat';
 import { transformOutfitData } from '../../utils/outfitDataTransformer';
@@ -159,7 +160,12 @@ const OutfitDetailsScreen = ({ route, navigation }) => {
         {/* Outfit Image */}
         <View style={styles.imageContainer}>
           <Image 
-            source={{ uri: outfit.image_url || outfit.image_path || outfit.image || outfit.imageUrl }}
+            source={{ uri: (() => {
+              const raw = outfit.thumbnail_url || outfit.image_url || outfit.image_path || outfit.image || outfit.imageUrl;
+              if (!raw) return undefined;
+              if (raw.startsWith('http')) return raw;
+              return `${getCurrentBaseUrl().replace('/api/v1', '')}${raw}`;
+            })() }}
             style={styles.outfitImage}
             defaultSource={require('../../../assets/images/placeholder-outfit.png')}
           />

@@ -60,38 +60,51 @@ class GoogleSignInService {
       await GoogleSignin.hasPlayServices({ showPlayServicesUpdateDialog: true });
       Logger.auth(' Google Play Services available');
       
-      // Sign in
+      // Sign in — v15 returns a typed response instead of throwing on cancellation
       const response = await GoogleSignin.signIn();
-      Logger.auth(' Google Sign-In successful');
       Logger.auth(' Raw response from GoogleSignin:', JSON.stringify(response, null, 2));
-      
-      // Extract data from response (wrapped in data property)
-      const userInfo = response.data || response;
-      
+
+      // v15 API: must check response.type before accessing response.data
+      if (response.type !== 'success') {
+        Logger.auth(' Google Sign-In not completed, type:', response.type);
+        const codeMap = {
+          cancelled: 'SIGN_IN_CANCELLED',
+          noSavedCredentialFound: 'NO_SAVED_CREDENTIAL',
+        };
+        return {
+          success: false,
+          error: response.type === 'cancelled' ? 'Sign-in was cancelled' : 'Sign-in was not completed',
+          code: codeMap[response.type] || response.type?.toUpperCase() || 'UNKNOWN',
+        };
+      }
+
+      Logger.auth(' Google Sign-In successful');
+      const userInfo = response.data;
+
       // Check the structure of the response
       Logger.auth(' Response structure:');
       Logger.log('  - userInfo.user:', userInfo.user ? 'EXISTS' : '❌ MISSING');
       Logger.log('  - userInfo.idToken:', userInfo.idToken ? 'Present' : '❌ MISSING');
       Logger.log('  - userInfo.serverAuthCode:', userInfo.serverAuthCode ? 'Present' : '❌ MISSING');
-      
-      // Get tokens
-      const tokens = await GoogleSignin.getTokens();
-      Logger.auth(' Tokens object:', JSON.stringify(tokens, null, 2));
-      Logger.auth(' Access Token:', tokens.accessToken ? 'Present' : '❌ MISSING');
-      
+
       // Validate that we have the necessary data
       if (!userInfo.user) {
         Logger.error('🔴 ERROR: userInfo.user is undefined!');
         Logger.error('🔴 Full response object:', JSON.stringify(response, null, 2));
         throw new Error('User information not returned from Google Sign-In');
       }
-      
+
       if (!userInfo.idToken) {
         Logger.error('🔴 ERROR: No ID Token received!');
-        Logger.error('🔴 This usually means webClientId is not configured correctly');
+        Logger.error('🔴 This usually means iosClientId / webClientId is not configured correctly');
         Logger.error('🔴 Check your Google Cloud Console OAuth client settings');
         throw new Error('No ID Token received. Please check Google Sign-In configuration.');
       }
+
+      // Get tokens
+      const tokens = await GoogleSignin.getTokens();
+      Logger.auth(' Tokens object:', JSON.stringify(tokens, null, 2));
+      Logger.auth(' Access Token:', tokens.accessToken ? 'Present' : '❌ MISSING');
       
       Logger.auth(' User email:', userInfo.user.email);
       Logger.auth(' User name:', userInfo.user.name);

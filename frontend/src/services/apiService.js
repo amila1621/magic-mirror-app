@@ -23,12 +23,12 @@ const PYTHON_ENDPOINTS = {
   
   // User endpoints
   users: {
-    profile: '/users/profile',
-    updateProfile: '/users/profile',
-    preferences: '/users/style-preferences',
-    updatePreferences: '/users/style-preferences',
-    stats: '/users/stats',
-    upgrade: '/users/upgrade',
+    profile: '/user/profile',
+    updateProfile: '/user/profile',
+    preferences: '/user/style-preferences',
+    updatePreferences: '/user/style-preferences',
+    stats: '/user/stats',
+    upgrade: '/user/upgrade',
   },
   
   // Outfit endpoints
