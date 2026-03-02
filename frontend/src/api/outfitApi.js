@@ -115,15 +115,26 @@ const outfitApi = {
         Logger.log('Response status:', response.status);
         Logger.log('Response data keys:', Object.keys(response.data || {}));
         
+        // Debug logging for response structure
+        Logger.log('🔍 analyzeOutfit response structure:');
+        Logger.log('🔍 response:', typeof response, Object.keys(response || {}));
+        Logger.log('🔍 response.data:', typeof response?.data, Object.keys(response?.data || {}));
+        Logger.log('🔍 response.data.outfit_id:', response?.data?.outfit_id);
+        Logger.log('🔍 response.outfit_id:', response?.outfit_id);
+        
         // Store image reference if outfit was created with an ID
-        if (response?.outfit_id) {
+        const outfitId = response?.data?.outfit_id || response?.outfit_id;
+        if (outfitId) {
           try {
-            const imageRef = await imageCacheService.storeOutfitImageRef(response.outfit_id, imageUri);
-            Logger.log('📱 Image reference stored for outfit:', response.outfit_id);
+            Logger.log('✅ About to store image reference for outfit:', outfitId);
+            const imageRef = await imageCacheService.storeOutfitImageRef(outfitId, imageUri);
+            Logger.log('📱 Image reference stored for outfit:', outfitId);
           } catch (error) {
             Logger.error('Failed to store image reference:', error);
             // Don't fail the whole request if image caching fails
           }
+        } else {
+          Logger.log('❌ No outfit_id found in response, skipping image caching');
         }
         
         // Enhanced response processing for Python backend
@@ -228,6 +239,30 @@ const outfitApi = {
           },
         });
         
+        Logger.log('🚨 AFTER API CALL - analyzeOutfitBase64');
+        
+        // Debug logging for response structure
+        Logger.log('🔍 analyzeOutfitBase64 response structure:');
+        Logger.log('🔍 response:', typeof response, Object.keys(response || {}));
+        Logger.log('🔍 response.data:', typeof response?.data, Object.keys(response?.data || {}));
+        Logger.log('🔍 response.data.outfit_id:', response?.data?.outfit_id);
+        Logger.log('🔍 response.outfit_id:', response?.outfit_id);
+        
+        // Store image reference if outfit was created with an ID
+        const outfitId = response?.data?.outfit_id || response?.outfit_id;
+        if (outfitId) {
+          try {
+            Logger.log('✅ About to store image reference for outfit:', outfitId);
+            await imageCacheService.storeOutfitImageRef(outfitId, `data:${mimeType};base64,${base64String}`);
+            Logger.log('📱 Image reference stored for outfit:', outfitId);
+          } catch (error) {
+            Logger.error('Failed to store image reference:', error);
+            // Don't fail the whole request if image caching fails
+          }
+        } else {
+          Logger.log('❌ No outfit_id found in response, skipping image caching');
+        }
+        
         // Enhanced response processing for Python backend
         return {
           ...response,
@@ -293,19 +328,24 @@ const outfitApi = {
   
   // Get saved/favorite outfits (lookbook)
   getLookbook: async () => {
-    return retryRequest(async () => {
-      try {
-        const response = await apiClient.get('/outfits/lookbook');
-        
-        // Add cached image URLs to outfits
-        if (response.favorites && Array.isArray(response.favorites)) {
-          for (const outfit of response.favorites) {
+    // Force fresh data by not using cache
+    try {
+      Logger.log('🔥 FORCING FRESH LOOKBOOK REQUEST - NO CACHE');
+      const response = await apiClient.get('/outfits/lookbook');
+      
+      // Add cached image URLs to outfits
+      Logger.log('🔍 LOOKBOOK DEBUG - Processing favorites...');
+      if (response.data && response.data.favorites && Array.isArray(response.data.favorites)) {
+          Logger.log(`🔍 Found ${response.data.favorites.length} favorite outfits`);
+          for (const outfit of response.data.favorites) {
+            Logger.log(`🔍 Processing outfit ${outfit.id} - checking for cached image...`);
             try {
               const imageRef = await imageCacheService.getOutfitImageRef(outfit.id);
+              Logger.log(`🔍 Image reference result for outfit ${outfit.id}:`, imageRef);
               if (imageRef) {
                 outfit.thumbnail_url = imageRef.thumbnailUri;
                 outfit.has_local_image = true;
-                Logger.log(`✅ Found cached image for outfit ${outfit.id}`);
+                Logger.log(`✅ Found cached image for outfit ${outfit.id} - thumbnail: ${imageRef.thumbnailUri}`);
               } else {
                 outfit.has_local_image = false;
                 Logger.log(`❌ No cached image for outfit ${outfit.id}`);
@@ -315,11 +355,12 @@ const outfitApi = {
               outfit.has_local_image = false;
             }
           }
+          Logger.log('🔍 LOOKBOOK DEBUG - Final favorites with thumbnails:', response.data.favorites.map(f => ({ id: f.id, has_local_image: f.has_local_image, thumbnail_url: f.thumbnail_url })));
         }
         
         // Also check recent outfits if they exist
-        if (response.recent && Array.isArray(response.recent)) {
-          for (const outfit of response.recent) {
+        if (response.data && response.data.recent && Array.isArray(response.data.recent)) {
+          for (const outfit of response.data.recent) {
             try {
               const imageRef = await imageCacheService.getOutfitImageRef(outfit.id);
               if (imageRef) {
@@ -340,7 +381,6 @@ const outfitApi = {
         Logger.error('Get lookbook error:', error);
         throw error;
       }
-    }, CACHE_KEYS.LOOKBOOK);
   },
   
   // Update an outfit (e.g., mark as favorite, add tags)

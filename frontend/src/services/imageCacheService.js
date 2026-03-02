@@ -129,11 +129,20 @@ class ImageCacheService {
         }
       }
 
-      // Copy original image to cache directory (thumbnail generation will be handled by UI)
-      await FileSystem.copyAsync({
-        from: imageUri,
-        to: thumbnailPath,
-      });
+      // Handle different image URI types
+      if (imageUri.startsWith('data:')) {
+        // For data URIs (base64), write directly to file
+        const base64Data = imageUri.split(',')[1];
+        await FileSystem.writeAsStringAsync(thumbnailPath, base64Data, {
+          encoding: FileSystem.EncodingType.Base64,
+        });
+      } else {
+        // For file URIs, copy the file
+        await FileSystem.copyAsync({
+          from: imageUri,
+          to: thumbnailPath,
+        });
+      }
 
       // Get file size
       const fileInfo = await FileSystem.getInfoAsync(thumbnailPath);
@@ -208,22 +217,68 @@ class ImageCacheService {
    */
   async storeOutfitImageRef(outfitId, imageUri) {
     try {
+      Logger.log('🔄 Starting outfit image storage for:', outfitId);
+      
+      // Aggressive storage management - clear everything first if we're getting storage errors
+      try {
+        Logger.log('🧹 Clearing all cache before storing new image...');
+        await this.clearCache();
+      } catch (clearError) {
+        Logger.error('Failed to clear cache:', clearError);
+      }
+      
       // Create thumbnail for the outfit
       const thumbnail = await this.createThumbnail(imageUri, `outfit_${outfitId}`);
       
-      // Store the reference
+      // Create a minimal reference (only essential data)
       const imageRef = {
         outfitId,
-        originalUri: imageUri,
         thumbnailUri: thumbnail.uri,
-        cacheKey: thumbnail.cacheKey,
         storedAt: Date.now()
       };
 
-      // Store in AsyncStorage for quick lookup
-      await AsyncStorage.setItem(`outfit_image_${outfitId}`, JSON.stringify(imageRef));
+      try {
+        // Store in AsyncStorage with minimal data
+        const refString = JSON.stringify(imageRef);
+        Logger.log('📏 Storage data size:', refString.length, 'characters');
+        
+        await AsyncStorage.setItem(`outfit_image_${outfitId}`, refString);
+        Logger.log('📱 Outfit image reference stored successfully:', outfitId);
+      } catch (storageError) {
+        Logger.error('💥 AsyncStorage error:', storageError.message);
+        
+        if (storageError.message?.includes('SQLITE_FULL') || storageError.message?.includes('database or disk is full')) {
+          Logger.log('🆘 Storage still full after cache clear - using fallback strategy');
+          
+          // Emergency fallback: Clear ALL AsyncStorage keys related to our app
+          try {
+            const allKeys = await AsyncStorage.getAllKeys();
+            const ourKeys = allKeys.filter(key => 
+              key.startsWith('outfit_image_') || 
+              key.startsWith('cached_') ||
+              key.startsWith('image_cache_')
+            );
+            Logger.log('🧹 Emergency clearing', ourKeys.length, 'storage keys');
+            await AsyncStorage.multiRemove(ourKeys);
+            
+            // Try one more time with minimal data
+            await AsyncStorage.setItem(`outfit_${outfitId}`, JSON.stringify({
+              id: outfitId,
+              thumb: thumbnail.uri,
+              time: Date.now()
+            }));
+            Logger.log('📱 Outfit stored with emergency fallback:', outfitId);
+          } catch (emergencyError) {
+            Logger.error('💀 Even emergency storage failed:', emergencyError);
+            // At this point, we'll just return the thumbnail URI without storing the reference
+            // The image will still be cached in the file system
+            Logger.log('⚠️ Continuing without AsyncStorage - image cached in filesystem only');
+          }
+        } else {
+          throw storageError;
+        }
+      }
 
-      Logger.log('📱 Outfit image reference stored:', outfitId);
       return imageRef;
     } catch (error) {
       Logger.error('Failed to store outfit image reference:', error);
@@ -236,20 +291,37 @@ class ImageCacheService {
    */
   async getOutfitImageRef(outfitId) {
     try {
-      const imageRefData = await AsyncStorage.getItem(`outfit_image_${outfitId}`);
+      // Try main storage key first
+      let imageRefData = await AsyncStorage.getItem(`outfit_image_${outfitId}`);
+      
+      // If not found, try emergency fallback key
+      if (!imageRefData) {
+        imageRefData = await AsyncStorage.getItem(`outfit_${outfitId}`);
+      }
+      
       if (!imageRefData) return null;
 
       const imageRef = JSON.parse(imageRefData);
       
+      // Handle both normal and emergency format
+      const thumbnailUri = imageRef.thumbnailUri || imageRef.thumb;
+      if (!thumbnailUri) return null;
+      
       // Verify thumbnail still exists
-      const fileInfo = await FileSystem.getInfoAsync(imageRef.thumbnailUri);
+      const fileInfo = await FileSystem.getInfoAsync(thumbnailUri);
       if (!fileInfo.exists) {
-        // Remove invalid reference
+        // Remove invalid references
         await AsyncStorage.removeItem(`outfit_image_${outfitId}`);
+        await AsyncStorage.removeItem(`outfit_${outfitId}`);
         return null;
       }
 
-      return imageRef;
+      // Normalize the response format
+      return {
+        outfitId: imageRef.outfitId || imageRef.id,
+        thumbnailUri: thumbnailUri,
+        storedAt: imageRef.storedAt || imageRef.time
+      };
     } catch (error) {
       Logger.error('Failed to get outfit image reference:', error);
       return null;
@@ -366,6 +438,46 @@ class ImageCacheService {
     } catch (error) {
       Logger.error('Failed to get cache stats:', error);
       return { totalItems: 0, totalSizeMB: '0', lastUpdated: 0 };
+    }
+  }
+
+  /**
+   * Clear oldest cache entries to free space
+   */
+  async clearOldestCacheEntries(count = 5) {
+    try {
+      // Get all cache entries sorted by creation time (oldest first)
+      const cacheItems = Object.entries(this.cacheIndex);
+      cacheItems.sort((a, b) => a[1].createdAt - b[1].createdAt);
+      
+      // Remove the oldest entries
+      const itemsToRemove = cacheItems.slice(0, Math.min(count, cacheItems.length));
+      
+      for (const [key, item] of itemsToRemove) {
+        try {
+          // Remove file
+          await FileSystem.deleteAsync(item.path);
+          // Remove from index
+          delete this.cacheIndex[key];
+          // Remove AsyncStorage reference if it exists
+          if (item.outfitId) {
+            await AsyncStorage.removeItem(`outfit_image_${item.outfitId}`);
+          }
+        } catch (error) {
+          // Continue even if individual cleanup fails
+          delete this.cacheIndex[key];
+        }
+      }
+
+      if (itemsToRemove.length > 0) {
+        await this.saveCacheIndex();
+        Logger.log(`🧹 Cleared ${itemsToRemove.length} oldest cache entries`);
+      }
+      
+      return itemsToRemove.length;
+    } catch (error) {
+      Logger.error('Failed to clear oldest cache entries:', error);
+      return 0;
     }
   }
 
