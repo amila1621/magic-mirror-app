@@ -1,0 +1,215 @@
+import React, { useState } from 'react';
+import {
+  View,
+  Text,
+  StyleSheet,
+  ScrollView,
+  SafeAreaView,
+} from 'react-native';
+import { COLORS } from '../../constants/colors';
+import { SCREENS } from '../../constants/routes';
+import { useAuthStore } from '../../store/zustand';
+import { AppHeader } from '../../components';
+import ErrorBoundary from '../../components/ErrorBoundary';
+import OverallImpressionCard from '../../components/OverallImpressionCard';
+import SuggestionsSection from '../../components/SuggestionsSection';
+import ColorPaletteDisplay from '../../components/ColorPaletteDisplay';
+import OccasionScoreList from '../../components/OccasionScoreList';
+import ScoreProgressBar from '../../components/ScoreProgressBar';
+import QuotaExceededState from '../../components/QuotaExceededState';
+
+const DetailedAnalysisScreen = ({ navigation, route }) => {
+  const { result, error: routeError } = route.params || {};
+  const { user } = useAuthStore();
+
+  // ─── Quota exceeded (429 passed via error param) ───────────────────────────
+  const is429 = routeError?.response?.status === 429;
+  if (is429) {
+    const detail = routeError?.response?.data?.detail || {};
+    return (
+      <ErrorBoundary>
+        <SafeAreaView style={styles.container}>
+          <AppHeader title="Detailed Analysis" onBack={() => navigation.goBack()} />
+          <QuotaExceededState
+            featureName="detailed analysis"
+            resetDate={detail.reset_date || null}
+            onUpgrade={() => navigation.navigate(SCREENS.SUBSCRIPTION)}
+          />
+        </SafeAreaView>
+      </ErrorBoundary>
+    );
+  }
+
+  // ─── Generic error ─────────────────────────────────────────────────────────
+  if (routeError && !result) {
+    return (
+      <ErrorBoundary>
+        <SafeAreaView style={styles.container}>
+          <AppHeader title="Detailed Analysis" onBack={() => navigation.goBack()} />
+          <View style={styles.centered}>
+            <Text style={styles.errorIcon}>⚠️</Text>
+            <Text style={styles.errorTitle}>Analysis failed</Text>
+            <Text style={styles.errorSubtext}>
+              {routeError?.message || 'Something went wrong. Please try again.'}
+            </Text>
+          </View>
+        </SafeAreaView>
+      </ErrorBoundary>
+    );
+  }
+
+  const analysis = result?.analysis || result?.results?.analysis || result?.results || {};
+
+  const overallImpression = analysis.overall_impression || {};
+  const styleBreakdown    = analysis.style_breakdown    || {};
+  const colorAnalysis     = analysis.color_analysis     || {};
+  const fitProportion     = analysis.fit_proportion     || {};
+  const trendAlignment    = analysis.trend_alignment    || {};
+  const suggestions       = analysis.suggestions        || [];
+  const occasions         = analysis.occasions_suited   || [];
+
+  const colorTheory  = colorAnalysis.color_theory  || {};
+  const palette      = colorAnalysis.palette        || {};
+  const psychology   = colorAnalysis.psychology     || {};
+
+  return (
+    <ErrorBoundary>
+      <SafeAreaView style={styles.container}>
+        <AppHeader title="Detailed Analysis" onBack={() => navigation.goBack()} />
+
+        <ScrollView contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
+
+          {/* ── Model badge ── */}
+          {result?.model_used && (
+            <View style={styles.modelBadge}>
+              <Text style={styles.modelBadgeText}>✨ {result.model_used}</Text>
+              {result.processing_time_ms && (
+                <Text style={styles.modelBadgeTime}>{(result.processing_time_ms / 1000).toFixed(1)}s</Text>
+              )}
+            </View>
+          )}
+
+          {/* ── Overall Impression ── */}
+          <OverallImpressionCard
+            text={overallImpression.text}
+            tone={overallImpression.tone || []}
+            vibeScore={overallImpression.vibe_score}
+          />
+
+          {/* ── Style Breakdown ── */}
+          {styleBreakdown.primary_category && (
+            <View style={styles.card}>
+              <Text style={styles.cardTitle}>Style Breakdown</Text>
+              <View style={styles.categoryChip}>
+                <Text style={styles.categoryText}>{styleBreakdown.primary_category}</Text>
+              </View>
+              {(styleBreakdown.style_elements || []).map((el, i) => (
+                <View key={i} style={styles.bulletRow}>
+                  <Text style={styles.bullet}>•</Text>
+                  <Text style={styles.bulletText}>{el}</Text>
+                </View>
+              ))}
+              {styleBreakdown.aesthetic_keywords?.length > 0 && (
+                <View style={styles.keywordRow}>
+                  {styleBreakdown.aesthetic_keywords.map((kw, i) => (
+                    <View key={i} style={styles.keywordChip}>
+                      <Text style={styles.keywordText}>{kw}</Text>
+                    </View>
+                  ))}
+                </View>
+              )}
+            </View>
+          )}
+
+          {/* ── Color Analysis ── */}
+          {(palette.colors?.length > 0 || colorAnalysis.colors?.length > 0) && (
+            <ColorPaletteDisplay
+              colors={palette.colors || colorAnalysis.colors || []}
+              scheme={colorTheory.scheme}
+              explanation={colorTheory.explanation}
+              psychology={psychology}
+            />
+          )}
+
+          {/* ── Fit & Proportion ── */}
+          {fitProportion.silhouette && (
+            <View style={styles.card}>
+              <Text style={styles.cardTitle}>Fit & Proportion</Text>
+              <View style={styles.categoryChip}>
+                <Text style={styles.categoryText}>{fitProportion.silhouette}</Text>
+              </View>
+              {fitProportion.analysis ? (
+                <Text style={styles.bodyText}>{fitProportion.analysis}</Text>
+              ) : null}
+            </View>
+          )}
+
+          {/* ── Trend Alignment ── */}
+          {(trendAlignment.fashion_forward_score || trendAlignment.longevity_score) && (
+            <View style={styles.card}>
+              <Text style={styles.cardTitle}>Trend Alignment</Text>
+              {trendAlignment.fashion_forward_score != null && (
+                <ScoreProgressBar
+                  label="Fashion Forward"
+                  score={trendAlignment.fashion_forward_score}
+                  color={COLORS.accent}
+                  animated
+                />
+              )}
+              {trendAlignment.longevity_score != null && (
+                <ScoreProgressBar
+                  label="Timelessness"
+                  score={trendAlignment.longevity_score}
+                  color={COLORS.deepTeal}
+                  animated
+                />
+              )}
+              {(trendAlignment.timeless_elements || []).map((el, i) => (
+                <View key={i} style={styles.bulletRow}>
+                  <Text style={styles.bullet}>•</Text>
+                  <Text style={styles.bulletText}>{el}</Text>
+                </View>
+              ))}
+            </View>
+          )}
+
+          {/* ── Suggestions ── */}
+          {suggestions.length > 0 && (
+            <SuggestionsSection suggestions={suggestions} />
+          )}
+
+          {/* ── Occasions ── */}
+          {occasions.length > 0 && (
+            <OccasionScoreList occasions={occasions} />
+          )}
+
+        </ScrollView>
+      </SafeAreaView>
+    </ErrorBoundary>
+  );
+};
+
+const styles = StyleSheet.create({
+  container:    { flex: 1, backgroundColor: COLORS.background || '#FFFFFF' },
+  centered:     { flex: 1, justifyContent: 'center', alignItems: 'center', padding: 32 },
+  content:      { padding: 16, paddingBottom: 48 },
+  modelBadge:   { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 12 },
+  modelBadgeText: { fontSize: 12, color: COLORS.text?.secondary || '#757575', fontWeight: '500' },
+  modelBadgeTime: { fontSize: 12, color: COLORS.text?.secondary || '#757575' },
+  card:         { backgroundColor: '#FFFFFF', borderRadius: 16, padding: 18, marginBottom: 12, shadowColor: '#000', shadowOpacity: 0.06, shadowRadius: 8, shadowOffset: { width: 0, height: 2 }, elevation: 2 },
+  cardTitle:    { fontSize: 15, fontWeight: '700', color: COLORS.text?.primary || '#333333', marginBottom: 12 },
+  categoryChip: { alignSelf: 'flex-start', backgroundColor: COLORS.primary + '22' || '#FFE4E0', paddingHorizontal: 12, paddingVertical: 5, borderRadius: 12, marginBottom: 12 },
+  categoryText: { fontSize: 13, fontWeight: '600', color: COLORS.primary || '#FF8370' },
+  bulletRow:    { flexDirection: 'row', marginBottom: 6 },
+  bullet:       { fontSize: 14, color: COLORS.primary || '#FF8370', marginRight: 8 },
+  bulletText:   { flex: 1, fontSize: 13, color: COLORS.text?.primary || '#333333', lineHeight: 19 },
+  keywordRow:   { flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginTop: 8 },
+  keywordChip:  { backgroundColor: '#F0F0F0', paddingHorizontal: 10, paddingVertical: 4, borderRadius: 10 },
+  keywordText:  { fontSize: 12, color: COLORS.text?.secondary || '#757575', textTransform: 'capitalize' },
+  bodyText:     { fontSize: 13, color: COLORS.text?.secondary || '#757575', lineHeight: 19 },
+  errorIcon:    { fontSize: 48, marginBottom: 16 },
+  errorTitle:   { fontSize: 18, fontWeight: '700', color: COLORS.text?.primary || '#333333', marginBottom: 8 },
+  errorSubtext: { fontSize: 14, color: COLORS.text?.secondary || '#757575', textAlign: 'center' },
+});
+
+export default DetailedAnalysisScreen;

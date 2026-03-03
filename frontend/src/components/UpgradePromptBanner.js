@@ -1,0 +1,60 @@
+import React from 'react';
+import { View, Text, TouchableOpacity, StyleSheet } from 'react-native';
+import { COLORS } from '../constants/colors';
+
+/**
+ * UpgradePromptBanner — Free-to-premium upgrade CTA shown below Quick Score results
+ * @param {number} remainingCount - Remaining free detailed analyses (0 = show upgrade CTA)
+ * @param {boolean} isPremium - If true, renders nothing
+ * @param {function} onPressDetailed - Called when user taps "Get Detailed Analysis"
+ * @param {function} onPressUpgrade - Called when user taps "Upgrade to Premium"
+ * @param {object} style - Optional container style override
+ */
+const UpgradePromptBanner = ({
+  remainingCount = 0,
+  isPremium = false,
+  onPressDetailed,
+  onPressUpgrade,
+  style,
+}) => {
+  if (isPremium) return null;
+
+  const hasRemaining = remainingCount > 0;
+
+  return (
+    <View style={[styles.container, style]}>
+      <Text style={styles.emoji}>💎</Text>
+      <Text style={styles.title}>
+        {hasRemaining ? 'Want Detailed AI Insights?' : 'Upgrade for Unlimited Access'}
+      </Text>
+      <Text style={styles.subtitle}>
+        {hasRemaining
+          ? 'Get personalized recommendations, trend analysis, and styling tips.'
+          : "You've used all your free analyses. Upgrade to Premium for unlimited access."}
+      </Text>
+
+      <TouchableOpacity
+        style={[styles.button, { backgroundColor: hasRemaining ? COLORS.primary : COLORS.accent }]}
+        onPress={hasRemaining ? onPressDetailed : onPressUpgrade}
+        activeOpacity={0.8}
+      >
+        <Text style={styles.buttonText}>
+          {hasRemaining
+            ? `Get Detailed Analysis (${remainingCount} free left)`
+            : 'Upgrade to Premium'}
+        </Text>
+      </TouchableOpacity>
+    </View>
+  );
+};
+
+const styles = StyleSheet.create({
+  container:  { backgroundColor: '#F8F4FF', borderRadius: 16, padding: 20, marginTop: 16, alignItems: 'center' },
+  emoji:      { fontSize: 28, marginBottom: 8 },
+  title:      { fontSize: 16, fontWeight: '700', color: COLORS.text?.primary || '#333333', textAlign: 'center', marginBottom: 6 },
+  subtitle:   { fontSize: 13, color: COLORS.text?.secondary || '#757575', textAlign: 'center', lineHeight: 18, marginBottom: 16 },
+  button:     { paddingHorizontal: 24, paddingVertical: 13, borderRadius: 24, width: '100%', alignItems: 'center' },
+  buttonText: { color: '#FFFFFF', fontWeight: '700', fontSize: 14 },
+});
+
+export default UpgradePromptBanner;

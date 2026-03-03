@@ -5,6 +5,9 @@ import { SCREENS } from '../constants/routes';
 // Import insight screens
 import GeneralInsightsScreen from '../screens/insights/GeneralInsightsScreen';
 import InsightsScreen from '../screens/insights/InsightsScreen';
+import QuickScoreScreen from '../screens/insights/QuickScoreScreen';
+import DetailedAnalysisLoadingScreen from '../screens/insights/DetailedAnalysisLoadingScreen';
+import DetailedAnalysisScreen from '../screens/insights/DetailedAnalysisScreen';
 
 const InsightsStack = createNativeStackNavigator();
 
@@ -27,10 +30,25 @@ const InsightsStackNavigator = ({ route }) => {
       />
       
       {/* Screen for outfit analysis results */}
-      <InsightsStack.Screen 
-        name="OutfitAnalysis" 
+      <InsightsStack.Screen
+        name="OutfitAnalysis"
         component={InsightsScreen}
         initialParams={route?.params}
+      />
+
+      {/* Phase 1 — Feature-based AI analysis screens */}
+      <InsightsStack.Screen
+        name={SCREENS.QUICK_SCORE}
+        component={QuickScoreScreen}
+      />
+      <InsightsStack.Screen
+        name={SCREENS.DETAILED_ANALYSIS_LOADING}
+        component={DetailedAnalysisLoadingScreen}
+        options={{ gestureEnabled: false }}
+      />
+      <InsightsStack.Screen
+        name={SCREENS.DETAILED_ANALYSIS}
+        component={DetailedAnalysisScreen}
       />
     </InsightsStack.Navigator>
   );

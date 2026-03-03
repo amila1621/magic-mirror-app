@@ -28,9 +28,10 @@ if config.config_file_name is not None:
 # Add your model's MetaData object here for 'autogenerate' support
 target_metadata = Base.metadata
 
-# Get database URL from settings
+# Get database URL from settings — strip async driver for Alembic's sync engine
 settings = get_settings()
-config.set_main_option("sqlalchemy.url", settings.DATABASE_URL)
+sync_url = settings.DATABASE_URL.replace("postgresql+asyncpg://", "postgresql://")
+config.set_main_option("sqlalchemy.url", sync_url)
 
 
 def run_migrations_offline() -> None:

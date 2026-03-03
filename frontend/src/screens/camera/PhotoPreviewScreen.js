@@ -203,6 +203,22 @@ const PhotoPreviewScreen = ({ route, navigation }) => {
     }
   };
 
+  const handleQuickScore = () => {
+    if (!photoUri) return;
+    const token = useAuthStore.getState().token;
+    if (!token) {
+      Alert.alert('Authentication Required', 'Please log in to use Quick Score.', [
+        { text: 'Cancel', style: 'cancel' },
+        { text: 'Log In', onPress: () => navigation.navigate(SCREENS.LOGIN) }
+      ]);
+      return;
+    }
+    navigation.navigate(SCREENS.INSIGHTS, {
+      screen: SCREENS.QUICK_SCORE,
+      params: { imageUri: photoUri },
+    });
+  };
+
   const occasionOptions = [
     { id: 'casual', label: 'Casual' },
     { id: 'business', label: 'Business' },
@@ -274,6 +290,14 @@ const PhotoPreviewScreen = ({ route, navigation }) => {
           )}
         </TouchableOpacity>
         
+        <TouchableOpacity
+          style={styles.quickScoreButton}
+          onPress={handleQuickScore}
+          disabled={isAnalyzing}
+        >
+          <Text style={styles.quickScoreButtonText}>⚡ Quick Score</Text>
+        </TouchableOpacity>
+
         <TouchableOpacity
           style={styles.retakeButton}
           onPress={handleRetakePhoto}
@@ -392,6 +416,19 @@ const styles = StyleSheet.create({
     fontSize: 16,
     color: COLORS.white,
     fontWeight: 'bold',
+  },
+  quickScoreButton: {
+    height: 54,
+    backgroundColor: COLORS.deepTeal || '#2A9D8F',
+    borderRadius: 12,
+    justifyContent: 'center',
+    alignItems: 'center',
+    marginBottom: 12,
+  },
+  quickScoreButtonText: {
+    fontSize: 16,
+    color: COLORS.white,
+    fontWeight: '600',
   },
   retakeButton: {
     height: 54,

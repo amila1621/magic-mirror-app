@@ -34,6 +34,7 @@ class Settings(BaseSettings):
     ENABLE_FASHIONCLIP: bool = Field(default=True, description="Enable FashionCLIP model")
     ENABLE_CATVTON: bool = Field(default=True, description="Enable CatVTON model")
     ENABLE_CLAUDE_FALLBACK: bool = Field(default=True, description="Enable Claude as fallback")
+    MMFASHION_USE_STUB: bool = Field(default=True, description="Use deterministic stub instead of real MMFashion model (flip to False when real service is running)")
     
     # Default Quota Limits
     DEFAULT_QUICK_SCORE_QUOTA: int = Field(default=100, description="Daily quota for quick score")

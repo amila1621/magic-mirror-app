@@ -8,12 +8,12 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
  */
 
 const ENDPOINTS = {
-  QUICK_SCORE: '/api/v1/analyze/quick',
-  DETAILED_ANALYSIS: '/api/v1/analyze/detailed', 
-  STYLE_SEARCH: '/api/v1/analyze/search',
-  VIRTUAL_TRYON: '/api/v1/analyze/tryon',
-  QUOTA_STATUS: '/api/v1/analyze/quota/status',
-  BATCH_ANALYSIS: '/api/v1/analyze/batch'
+  QUICK_SCORE: '/analyze/quick',
+  DETAILED_ANALYSIS: '/analyze/detailed',
+  STYLE_SEARCH: '/analyze/search',
+  VIRTUAL_TRYON: '/analyze/tryon',
+  QUOTA_STATUS: '/analyze/quota/status',
+  BATCH_ANALYSIS: '/analyze/batch'
 };
 
 const CACHE_KEYS = {
@@ -44,7 +44,7 @@ class MultiAIAnalysisApi {
         name: 'outfit.jpg'
       });
       
-      formData.append('options', JSON.stringify({
+      formData.append('request_data', JSON.stringify({
         quick_mode: true,
         include_detected_items: true,
         include_insights: true,
@@ -93,7 +93,7 @@ class MultiAIAnalysisApi {
         }
       }
 
-      throw new Error(`Quick analysis failed: ${error.message}`);
+      throw error;
     }
   }
 
@@ -117,7 +117,7 @@ class MultiAIAnalysisApi {
       });
 
       // Include MMFashion context for enhanced analysis
-      formData.append('analysis_context', JSON.stringify({
+      formData.append('request_data', JSON.stringify({
         mmfashion_context: mmFashionContext,
         user_context: {
           style_preferences: userContext.stylePreferences || [],
@@ -155,7 +155,7 @@ class MultiAIAnalysisApi {
 
     } catch (error) {
       Logger.error('Detailed Analysis failed:', error);
-      throw new Error(`Detailed analysis failed: ${error.message}`);
+      throw error;
     }
   }
 

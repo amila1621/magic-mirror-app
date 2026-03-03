@@ -273,6 +273,20 @@ async def quick_score_analysis(
     
     except HTTPException:
         raise
+    except ValueError as e:
+        # Quota exceeded / feature disabled comes through as ValueError from feature_router
+        err_str = str(e).lower()
+        if "quota" in err_str or "exceeded" in err_str or "disabled" in err_str:
+            raise HTTPException(
+                status_code=status.HTTP_429_TOO_MANY_REQUESTS,
+                detail={
+                    "error": "quota_exceeded",
+                    "feature": "quick_score",
+                    "message": str(e),
+                    "upgrade_message": "Upgrade to Premium for unlimited analyses",
+                }
+            )
+        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=str(e))
     except Exception as e:
         logger.error(f"Unexpected error in quick_score_analysis: {e}")
         raise HTTPException(
@@ -381,6 +395,19 @@ async def detailed_analysis(
     
     except HTTPException:
         raise
+    except ValueError as e:
+        err_str = str(e).lower()
+        if "quota" in err_str or "exceeded" in err_str or "disabled" in err_str:
+            raise HTTPException(
+                status_code=status.HTTP_429_TOO_MANY_REQUESTS,
+                detail={
+                    "error": "quota_exceeded",
+                    "feature": "detailed_analysis",
+                    "message": str(e),
+                    "upgrade_message": "Upgrade to Premium for unlimited analyses",
+                }
+            )
+        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=str(e))
     except Exception as e:
         logger.error(f"Unexpected error in detailed_analysis: {e}")
         raise HTTPException(

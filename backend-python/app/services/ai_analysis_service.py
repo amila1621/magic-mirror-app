@@ -476,76 +476,72 @@ class AIAnalysisService:
     # Feature-Specific Analysis Methods
     # ========================================
 
+    def _mmfashion_stub(self) -> Dict[str, Any]:
+        """Deterministic MMFashion stub — returned when real model is unavailable or USE_STUB is True."""
+        return {
+            "feature_type": "quick_score",
+            "model_used": "mmfashion-stub",
+            "scores": {
+                "overall":        {"value": 8.2, "confidence": 0.91, "percentile": 82},
+                "color_harmony":  {"value": 8.8, "confidence": 0.93},
+                "style_cohesion": {"value": 7.9, "confidence": 0.87},
+                "fit_proportion": {"value": 7.6, "confidence": 0.84},
+            },
+            "detected_items": [],
+            "quick_insights": [
+                "Clean, cohesive color palette",
+                "Well-balanced proportions",
+                "Strong style consistency",
+            ],
+            "upgrade_prompt": {
+                "show": True,
+                "message": "Get detailed AI insights and personalized recommendations",
+                "remaining_free_analyses": 3,
+            },
+        }
+
     async def quick_score_with_mmfashion(self, image_data: bytes, request_params: Dict[str, Any]) -> Dict[str, Any]:
         """
-        Quick outfit scoring using MMFashion model
-        
+        Quick outfit scoring using MMFashion model.
+        Falls back to a deterministic stub when MMFASHION_USE_STUB=True or the
+        real endpoint is unreachable.
+
         Args:
             image_data: Processed image data
             request_params: Analysis parameters
-            
+
         Returns:
-            Quick scoring results with color and pattern analysis
+            Quick scoring results matching the FEATURE_BASED_AI_ARCHITECTURE schema
         """
         try:
             logger.info("Performing quick score analysis with MMFashion")
-            
-            # For now, use a simplified analysis that mimics MMFashion output
-            # In production, this would interface with actual MMFashion model
-            
-            # Simulate MMFashion processing time (1-2 seconds)
-            await asyncio.sleep(1.5)
-            
-            # Extract basic features from image
-            processed_image, image_info = await self._process_image(image_data)
-            
-            # Generate quick analysis results
-            results = {
-                "outfit_detected": True,
-                "quick_score": np.random.uniform(0.65, 0.95),  # Simulated score
-                "processing_model": "MMFashion",
-                "confidence_score": np.random.uniform(0.7, 0.9),
-                "analysis_timestamp": "2025-02-27T16:12:00Z",
-                
-                "color_analysis": {
-                    "dominant_colors": [
-                        {"color": "navy blue", "hex": "#2C3E50", "percentage": 45},
-                        {"color": "white", "hex": "#FFFFFF", "percentage": 30},
-                        {"color": "gray", "hex": "#7F8C8D", "percentage": 25}
-                    ],
-                    "color_harmony_score": np.random.uniform(0.6, 0.9),
-                    "seasonal_palette": "autumn" if np.random.random() > 0.5 else "winter"
-                } if request_params.get("include_colors") else None,
-                
-                "pattern_analysis": {
-                    "patterns_detected": ["solid", "subtle texture"],
-                    "pattern_complexity": "low",
-                    "pattern_harmony_score": np.random.uniform(0.7, 0.95)
-                } if request_params.get("include_patterns") else None,
-                
-                "style_category": np.random.choice(["casual", "business casual", "formal", "sporty"]),
-                "formality_level": np.random.choice(["casual", "semi-formal", "formal"]),
-                
-                "quick_insights": [
-                    "Well-coordinated color palette",
-                    "Good fit and proportions",
-                    "Appropriate for the occasion",
-                    "Flattering silhouette"
-                ],
-                
-                "image_quality": {
-                    "resolution": f"{image_info['width']}x{image_info['height']}",
-                    "format": image_info['format'],
-                    "quality_score": 0.85
-                }
-            }
-            
-            logger.info("Quick score analysis completed successfully")
-            return results
-            
+
+            # Return stub immediately if configured to do so
+            if getattr(settings, 'MMFASHION_USE_STUB', True) or not settings.ENABLE_MMFASHION:
+                logger.info("MMFashion stub mode active — returning deterministic stub result")
+                return self._mmfashion_stub()
+
+            # Attempt real HTTP call to the MMFashion service
+            async with httpx.AsyncClient(timeout=settings.MODEL_TIMEOUT_SECONDS) as client:
+                response = await client.post(
+                    f"{settings.MMFASHION_ENDPOINT}/score",
+                    content=image_data,
+                    headers={"Content-Type": "image/jpeg"},
+                )
+                response.raise_for_status()
+                result = response.json()
+                logger.info("Quick score analysis completed via real MMFashion service")
+                return result
+
+        except httpx.TimeoutException:
+            logger.warning("MMFashion endpoint timed out — falling back to stub")
+            return self._mmfashion_stub()
+        except httpx.HTTPError as e:
+            logger.warning(f"MMFashion HTTP error ({e}) — falling back to stub")
+            return self._mmfashion_stub()
         except Exception as e:
             logger.error(f"MMFashion quick score failed: {e}")
-            raise HTTPException(status_code=500, detail=f"Quick score analysis failed: {str(e)}")
+            raise HTTPException(status_code=503, detail="Quick score service temporarily unavailable")
 
     async def detailed_analysis_with_claude(self, image_data: bytes, request_params: Dict[str, Any]) -> Dict[str, Any]:
         """
@@ -582,27 +578,27 @@ class AIAnalysisService:
                     "occasion_appropriateness": base_analysis.get("insights", {}).get("occasion_appropriateness", {}),
                     "trend_analysis": {
                         "current_trends": ["minimalist styling", "neutral palettes", "tailored fits"],
-                        "trend_alignment_score": np.random.uniform(0.6, 0.9),
-                        "timelessness_score": np.random.uniform(0.7, 0.95)
+                        "trend_alignment_score": 0.78,
+                        "timelessness_score": 0.85,
                     }
                 },
-                
+
                 "styling_suggestions": base_analysis.get("suggestions", {}) if request_params.get("include_suggestions") else None,
-                
+
                 "fabric_analysis": {
                     "estimated_materials": ["cotton blend", "wool", "polyester"],
                     "texture_description": "Smooth with subtle weave",
                     "care_recommendations": ["machine wash cold", "hang dry", "iron medium heat"],
-                    "quality_assessment": "good to high quality"
+                    "quality_assessment": "good to high quality",
                 } if request_params.get("include_fabric_analysis") else None,
-                
+
                 "wardrobe_integration": {
-                    "versatility_score": np.random.uniform(0.7, 0.9),
+                    "versatility_score": 0.80,
                     "mix_and_match_potential": ["pairs well with denim", "suitable for layering", "season-appropriate"],
-                    "investment_value": "high" if np.random.random() > 0.6 else "medium"
+                    "investment_value": "medium",
                 },
-                
-                "quality_score": np.random.uniform(0.8, 0.95)
+
+                "quality_score": 0.85
             }
             
             logger.info("Detailed analysis with Claude completed successfully")

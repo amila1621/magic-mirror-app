@@ -40,6 +40,9 @@ export const SCREENS = {
     
     // Test screens
     CONNECTION_TEST: 'ConnectionTest',
-    
-  
+
+    // AI Analysis screens (Phase 1)
+    QUICK_SCORE: 'QuickScore',
+    DETAILED_ANALYSIS: 'DetailedAnalysis',
+    DETAILED_ANALYSIS_LOADING: 'DetailedAnalysisLoading',
 };
