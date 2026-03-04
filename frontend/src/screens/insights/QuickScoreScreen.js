@@ -6,7 +6,11 @@ import {
   ScrollView,
   ActivityIndicator,
   SafeAreaView,
+  Image,
+  TouchableOpacity,
+  Alert,
 } from 'react-native';
+import outfitApi from '../../api/outfitApi';
 import { COLORS } from '../../constants/colors';
 import { SCREENS } from '../../constants/routes';
 import { useAuthStore } from '../../store/zustand';
@@ -29,6 +33,7 @@ const QuickScoreScreen = ({ navigation, route }) => {
   const [error, setError]                   = useState(null);
   const [quotaInfo, setQuotaInfo]           = useState(null);
   const [quotaExceeded, setQuotaExceeded]   = useState(null);
+  const [saving, setSaving]                 = useState(false);
 
   useEffect(() => {
     fetchQuotaStatus();
@@ -76,6 +81,30 @@ const QuickScoreScreen = ({ navigation, route }) => {
 
   const handleUpgrade = () => navigation.navigate(SCREENS.SUBSCRIPTION);
 
+  const handleSaveToLookbook = async () => {
+    setSaving(true);
+    try {
+      const data = result?.results || result || {};
+      const scores = data?.scores || {};
+      const suggestions = data?.quick_insights || [];
+      await outfitApi.saveToLookbook({
+        image_url: imageUri,
+        style: 'Quick Score',
+        colors: { secondary: [] },
+        suggestions,
+        overall_score: scores.overall?.value,
+      });
+      Alert.alert('Saved!', 'Outfit added to your lookbook.', [
+        { text: 'View Lookbook', onPress: () => navigation.navigate('Lookbook') },
+        { text: 'OK', style: 'cancel' },
+      ]);
+    } catch {
+      Alert.alert('Error', 'Could not save to lookbook. Please try again.');
+    } finally {
+      setSaving(false);
+    }
+  };
+
   // ─── Loading ───────────────────────────────────────────────────────────────
   if (loading) {
     return (
@@ -91,7 +120,7 @@ const QuickScoreScreen = ({ navigation, route }) => {
     return (
       <ErrorBoundary>
         <SafeAreaView style={styles.container}>
-          <AppHeader title="Quick Score" onBack={() => navigation.goBack()} />
+          <AppHeader title="Quick Score" onBackPress={() => navigation.goBack()} />
           <QuotaExceededState
             featureName="quick score"
             resetDate={quotaExceeded.resetDate}
@@ -102,21 +131,40 @@ const QuickScoreScreen = ({ navigation, route }) => {
     );
   }
 
-  const scores  = result?.scores || {};
+  const data    = result?.results || result || {};
+  const scores  = data?.scores || {};
   const overall = scores.overall || {};
-  const items   = result?.detected_items || [];
-  const insights = result?.quick_insights || [];
-  const upgradePrompt = result?.upgrade_prompt || {};
+  const items   = data?.detected_items || [];
+  const insights = data?.quick_insights || [];
+  const upgradePrompt = data?.upgrade_prompt || {};
   const detailedQuota = quotaInfo?.quotas?.detailed_analysis;
 
   return (
     <ErrorBoundary>
       <SafeAreaView style={styles.container}>
-        <AppHeader title="Quick Score" onBack={() => navigation.goBack()} />
+        <AppHeader title="Quick Score" onBackPress={() => navigation.goBack()} />
 
         <ScrollView contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
 
           {error && <Text style={styles.error}>{error}</Text>}
+
+          {/* ── Photo thumbnail ── */}
+          {imageUri && (
+            <View style={styles.thumbnailCard}>
+              <Image source={{ uri: imageUri }} style={styles.thumbnail} resizeMode="cover" />
+              {result && (
+                <TouchableOpacity
+                  style={[styles.saveBtn, saving && styles.saveBtnDisabled]}
+                  onPress={handleSaveToLookbook}
+                  disabled={saving}
+                >
+                  <Text style={styles.saveBtnText}>
+                    {saving ? 'Saving…' : '🔖 Save to Lookbook'}
+                  </Text>
+                </TouchableOpacity>
+              )}
+            </View>
+          )}
 
           {result && (
             <>
@@ -239,6 +287,11 @@ const styles = StyleSheet.create({
   tipBullet:    { fontSize: 14, color: COLORS.primary || '#FF8370', marginRight: 8, marginTop: 1 },
   tipText:      { flex: 1, fontSize: 14, color: COLORS.text?.primary || '#333333', lineHeight: 20 },
   quotaBar:     { marginVertical: 4 },
+  thumbnailCard:   { backgroundColor: '#FFFFFF', borderRadius: 16, overflow: 'hidden', marginBottom: 12, shadowColor: '#000', shadowOpacity: 0.06, shadowRadius: 8, shadowOffset: { width: 0, height: 2 }, elevation: 2 },
+  thumbnail:       { width: '100%', height: 220 },
+  saveBtn:         { margin: 12, backgroundColor: COLORS.deepTeal || '#006D77', borderRadius: 10, paddingVertical: 12, alignItems: 'center' },
+  saveBtnDisabled: { opacity: 0.6 },
+  saveBtnText:     { color: '#FFFFFF', fontWeight: '600', fontSize: 15 },
 });
 
 export default QuickScoreScreen;

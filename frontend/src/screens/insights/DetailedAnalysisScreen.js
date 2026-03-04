@@ -5,7 +5,11 @@ import {
   StyleSheet,
   ScrollView,
   SafeAreaView,
+  Image,
+  TouchableOpacity,
+  Alert,
 } from 'react-native';
+import outfitApi from '../../api/outfitApi';
 import { COLORS } from '../../constants/colors';
 import { SCREENS } from '../../constants/routes';
 import { useAuthStore } from '../../store/zustand';
@@ -19,8 +23,31 @@ import ScoreProgressBar from '../../components/ScoreProgressBar';
 import QuotaExceededState from '../../components/QuotaExceededState';
 
 const DetailedAnalysisScreen = ({ navigation, route }) => {
-  const { result, error: routeError } = route.params || {};
+  const { result, imageUri, error: routeError } = route.params || {};
   const { user } = useAuthStore();
+  const [saving, setSaving] = useState(false);
+
+  const handleSaveToLookbook = async () => {
+    setSaving(true);
+    try {
+      const analysis = result?.results?.analysis || result?.analysis || {};
+      const suggestions = (analysis.suggestions || []).map(s => s.suggestion || s);
+      await outfitApi.saveToLookbook({
+        image_url: imageUri,
+        style: analysis.style_breakdown?.primary_category || 'Detailed Analysis',
+        colors: { secondary: (analysis.color_analysis?.palette?.colors || []).map(c => c.name) },
+        suggestions,
+      });
+      Alert.alert('Saved!', 'Outfit added to your lookbook.', [
+        { text: 'View Lookbook', onPress: () => navigation.navigate('Lookbook') },
+        { text: 'OK', style: 'cancel' },
+      ]);
+    } catch {
+      Alert.alert('Error', 'Could not save to lookbook. Please try again.');
+    } finally {
+      setSaving(false);
+    }
+  };
 
   // ─── Quota exceeded (429 passed via error param) ───────────────────────────
   const is429 = routeError?.response?.status === 429;
@@ -29,7 +56,7 @@ const DetailedAnalysisScreen = ({ navigation, route }) => {
     return (
       <ErrorBoundary>
         <SafeAreaView style={styles.container}>
-          <AppHeader title="Detailed Analysis" onBack={() => navigation.goBack()} />
+          <AppHeader title="Detailed Analysis" onBackPress={() => navigation.goBack()} />
           <QuotaExceededState
             featureName="detailed analysis"
             resetDate={detail.reset_date || null}
@@ -45,7 +72,7 @@ const DetailedAnalysisScreen = ({ navigation, route }) => {
     return (
       <ErrorBoundary>
         <SafeAreaView style={styles.container}>
-          <AppHeader title="Detailed Analysis" onBack={() => navigation.goBack()} />
+          <AppHeader title="Detailed Analysis" onBackPress={() => navigation.goBack()} />
           <View style={styles.centered}>
             <Text style={styles.errorIcon}>⚠️</Text>
             <Text style={styles.errorTitle}>Analysis failed</Text>
@@ -75,7 +102,7 @@ const DetailedAnalysisScreen = ({ navigation, route }) => {
   return (
     <ErrorBoundary>
       <SafeAreaView style={styles.container}>
-        <AppHeader title="Detailed Analysis" onBack={() => navigation.goBack()} />
+        <AppHeader title="Detailed Analysis" onBackPress={() => navigation.goBack()} />
 
         <ScrollView contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
 
@@ -86,6 +113,22 @@ const DetailedAnalysisScreen = ({ navigation, route }) => {
               {result.processing_time_ms && (
                 <Text style={styles.modelBadgeTime}>{(result.processing_time_ms / 1000).toFixed(1)}s</Text>
               )}
+            </View>
+          )}
+
+          {/* ── Photo thumbnail + save ── */}
+          {imageUri && (
+            <View style={styles.thumbnailCard}>
+              <Image source={{ uri: imageUri }} style={styles.thumbnail} resizeMode="cover" />
+              <TouchableOpacity
+                style={[styles.saveBtn, saving && styles.saveBtnDisabled]}
+                onPress={handleSaveToLookbook}
+                disabled={saving}
+              >
+                <Text style={styles.saveBtnText}>
+                  {saving ? 'Saving…' : '🔖 Save to Lookbook'}
+                </Text>
+              </TouchableOpacity>
             </View>
           )}
 
@@ -210,6 +253,11 @@ const styles = StyleSheet.create({
   errorIcon:    { fontSize: 48, marginBottom: 16 },
   errorTitle:   { fontSize: 18, fontWeight: '700', color: COLORS.text?.primary || '#333333', marginBottom: 8 },
   errorSubtext: { fontSize: 14, color: COLORS.text?.secondary || '#757575', textAlign: 'center' },
+  thumbnailCard:   { backgroundColor: '#FFFFFF', borderRadius: 16, overflow: 'hidden', marginBottom: 12, shadowColor: '#000', shadowOpacity: 0.06, shadowRadius: 8, shadowOffset: { width: 0, height: 2 }, elevation: 2 },
+  thumbnail:       { width: '100%', height: 260 },
+  saveBtn:         { margin: 12, backgroundColor: COLORS.deepTeal || '#006D77', borderRadius: 10, paddingVertical: 12, alignItems: 'center' },
+  saveBtnDisabled: { opacity: 0.6 },
+  saveBtnText:     { color: '#FFFFFF', fontWeight: '600', fontSize: 15 },
 });
 
 export default DetailedAnalysisScreen;

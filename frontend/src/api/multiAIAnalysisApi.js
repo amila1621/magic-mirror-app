@@ -55,7 +55,7 @@ class MultiAIAnalysisApi {
         headers: {
           'Content-Type': 'multipart/form-data',
         },
-        timeout: 5000 // 5s timeout for quick analysis
+        timeout: 60000 // 60s timeout for quick analysis (Claude fallback needs ~20-30s)
       });
 
       const processingTime = Date.now() - startTime;
@@ -140,7 +140,7 @@ class MultiAIAnalysisApi {
         headers: {
           'Content-Type': 'multipart/form-data',
         },
-        timeout: 10000 // 10s timeout for detailed analysis
+        timeout: 90000 // 90s timeout for detailed analysis (Claude calls take 20-60s)
       });
 
       const processingTime = Date.now() - startTime;

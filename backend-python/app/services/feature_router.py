@@ -12,7 +12,7 @@ This service implements the core logic for:
 import logging
 from typing import Dict, List, Optional, Any, Tuple
 from enum import Enum
-from datetime import datetime, timedelta
+from datetime import datetime, timedelta, timezone
 import asyncio
 from dataclasses import dataclass
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -263,7 +263,7 @@ class FeatureRouterService:
         
         if quota:
             # Check if quota needs reset
-            if quota.next_reset_at and datetime.utcnow() >= quota.next_reset_at:
+            if quota.next_reset_at and datetime.now(timezone.utc) >= quota.next_reset_at:
                 quota.reset_quota()
                 await db.commit()
             return quota
@@ -601,7 +601,7 @@ class FeatureRouterService:
     ) -> Dict[str, Any]:
         """Get usage analytics for optimization"""
         
-        start_date = datetime.utcnow() - timedelta(days=days)
+        start_date = datetime.now(timezone.utc) - timedelta(days=days)
         
         # Build base query
         stmt = select(FeatureUsage).where(FeatureUsage.created_at >= start_date)

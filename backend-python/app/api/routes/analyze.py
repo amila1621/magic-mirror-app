@@ -16,7 +16,7 @@ import json
 import base64
 import uuid
 from pydantic import BaseModel, Field
-from datetime import datetime
+from datetime import datetime, timezone
 
 from app.core.database import get_db
 from app.api.dependencies.auth import get_current_user
@@ -165,32 +165,33 @@ async def quick_score_analysis(
         
         # Read and process image
         image_content = await image.read()
-        processed_image = await image_service.process_image(image_content, image.filename)
-        
+        processed_image = await image_service.process_upload(image_content, image.filename)
+        image_bytes = processed_image['image_data']
+
         # Mark usage as started
         await feature_router.mark_usage_started(
-            db, 
+            db,
             routing_result.usage_record.id,
             "quick-score-server-1"
         )
-        
+
         # Perform analysis based on selected model
-        start_time = datetime.utcnow()
+        start_time = datetime.now(timezone.utc)
         try:
             if routing_result.selected_model.ai_model.value == "mmfashion":
                 # Use MMFashion for quick scoring
                 results = await ai_service.quick_score_with_mmfashion(
-                    processed_image,
+                    image_bytes,
                     analysis_request.dict()
                 )
             else:
                 # Fallback to basic analysis
                 results = await ai_service.basic_quick_analysis(
-                    processed_image,
+                    image_bytes,
                     analysis_request.dict()
                 )
             
-            processing_time = int((datetime.utcnow() - start_time).total_seconds() * 1000)
+            processing_time = int((datetime.now(timezone.utc) - start_time).total_seconds() * 1000)
             
             # Mark usage as completed
             await feature_router.mark_usage_completed(
@@ -344,19 +345,20 @@ async def detailed_analysis(
         ai_service = AIAnalysisService()
         
         image_content = await image.read()
-        processed_image = await image_service.process_image(image_content, image.filename)
-        
+        processed_image = await image_service.process_upload(image_content, image.filename)
+        image_bytes = processed_image['image_data']
+
         await feature_router.mark_usage_started(db, routing_result.usage_record.id)
-        
+
         # Perform detailed analysis
-        start_time = datetime.utcnow()
+        start_time = datetime.now(timezone.utc)
         try:
             results = await ai_service.detailed_analysis_with_claude(
-                processed_image,
+                image_bytes,
                 analysis_request.dict()
             )
             
-            processing_time = int((datetime.utcnow() - start_time).total_seconds() * 1000)
+            processing_time = int((datetime.now(timezone.utc) - start_time).total_seconds() * 1000)
             
             await feature_router.mark_usage_completed(
                 db,
@@ -455,18 +457,19 @@ async def style_search(
         ai_service = AIAnalysisService()
         
         image_content = await image.read()
-        processed_image = await image_service.process_image(image_content, image.filename)
-        
+        processed_image = await image_service.process_upload(image_content, image.filename)
+        image_bytes = processed_image['image_data']
+
         await feature_router.mark_usage_started(db, routing_result.usage_record.id)
-        
-        start_time = datetime.utcnow()
+
+        start_time = datetime.now(timezone.utc)
         try:
             results = await ai_service.style_search_with_fashionclip(
-                processed_image,
+                image_bytes,
                 analysis_request.dict()
             )
             
-            processing_time = int((datetime.utcnow() - start_time).total_seconds() * 1000)
+            processing_time = int((datetime.now(timezone.utc) - start_time).total_seconds() * 1000)
             
             await feature_router.mark_usage_completed(
                 db,
@@ -553,20 +556,22 @@ async def virtual_tryon(
         person_image_content = await image.read()
         garment_image_content = await garment_image.read()
         
-        processed_person = await image_service.process_image(person_image_content, image.filename)
-        processed_garment = await image_service.process_image(garment_image_content, garment_image.filename)
-        
+        processed_person = await image_service.process_upload(person_image_content, image.filename)
+        processed_garment = await image_service.process_upload(garment_image_content, garment_image.filename)
+        person_bytes = processed_person['image_data']
+        garment_bytes = processed_garment['image_data']
+
         await feature_router.mark_usage_started(db, routing_result.usage_record.id)
-        
-        start_time = datetime.utcnow()
+
+        start_time = datetime.now(timezone.utc)
         try:
             results = await ai_service.virtual_tryon_with_catvton(
-                processed_person,
-                processed_garment,
+                person_bytes,
+                garment_bytes,
                 analysis_request.dict()
             )
             
-            processing_time = int((datetime.utcnow() - start_time).total_seconds() * 1000)
+            processing_time = int((datetime.now(timezone.utc) - start_time).total_seconds() * 1000)
             
             await feature_router.mark_usage_completed(
                 db,
@@ -650,23 +655,24 @@ async def batch_analysis(
                 ai_service = AIAnalysisService()
                 image_service = ImageService()
                 
-                processed_image = await image_service.process_image(image_content, image.filename)
-                
+                processed_image = await image_service.process_upload(image_content, image.filename)
+                image_bytes = processed_image['image_data']
+
                 await feature_router.mark_usage_started(db, routing_result.usage_record.id)
-                
-                start_time = datetime.utcnow()
-                
+
+                start_time = datetime.now(timezone.utc)
+
                 # Route to appropriate analysis method
                 if feature_type == FeatureType.QUICK_SCORE:
-                    analysis_results = await ai_service.quick_score_with_mmfashion(processed_image, {})
+                    analysis_results = await ai_service.quick_score_with_mmfashion(image_bytes, {})
                 elif feature_type == FeatureType.DETAILED_ANALYSIS:
-                    analysis_results = await ai_service.detailed_analysis_with_claude(processed_image, {})
+                    analysis_results = await ai_service.detailed_analysis_with_claude(image_bytes, {})
                 elif feature_type == FeatureType.STYLE_SEARCH:
-                    analysis_results = await ai_service.style_search_with_fashionclip(processed_image, {})
+                    analysis_results = await ai_service.style_search_with_fashionclip(image_bytes, {})
                 else:
                     continue  # Skip unsupported features
                 
-                processing_time = int((datetime.utcnow() - start_time).total_seconds() * 1000)
+                processing_time = int((datetime.now(timezone.utc) - start_time).total_seconds() * 1000)
                 
                 await feature_router.mark_usage_completed(
                     db,
@@ -732,7 +738,7 @@ async def get_quota_status(
         quotas = result.scalars().all()
         
         # Get today's usage statistics
-        today_start = datetime.utcnow().replace(hour=0, minute=0, second=0, microsecond=0)
+        today_start = datetime.now(timezone.utc).replace(hour=0, minute=0, second=0, microsecond=0)
         usage_stmt = select(FeatureUsage).where(
             and_(
                 FeatureUsage.user_id == current_user.id,

@@ -413,41 +413,33 @@ const outfitApi = {
   saveToLookbook: async (analysisResults) => {
     return retryRequest(async () => {
       try {
-        // Check if we have an outfit_id from the analysis response
-        let outfitId = analysisResults.outfit_id || analysisResults.id;
-        let response;
-        
-        if (!outfitId) {
-          // If no ID exists, we need to create a new outfit first
-          const outfitData = {
-            title: analysisResults.style || 'Saved Outfit',
-            image_url: analysisResults.image_url,
-            tags: analysisResults.style ? [analysisResults.style.toLowerCase()] : [],
-            // Add these additional fields for better details display
-            analysis_summary: `This outfit best represents a ${analysisResults.style?.toLowerCase() || 'casual'} style, 
-            which is appropriate for ${analysisResults.occasion || 'everyday'} settings.`,
-            style_analysis: analysisResults.style || 'Casual',
-            // If there are colors, save them too
-            colors: analysisResults.colors?.secondary || [],
-            // Store recommendations if available
-            recommendations: Array.isArray(analysisResults.suggestions) 
-              ? analysisResults.suggestions.map(sugg => typeof sugg === 'object' ? sugg.suggestion || sugg.text || String(sugg) : sugg).join(". ")
-              : ''
-          };
-          
-          response = await apiClient.post('/outfits', outfitData);
-          outfitId = response.data?.id;
-        }
-        
-        if (!outfitId) {
-          throw new Error('Failed to create or identify outfit');
-        }
-        
-        // Now mark the outfit as favorite (add to lookbook)
-        response = await apiClient.put(`/outfits/${outfitId}`, {
-          is_favorite: true
+        const suggestions = (analysisResults.suggestions || []).map(s =>
+          typeof s === 'object' ? (s.suggestion || s.text || String(s)) : s
+        );
+        const response = await apiClient.post('/outfits/save', {
+          image_url: analysisResults.image_url || null,
+          style: analysisResults.style || 'Saved Outfit',
+          colors: analysisResults.colors?.secondary || [],
+          suggestions,
+          overall_score: analysisResults.overall_score || null,
+          feature_type: analysisResults.feature_type || null,
         });
-        
+
+        // Store the device-local image reference so Lookbook can show the thumbnail.
+        // The image lives on the user's device (not the server) — we link the new
+        // outfit_id to the local URI so getLookbook() can find it via imageCacheService.
+        const newOutfitId = response.data?.outfit_id;
+        const localImageUri = analysisResults.image_url;
+        if (newOutfitId && localImageUri) {
+          try {
+            await imageCacheService.storeOutfitImageRef(newOutfitId, localImageUri);
+            Logger.log('📱 Image reference stored for saved outfit:', newOutfitId);
+          } catch (cacheErr) {
+            Logger.warn('Failed to store image ref for saved outfit:', cacheErr);
+            // Non-critical — don't fail the save
+          }
+        }
+
         return response;
       } catch (error) {
         Logger.error('Save to lookbook error:', error);

@@ -20,12 +20,13 @@ const OccasionScoreList = ({ occasions = [], style }) => {
   if (occasions.length === 0) return null;
 
   const renderItem = ({ item }) => {
+    const label = item.occasion || item.name || '';
     const color = scoreColor(item.score);
     const fillPct = `${Math.min((item.score / 10) * 100, 100)}%`;
     return (
       <View style={styles.item}>
         <Text style={styles.occasionLabel} numberOfLines={2}>
-          {formatOccasion(item.occasion)}
+          {formatOccasion(label)}
         </Text>
         <View style={styles.scoreRow}>
           <View style={styles.scoreTrack}>
@@ -43,7 +44,7 @@ const OccasionScoreList = ({ occasions = [], style }) => {
       <FlatList
         data={occasions}
         renderItem={renderItem}
-        keyExtractor={(item, i) => `${item.occasion}-${i}`}
+        keyExtractor={(item, i) => `${item.occasion || item.name || i}-${i}`}
         horizontal
         showsHorizontalScrollIndicator={false}
         contentContainerStyle={styles.listContent}

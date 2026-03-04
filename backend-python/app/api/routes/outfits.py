@@ -226,6 +226,49 @@ async def get_outfits(
     )
 
 
+class SaveToLookbookRequest(BaseModel):
+    image_url: Optional[str] = None
+    style: Optional[str] = None
+    colors: Optional[List[str]] = []
+    suggestions: Optional[List[str]] = []
+    overall_score: Optional[float] = None
+    feature_type: Optional[str] = None  # 'quick_score' or 'detailed_analysis'
+
+
+@router.post(
+    "/save",
+    response_model=Dict[str, Any],
+    summary="Save outfit to lookbook",
+    description="Save an outfit directly to the lookbook without running AI analysis"
+)
+async def save_outfit_to_lookbook(
+    save_request: SaveToLookbookRequest,
+    current_user: User = Depends(get_current_user),
+    db: AsyncSession = Depends(get_db)
+):
+    """Save an outfit record directly to the lookbook (no image analysis)"""
+    outfit = Outfit(
+        user_id=current_user.id,
+        image_path=None,
+        local_photo_reference=save_request.image_url,
+        uses_local_storage=True,
+        is_favorite=True,
+        ai_processing_status="completed",
+        insights={
+            "style": save_request.style or "Saved Outfit",
+            "colors": {"secondary": save_request.colors or []},
+            "suggestions": save_request.suggestions or [],
+            "overall_score": save_request.overall_score,
+            "feature_type": save_request.feature_type,
+        },
+        suggestions=save_request.suggestions or [],
+    )
+    db.add(outfit)
+    await db.commit()
+    await db.refresh(outfit)
+    return {"success": True, "outfit_id": outfit.id, "is_favorite": True}
+
+
 @router.get(
     "/lookbook",
     response_model=Dict[str, Any],

@@ -230,123 +230,108 @@ class AIAnalysisService:
     
     def _build_analysis_prompt(self, user_preferences: Optional[Dict] = None) -> str:
         """Build personalized analysis prompt based on user preferences"""
-        
-        base_prompt = """
-        As an expert fashion consultant and stylist, analyze this outfit image with professional insight and honesty.
-        
-        **ANALYSIS FRAMEWORK:**
-        
-        1. **Outfit Validation**: First, confirm this image contains a clear fashion outfit or clothing ensemble.
-        
-        2. **Overall Style Assessment** (0.0-1.0 rating):
-           - Style coherence and intentionality
-           - Color harmony and coordination  
-           - Proportional balance and fit
-           - Contemporary relevance vs. timeless appeal
-           - Overall visual impact and confidence level
-        
-        3. **Detailed Analysis**:
-           - **Colors**: Primary and accent colors with hex codes
-           - **Style Category**: Fashion style classification
-           - **Formality Level**: Occasion appropriateness
-           - **Fit & Silhouette**: How well pieces work together
-           - **Seasonal Suitability**: Climate and timing considerations
-        
-        4. **Individual Garment Identification**:
-           - List each visible clothing item with attributes
-           - Include: type, color, pattern, material (if identifiable)
-           - Estimate formality level and suitable occasions
-        
-        5. **Improvement Suggestions**:
-           - Quick styling adjustments
-           - Alternative piece recommendations  
-           - Occasion-specific adaptations
-           - Confidence-building tips
-        """
-        
-        # Add personalization based on user preferences
+
+        personalization = ""
         if user_preferences:
             style_prefs = user_preferences.get('preferred_styles', [])
             color_prefs = user_preferences.get('favorite_colors', [])
-            occasions = user_preferences.get('common_occasions', [])
-            
+            occasions   = user_preferences.get('common_occasions', [])
             if style_prefs:
-                base_prompt += f"\n**USER STYLE PREFERENCES**: {', '.join(style_prefs)}"
+                personalization += f"\nUser style preferences: {', '.join(style_prefs)}"
             if color_prefs:
-                base_prompt += f"\n**PREFERRED COLORS**: {', '.join(color_prefs)}"
+                personalization += f"\nPreferred colors: {', '.join(color_prefs)}"
             if occasions:
-                base_prompt += f"\n**COMMON OCCASIONS**: {', '.join(occasions)}"
-        
-        base_prompt += """
-        
-        **RESPONSE FORMAT**: Return ONLY valid JSON with this exact structure:
-        
-        {
-            "outfit_detected": true,
-            "overall_rating": 0.85,
-            "insights": {
-                "style_assessment": {
-                    "primary_style": "modern casual",
-                    "style_confidence": 0.9,
-                    "style_notes": "Well-coordinated pieces that work harmoniously"
-                },
-                "color_analysis": {
-                    "primary_color": {"name": "navy", "hex": "#1a237e"},
-                    "accent_colors": [{"name": "white", "hex": "#ffffff"}],
-                    "color_harmony": 0.9,
-                    "color_notes": "Classic color combination with strong contrast"
-                },
-                "fit_analysis": {
-                    "fit_rating": 0.8,
-                    "silhouette": "well-proportioned",
-                    "fit_notes": "Pieces complement body proportions effectively"
-                },
-                "occasion_analysis": {
-                    "formality_level": "smart casual",
-                    "suitable_occasions": ["work", "casual dining", "social events"],
-                    "season": "transitional",
-                    "appropriateness_rating": 0.9
-                }
-            },
-            "garments": [
-                {
-                    "type": "shirt",
-                    "category": "tops", 
-                    "color": "navy",
-                    "color_hex": "#1a237e",
-                    "pattern": "solid",
-                    "material_estimate": "cotton",
-                    "formality": "casual",
-                    "fit_style": "regular"
-                }
-            ],
-            "suggestions": [
-                {
-                    "category": "styling",
-                    "priority": "medium",
-                    "suggestion": "Add a statement accessory for visual interest"
-                }
-            ]
-        }
-        """
-        
-        return base_prompt
+                personalization += f"\nCommon occasions: {', '.join(occasions)}"
+
+        return f"""You are an expert fashion consultant. Analyse the outfit in this image with honest, specific detail.{personalization}
+
+Return ONLY a single valid JSON object — no markdown, no extra text — with EXACTLY this structure:
+
+{{
+  "outfit_detected": true,
+  "overall_impression": {{
+    "text": "2-3 sentence professional assessment of the overall look",
+    "tone": ["adjective1", "adjective2", "adjective3"],
+    "vibe_score": 7.8
+  }},
+  "style_breakdown": {{
+    "primary_category": "e.g. Smart Casual / Streetwear / Business / Athleisure",
+    "style_elements": ["specific element 1", "specific element 2", "specific element 3"],
+    "aesthetic_keywords": ["keyword1", "keyword2", "keyword3", "keyword4"]
+  }},
+  "color_analysis": {{
+    "palette": {{
+      "colors": [
+        {{"name": "Color Name", "hex": "#rrggbb", "role": "primary"}},
+        {{"name": "Color Name", "hex": "#rrggbb", "role": "secondary"}},
+        {{"name": "Color Name", "hex": "#rrggbb", "role": "accent"}}
+      ]
+    }},
+    "color_theory": {{
+      "scheme": "e.g. monochromatic / complementary / analogous / triadic",
+      "explanation": "One sentence explaining how the colors work together"
+    }},
+    "psychology": {{
+      "mood": "mood the palette conveys",
+      "impression": "impression it gives to others"
+    }}
+  }},
+  "fit_proportion": {{
+    "silhouette": "e.g. relaxed / tailored / oversized / fitted",
+    "analysis": "2 sentences on how the fit and proportions work"
+  }},
+  "trend_alignment": {{
+    "fashion_forward_score": 7.5,
+    "longevity_score": 8.0,
+    "timeless_elements": ["element1", "element2", "element3"]
+  }},
+  "suggestions": [
+    {{"category": "accessories", "priority": "high", "suggestion": "Specific actionable tip"}},
+    {{"category": "styling", "priority": "medium", "suggestion": "Specific actionable tip"}},
+    {{"category": "footwear", "priority": "low", "suggestion": "Specific actionable tip"}}
+  ],
+  "occasions_suited": [
+    {{"name": "Occasion Name", "score": 8.5}},
+    {{"name": "Occasion Name", "score": 7.0}},
+    {{"name": "Occasion Name", "score": 6.5}},
+    {{"name": "Occasion Name", "score": 5.0}}
+  ],
+  "garments": [
+    {{
+      "type": "item type",
+      "category": "tops/bottoms/outerwear/footwear/accessories",
+      "color": "color name",
+      "color_hex": "#rrggbb",
+      "pattern": "solid/striped/plaid/etc",
+      "material_estimate": "estimated fabric",
+      "formality": "casual/smart casual/formal",
+      "fit_style": "regular/slim/oversized/tailored"
+    }}
+  ]
+}}
+
+Rules:
+- vibe_score, fashion_forward_score, longevity_score: floats 0-10
+- occasions scores: floats 0-10
+- Be specific to what you actually see in the image — no generic answers
+- If no outfit is visible set outfit_detected to false and return minimal JSON"""
     
     async def _enforce_rate_limit(self):
         """Enforce rate limiting for Claude API"""
         # Simple rate limiting - could be enhanced with Redis
         await asyncio.sleep(0.5)  # Minimum delay between requests
     
-    async def _make_claude_request(self, base64_image: str, prompt: str) -> str:
+    async def _make_claude_request(self, base64_image: str, prompt: str, model: str = None, max_tokens: int = 2000) -> str:
         """Make request to Claude API with retry logic"""
-        max_retries = 3
-        base_delay = 2
-        
+        max_retries = 4
+        base_delay = 1
+        use_model = model or settings.CLAUDE_MODEL
+
         for attempt in range(max_retries):
             try:
                 message = await self.client.messages.create(
-                    model=settings.CLAUDE_MODEL,
-                    max_tokens=2000,
+                    model=use_model,
+                    max_tokens=max_tokens,
                     messages=[
                         {
                             "role": "user", 
@@ -368,27 +353,20 @@ class AIAnalysisService:
                 return message.content[0].text
                 
             except Exception as e:
-                # Handle specific Anthropic API errors
-                if hasattr(e, 'status_code'):
-                    if e.status_code == 400 and 'credit balance is too low' in str(e):
-                        logger.error("Claude API credit balance insufficient")
-                        raise HTTPException(
-                            status_code=503,
-                            detail="AI analysis service temporarily unavailable due to insufficient API credits. Please contact support."
-                        )
-                    elif e.status_code == 401:
-                        logger.error("Claude API authentication failed")
-                        raise HTTPException(
-                            status_code=503,
-                            detail="AI analysis service authentication error. Please contact support."
-                        )
-                    elif e.status_code == 429:
-                        logger.error("Claude API rate limit exceeded")
-                        raise HTTPException(
-                            status_code=503,
-                            detail="AI analysis service is experiencing high demand. Please try again in a few minutes."
-                        )
-                
+                status = getattr(e, 'status_code', None)
+                if status == 400 and 'credit balance is too low' in str(e):
+                    logger.error("Claude API credit balance insufficient")
+                    raise HTTPException(status_code=503, detail="AI analysis service unavailable: insufficient credits.")
+                elif status == 401:
+                    logger.error("Claude API authentication failed")
+                    raise HTTPException(status_code=503, detail="AI analysis service authentication error.")
+                elif status == 429:
+                    logger.warning(f"Claude rate-limited on attempt {attempt + 1}")
+                    # fall through to retry with backoff
+                elif status == 529:
+                    logger.warning(f"Claude overloaded (529) on attempt {attempt + 1}")
+                    # fall through to retry with backoff
+
                 if attempt < max_retries - 1:
                     delay = base_delay * (2 ** attempt)
                     logger.warning(f"Claude API attempt {attempt + 1} failed, retrying in {delay}s: {e}")
@@ -502,45 +480,81 @@ class AIAnalysisService:
 
     async def quick_score_with_mmfashion(self, image_data: bytes, request_params: Dict[str, Any]) -> Dict[str, Any]:
         """
-        Quick outfit scoring using MMFashion model.
-        Falls back to a deterministic stub when MMFASHION_USE_STUB=True or the
-        real endpoint is unreachable.
-
-        Args:
-            image_data: Processed image data
-            request_params: Analysis parameters
-
-        Returns:
-            Quick scoring results matching the FEATURE_BASED_AI_ARCHITECTURE schema
+        Quick outfit scoring. Tries MMFashion first; falls back to Claude when
+        MMFashion is unavailable (stub mode or unreachable).
         """
+        use_stub = getattr(settings, 'MMFASHION_USE_STUB', True) or not getattr(settings, 'ENABLE_MMFASHION', False)
+
+        if not use_stub:
+            try:
+                async with httpx.AsyncClient(timeout=settings.MODEL_TIMEOUT_SECONDS) as client:
+                    response = await client.post(
+                        f"{settings.MMFASHION_ENDPOINT}/score",
+                        content=image_data,
+                        headers={"Content-Type": "image/jpeg"},
+                    )
+                    response.raise_for_status()
+                    logger.info("Quick score completed via MMFashion")
+                    return response.json()
+            except Exception as e:
+                logger.warning(f"MMFashion unavailable ({e}), falling back to Claude quick score")
+
+        # --- Claude fallback ---
+        return await self._quick_score_with_claude(image_data, request_params)
+
+    async def _quick_score_with_claude(self, image_data: bytes, request_params: Dict[str, Any]) -> Dict[str, Any]:
+        """Quick outfit scoring via Claude with a concise scoring prompt."""
         try:
-            logger.info("Performing quick score analysis with MMFashion")
+            logger.info("Performing quick score with Claude (MMFashion fallback)")
+            processed_image, _ = await self._process_image(image_data)
+            base64_image = base64.b64encode(processed_image).decode('utf-8')
 
-            # Return stub immediately if configured to do so
-            if getattr(settings, 'MMFASHION_USE_STUB', True) or not settings.ENABLE_MMFASHION:
-                logger.info("MMFashion stub mode active — returning deterministic stub result")
-                return self._mmfashion_stub()
+            prompt = """You are a fashion scoring AI. Score this outfit quickly and return ONLY valid JSON — no markdown, no extra text.
 
-            # Attempt real HTTP call to the MMFashion service
-            async with httpx.AsyncClient(timeout=settings.MODEL_TIMEOUT_SECONDS) as client:
-                response = await client.post(
-                    f"{settings.MMFASHION_ENDPOINT}/score",
-                    content=image_data,
-                    headers={"Content-Type": "image/jpeg"},
-                )
-                response.raise_for_status()
-                result = response.json()
-                logger.info("Quick score analysis completed via real MMFashion service")
-                return result
+Return EXACTLY this structure:
+{
+  "outfit_detected": true,
+  "scores": {
+    "overall":        {"value": 7.5, "percentile": 68},
+    "color_harmony":  {"value": 7.8},
+    "style_cohesion": {"value": 7.2},
+    "fit_proportion": {"value": 7.6}
+  },
+  "detected_items": [
+    {"category": "tops",    "type": "specific item name", "color": "color name", "confidence": 0.92},
+    {"category": "bottoms", "type": "specific item name", "color": "color name", "confidence": 0.88}
+  ],
+  "quick_insights": [
+    "Specific observation about this exact outfit",
+    "Specific strength of this look",
+    "One actionable improvement tip",
+    "Occasion this works best for"
+  ]
+}
 
-        except httpx.TimeoutException:
-            logger.warning("MMFashion endpoint timed out — falling back to stub")
-            return self._mmfashion_stub()
-        except httpx.HTTPError as e:
-            logger.warning(f"MMFashion HTTP error ({e}) — falling back to stub")
-            return self._mmfashion_stub()
+Rules:
+- All score values are floats 0.0–10.0, percentile is int 0–100
+- detected_items: list every visible garment/accessory you can see
+- quick_insights: be specific to what you see, not generic
+- If no outfit visible, set outfit_detected to false"""
+
+            # Use Haiku for quick scoring — faster and less congested than Sonnet
+            # max_tokens=600 is enough for the compact JSON response
+            response_text = await self._make_claude_request(
+                base64_image, prompt,
+                model="claude-haiku-4-5-20251001",
+                max_tokens=600
+            )
+            data = self._parse_claude_response(response_text)
+
+            if not data.get('outfit_detected', False):
+                raise ValueError("No outfit detected in image")
+
+            logger.info("Quick score with Claude completed")
+            return data
+
         except Exception as e:
-            logger.error(f"MMFashion quick score failed: {e}")
+            logger.error(f"Claude quick score failed: {e}")
             raise HTTPException(status_code=503, detail="Quick score service temporarily unavailable")
 
     async def detailed_analysis_with_claude(self, image_data: bytes, request_params: Dict[str, Any]) -> Dict[str, Any]:
@@ -556,54 +570,24 @@ class AIAnalysisService:
         """
         try:
             logger.info("Performing detailed analysis with Claude")
-            
-            # Use the existing analyze_outfit method as the base for detailed analysis
+
             base_analysis = await self.analyze_outfit(image_data, request_params)
-            
-            # Enhance with additional detailed analysis features
-            enhanced_analysis = {
-                **base_analysis,
+
+            # analyze_outfit returns {success, analysis: <claude json>, wardrobe_items, ...}
+            # The screen reads result.results.analysis so expose it at that key
+            claude_data = base_analysis.get("analysis", {})
+
+            result = {
+                "analysis": claude_data,
+                "wardrobe_items": base_analysis.get("wardrobe_items", []),
+                "confidence_score": base_analysis.get("confidence_score", 0.8),
                 "processing_model": "Claude Anthropic",
                 "analysis_type": "detailed",
-                "analysis_depth": request_params.get("analysis_depth", "standard"),
-                
-                "detailed_insights": {
-                    "style_personality": base_analysis.get("insights", {}).get("style_personality", {}),
-                    "color_psychology": {
-                        "mood_conveyed": "confident and professional",
-                        "psychological_impact": "Creates impression of reliability and competence",
-                        "cultural_associations": "Business-appropriate, widely accepted"
-                    },
-                    "fit_analysis": base_analysis.get("insights", {}).get("fit_analysis", {}),
-                    "occasion_appropriateness": base_analysis.get("insights", {}).get("occasion_appropriateness", {}),
-                    "trend_analysis": {
-                        "current_trends": ["minimalist styling", "neutral palettes", "tailored fits"],
-                        "trend_alignment_score": 0.78,
-                        "timelessness_score": 0.85,
-                    }
-                },
-
-                "styling_suggestions": base_analysis.get("suggestions", {}) if request_params.get("include_suggestions") else None,
-
-                "fabric_analysis": {
-                    "estimated_materials": ["cotton blend", "wool", "polyester"],
-                    "texture_description": "Smooth with subtle weave",
-                    "care_recommendations": ["machine wash cold", "hang dry", "iron medium heat"],
-                    "quality_assessment": "good to high quality",
-                } if request_params.get("include_fabric_analysis") else None,
-
-                "wardrobe_integration": {
-                    "versatility_score": 0.80,
-                    "mix_and_match_potential": ["pairs well with denim", "suitable for layering", "season-appropriate"],
-                    "investment_value": "medium",
-                },
-
-                "quality_score": 0.85
             }
-            
+
             logger.info("Detailed analysis with Claude completed successfully")
-            return enhanced_analysis
-            
+            return result
+
         except Exception as e:
             logger.error(f"Claude detailed analysis failed: {e}")
             raise HTTPException(status_code=500, detail=f"Detailed analysis failed: {str(e)}")
@@ -809,32 +793,43 @@ class AIAnalysisService:
             await asyncio.sleep(0.5)
             
             processed_image, image_info = await self._process_image(image_data)
-            
+
+            overall_val = round(np.random.uniform(5.5, 8.5), 1)
+            color_val   = round(np.random.uniform(5.0, 9.0), 1)
+            style_val   = round(np.random.uniform(5.0, 9.0), 1)
+            fit_val     = round(np.random.uniform(5.0, 9.0), 1)
+            percentile  = int(np.random.uniform(40, 85))
+
             results = {
                 "outfit_detected": True,
                 "processing_model": "Basic Fallback",
                 "analysis_type": "basic_quick",
                 "confidence_score": 0.6,
-                
-                "basic_assessment": {
-                    "outfit_completeness": "complete outfit detected",
-                    "color_coordination": "colors appear coordinated",
-                    "overall_impression": "presentable appearance",
-                    "basic_score": np.random.uniform(0.5, 0.8)
+
+                "scores": {
+                    "overall": {"value": overall_val, "percentile": percentile},
+                    "color_harmony": {"value": color_val},
+                    "style_cohesion": {"value": style_val},
+                    "fit_proportion": {"value": fit_val},
                 },
-                
-                "simple_recommendations": [
+
+                "detected_items": [
+                    {"category": "top", "type": "shirt", "color": "unknown", "confidence": 0.7},
+                    {"category": "bottom", "type": "pants", "color": "unknown", "confidence": 0.65},
+                ],
+
+                "quick_insights": [
                     "Outfit appears well-coordinated",
                     "Consider adding accessories for enhancement",
                     "Good basic color combination",
-                    "Appropriate for casual occasions"
+                    "Appropriate for casual occasions",
                 ],
-                
+
                 "image_info": {
-                    "resolution": f"{image_info['width']}x{image_info['height']}",
-                    "format": image_info['format'],
-                    "processed": True
-                }
+                    "resolution": f"{image_info['processed_size'][0]}x{image_info['processed_size'][1]}",
+                    "format": image_info['processed_format'],
+                    "processed": True,
+                },
             }
             
             logger.info("Basic quick analysis completed")

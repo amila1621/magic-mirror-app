@@ -62,7 +62,11 @@ class ImageCacheService {
       this.cacheIndex = indexData ? JSON.parse(indexData) : {};
     } catch (error) {
       Logger.error('Failed to load cache index:', error);
+      // Corrupted or too large (CursorWindow) — delete the bad entry and start fresh
       this.cacheIndex = {};
+      try {
+        await AsyncStorage.removeItem(CACHE_CONFIG.STORAGE_KEYS.CACHE_INDEX);
+      } catch (_) {}
     }
   }
 
@@ -147,10 +151,10 @@ class ImageCacheService {
       // Get file size
       const fileInfo = await FileSystem.getInfoAsync(thumbnailPath);
       
-      // Update cache index
+      // Update cache index — do NOT store originalUri: it can be a huge base64
+      // string that bloats the index past Android's 2MB CursorWindow limit.
       this.cacheIndex[cacheKey] = {
         path: thumbnailPath,
-        originalUri: imageUri,
         createdAt: Date.now(),
         size: fileInfo.size,
         type: 'thumbnail'
@@ -218,15 +222,7 @@ class ImageCacheService {
   async storeOutfitImageRef(outfitId, imageUri) {
     try {
       Logger.log('🔄 Starting outfit image storage for:', outfitId);
-      
-      // Aggressive storage management - clear everything first if we're getting storage errors
-      try {
-        Logger.log('🧹 Clearing all cache before storing new image...');
-        await this.clearCache();
-      } catch (clearError) {
-        Logger.error('Failed to clear cache:', clearError);
-      }
-      
+
       // Create thumbnail for the outfit
       const thumbnail = await this.createThumbnail(imageUri, `outfit_${outfitId}`);
       

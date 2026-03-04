@@ -30,9 +30,11 @@ const ColorPaletteDisplay = ({ colors = [], scheme, psychology = {}, explanation
       <Text style={styles.sectionTitle}>Color Palette</Text>
 
       <View style={styles.swatchRow}>
-        {colors.map((colorName, i) => {
-          const key = colorName?.toLowerCase();
-          const hex = COLOR_MAP[key] || '#CCCCCC';
+        {colors.map((item, i) => {
+          // Accept both plain strings ("navy") and objects ({name, hex, role})
+          const colorName = typeof item === 'string' ? item : (item?.name || '');
+          const key = colorName?.toLowerCase?.() || '';
+          const hex = (typeof item === 'object' && item?.hex) ? item.hex : (COLOR_MAP[key] || '#CCCCCC');
           const isLight = LIGHT_COLORS.has(key);
           return (
             <View key={i} style={styles.swatchItem}>

@@ -265,36 +265,14 @@ const HomeScreen = ({ navigation }) => {
       
       // Process the API response - Handle different possible response structures
       if (response && response.data) {
-        // Try to extract data from various possible response structures
-        let savedData = [];
-        
-        if (response.data.success && Array.isArray(response.data.data)) {
-          // First response structure
-          savedData = response.data.data || [];
-          Logger.log('Found data in first structure', savedData.length);
-        } else if (response.data.success && response.data.data && Array.isArray(response.data.data.data)) {
-          // Second response structure (with nested data)
-          savedData = response.data.data.data || [];
-          Logger.log('Found data in second structure', savedData.length);
-        } else if (Array.isArray(response.data)) {
-          // Third response structure (direct array)
-          savedData = response.data;
-          Logger.log('Found data in third structure', savedData.length);
-        } else if (response.data.outfits && Array.isArray(response.data.outfits)) {
-          // Fourth possible structure
-          savedData = response.data.outfits;
-          Logger.log('Found data in fourth structure', savedData.length);
-        } else {
-          // Try to find any array in the response that might contain outfits
-          Logger.log('Searching for arrays in response structure');
-          for (const key in response.data) {
-            if (Array.isArray(response.data[key])) {
-              savedData = response.data[key];
-              Logger.log(`Found potential data array in key: ${key}`, savedData.length);
-              break;
-            }
-          }
-        }
+        // getLookbook() returns { favorites: [...], recent: [...] }
+        // favorites have is_favorite=true; recent is all outfits newest-first.
+        // thumbnail_url is populated by getLookbook() from the device image cache.
+        const favorites = response.data.favorites || [];
+        const recent = response.data.recent || [];
+        const favoriteIds = new Set(favorites.map(f => f.id));
+        const recentFiltered = recent.filter(r => !favoriteIds.has(r.id));
+        let savedData = [...favorites, ...recentFiltered];
         
         if (savedData && savedData.length > 0) {
           Logger.log('Processing saved outfits data:', savedData.length, 'items');
@@ -313,9 +291,10 @@ const HomeScreen = ({ navigation }) => {
               id: outfit.id || `saved-${Math.random().toString(36).substr(2, 9)}`,
               title: outfit.title || 'Saved Outfit',
               description: outfit.analysis_summary || outfit.description || 'Saved for inspiration',
-              // Try multiple possible image paths and provide a fallback
-              image: outfit.image_path || outfit.image_url 
-                ? { uri: outfit.image_path || outfit.image_url } 
+              // thumbnail_url is the device-local cached image set by getLookbook()
+              // image_path / image_url are null (we never store photos on the server)
+              image: outfit.thumbnail_url || outfit.image_path || outfit.image_url
+                ? { uri: outfit.thumbnail_url || outfit.image_path || outfit.image_url }
                 : require('../assets/images/outfit-placeholder.png'),
               matchScore: outfit.match_score || Math.floor(Math.random() * 30) + 70,
               created_at: outfit.created_at || new Date().toISOString(),
@@ -913,7 +892,7 @@ const HomeScreen = ({ navigation }) => {
               ))}
             </View>
           ) : (
-            <OptimizedFlatList
+            <FlatList
               data={savedOutfits}
               keyExtractor={(item) => `saved-${item.id}`}
               renderItem={renderOutfitCard}
@@ -922,12 +901,10 @@ const HomeScreen = ({ navigation }) => {
               contentContainerStyle={[styles.outfitList, {
                 paddingLeft: responsiveDims.horizontalPadding
               }]}
-              itemHeight={responsiveDims.outfitImageHeight + 60} // Add padding for text
-              prefetchImageUrls={(item) => item.image?.uri ? [item.image.uri] : []}
               ListEmptyComponent={
                 <View style={styles.emptyListContainer}>
                   <Text style={dynamicStyles.emptyListText}>No saved outfits yet. Save outfits you like for inspiration!</Text>
-                  <TouchableOpacity 
+                  <TouchableOpacity
                     style={dynamicStyles.emptyListButton}
                     onPress={() => navigation.navigate(SCREENS.STYLE_INSPIRATION)}
                   >
