@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useCallback } from 'react';
+import React, { useState, useEffect, useCallback, useRef } from 'react';
 import {
   View,
   Text,
@@ -11,13 +11,15 @@ import {
   ActivityIndicator,
   Linking,
   Dimensions,
-  RefreshControl
+  RefreshControl,
+  Image
 } from 'react-native';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { LIGHT_THEME } from '../constants/colors';
 import { SCREENS } from '../constants/routes';
 import { useTheme } from '../utils/ThemeContext';
 import { useAuthStore } from '../store/zustand';
+import { useFocusEffect } from '@react-navigation/native';
 import { 
   CameraIcon, 
   LookbookIcon, 
@@ -31,6 +33,7 @@ import OptimizedImage from '../components/OptimizedImage';
 import OptimizedFlatList from '../components/OptimizedFlatList';
 import { useMemoizedCallback, prefetchImages } from '../utils/memoization';
 import { useAccessibility } from '../hooks/useAccessibility';
+import Logger from '../utils/logger';
 
 // Mock data for styles (will be fetched from real API when available)
 const STYLE_INSPIRATION = [
@@ -192,10 +195,13 @@ const HomeScreen = ({ navigation }) => {
     }
     
     // Load style inspiration with immediate fallback if needed
-    loadStyleInspirationData(1).catch(() => {
+    console.log('[HomeScreen] Starting to load style inspiration data...');
+    loadStyleInspirationData(1).catch((err) => {
+      console.error('[HomeScreen] Error in loadStyleInspirationData:', err);
       // Ensure we have at least some data to show
       if (STYLE_INSPIRATION.length > 0) {
         const fallbackData = STYLE_INSPIRATION.slice(0, ITEMS_PER_PAGE);
+        console.log('[HomeScreen] Using fallback data, count:', fallbackData.length);
         setStyleInspirationData(fallbackData);
       }
     });
@@ -286,17 +292,28 @@ const HomeScreen = ({ navigation }) => {
           const formattedSaved = savedData.map(outfit => {
             // Log each outfit to debug
             Logger.log('Processing outfit:', outfit?.id || 'unknown id');
-            
+
+            // Insights object holds style, suggestions, overall_score (from save_outfit_to_lookbook)
+            const insights = outfit.insights || {};
+            const suggestionsList = Array.isArray(insights.suggestions) ? insights.suggestions : [];
+            const firstSuggestion = suggestionsList[0];
+            const descriptionText = typeof firstSuggestion === 'string'
+              ? firstSuggestion
+              : (firstSuggestion?.suggestion || firstSuggestion?.text || null);
+
+            // image_url from API is "" when no server image — treat as falsy
+            const imageUri = outfit.thumbnail_url || (outfit.image_url || '') || '';
+
             return {
               id: outfit.id || `saved-${Math.random().toString(36).substr(2, 9)}`,
-              title: outfit.title || 'Saved Outfit',
-              description: outfit.analysis_summary || outfit.description || 'Saved for inspiration',
-              // thumbnail_url is the device-local cached image set by getLookbook()
-              // image_path / image_url are null (we never store photos on the server)
-              image: outfit.thumbnail_url || outfit.image_path || outfit.image_url
-                ? { uri: outfit.thumbnail_url || outfit.image_path || outfit.image_url }
+              title: insights.style || outfit.title || 'Saved Outfit',
+              description: descriptionText || outfit.analysis_summary || 'Saved for inspiration',
+              image: imageUri
+                ? { uri: imageUri }
                 : require('../assets/images/outfit-placeholder.png'),
-              matchScore: outfit.match_score || Math.floor(Math.random() * 30) + 70,
+              matchScore: insights.overall_score
+                ? Math.round(insights.overall_score * 100)
+                : (outfit.match_score || Math.floor(Math.random() * 30) + 70),
               created_at: outfit.created_at || new Date().toISOString(),
               isSaved: true
             };
@@ -378,44 +395,62 @@ const HomeScreen = ({ navigation }) => {
   const loadStyleInspirationData = useMemoizedCallback(async (page, refresh = false) => {
     // Start loading state
     setLoadingMoreStyles(true);
+    console.log('[loadStyleInspirationData] Called with page:', page, 'refresh:', refresh);
     
     try {
-      // Get user gender to personalize results
-      const gender = profile?.gender || '';
-      // Build a gender-specific query if user has specified gender
-      let genderQuery = '';
-      if (gender === 'male') {
-        genderQuery = 'men';
-      } else if (gender === 'female') {
-        genderQuery = 'women';
-      }
+      // Match the StyleInspirationScreen approach for better results
+      const gender = profile?.gender || 'male'; // Default to 'male' like StyleInspiration does
+      const genderQuery = gender === 'female' ? 'women' : 'men';
       
-      // Create a more specific query format to ensure proper gender filtering
-      const queryString = genderQuery 
-        ? `${genderQuery} fashion style` 
-        : 'fashion style';
-        
+      // Use the same query format as StyleInspiration which works
+      const queryString = `${genderQuery} Fashion fashion`;
+      
+      console.log('[loadStyleInspirationData] Query string:', queryString);
       Logger.log("HomeScreen - Using query for style inspiration:", queryString);
       
       // Make the API call to Unsplash with gender-specific query
+      console.log('[loadStyleInspirationData] Calling fetchStyleInspiration...');
       const response = await fetchStyleInspiration({
         query: queryString,
         page: page,
         perPage: ITEMS_PER_PAGE
       });
       
+      console.log('[loadStyleInspirationData] API Response received:', response);
+      Logger.log("HomeScreen - Unsplash API Response:", {
+        resultsCount: response.results?.length,
+        hasResults: !!response.results,
+        firstResultUrl: response.results?.[0]?.urls?.regular
+      });
+      
       // Process the results into our app's format
-      const newItems = response.results.map((item, index) => ({
-        id: item.id,
-        title: STYLE_CATEGORIES[(page - 1) * ITEMS_PER_PAGE + index % STYLE_CATEGORIES.length],
-        image: { uri: item.urls.regular },
-        user: item.user.name,
-        unsplashLink: item.links.html
-      }));
+      const newItems = response.results.map((item, index) => {
+        const imageUri = item.urls?.regular;
+        console.log(`[Unsplash Item ${index}]`, {
+          id: item.id,
+          imageUri: imageUri,
+          hasUrls: !!item.urls,
+          user: item.user?.name
+        });
+        
+        return {
+          id: item.id,
+          title: STYLE_CATEGORIES[(page - 1) * ITEMS_PER_PAGE + index % STYLE_CATEGORIES.length],
+          image: { uri: imageUri },
+          user: item.user?.name,
+          unsplashLink: item.links?.html
+        };
+      });
+      
+      Logger.log("HomeScreen - Processed items:", {
+        count: newItems.length,
+        firstItemImage: newItems[0]?.image
+      });
       
       // Prefetch images for performance
       const imageUrls = newItems.map(item => item.image.uri).filter(Boolean);
       if (imageUrls.length > 0) {
+        Logger.log("HomeScreen - Prefetching images:", imageUrls.length);
         prefetchImages(imageUrls, 3);
       }
       
@@ -436,9 +471,19 @@ const HomeScreen = ({ navigation }) => {
       setStyleInspirationPage(page);
       
     } catch (error) {
-      Logger.error('Error fetching style inspiration:', error);
+      console.error('[HomeScreen] FULL ERROR OBJECT:', error);
+      console.error('[HomeScreen] Error message:', error.message);
+      console.error('[HomeScreen] Error stack:', error.stack);
+      console.error('[HomeScreen] Error response:', error.response);
+      
+      Logger.error('HomeScreen - Error fetching style inspiration:', {
+        message: error.message,
+        status: error.response?.status,
+        errorData: error.response?.data
+      });
       
       // Fallback to mock data in case of error
+      Logger.log('HomeScreen - Using fallback mock data');
       const startIndex = (page - 1) * ITEMS_PER_PAGE;
       const endIndex = startIndex + ITEMS_PER_PAGE;
       const newItems = STYLE_INSPIRATION.slice(startIndex, endIndex);
@@ -497,31 +542,51 @@ const HomeScreen = ({ navigation }) => {
     </TouchableOpacity>
   ), [navigation]);
 
-  const renderStyleCard = useMemoizedCallback(({ item }) => (
-    <TouchableOpacity 
-      style={[styles.styleCardVertical, {
-        width: responsiveDims.styleCardWidth
-      }]}
-      onPress={() => navigation.navigate(SCREENS.STYLE_INSPIRATION, { 
-        styleId: item.id, 
-        styleTitle: item.title, 
-        unsplashLink: item.unsplashLink 
-      })}
-    >
-      <OptimizedImage
-        source={item.image}
-        style={[styles.styleImageVertical, {
-          height: responsiveDims.styleImageHeight
-        }]}
-        resizeMode="cover"
-        showLoading={true}
-      />
-      <View style={styles.styleGradientVertical}>
-        <Text style={styles.styleTitleVertical}>{item.title}</Text>
-        {item.user && <Text style={styles.styleUserText}>Photo by {item.user}</Text>}
-      </View>
-    </TouchableOpacity>
-  ), [navigation, responsiveDims]);
+  const renderStyleCard = useMemoizedCallback(({ item }) => {
+    console.log('[DEBUG] Rendering style card:', {
+      id: item.id,
+      title: item.title,
+      imageType: typeof item.image,
+      imageValue: item.image
+    });
+
+    // Handle both local require() images and remote URI images
+    const imageSource = typeof item.image === 'number'
+      ? item.image
+      : { uri: typeof item.image === 'string' ? item.image : item.image?.uri };
+
+    console.log('[DEBUG] Image source for card:', imageSource);
+
+    return (
+      <TouchableOpacity
+        style={styles.styleCardVertical}
+        onPress={() => navigation.navigate(SCREENS.STYLE_INSPIRATION, {
+          styleId: item.id,
+          styleTitle: item.title,
+          unsplashLink: item.unsplashLink
+        })}
+        activeOpacity={0.7}
+      >
+        <OptimizedImage
+          source={imageSource}
+          style={styles.styleImageVertical}
+          resizeMode="cover"
+          placeholder={require('../assets/images/placeholder-outfit.png')}
+          showLoading={true}
+          onError={(e) => {
+            console.log('[Style Image Error]', { id: item.id, error: e });
+          }}
+          onLoad={() => {
+            console.log('[Style Image Loaded]', { id: item.id });
+          }}
+        />
+        <View style={styles.styleGradientVertical}>
+          <Text style={styles.styleTitleVertical} numberOfLines={2}>{item.title}</Text>
+          {item.user && <Text style={styles.styleUserText} numberOfLines={1}>Photo by {item.user}</Text>}
+        </View>
+      </TouchableOpacity>
+    );
+  }, [navigation]);
 
   const renderColorTrend = ({ item }) => (
     <TouchableOpacity 
@@ -679,20 +744,6 @@ const HomeScreen = ({ navigation }) => {
       fontSize: 14,
       fontWeight: '600',
       color: theme.white,
-    },
-    devButton: {
-      backgroundColor: theme.primary,
-      paddingVertical: 10,
-      paddingHorizontal: 16,
-      borderRadius: 8,
-      marginHorizontal: 8,
-      flex: 1,
-      alignItems: 'center',
-    },
-    devButtonText: {
-      color: theme.white,
-      fontWeight: '600',
-      fontSize: 14,
     },
     endOfListText: {
       textAlign: 'center',
@@ -938,17 +989,23 @@ const HomeScreen = ({ navigation }) => {
             <FlatList
               data={styleInspirationData}
               renderItem={renderStyleCard}
-              keyExtractor={(item) => item.id}
+              keyExtractor={(item, index) => `${item.id}-${index}`}
               numColumns={2}
               columnWrapperStyle={styles.styleGridRow}
               contentContainerStyle={[styles.styleListVertical, {
                 paddingHorizontal: responsiveDims.horizontalPadding
               }]}
               showsVerticalScrollIndicator={false}
-              scrollEnabled={false} // Disable FlatList scrolling since it's inside ScrollView
+              scrollEnabled={false}
+              onEndReached={handleLoadMoreStyles}
+              onEndReachedThreshold={0.5}
+              ListEmptyComponent={() => (
+                <View style={styles.emptyListContainer}>
+                  <Text style={dynamicStyles.emptyListText}>No style inspiration available</Text>
+                </View>
+              )}
               ListFooterComponent={() => (
                 <View>
-                  {/* Loading indicator */}
                   {loadingMoreStyles && (
                     <View style={styles.styleLoadingFooter}>
                       <ActivityIndicator size="small" color={theme.primary} />
@@ -956,12 +1013,12 @@ const HomeScreen = ({ navigation }) => {
                     </View>
                   )}
                   
-                  {/* End of list message */}
                   {styleInspirationEndReached && styleInspirationData.length > 0 && (
                     <Text style={dynamicStyles.endOfListText}>You've seen all available styles</Text>
                   )}
                 </View>
               )}
+              renderScrollComponent={(props) => <View {...props} />}
             />
           ) : (
             <View style={styles.emptyListContainer}>
@@ -992,31 +1049,6 @@ const HomeScreen = ({ navigation }) => {
             contentContainerStyle={styles.colorTrendsList}
           />
         </View> */}
-        
-        {/* Developer Test Section - Only visible in development */}
-        {__DEV__ && (
-          <View style={[styles.section, styles.lastSection, styles.devSection]}>
-            <View style={styles.sectionHeader}>
-              <Text style={styles.sectionTitle}>Developer Tests</Text>
-            </View>
-            
-            <View style={styles.devButtonContainer}>
-              <TouchableOpacity 
-                style={dynamicStyles.devButton}
-                onPress={() => navigation.navigate(SCREENS.CONNECTION_TEST)}
-              >
-                <Text style={dynamicStyles.devButtonText}>Connection Test</Text>
-              </TouchableOpacity>
-              
-              <TouchableOpacity 
-                style={dynamicStyles.devButton}
-                onPress={() => navigation.navigate(SCREENS.API_TEST)}
-              >
-                <Text style={dynamicStyles.devButtonText}>API Test</Text>
-              </TouchableOpacity>
-            </View>
-          </View>
-        )}
       </ScrollView>
     </SafeAreaView>
   );
@@ -1306,12 +1338,13 @@ const styles = StyleSheet.create({
     position: 'relative',
   },
   styleCardVertical: {
-    flex: 1,
+    width: '48%',
     height: 200,
     borderRadius: 12,
     overflow: 'hidden',
-    margin: 8,
+    margin: 4,
     position: 'relative',
+    marginBottom: 8,
   },
   styleImage: {
     width: '100%',
@@ -1394,34 +1427,6 @@ const styles = StyleSheet.create({
     fontWeight: '600',
     color: LIGHT_THEME.white,
   },
-  // Developer test section styles
-  devSection: {
-    backgroundColor: '#f8f9fa',
-    marginHorizontal: 20,
-    borderRadius: 12,
-    borderWidth: 1,
-    borderColor: '#e9ecef',
-    padding: 16,
-  },
-  devButtonContainer: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    paddingHorizontal: 4,
-  },
-  devButton: {
-    backgroundColor: LIGHT_THEME.primary,
-    paddingVertical: 10,
-    paddingHorizontal: 16,
-    borderRadius: 8,
-    marginHorizontal: 8,
-    flex: 1,
-    alignItems: 'center',
-  },
-  devButtonText: {
-    color: LIGHT_THEME.white,
-    fontWeight: '600',
-    fontSize: 14,
-  },
   styleLoadingFooter: {
     flexDirection: 'row',
     justifyContent: 'center',
@@ -1478,9 +1483,9 @@ const styles = StyleSheet.create({
     paddingHorizontal: 12,
   },
   styleGridRow: {
+    flex: 1,
     flexDirection: 'row',
-    flexWrap: 'wrap',
-    justifyContent: 'space-between',
+    justifyContent: 'space-around',
   },
   styleCardVertical: {
     width: '48%', // Almost half width with a small gap

@@ -120,7 +120,7 @@ const HistoryScreen = ({ navigation }) => {
         </Text>
         <TouchableOpacity
           style={styles.emptyButton}
-          onPress={() => navigation.navigate('Camera')}
+          onPress={() => navigation.navigate('Main', { screen: SCREENS.CAMERA })}
         >
           <Text style={styles.emptyButtonText}>Analyze an Outfit</Text>
         </TouchableOpacity>

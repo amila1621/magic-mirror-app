@@ -205,7 +205,7 @@ const GeneralInsightsScreen = ({ navigation, route }) => {
       <View style={styles.quickActionsGrid}>
         <TouchableOpacity
           style={styles.quickActionCard}
-          onPress={() => navigation.navigate(SCREENS.CAMERA)}
+          onPress={() => navigation.navigate('Main', { screen: SCREENS.CAMERA })}
         >
           <StyleIcon size={28} color={COLORS.primary} />
           <Text style={styles.quickActionText}>Analyze Outfit</Text>

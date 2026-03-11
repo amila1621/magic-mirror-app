@@ -28,7 +28,7 @@ class AIAnalysisService:
     
     def __init__(self):
         self.client = AsyncAnthropic(api_key=settings.CLAUDE_API_KEY)
-        self.max_image_size = (800, 800)  # Max dimensions for API efficiency
+        self.max_image_size = (1280, 1280)  # Max dimensions — large enough for Claude to see detail
         self.supported_formats = ['JPEG', 'PNG', 'WEBP', 'JPG']
         
     async def analyze_outfit(self, image_data: bytes, user_preferences: Optional[Dict] = None) -> Dict[str, Any]:
@@ -130,7 +130,7 @@ class AIAnalysisService:
             
             # Convert to optimized JPEG
             output_buffer = BytesIO()
-            image.save(output_buffer, format='JPEG', quality=85, optimize=True)
+            image.save(output_buffer, format='JPEG', quality=92, optimize=True)
             processed_bytes = output_buffer.getvalue()
             
             # Calculate compression ratio
@@ -177,20 +177,12 @@ class AIAnalysisService:
     def _enhance_image_quality(self, image: Image.Image) -> Image.Image:
         """Enhance image quality for better AI analysis"""
         try:
-            # Convert PIL to OpenCV format
-            cv_image = cv2.cvtColor(np.array(image), cv2.COLOR_RGB2BGR)
-            
-            # Apply subtle sharpening
-            kernel = np.array([[-1,-1,-1], [-1,9,-1], [-1,-1,-1]])
-            cv_image = cv2.filter2D(cv_image, -1, kernel * 0.1)
-            
-            # Enhance contrast slightly
-            cv_image = cv2.convertScaleAbs(cv_image, alpha=1.1, beta=5)
-            
-            # Convert back to PIL
-            enhanced_image = Image.fromarray(cv2.cvtColor(cv_image, cv2.COLOR_BGR2RGB))
-            
-            return enhanced_image
+            from PIL import ImageEnhance
+            # Mild sharpness boost — helps Claude read fabric texture and garment edges
+            image = ImageEnhance.Sharpness(image).enhance(1.4)
+            # Very slight contrast lift — keeps flat/muted tones from appearing dull
+            image = ImageEnhance.Contrast(image).enhance(1.05)
+            return image
         except Exception as e:
             logger.warning(f"Image enhancement failed, using original: {e}")
             return image
@@ -314,6 +306,8 @@ Rules:
 - vibe_score, fashion_forward_score, longevity_score: floats 0-10
 - occasions scores: floats 0-10
 - Be specific to what you actually see in the image — no generic answers
+- NEVER mention image quality, lighting conditions, or visibility limitations in any field — analyse what you can see and fill every field confidently
+- Only set outfit_detected to false if there is literally no clothing visible at all
 - If no outfit is visible set outfit_detected to false and return minimal JSON"""
     
     async def _enforce_rate_limit(self):

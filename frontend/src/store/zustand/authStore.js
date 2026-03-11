@@ -23,6 +23,12 @@ const useAuthStore = create(
         // Safely extract user data
         const user = userData?.user || userData || {};
         
+        // Ensure token is a string
+        const token = typeof userData?.token === 'string' ? userData.token : null;
+        if (!token) {
+          Logger.warn('Token is missing or not a string in loginSuccess');
+        }
+        
         // Map subscription_type to subscription for frontend compatibility
         const mappedUser = {
           ...user,
@@ -34,7 +40,7 @@ const useAuthStore = create(
           isLoading: false, 
           isLoggedIn: true, 
           user: mappedUser, 
-          token: userData?.token, 
+          token: token,
           error: null 
         });
         Logger.debug('Auth state set successfully');
@@ -71,6 +77,12 @@ const useAuthStore = create(
         // Safely extract user data
         const user = userData?.user || userData || {};
         
+        // Ensure token is a string
+        const token = typeof userData?.token === 'string' ? userData.token : null;
+        if (!token) {
+          Logger.warn('Token is missing or not a string in registerSuccess');
+        }
+        
         // Map subscription_type to subscription for frontend compatibility
         const mappedUser = {
           ...user,
@@ -82,7 +94,7 @@ const useAuthStore = create(
           isLoading: false, 
           isLoggedIn: true, 
           user: mappedUser, 
-          token: userData?.token, 
+          token: token,
           error: null 
         });
         Logger.debug('Auth state set successfully after registration');
@@ -112,6 +124,28 @@ const useAuthStore = create(
     {
       name: 'auth-storage',
       storage: secureZustandStorage,
+      serialize: (state) => {
+        // Ensure token is always a string or null, never an object
+        const safeState = {
+          ...state.state,
+          token: typeof state.state.token === 'string' ? state.state.token : null,
+        };
+        return JSON.stringify(safeState);
+      },
+      deserialize: (str) => {
+        try {
+          const parsed = JSON.parse(str);
+          // Sanitize token to ensure it's a string
+          if (parsed.token && typeof parsed.token !== 'string') {
+            Logger.warn('Token corruption detected, clearing token');
+            parsed.token = null;
+          }
+          return { state: parsed, version: 0 };
+        } catch (error) {
+          Logger.error('Error deserializing auth state:', error);
+          return { state: {}, version: 0 };
+        }
+      },
     }
   )
 );

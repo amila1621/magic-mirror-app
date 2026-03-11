@@ -13,77 +13,91 @@ const OptimizedImage = memo(({
   onError,
   ...props 
 }) => {
-  const [imageUri, setImageUri] = useState(source?.uri || source);
-  const [loading, setLoading] = useState(true);
+  const uri = source?.uri || source;
+  const isLocalImage = typeof uri === 'number';
+  
+  const [imageUri, setImageUri] = useState(uri);
+  const [loading, setLoading] = useState(!isLocalImage); // Local images don't need loading
   const [error, setError] = useState(false);
 
   useEffect(() => {
+    if (isLocalImage) {
+      // Local images load immediately
+      setImageUri(uri);
+      setLoading(false);
+      return;
+    }
+
+    if (!uri || typeof uri !== 'string') {
+      setLoading(false);
+      return;
+    }
+
     let isMounted = true;
-    
-    const loadImage = async () => {
-      if (!source?.uri && !source) return;
-      
-      setLoading(true);
-      setError(false);
-      
+    let timeoutId;
+
+    const loadRemoteImage = async () => {
       try {
-        const uri = source?.uri || source;
+        setLoading(true);
+        setError(false);
+
+        // Timeout after 15 seconds (increased for slower connections)
+        timeoutId = setTimeout(() => {
+          if (isMounted && loading) {
+            console.warn('Image loading timeout:', uri);
+            // Don't set error state, just stop loading indicator
+            setLoading(false);
+          }
+        }, 15000);
+
         const optimizedUri = await imageCache.getOptimizedImageUri(uri);
-        
+
         if (isMounted) {
           setImageUri(optimizedUri);
         }
       } catch (err) {
-        console.warn('Error loading optimized image:', err);
         if (isMounted) {
+          console.warn('Error loading image:', err.message);
           setError(true);
           setLoading(false);
         }
       }
     };
 
-    loadImage();
+    loadRemoteImage();
 
     return () => {
       isMounted = false;
+      if (timeoutId) clearTimeout(timeoutId);
     };
-  }, [source]);
+  }, [uri, isLocalImage]);
 
-  const handleLoad = (event) => {
+  const handleLoad = () => {
     setLoading(false);
     setError(false);
-    onLoad?.(event);
+    onLoad?.();
   };
 
-  const handleError = (event) => {
+  const handleError = (e) => {
     setLoading(false);
     setError(true);
-    onError?.(event);
+    onError?.(e);
   };
-
-  const imageSource = typeof imageUri === 'string' ? { uri: imageUri } : imageUri;
 
   return (
     <View style={[styles.container, style]}>
-      {imageSource && (
-        <Image
-          source={imageSource}
-          style={[StyleSheet.absoluteFillObject, { resizeMode }]}
-          onLoad={handleLoad}
-          onError={handleError}
-          {...props}
-        />
-      )}
+      <Image
+        source={imageUri}
+        style={StyleSheet.absoluteFillObject}
+        resizeMode={resizeMode}
+        onLoad={handleLoad}
+        onError={handleError}
+        {...props}
+      />
       
       {loading && showLoading && (
         <View style={styles.loadingContainer}>
           <ActivityIndicator size="small" color={COLORS.primary} />
-        </View>
-      )}
-      
-      {error && placeholder && (
-        <View style={styles.placeholderContainer}>
-          {placeholder}
         </View>
       )}
     </View>
@@ -96,12 +110,6 @@ const styles = StyleSheet.create({
     overflow: 'hidden',
   },
   loadingContainer: {
-    ...StyleSheet.absoluteFillObject,
-    justifyContent: 'center',
-    alignItems: 'center',
-    backgroundColor: COLORS.gray[100],
-  },
-  placeholderContainer: {
     ...StyleSheet.absoluteFillObject,
     justifyContent: 'center',
     alignItems: 'center',

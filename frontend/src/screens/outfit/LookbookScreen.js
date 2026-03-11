@@ -192,7 +192,7 @@ const LookbookScreen = () => {
           <Text style={styles.emptyText}>You haven't saved any outfits yet.</Text>
           <TouchableOpacity 
             style={styles.createButton}
-            onPress={() => navigation.navigate(SCREENS.CAMERA)}
+            onPress={() => navigation.navigate('Main', { screen: SCREENS.CAMERA })}
           >
             <Text style={styles.createButtonText}>Create Your First Look</Text>
           </TouchableOpacity>

@@ -4,15 +4,18 @@ import notificationService from '../services/notificationService';
 import { useAuthStore } from '../store/zustand';
 
 const NotificationProvider = ({ children }) => {
-  const { user, isAuthenticated } = useAuthStore();
+  const { user, isLoggedIn, token } = useAuthStore();
 
   useEffect(() => {
     let isMounted = true;
 
     const initializeNotifications = async () => {
       try {
-        // Only initialize if user is authenticated and notifications are enabled
-        if (isAuthenticated && user?.notifications) {
+        // Verify token is a valid string
+        const isValidToken = typeof token === 'string' && token.length > 0;
+        
+        // Only initialize if user is logged in and has valid token
+        if (isLoggedIn && isValidToken && user?.notifications !== false) {
           console.log('🔔 User is authenticated with notifications enabled, initializing...');
           
           // Check if device supports notifications
@@ -25,10 +28,14 @@ const NotificationProvider = ({ children }) => {
           if (isMounted) {
             await notificationService.initialize();
           }
-        } else if (isAuthenticated && user?.notifications === false) {
-          console.log('🔔 User has notifications disabled');
         } else {
-          console.log('🔔 User not authenticated, skipping notification initialization');
+          const reason = !isLoggedIn ? 'not logged in' : !isValidToken ? 'invalid token' : 'notifications disabled';
+          console.log(`🔔 Skipping notification initialization: ${reason}`, {
+            isLoggedIn,
+            tokenType: typeof token,
+            tokenValid: isValidToken,
+            notificationsPreference: user?.notifications
+          });
         }
       } catch (error) {
         console.error('🔔 Error initializing notifications:', error);
@@ -44,7 +51,7 @@ const NotificationProvider = ({ children }) => {
       // Note: We don't cleanup the service here as user might navigate back
       // Service cleanup is handled when user explicitly disables notifications
     };
-  }, [isAuthenticated, user?.notifications]);
+  }, [isLoggedIn, token, user?.notifications]);
 
   // Cleanup on unmount
   useEffect(() => {
