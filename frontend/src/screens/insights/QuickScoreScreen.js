@@ -43,7 +43,23 @@ const QuickScoreScreen = ({ navigation, route }) => {
   const fetchQuotaStatus = async () => {
     try {
       const res = await multiAIAnalysisApi.getQuotaStatus();
-      setQuotaInfo(res?.data || res);
+      const raw = res?.data || res;
+      // Backend returns quotas as an array — normalize to object keyed by feature_type
+      if (Array.isArray(raw?.quotas)) {
+        const quotaMap = {};
+        raw.quotas.forEach(q => {
+          quotaMap[q.feature_type] = {
+            used: q.used_count,
+            limit: q.quota_limit,
+            remaining: q.remaining,
+            reset_period: q.reset_period,
+            can_use: q.can_use,
+          };
+        });
+        setQuotaInfo({ ...raw, quotas: quotaMap });
+      } else {
+        setQuotaInfo(raw);
+      }
     } catch (_) {
       // non-critical — fail silently
     }

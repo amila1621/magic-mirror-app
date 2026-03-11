@@ -43,7 +43,7 @@ import {
 } from "../../components/modals";
 import { AIChatModal } from "../../components/chat";
 import ErrorBoundary from "../../components/ErrorBoundary";
-import WardrobeSuggestions from "../../components/wardrobe/WardrobeSuggestions";
+// import WardrobeSuggestions from "../../components/wardrobe/WardrobeSuggestions"; // disabled — wardrobe feature paused
 
 // Content sanitization helper
 const sanitizeText = (text) => {
@@ -989,13 +989,7 @@ const InsightsScreen = ({ route, navigation }) => {
 
         </View>
 
-        {/* Wardrobe Suggestions */}
-        <WardrobeSuggestions
-          analysisResults={safeAnalysisResults}
-          onNavigateToWardrobe={() => navigation.navigate(SCREENS.WARDROBE)}
-          onNavigateToItem={(item) => navigation.navigate(SCREENS.WARDROBE_ITEM_DETAILS, { item })}
-          style={styles.wardrobeSuggestions}
-        />
+        {/* Wardrobe Suggestions — disabled until wardrobe feature is ready */}
 
         {/* View Complete Analysis Button */}
         <TouchableOpacity 

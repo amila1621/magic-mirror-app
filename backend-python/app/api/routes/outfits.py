@@ -31,6 +31,68 @@ from app.services.image_service import ImageService
 router = APIRouter()
 
 
+def _build_outfit_insights(analysis_data: dict, confidence_score: float) -> dict:
+    """Map Claude's analysis response keys to the OutfitInsights schema."""
+    style_breakdown = analysis_data.get('style_breakdown', {})
+    color_info = analysis_data.get('color_analysis', {})
+    fit_proportion = analysis_data.get('fit_proportion', {})
+    trend_alignment = analysis_data.get('trend_alignment', {})
+    occasions_suited = analysis_data.get('occasions_suited', [])
+    palette_colors = color_info.get('palette', {}).get('colors', [])
+
+    primary = palette_colors[0] if palette_colors else {}
+    primary_hex = primary.get('hex', '#000000')
+    if not primary_hex or len(primary_hex) != 7:
+        primary_hex = '#000000'
+
+    accents = []
+    for c in palette_colors[1:]:
+        h = c.get('hex', '#000000')
+        if h and len(h) == 7:
+            accents.append({'name': c.get('name', 'unknown'), 'hex': h})
+
+    keywords = style_breakdown.get('aesthetic_keywords', [])
+    occasion_names = [o.get('name', '') for o in occasions_suited if o.get('name')]
+    combined = ' '.join(keywords + occasion_names).lower()
+    if any(w in combined for w in ['formal', 'black tie', 'gala']):
+        formality = 'formal'
+    elif any(w in combined for w in ['business', 'professional', 'office', 'work']):
+        formality = 'business'
+    elif any(w in combined for w in ['smart casual', 'smart', 'semi']):
+        formality = 'smart-casual'
+    else:
+        formality = 'casual'
+
+    fashion_score = trend_alignment.get('fashion_forward_score', 7.0)
+    longevity_score = trend_alignment.get('longevity_score', 7.0)
+    first_occasion_score = occasions_suited[0].get('score', 8.0) if occasions_suited else 8.0
+
+    return {
+        'style_assessment': {
+            'primary_style': style_breakdown.get('primary_category', 'casual'),
+            'style_confidence': round(min(confidence_score, 1.0), 2),
+            'style_notes': ', '.join(keywords),
+        },
+        'color_analysis': {
+            'primary_color': {'name': primary.get('name', 'unknown'), 'hex': primary_hex},
+            'accent_colors': accents,
+            'color_harmony': round(min(fashion_score / 10.0, 1.0), 2),
+            'color_notes': color_info.get('color_theory', {}).get('explanation', ''),
+        },
+        'fit_analysis': {
+            'fit_rating': round(min(longevity_score / 10.0, 1.0), 2),
+            'silhouette': fit_proportion.get('silhouette', 'standard'),
+            'fit_notes': fit_proportion.get('analysis', ''),
+        },
+        'occasion_analysis': {
+            'formality_level': formality,
+            'suitable_occasions': occasion_names,
+            'season': 'all-season',
+            'appropriateness_rating': round(min(first_occasion_score / 10.0, 1.0), 2),
+        },
+    }
+
+
 @router.post(
     "/analyze",
     response_model=OutfitAnalysisResponse,
@@ -148,21 +210,22 @@ async def analyze_outfit(
             db.add(wardrobe_item)
         
         await db.commit()
-        
-        # Format response
+
+        # Format response — map Claude's keys to the OutfitAnalysisResponse schema
         analysis_data = analysis_result['analysis']
+        vibe_score = analysis_data.get('overall_impression', {}).get('vibe_score', 7.0)
         return OutfitAnalysisResponse(
             success=True,
             outfit_detected=analysis_data.get('outfit_detected', True),
-            overall_rating=analysis_data.get('overall_rating', 0.7),
+            overall_rating=round(min(vibe_score / 10.0, 1.0), 2),
             confidence_score=analysis_result['confidence_score'],
-            insights=analysis_data.get('insights', {}),
+            insights=_build_outfit_insights(analysis_data, analysis_result['confidence_score']),
             wardrobe_items=analysis_result['wardrobe_items'],
             suggestions=analysis_data.get('suggestions', []),
             processing_info=analysis_result.get('processing_info'),
             outfit_id=outfit.id
         )
-        
+
     except HTTPException:
         raise
     except Exception as e:
@@ -643,21 +706,22 @@ async def analyze_outfit_base64(
             db.add(wardrobe_item)
         
         await db.commit()
-        
-        # Format response
+
+        # Format response — map Claude's keys to the OutfitAnalysisResponse schema
         analysis_data = analysis_result['analysis']
+        vibe_score = analysis_data.get('overall_impression', {}).get('vibe_score', 7.0)
         return OutfitAnalysisResponse(
             success=True,
             outfit_detected=analysis_data.get('outfit_detected', True),
-            overall_rating=analysis_data.get('overall_rating', 0.7),
+            overall_rating=round(min(vibe_score / 10.0, 1.0), 2),
             confidence_score=analysis_result['confidence_score'],
-            insights=analysis_data.get('insights', {}),
+            insights=_build_outfit_insights(analysis_data, analysis_result['confidence_score']),
             wardrobe_items=analysis_result['wardrobe_items'],
             suggestions=analysis_data.get('suggestions', []),
             processing_info=analysis_result.get('processing_info'),
             outfit_id=outfit.id
         )
-        
+
     except HTTPException:
         raise
     except Exception as e:

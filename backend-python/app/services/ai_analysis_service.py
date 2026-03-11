@@ -521,8 +521,9 @@ Return EXACTLY this structure:
     "fit_proportion": {"value": 7.6}
   },
   "detected_items": [
-    {"category": "tops",    "type": "specific item name", "color": "color name", "confidence": 0.92},
-    {"category": "bottoms", "type": "specific item name", "color": "color name", "confidence": 0.88}
+    {"category": "top",      "type": "white linen button-down shirt", "color": "off-white", "color_hex": "#F5F0E8", "confidence": 0.95},
+    {"category": "bottom",   "type": "wide-leg trousers",             "color": "cobalt blue","color_hex": "#1B4B8A", "confidence": 0.91},
+    {"category": "footwear", "type": "leather loafers",               "color": "tan",        "color_hex": "#C8975B", "confidence": 0.88}
   ],
   "quick_insights": [
     "Specific observation about this exact outfit",
@@ -534,16 +535,18 @@ Return EXACTLY this structure:
 
 Rules:
 - All score values are floats 0.0–10.0, percentile is int 0–100
-- detected_items: list every visible garment/accessory you can see
-- quick_insights: be specific to what you see, not generic
+- detected_items: list every visible garment and accessory
+- category must be one of: top, bottom, footwear, outerwear, accessory, dress, bag, hat
+- color: be precise and descriptive — "dusty rose" not "pink", "charcoal grey" not "grey", "burgundy" not "red"
+- color_hex: the closest matching 6-digit hex code for the exact color you see
+- quick_insights: be specific to what you actually see, not generic advice
 - If no outfit visible, set outfit_detected to false"""
 
             # Use Haiku for quick scoring — faster and less congested than Sonnet
-            # max_tokens=600 is enough for the compact JSON response
             response_text = await self._make_claude_request(
                 base64_image, prompt,
                 model="claude-haiku-4-5-20251001",
-                max_tokens=600
+                max_tokens=900
             )
             data = self._parse_claude_response(response_text)
 

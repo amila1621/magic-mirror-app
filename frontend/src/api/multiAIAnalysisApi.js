@@ -55,7 +55,10 @@ class MultiAIAnalysisApi {
         headers: {
           'Content-Type': 'multipart/form-data',
         },
-        timeout: 60000 // 60s timeout for quick analysis (Claude fallback needs ~20-30s)
+        // Prevent axios from JSON-serializing the FormData — send it as-is to
+        // React Native's native XHR which correctly adds the multipart boundary
+        transformRequest: (data) => data,
+        timeout: 60000,
       });
 
       const processingTime = Date.now() - startTime;
@@ -140,7 +143,8 @@ class MultiAIAnalysisApi {
         headers: {
           'Content-Type': 'multipart/form-data',
         },
-        timeout: 90000 // 90s timeout for detailed analysis (Claude calls take 20-60s)
+        transformRequest: (data) => data,
+        timeout: 90000, // 90s timeout for detailed analysis (Claude calls take 20-60s)
       });
 
       const processingTime = Date.now() - startTime;
@@ -235,7 +239,8 @@ class MultiAIAnalysisApi {
         headers: {
           'Content-Type': 'multipart/form-data',
         },
-        timeout: 60000 // 60s timeout for GPU processing
+        transformRequest: (data) => data,
+        timeout: 60000, // 60s timeout for GPU processing
       });
 
       return {
@@ -316,7 +321,8 @@ class MultiAIAnalysisApi {
         headers: {
           'Content-Type': 'multipart/form-data',
         },
-        timeout: 15000 // 15s timeout for batch processing
+        transformRequest: (data) => data,
+        timeout: 15000, // 15s timeout for batch processing
       });
 
       const processingTime = Date.now() - startTime;
