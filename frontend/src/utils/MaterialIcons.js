@@ -71,8 +71,8 @@ export const IDIcon = ({ size = DEFAULT_SIZE, color = DEFAULT_COLOR, ...props })
 );
 
 // Insight Screen Icons
-export const HeartIcon = ({ size = DEFAULT_SIZE, color = DEFAULT_COLOR, ...props }) => (
-  <MaterialIcons name="favorite" size={size} color={color} {...props} />
+export const HeartIcon = ({ size = DEFAULT_SIZE, color = DEFAULT_COLOR, filled = false, ...props }) => (
+  <MaterialIcons name={filled ? "favorite" : "favorite-border"} size={size} color={color} {...props} />
 );
 
 export const ShareIcon = ({ size = DEFAULT_SIZE, color = DEFAULT_COLOR, ...props }) => (
@@ -150,4 +150,25 @@ export const TargetIcon = ({ size = DEFAULT_SIZE, color = DEFAULT_COLOR, ...prop
 
 export const FullBodyIcon = ({ size = DEFAULT_SIZE, color = DEFAULT_COLOR, ...props }) => (
   <MaterialIcons name="accessibility" size={size} color={color} {...props} />
+);
+
+// Wardrobe Icons
+export const WardrobeIcon = ({ size = DEFAULT_SIZE, color = DEFAULT_COLOR, ...props }) => (
+  <MaterialIcons name="checkroom" size={size} color={color} {...props} />
+);
+
+export const GridIcon = ({ size = DEFAULT_SIZE, color = DEFAULT_COLOR, ...props }) => (
+  <MaterialIcons name="grid-view" size={size} color={color} {...props} />
+);
+
+export const ListIcon = ({ size = DEFAULT_SIZE, color = DEFAULT_COLOR, ...props }) => (
+  <MaterialIcons name="list" size={size} color={color} {...props} />
+);
+
+export const DeleteIcon = ({ size = DEFAULT_SIZE, color = DEFAULT_COLOR, ...props }) => (
+  <MaterialIcons name="delete" size={size} color={color} {...props} />
+);
+
+export const CloseIcon = ({ size = DEFAULT_SIZE, color = DEFAULT_COLOR, ...props }) => (
+  <MaterialIcons name="close" size={size} color={color} {...props} />
 );

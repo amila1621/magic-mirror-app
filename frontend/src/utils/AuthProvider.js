@@ -1,8 +1,49 @@
 import React, { useEffect } from 'react';
-import { View, ActivityIndicator } from 'react-native';
+import { View, ActivityIndicator, Image, Text, StyleSheet } from 'react-native';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import useAuthStore from '../store/zustand/authStore';
 import { COLORS } from '../constants/colors';
+
+const styles = StyleSheet.create({
+  container: {
+    flex: 1,
+    justifyContent: 'center',
+    alignItems: 'center',
+    backgroundColor: '#FFFFFF',
+  },
+  splashContent: {
+    alignItems: 'center',
+  },
+  logo: {
+    width: 150,
+    height: 150,
+    resizeMode: 'contain',
+    marginBottom: 30,
+  },
+  appName: {
+    fontSize: 32,
+    fontWeight: '700',
+    color: COLORS.primary || '#FF8370',
+    marginBottom: 8,
+    letterSpacing: 0.5,
+  },
+  tagline: {
+    fontSize: 14,
+    color: '#666666',
+    marginBottom: 30,
+    fontStyle: 'italic',
+    fontWeight: '500',
+  },
+  loaderContainer: {
+    marginTop: 40,
+  },
+  versionText: {
+    fontSize: 14,
+    color: '#999999',
+    marginTop: 12,
+    fontWeight: '500',
+  },
+});
 
 const AuthProvider = ({ children }) => {
   const { isLoggedIn, token, loginSuccess } = useAuthStore();
@@ -27,7 +68,10 @@ const AuthProvider = ({ children }) => {
       } catch (error) {
         console.error('Error restoring authentication state:', error);
       } finally {
-        setIsInitializing(false);
+        // Keep splash screen visible for at least 2.5 seconds
+        setTimeout(() => {
+          setIsInitializing(false);
+        }, 5500);
       }
     };
 
@@ -36,8 +80,18 @@ const AuthProvider = ({ children }) => {
 
   if (isInitializing) {
     return (
-      <View style={{ flex: 1, justifyContent: 'center', alignItems: 'center' }}>
-        <ActivityIndicator size="large" color={COLORS.primary} />
+      <View style={styles.container}>
+        <View style={styles.splashContent}>
+          <Image
+            source={require('../../assets/images/splash-icon.png')}
+            style={styles.logo}
+          />
+          <Text style={styles.appName}>Magic Mirror</Text>
+          <Text style={styles.tagline}>Your Personal Fashion Designer</Text>
+          <ActivityIndicator size="large" color={COLORS.primary} />
+          <Text style={styles.versionText}>v1.0.0</Text>
+        </View>
+        <View style={styles.loaderContainer} />
       </View>
     );
   }

@@ -14,6 +14,7 @@ import { useNavigation, useFocusEffect } from '@react-navigation/native';
 import { COLORS } from '../../constants/colors';
 import { SCREENS } from '../../constants/routes';
 import outfitApi from '../../api/outfitApi';
+import { getCurrentBaseUrl } from '../../api/apiClient';
 import { useAuthStore } from '../../store/zustand';
 
 import { AddIcon, LookbookIcon, DeleteIcon } from '../../utils/Icons';
@@ -34,20 +35,24 @@ const LookbookScreen = () => {
           const response = await outfitApi.getLookbook();
           console.log('Lookbook API response:', response);
           
-          // Handle different response formats
-          let lookbookData;
-          if (response.data && Array.isArray(response.data)) {
-            lookbookData = response.data;
-          } else if (response.data && response.data.data && Array.isArray(response.data.data)) {
-            lookbookData = response.data.data;
-          } else if (Array.isArray(response)) {
-            lookbookData = response;
+          // Handle Python backend lookbook format: {recent: [], favorites: [], total_outfits: N, total_favorites: N}
+          let lookbookData = [];
+          
+          if (response.data) {
+            // Combine recent and favorites arrays
+            const recent = response.data.recent || [];
+            const favorites = response.data.favorites || [];
+            
+            // Favorites first, then recent (removing duplicates)
+            const favoriteIds = new Set(favorites.map(f => f.id));
+            const recentFiltered = recent.filter(r => !favoriteIds.has(r.id));
+            
+            lookbookData = [...favorites, ...recentFiltered];
+            console.log('Parsed lookbook data:', lookbookData.length, 'items');
           } else {
             console.log('Unexpected response format:', response);
-            lookbookData = [];
           }
           
-          console.log('Parsed lookbook data:', lookbookData);
           setOutfits(lookbookData);
 
           // Update the saved outfits count in the global state
@@ -138,9 +143,13 @@ const LookbookScreen = () => {
           }}
         >
           <View style={styles.imageContainer}>
-            {item.image_url ? (
-              <Image 
-                source={{ uri: item.image_url }} 
+            {(item.thumbnail_url || item.image_url) ? (
+              <Image
+                source={{ uri: item.thumbnail_url || (
+                  item.image_url?.startsWith('http')
+                    ? item.image_url
+                    : `${getCurrentBaseUrl().replace('/api/v1', '')}${item.image_url}`
+                )}}
                 style={{ width: '100%', height: '100%' }}
                 resizeMode="cover"
               />
@@ -183,7 +192,7 @@ const LookbookScreen = () => {
           <Text style={styles.emptyText}>You haven't saved any outfits yet.</Text>
           <TouchableOpacity 
             style={styles.createButton}
-            onPress={() => navigation.navigate(SCREENS.CAMERA)}
+            onPress={() => navigation.navigate('Main', { screen: SCREENS.CAMERA })}
           >
             <Text style={styles.createButtonText}>Create Your First Look</Text>
           </TouchableOpacity>

@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useCallback } from 'react';
+import React, { useState, useEffect, useCallback, useRef } from 'react';
 import {
   View,
   Text,
@@ -11,12 +11,15 @@ import {
   ActivityIndicator,
   Linking,
   Dimensions,
-  RefreshControl
+  RefreshControl,
+  Image
 } from 'react-native';
+import AsyncStorage from '@react-native-async-storage/async-storage';
 import { LIGHT_THEME } from '../constants/colors';
 import { SCREENS } from '../constants/routes';
 import { useTheme } from '../utils/ThemeContext';
 import { useAuthStore } from '../store/zustand';
+import { useFocusEffect } from '@react-navigation/native';
 import { 
   CameraIcon, 
   LookbookIcon, 
@@ -30,6 +33,7 @@ import OptimizedImage from '../components/OptimizedImage';
 import OptimizedFlatList from '../components/OptimizedFlatList';
 import { useMemoizedCallback, prefetchImages } from '../utils/memoization';
 import { useAccessibility } from '../hooks/useAccessibility';
+import Logger from '../utils/logger';
 
 // Mock data for styles (will be fetched from real API when available)
 const STYLE_INSPIRATION = [
@@ -99,9 +103,37 @@ const STYLE_CATEGORIES = ['Minimalist', 'Bohemian', 'Streetwear', 'Classic', 'Pr
 const HomeScreen = ({ navigation }) => {
   const [isLoading, setIsLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
-  const { user: profile } = useAuthStore();
+  const { user: profile, isLoggedIn } = useAuthStore();
+  const token = useAuthStore((state) => state.token);
   const { theme, isDarkMode } = useTheme();
   const { isReduceMotion } = useAccessibility();
+  
+  // Debug: Check auth token state on mount
+  useEffect(() => {
+    const checkAuthState = async () => {
+      Logger.log('\n🏠 === HOMESCREEN AUTH STATE CHECK ===');
+      Logger.log('👤 isLoggedIn:', isLoggedIn);
+      Logger.log('👤 user:', profile ? profile.email : 'null');
+      Logger.auth(' Zustand token:', token ? `EXISTS (${token.substring(0, 20)}...)` : '❌ MISSING');
+      
+      try {
+        const storedToken = await AsyncStorage.getItem('auth_token');
+        const storedUser = await AsyncStorage.getItem('user_data');
+        Logger.log('💾 AsyncStorage token:', storedToken ? `EXISTS (${storedToken.substring(0, 20)}...)` : '❌ MISSING');
+        Logger.log('💾 AsyncStorage user:', storedUser ? 'EXISTS' : '❌ MISSING');
+        
+        if (isLoggedIn && !token && storedToken) {
+          Logger.warn(' SYNC ISSUE: User logged in but token missing from Zustand!');
+          Logger.warn(' This might cause 403 errors. Consider re-login.');
+        }
+      } catch (error) {
+        Logger.error('❌ Error checking auth state:', error);
+      }
+      Logger.log('🏠 === END AUTH STATE CHECK ===\n');
+    };
+    
+    checkAuthState();
+  }, [isLoggedIn, profile, token]);
   
   // Get screen dimensions for responsive design
   const { width: screenWidth } = Dimensions.get('window');
@@ -151,55 +183,55 @@ const HomeScreen = ({ navigation }) => {
 
   useEffect(() => {
     // Load initial data
-    fetchUserOutfits();
-    fetchSavedOutfits();
+    if (isLoggedIn) {
+      fetchUserOutfits();
+      fetchSavedOutfits();
+    } else {
+      // Set empty state when not authenticated
+      setFeaturedOutfits([]);
+      setSavedOutfits([]);
+      setLoadingOutfits(false);
+      setLoadingSaved(false);
+    }
     
     // Load style inspiration with immediate fallback if needed
-    loadStyleInspirationData(1).catch(() => {
+    console.log('[HomeScreen] Starting to load style inspiration data...');
+    loadStyleInspirationData(1).catch((err) => {
+      console.error('[HomeScreen] Error in loadStyleInspirationData:', err);
       // Ensure we have at least some data to show
       if (STYLE_INSPIRATION.length > 0) {
         const fallbackData = STYLE_INSPIRATION.slice(0, ITEMS_PER_PAGE);
+        console.log('[HomeScreen] Using fallback data, count:', fallbackData.length);
         setStyleInspirationData(fallbackData);
       }
     });
-  }, []);
+  }, [isLoggedIn]);
 
-  // Fetch real user outfits from the API
+  // Fetch real user outfits from the API - using lookbook endpoint
   const fetchUserOutfits = async () => {
     try {
       setLoadingOutfits(true);
       setOutfitsError(null);
       
-      const response = await outfitApi.getOutfits();
-      console.log('Outfits API response:', response); // Add debug logging
+      // Use lookbook endpoint which returns recent outfits
+      const response = await outfitApi.getLookbook();
+      Logger.log('Featured Outfits from Lookbook API response:', response);
       
-      // Process the API response
-      if (response && response.data && response.data.success && Array.isArray(response.data.data.data)) {
-        // Extract outfits from nested response structure
-        let outfitsData = response.data.data.data || [];
-        
-        // Sort by most recent first and limit to 3 for featured section
-        outfitsData = outfitsData
-          .sort((a, b) => new Date(b.created_at) - new Date(a.created_at))
-          .slice(0, 3);
-        
-        // Transform to match the UI format needed
-        const formattedOutfits = outfitsData.map(outfit => ({
-          id: outfit.id,
-          title: outfit.title || 'My Outfit',
-          description: outfit.analysis_summary || 'Outfit analysis',
-          image: { uri: outfit.image_path || outfit.image_url },
-          matchScore: outfit.match_score || Math.floor(Math.random() * 30) + 70, // If no real score, generate one
-          created_at: outfit.created_at
-        }));
-        
-        setFeaturedOutfits(formattedOutfits);
-      } else if (response && response.data) {
-        // Alternative response format - ensure outfits is an array
-        const outfitsData = Array.isArray(response.data) ? response.data : [];
+      // Process the lookbook API response - extract recent outfits
+      let outfitsData = [];
+      
+      if (response && response.data) {
+        // Lookbook returns {recent: [], favorites: []}
+        if (response.data.recent && Array.isArray(response.data.recent)) {
+          outfitsData = response.data.recent;
+        }
         
         if (outfitsData.length > 0) {
-          const formattedOutfits = outfitsData.slice(0, 3).map(outfit => ({
+          // Limit to 3 for featured section (already sorted by created_at desc)
+          outfitsData = outfitsData.slice(0, 3);
+          
+          // Transform to match the UI format needed
+          const formattedOutfits = outfitsData.map(outfit => ({
             id: outfit.id,
             title: outfit.title || 'My Outfit',
             description: outfit.analysis_summary || 'Outfit analysis',
@@ -207,6 +239,7 @@ const HomeScreen = ({ navigation }) => {
             matchScore: outfit.match_score || Math.floor(Math.random() * 30) + 70,
             created_at: outfit.created_at
           }));
+          
           setFeaturedOutfits(formattedOutfits);
         } else {
           // No outfits found
@@ -217,7 +250,7 @@ const HomeScreen = ({ navigation }) => {
         setFeaturedOutfits([]);
       }
     } catch (error) {
-      console.error('Error fetching user outfits:', error);
+      Logger.error('Error fetching featured outfits:', error);
       setOutfitsError('Failed to load your outfits.');
       setFeaturedOutfits([]);
     } finally {
@@ -227,50 +260,28 @@ const HomeScreen = ({ navigation }) => {
 
   // Fetch saved outfits from the lookbook API
   const fetchSavedOutfits = async () => {
-    console.log('Fetching saved outfits...');
+    Logger.log('Fetching saved outfits...');
     try {
       setLoadingSaved(true);
       setSavedOutfitsError(null);
       
       
       const response = await outfitApi.getLookbook();
-      console.log('Lookbook API response:', response); // Debug logging
+      Logger.log('Lookbook API response:', response); // Debug logging
       
       // Process the API response - Handle different possible response structures
       if (response && response.data) {
-        // Try to extract data from various possible response structures
-        let savedData = [];
-        
-        if (response.data.success && Array.isArray(response.data.data)) {
-          // First response structure
-          savedData = response.data.data || [];
-          console.log('Found data in first structure', savedData.length);
-        } else if (response.data.success && response.data.data && Array.isArray(response.data.data.data)) {
-          // Second response structure (with nested data)
-          savedData = response.data.data.data || [];
-          console.log('Found data in second structure', savedData.length);
-        } else if (Array.isArray(response.data)) {
-          // Third response structure (direct array)
-          savedData = response.data;
-          console.log('Found data in third structure', savedData.length);
-        } else if (response.data.outfits && Array.isArray(response.data.outfits)) {
-          // Fourth possible structure
-          savedData = response.data.outfits;
-          console.log('Found data in fourth structure', savedData.length);
-        } else {
-          // Try to find any array in the response that might contain outfits
-          console.log('Searching for arrays in response structure');
-          for (const key in response.data) {
-            if (Array.isArray(response.data[key])) {
-              savedData = response.data[key];
-              console.log(`Found potential data array in key: ${key}`, savedData.length);
-              break;
-            }
-          }
-        }
+        // getLookbook() returns { favorites: [...], recent: [...] }
+        // favorites have is_favorite=true; recent is all outfits newest-first.
+        // thumbnail_url is populated by getLookbook() from the device image cache.
+        const favorites = response.data.favorites || [];
+        const recent = response.data.recent || [];
+        const favoriteIds = new Set(favorites.map(f => f.id));
+        const recentFiltered = recent.filter(r => !favoriteIds.has(r.id));
+        let savedData = [...favorites, ...recentFiltered];
         
         if (savedData && savedData.length > 0) {
-          console.log('Processing saved outfits data:', savedData.length, 'items');
+          Logger.log('Processing saved outfits data:', savedData.length, 'items');
           
           // Sort by most recent first and limit to 3 for featured section
           savedData = savedData
@@ -280,36 +291,48 @@ const HomeScreen = ({ navigation }) => {
           // Transform to match the UI format needed
           const formattedSaved = savedData.map(outfit => {
             // Log each outfit to debug
-            console.log('Processing outfit:', outfit?.id || 'unknown id');
-            
+            Logger.log('Processing outfit:', outfit?.id || 'unknown id');
+
+            // Insights object holds style, suggestions, overall_score (from save_outfit_to_lookbook)
+            const insights = outfit.insights || {};
+            const suggestionsList = Array.isArray(insights.suggestions) ? insights.suggestions : [];
+            const firstSuggestion = suggestionsList[0];
+            const descriptionText = typeof firstSuggestion === 'string'
+              ? firstSuggestion
+              : (firstSuggestion?.suggestion || firstSuggestion?.text || null);
+
+            // image_url from API is "" when no server image — treat as falsy
+            const imageUri = outfit.thumbnail_url || (outfit.image_url || '') || '';
+
             return {
               id: outfit.id || `saved-${Math.random().toString(36).substr(2, 9)}`,
-              title: outfit.title || 'Saved Outfit',
-              description: outfit.analysis_summary || outfit.description || 'Saved for inspiration',
-              // Try multiple possible image paths and provide a fallback
-              image: outfit.image_path || outfit.image_url 
-                ? { uri: outfit.image_path || outfit.image_url } 
+              title: insights.style || outfit.title || 'Saved Outfit',
+              description: descriptionText || outfit.analysis_summary || 'Saved for inspiration',
+              image: imageUri
+                ? { uri: imageUri }
                 : require('../assets/images/outfit-placeholder.png'),
-              matchScore: outfit.match_score || Math.floor(Math.random() * 30) + 70,
+              matchScore: insights.overall_score
+                ? Math.round(insights.overall_score * 100)
+                : (outfit.match_score || Math.floor(Math.random() * 30) + 70),
               created_at: outfit.created_at || new Date().toISOString(),
               isSaved: true
             };
           });
           
-          console.log('Setting saved outfits:', formattedSaved.length, 'items');
+          Logger.log('Setting saved outfits:', formattedSaved.length, 'items');
           setSavedOutfits(formattedSaved);
         } else {
           // No outfits found
-          console.log('No saved outfits found in API response');
+          Logger.log('No saved outfits found in API response');
           setSavedOutfits([]);
         }
       } else {
         // Empty response
-        console.log('Empty API response');
+        Logger.log('Empty API response');
         setSavedOutfits([]);
       }
     } catch (error) {
-      console.error('Error fetching saved outfits:', error);
+      Logger.error('Error fetching saved outfits:', error);
       setSavedOutfitsError('Failed to load your saved outfits.');
       setSavedOutfits([]);
     } finally {
@@ -348,16 +371,20 @@ const HomeScreen = ({ navigation }) => {
       setStyleInspirationEndReached(false);
       
       // Refresh all data
-      await Promise.all([
-        fetchSavedOutfits(),
-        loadStyleInspirationData(1, true) // true for refresh
-      ]);
+      if (isLoggedIn) {
+        await Promise.all([
+          fetchSavedOutfits(),
+          loadStyleInspirationData(1, true) // true for refresh
+        ]);
+      } else {
+        await loadStyleInspirationData(1, true); // Only refresh style inspiration when not authenticated
+      }
     } catch (error) {
-      console.error('Error refreshing data:', error);
+      Logger.error('Error refreshing data:', error);
     } finally {
       setRefreshing(false);
     }
-  }, []);
+  }, [isLoggedIn]);
 
   useEffect(() => {
     // Add scroll event listener to the main ScrollView
@@ -368,44 +395,62 @@ const HomeScreen = ({ navigation }) => {
   const loadStyleInspirationData = useMemoizedCallback(async (page, refresh = false) => {
     // Start loading state
     setLoadingMoreStyles(true);
+    console.log('[loadStyleInspirationData] Called with page:', page, 'refresh:', refresh);
     
     try {
-      // Get user gender to personalize results
-      const gender = profile?.gender || '';
-      // Build a gender-specific query if user has specified gender
-      let genderQuery = '';
-      if (gender === 'male') {
-        genderQuery = 'men';
-      } else if (gender === 'female') {
-        genderQuery = 'women';
-      }
+      // Match the StyleInspirationScreen approach for better results
+      const gender = profile?.gender || 'male'; // Default to 'male' like StyleInspiration does
+      const genderQuery = gender === 'female' ? 'women' : 'men';
       
-      // Create a more specific query format to ensure proper gender filtering
-      const queryString = genderQuery 
-        ? `${genderQuery} fashion style` 
-        : 'fashion style';
-        
-      console.log("HomeScreen - Using query for style inspiration:", queryString);
+      // Use the same query format as StyleInspiration which works
+      const queryString = `${genderQuery} Fashion fashion`;
+      
+      console.log('[loadStyleInspirationData] Query string:', queryString);
+      Logger.log("HomeScreen - Using query for style inspiration:", queryString);
       
       // Make the API call to Unsplash with gender-specific query
+      console.log('[loadStyleInspirationData] Calling fetchStyleInspiration...');
       const response = await fetchStyleInspiration({
         query: queryString,
         page: page,
         perPage: ITEMS_PER_PAGE
       });
       
+      console.log('[loadStyleInspirationData] API Response received:', response);
+      Logger.log("HomeScreen - Unsplash API Response:", {
+        resultsCount: response.results?.length,
+        hasResults: !!response.results,
+        firstResultUrl: response.results?.[0]?.urls?.regular
+      });
+      
       // Process the results into our app's format
-      const newItems = response.results.map((item, index) => ({
-        id: item.id,
-        title: STYLE_CATEGORIES[(page - 1) * ITEMS_PER_PAGE + index % STYLE_CATEGORIES.length],
-        image: { uri: item.urls.regular },
-        user: item.user.name,
-        unsplashLink: item.links.html
-      }));
+      const newItems = response.results.map((item, index) => {
+        const imageUri = item.urls?.regular;
+        console.log(`[Unsplash Item ${index}]`, {
+          id: item.id,
+          imageUri: imageUri,
+          hasUrls: !!item.urls,
+          user: item.user?.name
+        });
+        
+        return {
+          id: item.id,
+          title: STYLE_CATEGORIES[(page - 1) * ITEMS_PER_PAGE + index % STYLE_CATEGORIES.length],
+          image: { uri: imageUri },
+          user: item.user?.name,
+          unsplashLink: item.links?.html
+        };
+      });
+      
+      Logger.log("HomeScreen - Processed items:", {
+        count: newItems.length,
+        firstItemImage: newItems[0]?.image
+      });
       
       // Prefetch images for performance
       const imageUrls = newItems.map(item => item.image.uri).filter(Boolean);
       if (imageUrls.length > 0) {
+        Logger.log("HomeScreen - Prefetching images:", imageUrls.length);
         prefetchImages(imageUrls, 3);
       }
       
@@ -426,9 +471,19 @@ const HomeScreen = ({ navigation }) => {
       setStyleInspirationPage(page);
       
     } catch (error) {
-      console.error('Error fetching style inspiration:', error);
+      console.error('[HomeScreen] FULL ERROR OBJECT:', error);
+      console.error('[HomeScreen] Error message:', error.message);
+      console.error('[HomeScreen] Error stack:', error.stack);
+      console.error('[HomeScreen] Error response:', error.response);
+      
+      Logger.error('HomeScreen - Error fetching style inspiration:', {
+        message: error.message,
+        status: error.response?.status,
+        errorData: error.response?.data
+      });
       
       // Fallback to mock data in case of error
+      Logger.log('HomeScreen - Using fallback mock data');
       const startIndex = (page - 1) * ITEMS_PER_PAGE;
       const endIndex = startIndex + ITEMS_PER_PAGE;
       const newItems = STYLE_INSPIRATION.slice(startIndex, endIndex);
@@ -487,31 +542,51 @@ const HomeScreen = ({ navigation }) => {
     </TouchableOpacity>
   ), [navigation]);
 
-  const renderStyleCard = useMemoizedCallback(({ item }) => (
-    <TouchableOpacity 
-      style={[styles.styleCardVertical, {
-        width: responsiveDims.styleCardWidth
-      }]}
-      onPress={() => navigation.navigate(SCREENS.STYLE_INSPIRATION, { 
-        styleId: item.id, 
-        styleTitle: item.title, 
-        unsplashLink: item.unsplashLink 
-      })}
-    >
-      <OptimizedImage
-        source={item.image}
-        style={[styles.styleImageVertical, {
-          height: responsiveDims.styleImageHeight
-        }]}
-        resizeMode="cover"
-        showLoading={true}
-      />
-      <View style={styles.styleGradientVertical}>
-        <Text style={styles.styleTitleVertical}>{item.title}</Text>
-        {item.user && <Text style={styles.styleUserText}>Photo by {item.user}</Text>}
-      </View>
-    </TouchableOpacity>
-  ), [navigation, responsiveDims]);
+  const renderStyleCard = useMemoizedCallback(({ item }) => {
+    console.log('[DEBUG] Rendering style card:', {
+      id: item.id,
+      title: item.title,
+      imageType: typeof item.image,
+      imageValue: item.image
+    });
+
+    // Handle both local require() images and remote URI images
+    const imageSource = typeof item.image === 'number'
+      ? item.image
+      : { uri: typeof item.image === 'string' ? item.image : item.image?.uri };
+
+    console.log('[DEBUG] Image source for card:', imageSource);
+
+    return (
+      <TouchableOpacity
+        style={styles.styleCardVertical}
+        onPress={() => navigation.navigate(SCREENS.STYLE_INSPIRATION, {
+          styleId: item.id,
+          styleTitle: item.title,
+          unsplashLink: item.unsplashLink
+        })}
+        activeOpacity={0.7}
+      >
+        <OptimizedImage
+          source={imageSource}
+          style={styles.styleImageVertical}
+          resizeMode="cover"
+          placeholder={require('../assets/images/placeholder-outfit.png')}
+          showLoading={true}
+          onError={(e) => {
+            console.log('[Style Image Error]', { id: item.id, error: e });
+          }}
+          onLoad={() => {
+            console.log('[Style Image Loaded]', { id: item.id });
+          }}
+        />
+        <View style={styles.styleGradientVertical}>
+          <Text style={styles.styleTitleVertical} numberOfLines={2}>{item.title}</Text>
+          {item.user && <Text style={styles.styleUserText} numberOfLines={1}>Photo by {item.user}</Text>}
+        </View>
+      </TouchableOpacity>
+    );
+  }, [navigation]);
 
   const renderColorTrend = ({ item }) => (
     <TouchableOpacity 
@@ -669,20 +744,6 @@ const HomeScreen = ({ navigation }) => {
       fontSize: 14,
       fontWeight: '600',
       color: theme.white,
-    },
-    devButton: {
-      backgroundColor: theme.primary,
-      paddingVertical: 10,
-      paddingHorizontal: 16,
-      borderRadius: 8,
-      marginHorizontal: 8,
-      flex: 1,
-      alignItems: 'center',
-    },
-    devButtonText: {
-      color: theme.white,
-      fontWeight: '600',
-      fontSize: 14,
     },
     endOfListText: {
       textAlign: 'center',
@@ -882,7 +943,7 @@ const HomeScreen = ({ navigation }) => {
               ))}
             </View>
           ) : (
-            <OptimizedFlatList
+            <FlatList
               data={savedOutfits}
               keyExtractor={(item) => `saved-${item.id}`}
               renderItem={renderOutfitCard}
@@ -891,12 +952,10 @@ const HomeScreen = ({ navigation }) => {
               contentContainerStyle={[styles.outfitList, {
                 paddingLeft: responsiveDims.horizontalPadding
               }]}
-              itemHeight={responsiveDims.outfitImageHeight + 60} // Add padding for text
-              prefetchImageUrls={(item) => item.image?.uri ? [item.image.uri] : []}
               ListEmptyComponent={
                 <View style={styles.emptyListContainer}>
                   <Text style={dynamicStyles.emptyListText}>No saved outfits yet. Save outfits you like for inspiration!</Text>
-                  <TouchableOpacity 
+                  <TouchableOpacity
                     style={dynamicStyles.emptyListButton}
                     onPress={() => navigation.navigate(SCREENS.STYLE_INSPIRATION)}
                   >
@@ -930,17 +989,23 @@ const HomeScreen = ({ navigation }) => {
             <FlatList
               data={styleInspirationData}
               renderItem={renderStyleCard}
-              keyExtractor={(item) => item.id}
+              keyExtractor={(item, index) => `${item.id}-${index}`}
               numColumns={2}
               columnWrapperStyle={styles.styleGridRow}
               contentContainerStyle={[styles.styleListVertical, {
                 paddingHorizontal: responsiveDims.horizontalPadding
               }]}
               showsVerticalScrollIndicator={false}
-              scrollEnabled={false} // Disable FlatList scrolling since it's inside ScrollView
+              scrollEnabled={false}
+              onEndReached={handleLoadMoreStyles}
+              onEndReachedThreshold={0.5}
+              ListEmptyComponent={() => (
+                <View style={styles.emptyListContainer}>
+                  <Text style={dynamicStyles.emptyListText}>No style inspiration available</Text>
+                </View>
+              )}
               ListFooterComponent={() => (
                 <View>
-                  {/* Loading indicator */}
                   {loadingMoreStyles && (
                     <View style={styles.styleLoadingFooter}>
                       <ActivityIndicator size="small" color={theme.primary} />
@@ -948,12 +1013,12 @@ const HomeScreen = ({ navigation }) => {
                     </View>
                   )}
                   
-                  {/* End of list message */}
                   {styleInspirationEndReached && styleInspirationData.length > 0 && (
                     <Text style={dynamicStyles.endOfListText}>You've seen all available styles</Text>
                   )}
                 </View>
               )}
+              renderScrollComponent={(props) => <View {...props} />}
             />
           ) : (
             <View style={styles.emptyListContainer}>
@@ -984,31 +1049,6 @@ const HomeScreen = ({ navigation }) => {
             contentContainerStyle={styles.colorTrendsList}
           />
         </View> */}
-        
-        {/* Developer Test Section - Only visible in development */}
-        {__DEV__ && (
-          <View style={[styles.section, styles.lastSection, styles.devSection]}>
-            <View style={styles.sectionHeader}>
-              <Text style={styles.sectionTitle}>Developer Tests</Text>
-            </View>
-            
-            <View style={styles.devButtonContainer}>
-              <TouchableOpacity 
-                style={dynamicStyles.devButton}
-                onPress={() => navigation.navigate(SCREENS.CONNECTION_TEST)}
-              >
-                <Text style={dynamicStyles.devButtonText}>Connection Test</Text>
-              </TouchableOpacity>
-              
-              <TouchableOpacity 
-                style={dynamicStyles.devButton}
-                onPress={() => navigation.navigate(SCREENS.API_TEST)}
-              >
-                <Text style={dynamicStyles.devButtonText}>API Test</Text>
-              </TouchableOpacity>
-            </View>
-          </View>
-        )}
       </ScrollView>
     </SafeAreaView>
   );
@@ -1298,12 +1338,13 @@ const styles = StyleSheet.create({
     position: 'relative',
   },
   styleCardVertical: {
-    flex: 1,
+    width: '48%',
     height: 200,
     borderRadius: 12,
     overflow: 'hidden',
-    margin: 8,
+    margin: 4,
     position: 'relative',
+    marginBottom: 8,
   },
   styleImage: {
     width: '100%',
@@ -1386,34 +1427,6 @@ const styles = StyleSheet.create({
     fontWeight: '600',
     color: LIGHT_THEME.white,
   },
-  // Developer test section styles
-  devSection: {
-    backgroundColor: '#f8f9fa',
-    marginHorizontal: 20,
-    borderRadius: 12,
-    borderWidth: 1,
-    borderColor: '#e9ecef',
-    padding: 16,
-  },
-  devButtonContainer: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    paddingHorizontal: 4,
-  },
-  devButton: {
-    backgroundColor: LIGHT_THEME.primary,
-    paddingVertical: 10,
-    paddingHorizontal: 16,
-    borderRadius: 8,
-    marginHorizontal: 8,
-    flex: 1,
-    alignItems: 'center',
-  },
-  devButtonText: {
-    color: LIGHT_THEME.white,
-    fontWeight: '600',
-    fontSize: 14,
-  },
   styleLoadingFooter: {
     flexDirection: 'row',
     justifyContent: 'center',
@@ -1470,9 +1483,9 @@ const styles = StyleSheet.create({
     paddingHorizontal: 12,
   },
   styleGridRow: {
+    flex: 1,
     flexDirection: 'row',
-    flexWrap: 'wrap',
-    justifyContent: 'space-between',
+    justifyContent: 'space-around',
   },
   styleCardVertical: {
     width: '48%', // Almost half width with a small gap

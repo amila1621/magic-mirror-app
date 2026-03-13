@@ -1,61 +1,76 @@
 import axios from 'axios';
 import AsyncStorage from '@react-native-async-storage/async-storage';
-import { API_BASE_URL } from '@env';
+import { 
+  API_BASE_URL,
+  FALLBACK_API_URL_1,
+  FALLBACK_API_URL_2,
+  AWS_PRIMARY_URL,
+  AWS_SECONDARY_URL,
+  LOCAL_NETWORK_URL_1,
+  LOCAL_NETWORK_URL_2
+} from '@env';
 import useAuthStore from '../store/zustand/authStore';
 import { Platform } from 'react-native';
 import errorLogger from '../utils/errorLogger';
+import Logger from '../utils/logger';
 
 // Enhanced debugging for network issues
-console.log('API_BASE_URL from env:', API_BASE_URL);
-console.log('Platform OS:', Platform.OS);
-console.log('Platform Constants:', Platform.constants);
+Logger.log('API_BASE_URL from env:', API_BASE_URL);
+Logger.log('Platform OS:', Platform.OS);
+Logger.log('Platform Constants:', Platform.constants);
 
 // DNS resolution failure error message to detect
 const DNS_ERROR_MESSAGE = "Unable to resolve host";
 
 // Determine if this is running on an emulator
-const isEmulator = Platform.OS === 'android' && Platform.constants?.isEmulator;
+const isEmulator = Platform.OS === 'android' && (
+  Platform.constants?.isEmulator || 
+  Platform.constants?.Model?.includes('sdk') ||
+  Platform.constants?.Model?.includes('emulator') ||
+  Platform.constants?.Fingerprint?.includes('generic') ||
+  Platform.constants?.ServerHost?.includes('10.0.2.2')
+);
 
-// Fallback URLs in priority order - AWS Lightsail FIRST
+Logger.log('isEmulator detected:', isEmulator);
+
+// API URLs from environment variables - Security compliant
 const API_URLS = [
-  // AWS Lightsail Server - HIGHEST PRIORITY
-  'http://3.79.233.95/api',
-  // Backup URLs
-  API_BASE_URL || 'https://magicmirror.live/api',
-  'https://magicmirror.live/api',
-  // Fallback HTTPS URLs
-  'https://mirror.dubaigulfwork.com/api',
-  // HTTP fallback for development
-  'http://63.179.11.50/api',
-  // Local backend for development testing
-  'http://192.168.1.104:8000/api',
-  // For Android emulators, use 10.0.2.2 which points to host machine's localhost
-  ...(isEmulator ? 
-    ['http://10.0.2.2:8000/api', 'http://10.0.2.2:8888/api'] : 
-    ['http://localhost:8000/api', 'http://localhost:8888/api']),
-  // Old server fallback
-  'http://192.168.121.94:8000/api'
-];
+  // Primary API URL from environment
+  API_BASE_URL,
+  // Fallback URLs from environment
+  FALLBACK_API_URL_1,
+  FALLBACK_API_URL_2,
+  // AWS server URLs from environment
+  AWS_PRIMARY_URL,
+  AWS_SECONDARY_URL,
+  // Local network URLs (development only)
+  ...(process.env.NODE_ENV !== 'production' ? [
+    LOCAL_NETWORK_URL_1,
+    LOCAL_NETWORK_URL_2,
+    // Android emulator URL for development
+    ...(isEmulator ? [FALLBACK_API_URL_2] : [])
+  ] : [])
+].filter(Boolean);
 
-// Last successful URL to prioritize working connections
+// Reset last successful URL to force fresh connection attempts
 let lastSuccessfulUrl = null;
 
 // Find first valid URL from the list, prioritizing the last known working URL
 const getBaseUrl = () => {
   if (lastSuccessfulUrl) {
-    console.log('Using last successful URL:', lastSuccessfulUrl);
+    Logger.log('Using last successful URL:', lastSuccessfulUrl);
     return lastSuccessfulUrl;
   }
   
-  console.log('Available API URLs:', API_URLS);
+  Logger.log('Available API URLs:', API_URLS);
   for (const url of API_URLS) {
     if (url) {
-      console.log('Selected API URL:', url);
+      Logger.log('Selected API URL:', url);
       return url;
     }
   }
-  const fallback = 'http://192.168.121.94:8000/api';
-  console.log('Using final fallback URL:', fallback);
+  const fallback = 'http://localhost:8000/api/v1';
+  Logger.log('Using final fallback URL:', fallback);
   return fallback;
 };
 
@@ -70,31 +85,54 @@ const apiClient = axios.create({
   timeout: 30000, // 30 seconds timeout
 });
 
+// All URLs are Python backend now
+const isPythonBackend = (url) => {
+  return true; // Always Python backend
+};
+
 // Add request interceptor to attach auth token to requests
 apiClient.interceptors.request.use(
   async (config) => {
     try {
+      Logger.log('\n🔍 === API REQUEST INTERCEPTOR ===' );
+      Logger.log('📍 Endpoint:', config.url);
+      Logger.log('📍 Method:', config.method?.toUpperCase());
+      
       // First try to get token from Zustand store
       const token = useAuthStore.getState().token;
+      const isLoggedIn = useAuthStore.getState().isLoggedIn;
+      
+      Logger.auth(' Zustand State:');
+      Logger.log('  - isLoggedIn:', isLoggedIn);
+      Logger.log('  - token:', token ? `EXISTS (${token.substring(0, 20)}...)` : '❌ MISSING');
       
       // If token exists in store, use it
       if (token) {
         config.headers.Authorization = `Bearer ${token}`;
+        Logger.debug(' Token attached from Zustand store');
+        Logger.network(' Authorization header:', `Bearer ${token.substring(0, 20)}...`);
         return config;
       }
       
       // Fallback to AsyncStorage if not in store
       const storedToken = await AsyncStorage.getItem('auth_token');
       
+      Logger.log('💾 AsyncStorage token:', storedToken ? `EXISTS (${storedToken.substring(0, 20)}...)` : '❌ MISSING');
+      
       // If token exists in storage, add it to the request headers
       if (storedToken) {
         config.headers.Authorization = `Bearer ${storedToken}`;
+        Logger.debug(' Token attached from AsyncStorage');
+        Logger.network(' Authorization header:', `Bearer ${storedToken.substring(0, 20)}...`);
+      } else {
+        Logger.warn(' NO TOKEN FOUND - Request will be sent without authentication');
       }
     } catch (error) {
-      console.error('Auth token retrieval error:', error);
+      Logger.error('❌ Auth token retrieval error:', error);
       // Continue with request even if token retrieval fails
     }
     
+    Logger.debug(' === END REQUEST INTERCEPTOR ===\n');
     return config;
   },
   (error) => {
@@ -112,9 +150,17 @@ apiClient.interceptors.response.use(
     if (response.config && response.config.url) {
       try {
         const fullUrl = response.config.url;
-        const baseUrl = fullUrl.substr(0, fullUrl.indexOf('/api') + 4);
+        let baseUrl;
+        
+        // Handle different URL patterns
+        if (fullUrl.includes('/api/v1')) {
+          baseUrl = fullUrl.substring(0, fullUrl.indexOf('/api/v1') + 7);
+        } else if (fullUrl.includes('/api')) {
+          baseUrl = fullUrl.substring(0, fullUrl.indexOf('/api') + 4);
+        }
+        
         if (baseUrl && baseUrl !== lastSuccessfulUrl) {
-          console.log('Setting last successful URL:', baseUrl);
+          Logger.log('Setting last successful URL:', baseUrl);
           lastSuccessfulUrl = baseUrl;
         }
       } catch (e) {
@@ -122,20 +168,58 @@ apiClient.interceptors.response.use(
       }
     }
     
-    return response.data;
+    // Return full response object for better error handling and data access
+    return response;
   },
   async (error) => {
-    console.log('API Error:', error);
+    Logger.log('\n❌ === API ERROR INTERCEPTOR ===');
+    Logger.log('📍 Endpoint:', error.config?.url);
+    Logger.log('📍 Method:', error.config?.method?.toUpperCase());
     
     // Add more detailed error information to help with debugging
     const enhancedError = error;
     
     if (error.response) {
       // The server responded with a status code outside the 2xx range
-      console.log('Error response data:', error.response.data);
-      console.log('Error response status:', error.response.status);
+      Logger.log('🔴 Error response status:', error.response.status);
+      Logger.log('🔴 Error response data:', JSON.stringify(error.response.data, null, 2));
+      
+      // Special handling for 403 authentication errors
+      if (error.response.status === 403) {
+        Logger.log('\n⚠️ === 403 FORBIDDEN ERROR - AUTHENTICATION ISSUE ===');
+        const token = useAuthStore.getState().token;
+        const storedToken = await AsyncStorage.getItem('auth_token');
+        Logger.auth(' Token in Zustand:', token ? 'EXISTS' : '❌ MISSING');
+        Logger.log('💾 Token in Storage:', storedToken ? 'EXISTS' : '❌ MISSING');
+        Logger.network(' Authorization header sent:', error.config?.headers?.Authorization ? 'YES' : '❌ NO');
+        if (error.config?.headers?.Authorization) {
+          Logger.network(' Header value:', error.config.headers.Authorization.substring(0, 30) + '...');
+        }
+        Logger.warn(' === END 403 ANALYSIS ===\n');
+      }
       enhancedError.responseData = error.response.data;
       enhancedError.status = error.response.status;
+      
+      // Handle different error formats between Python and Laravel backends
+      const currentUrl = apiClient.defaults.baseURL;
+      if (isPythonBackend(currentUrl)) {
+        // Python backend error format
+        const detail = error.response.data?.detail;
+        if (Array.isArray(detail)) {
+          // Handle validation errors which come as an array of objects
+          enhancedError.message = detail.map(err => 
+            typeof err === 'object' ? (err.msg || err.message || JSON.stringify(err)) : String(err)
+          ).join('; ');
+        } else {
+          enhancedError.message = detail || 
+                                 error.response.data?.message || 
+                                 `HTTP ${error.response.status} Error`;
+        }
+      } else {
+        // Laravel backend error format
+        enhancedError.message = error.response.data?.message || 
+                               `HTTP ${error.response.status} Error`;
+      }
       
       // Log API error
       errorLogger.logApiError(
@@ -146,7 +230,7 @@ apiClient.interceptors.response.use(
       );
     } else if (error.request) {
       // The request was made but no response was received
-      console.log('Error request:', error.request);
+      Logger.log('Error request:', error.request);
       enhancedError.noResponse = true;
       
       // Log network error
@@ -156,9 +240,13 @@ apiClient.interceptors.response.use(
         error.config?.method?.toUpperCase() || 'GET'
       );
       
-      // Check if it's a DNS resolution error
-      if (error.request._response && error.request._response.includes(DNS_ERROR_MESSAGE)) {
-        console.log('DNS resolution error detected');
+      // Check if it's a DNS resolution error or connection refused
+      const errorMessage = error.request._response || error.message || '';
+      if (errorMessage.includes(DNS_ERROR_MESSAGE) || 
+          errorMessage.includes('Network Error') ||
+          errorMessage.includes('Connection failed')) {
+        
+        Logger.log('Connection error detected, trying next URL');
         
         // Try to switch to a different URL for the next request
         const currentUrl = apiClient.defaults.baseURL;
@@ -167,11 +255,11 @@ apiClient.interceptors.response.use(
         // Find the next URL to try
         if (currentIndex !== -1 && currentIndex < API_URLS.length - 1) {
           const nextUrl = API_URLS[currentIndex + 1];
-          console.log(`Switching from ${currentUrl} to ${nextUrl}`);
+          Logger.log(`Switching from ${currentUrl} to ${nextUrl}`);
           apiClient.defaults.baseURL = nextUrl;
         } else {
           // Cycle back to the first URL
-          console.log(`Cycling back to ${API_URLS[0]}`);
+          Logger.log(`Cycling back to ${API_URLS[0]}`);
           apiClient.defaults.baseURL = API_URLS[0];
         }
         
@@ -182,7 +270,7 @@ apiClient.interceptors.response.use(
       }
     } else {
       // Something happened in setting up the request
-      console.log('Error message:', error.message);
+      Logger.log('Error message:', error.message);
     }
     
     // Handle unauthorized errors (token expired)
@@ -190,6 +278,9 @@ apiClient.interceptors.response.use(
       // Clear user data from storage
       await AsyncStorage.removeItem('auth_token');
       await AsyncStorage.removeItem('user_data');
+      
+      // Clear Zustand store
+      useAuthStore.getState().logout();
       
       // You might want to redirect to login screen here
       // or dispatch a logout action to your state management
@@ -199,5 +290,16 @@ apiClient.interceptors.response.use(
     return Promise.reject(enhancedError);
   }
 );
+
+// Helper function to check backend type
+export const getBackendType = () => {
+  const currentUrl = apiClient.defaults.baseURL;
+  return isPythonBackend(currentUrl) ? 'python' : 'laravel';
+};
+
+// Helper function to get current base URL
+export const getCurrentBaseUrl = () => {
+  return apiClient.defaults.baseURL;
+};
 
 export default apiClient;

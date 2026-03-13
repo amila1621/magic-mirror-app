@@ -1,6 +1,7 @@
 import { create } from 'zustand';
 import { persist } from 'zustand/middleware';
 import secureZustandStorage from '../../utils/secureZustandStorage';
+import Logger from '../../utils/logger';
 
 // Create auth store with persistence
 const useAuthStore = create(
@@ -17,10 +18,16 @@ const useAuthStore = create(
       loginStart: () => set({ isLoading: true, error: null }),
       
       loginSuccess: (userData) => {
-        console.log('🔵 Auth store loginSuccess called with:', JSON.stringify(userData, null, 2));
+        Logger.auth('Auth store loginSuccess called', userData);
         
         // Safely extract user data
         const user = userData?.user || userData || {};
+        
+        // Ensure token is a string
+        const token = typeof userData?.token === 'string' ? userData.token : null;
+        if (!token) {
+          Logger.warn('Token is missing or not a string in loginSuccess');
+        }
         
         // Map subscription_type to subscription for frontend compatibility
         const mappedUser = {
@@ -28,15 +35,15 @@ const useAuthStore = create(
           subscription: user?.subscription_type || user?.subscription || 'free'
         };
         
-        console.log('🔵 Setting auth state: isLoggedIn = true');
+        Logger.debug('Setting auth state: isLoggedIn = true');
         set({ 
           isLoading: false, 
           isLoggedIn: true, 
           user: mappedUser, 
-          token: userData?.token, 
+          token: token,
           error: null 
         });
-        console.log('🔵 Auth state set successfully');
+        Logger.debug('Auth state set successfully');
       },
       
       loginFailure: (error) => set({ 
@@ -49,7 +56,7 @@ const useAuthStore = create(
         try {
           await secureZustandStorage.removeItem('auth-storage');
         } catch (error) {
-          console.error('Error clearing secure storage:', error);
+          Logger.error('Error clearing secure storage:', error);
         }
         
         set({ 
@@ -65,10 +72,16 @@ const useAuthStore = create(
       }),
       
       registerSuccess: (userData) => {
-        console.log('🔵 Auth store registerSuccess called with:', JSON.stringify(userData, null, 2));
+        Logger.auth('Auth store registerSuccess called', userData);
         
         // Safely extract user data
         const user = userData?.user || userData || {};
+        
+        // Ensure token is a string
+        const token = typeof userData?.token === 'string' ? userData.token : null;
+        if (!token) {
+          Logger.warn('Token is missing or not a string in registerSuccess');
+        }
         
         // Map subscription_type to subscription for frontend compatibility
         const mappedUser = {
@@ -76,15 +89,15 @@ const useAuthStore = create(
           subscription: user?.subscription_type || user?.subscription || 'free'
         };
         
-        console.log('🔵 Setting auth state after registration: isLoggedIn = true');
+        Logger.debug('Setting auth state after registration: isLoggedIn = true');
         set({ 
           isLoading: false, 
           isLoggedIn: true, 
           user: mappedUser, 
-          token: userData?.token, 
+          token: token,
           error: null 
         });
-        console.log('🔵 Auth state set successfully after registration');
+        Logger.debug('Auth state set successfully after registration');
       },
       
       registerFailure: (error) => set({ 
@@ -111,6 +124,28 @@ const useAuthStore = create(
     {
       name: 'auth-storage',
       storage: secureZustandStorage,
+      serialize: (state) => {
+        // Ensure token is always a string or null, never an object
+        const safeState = {
+          ...state.state,
+          token: typeof state.state.token === 'string' ? state.state.token : null,
+        };
+        return JSON.stringify(safeState);
+      },
+      deserialize: (str) => {
+        try {
+          const parsed = JSON.parse(str);
+          // Sanitize token to ensure it's a string
+          if (parsed.token && typeof parsed.token !== 'string') {
+            Logger.warn('Token corruption detected, clearing token');
+            parsed.token = null;
+          }
+          return { state: parsed, version: 0 };
+        } catch (error) {
+          Logger.error('Error deserializing auth state:', error);
+          return { state: {}, version: 0 };
+        }
+      },
     }
   )
 );

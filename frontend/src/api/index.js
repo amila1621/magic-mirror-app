@@ -6,6 +6,7 @@ import outfitApi from './outfitApi';
 import userApi from './userApi';
 import analyticsApi from './analyticsApi';
 import socialApi from './socialApi';
+import searchApi from './searchApi';
 
 export {
   apiClient,
@@ -14,5 +15,6 @@ export {
   outfitApi,
   userApi,
   analyticsApi,
-  socialApi
+  socialApi,
+  searchApi
 };

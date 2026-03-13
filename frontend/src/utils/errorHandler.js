@@ -5,6 +5,7 @@
 
 import { Alert } from 'react-native';
 import errorLogger from './errorLogger';
+import Logger from '../utils/logger';
 
 class ErrorHandler {
   /**
@@ -26,7 +27,7 @@ class ErrorHandler {
     const errorData = error.response?.data || error.responseData || {};
     const errorMessage = errorData.message || error.message || 'Unknown error occurred';
     
-    console.log(`Error Handler - Status: ${statusCode}, Message: ${errorMessage}`, error);
+    Logger.log(`Error Handler - Status: ${statusCode}, Message: ${errorMessage}`, error);
     
     switch (statusCode) {
       case 400:

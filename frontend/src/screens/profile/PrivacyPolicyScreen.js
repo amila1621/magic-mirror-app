@@ -23,14 +23,19 @@ const PrivacyPolicyScreen = ({ navigation }) => {
     
 
       <ScrollView contentContainerStyle={styles.content}>
-        <Text style={styles.lastUpdated}>Last updated: January 2025</Text>
+        <Text style={styles.lastUpdated}>Last updated: September 2025</Text>
         
+        <View style={styles.highlightBox}>
+          <Text style={styles.highlightTitle}>🔒 Privacy-First Design</Text>
+          <Text style={styles.highlightText}>
+            Your photos stay on your device. We built Fashion Insight App with privacy as our foundation - your images are stored locally and only analysis data is processed on our servers.
+          </Text>
+        </View>
+
         <View style={styles.section}>
-          <Text style={styles.sectionTitle}>Introduction</Text>
+          <Text style={styles.sectionTitle}>Our Privacy Promise</Text>
           <Text style={styles.sectionText}>
-            Welcome to Fashion Insight App. We respect your privacy and are committed to protecting your personal data. 
-            This privacy policy will inform you about how we look after your personal data when you visit our app and 
-            tell you about your privacy rights and how the law protects you.
+            Fashion Insight App is built with a privacy-first architecture. We respect your privacy and are committed to protecting your personal data through innovative local-first technology that keeps your photos secure on your device while still providing powerful AI analysis.
           </Text>
         </View>
 
@@ -79,21 +84,59 @@ const PrivacyPolicyScreen = ({ navigation }) => {
         </View>
 
         <View style={styles.section}>
-          <Text style={styles.sectionTitle}>Image Data and AI Processing</Text>
+          <Text style={styles.sectionTitle}>📱 How We Handle Your Photos (Local-First)</Text>
           <Text style={styles.sectionText}>
-            When you upload photos for outfit analysis:
+            Your photos are your property and stay on your device. Here's exactly how our privacy-first system works:
+          </Text>
+          
+          <Text style={styles.subSectionTitle}>Photo Storage:</Text>
+          <View style={styles.bulletPoint}>
+            <Text style={styles.bulletText}>• Photos are stored exclusively on your device in a private, encrypted directory</Text>
+          </View>
+          <View style={styles.bulletPoint}>
+            <Text style={styles.bulletText}>• Maximum 500MB local storage with automatic cleanup of oldest photos</Text>
+          </View>
+          <View style={styles.bulletPoint}>
+            <Text style={styles.bulletText}>• Other apps cannot access your Fashion Insight photos</Text>
+          </View>
+          <View style={styles.bulletPoint}>
+            <Text style={styles.bulletText}>• You can delete photos anytime from your device</Text>
+          </View>
+
+          <Text style={styles.subSectionTitle}>AI Analysis Process:</Text>
+          <View style={styles.bulletPoint}>
+            <Text style={styles.bulletText}>• Only compressed, analysis-ready data is sent to our AI servers</Text>
+          </View>
+          <View style={styles.bulletPoint}>
+            <Text style={styles.bulletText}>• Original high-resolution photos never leave your device</Text>
+          </View>
+          <View style={styles.bulletPoint}>
+            <Text style={styles.bulletText}>• Server-side temporary files are immediately deleted after analysis</Text>
+          </View>
+          <View style={styles.bulletPoint}>
+            <Text style={styles.bulletText}>• Analysis results (style insights) are stored to improve your recommendations</Text>
+          </View>
+        </View>
+
+        <View style={styles.section}>
+          <Text style={styles.sectionTitle}>🛡️ Technical Privacy Safeguards</Text>
+          <Text style={styles.sectionText}>
+            We've implemented multiple layers of protection:
           </Text>
           <View style={styles.bulletPoint}>
-            <Text style={styles.bulletText}>• Images are processed using AI services to provide fashion insights</Text>
+            <Text style={styles.bulletText}>• Device-level encryption protects local photo storage</Text>
           </View>
           <View style={styles.bulletPoint}>
-            <Text style={styles.bulletText}>• We do not store your photos permanently unless you choose to save them</Text>
+            <Text style={styles.bulletText}>• HTTPS encryption for all data transmission</Text>
           </View>
           <View style={styles.bulletPoint}>
-            <Text style={styles.bulletText}>• Analysis results may be stored to improve our recommendations</Text>
+            <Text style={styles.bulletText}>• Authentication tokens stored in device secure keychain</Text>
           </View>
           <View style={styles.bulletPoint}>
-            <Text style={styles.bulletText}>• Images are processed securely and not shared with third parties</Text>
+            <Text style={styles.bulletText}>• Automatic cleanup prevents data accumulation</Text>
+          </View>
+          <View style={styles.bulletPoint}>
+            <Text style={styles.bulletText}>• Privacy flags in our database track local-first processing</Text>
           </View>
         </View>
 
@@ -107,32 +150,75 @@ const PrivacyPolicyScreen = ({ navigation }) => {
         </View>
 
         <View style={styles.section}>
-          <Text style={styles.sectionTitle}>Your Rights</Text>
+          <Text style={styles.sectionTitle}>📊 Data Retention & Storage</Text>
           <Text style={styles.sectionText}>
-            Under certain circumstances, you have rights under data protection laws in relation to your personal data:
+            We believe in data minimization and user control:
           </Text>
           <View style={styles.bulletPoint}>
-            <Text style={styles.bulletText}>• Request access to your personal data</Text>
+            <Text style={styles.bulletText}>• Photos: Stored indefinitely on your device until you delete them</Text>
           </View>
           <View style={styles.bulletPoint}>
-            <Text style={styles.bulletText}>• Request correction of your personal data</Text>
+            <Text style={styles.bulletText}>• Analysis Results: Stored to improve recommendations, can be deleted on request</Text>
           </View>
           <View style={styles.bulletPoint}>
-            <Text style={styles.bulletText}>• Request erasure of your personal data</Text>
+            <Text style={styles.bulletText}>• Account Data: Kept while your account is active</Text>
+          </View>
+          <View style={styles.bulletPoint}>
+            <Text style={styles.bulletText}>• Server Data: No permanent photo storage on our servers</Text>
+          </View>
+        </View>
+
+        <View style={styles.section}>
+          <Text style={styles.sectionTitle}>🎛️ Your Privacy Rights & Controls</Text>
+          <Text style={styles.sectionText}>
+            You have complete control over your data. Under data protection laws, you have the right to:
+          </Text>
+          
+          <Text style={styles.subSectionTitle}>Immediate Controls (No Request Needed):</Text>
+          <View style={styles.bulletPoint}>
+            <Text style={styles.bulletText}>• Delete photos from your device anytime</Text>
+          </View>
+          <View style={styles.bulletPoint}>
+            <Text style={styles.bulletText}>• View local storage usage in app settings</Text>
+          </View>
+          <View style={styles.bulletPoint}>
+            <Text style={styles.bulletText}>• Control camera and photo permissions</Text>
+          </View>
+
+          <Text style={styles.subSectionTitle}>Rights You Can Request:</Text>
+          <View style={styles.bulletPoint}>
+            <Text style={styles.bulletText}>• Access all your personal data we have</Text>
+          </View>
+          <View style={styles.bulletPoint}>
+            <Text style={styles.bulletText}>• Correct any inaccurate personal data</Text>
+          </View>
+          <View style={styles.bulletPoint}>
+            <Text style={styles.bulletText}>• Complete deletion of your account and all server data</Text>
           </View>
           <View style={styles.bulletPoint}>
             <Text style={styles.bulletText}>• Object to processing of your personal data</Text>
           </View>
           <View style={styles.bulletPoint}>
-            <Text style={styles.bulletText}>• Request restriction of processing your personal data</Text>
+            <Text style={styles.bulletText}>• Export your analysis history</Text>
           </View>
         </View>
 
         <View style={styles.section}>
-          <Text style={styles.sectionTitle}>Third-Party Services</Text>
+          <Text style={styles.sectionTitle}>🔗 Third-Party Services</Text>
           <Text style={styles.sectionText}>
-            Our app may contain links to third-party websites, plug-ins and applications. These third parties have their 
-            own privacy policies which we do not accept any responsibility or liability for.
+            We use select third-party services to provide AI analysis while maintaining privacy:
+          </Text>
+          <View style={styles.bulletPoint}>
+            <Text style={styles.bulletText}>• Claude AI (Anthropic): Powers outfit analysis using compressed image data only</Text>
+          </View>
+          <View style={styles.bulletPoint}>
+            <Text style={styles.bulletText}>• AWS (Cloud Infrastructure): Secure, encrypted data transmission and processing</Text>
+          </View>
+          <View style={styles.bulletPoint}>
+            <Text style={styles.bulletText}>• All third parties are contractually bound to protect your data</Text>
+          </View>
+          <Text style={styles.sectionText}>
+            Links to other websites have their own privacy policies which we encourage you to read.
           </Text>
         </View>
 
@@ -219,6 +305,32 @@ const styles = StyleSheet.create({
     color: COLORS.primary,
     fontWeight: '500',
     marginTop: 4,
+  },
+  highlightBox: {
+    backgroundColor: COLORS.primary + '15',
+    borderLeftWidth: 4,
+    borderLeftColor: COLORS.primary,
+    padding: 16,
+    marginBottom: 20,
+    borderRadius: 8,
+  },
+  highlightTitle: {
+    fontSize: 16,
+    fontWeight: '700',
+    color: COLORS.primary,
+    marginBottom: 8,
+  },
+  highlightText: {
+    fontSize: 14,
+    color: COLORS.text.primary,
+    lineHeight: 20,
+  },
+  subSectionTitle: {
+    fontSize: 15,
+    fontWeight: '600',
+    color: COLORS.text.primary,
+    marginTop: 12,
+    marginBottom: 8,
   },
 });
 

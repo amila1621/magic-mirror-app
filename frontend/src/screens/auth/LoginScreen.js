@@ -25,6 +25,7 @@ import {
 } from '../../utils/accessibility';
 import googleSignInService from '../../services/googleSignInService';
 import GenderSelectionModal from '../../components/GenderSelectionModal';
+import Logger from '../../utils/logger';
 
 const LoginScreen = ({ navigation }) => {
   const [email, setEmail] = useState('');
@@ -63,7 +64,7 @@ const LoginScreen = ({ navigation }) => {
       
       // If we reach here, login was successful (authApi handles store updates)
       // The RootNavigator will automatically handle navigation based on auth state
-      console.log('🔵 Login successful, auth state updated, RootNavigator will handle navigation automatically');
+      Logger.auth(' Login successful, auth state updated, RootNavigator will handle navigation automatically');
     } catch (error) {
       // Display error message
       let errorMessage = 'Login failed. Please check your credentials and try again.';
@@ -81,16 +82,16 @@ const LoginScreen = ({ navigation }) => {
     setGoogleLoading(true);
     
     try {
-      console.log('🔵 Starting Google Sign-In...');
+      Logger.auth(' Starting Google Sign-In...');
       const result = await googleSignInService.signIn();
       
-      console.log('🔵 Google Sign-In result:', result);
+      Logger.auth(' Google Sign-In result:', result);
       
       if (result.success) {
-        console.log('🔵 Google Sign-In successful, ID Token:', result.idToken ? 'Present' : 'Missing');
+        Logger.auth(' Google Sign-In successful, ID Token:', result.idToken ? 'Present' : 'Missing');
         
         if (!result.idToken) {
-          console.error('🔴 No ID token received from Google Sign-In');
+          Logger.error('🔴 No ID token received from Google Sign-In');
           Alert.alert('Google Sign-in Failed', 'No authentication token received. Please try again.');
           return;
         }
@@ -100,31 +101,31 @@ const LoginScreen = ({ navigation }) => {
           id_token: result.idToken,  // Use snake_case as expected by backend
         };
         
-        console.log('🔵 Sending OAuth data to backend:', googleAuthData);
+        Logger.auth(' Sending OAuth data to backend:', googleAuthData);
         
         // Call your backend OAuth API
         const response = await authApi.oauthLogin('google', googleAuthData);
         
-        console.log('🔵 OAuth API response:', JSON.stringify(response, null, 2));
-        console.log('🔵 Response needs_gender_selection:', response?.needs_gender_selection);
-        console.log('🔵 Response user gender:', response?.user?.gender);
+        Logger.auth(' OAuth API response:', JSON.stringify(response, null, 2));
+        Logger.auth(' Response needs_gender_selection:', response?.needs_gender_selection);
+        Logger.auth(' Response user gender:', response?.user?.gender);
         
         // Check if gender selection is needed
         if (response && response.needs_gender_selection) {
-          console.log('🔵 Gender selection needed, showing modal');
+          Logger.auth(' Gender selection needed, showing modal');
           setPendingUser(response.user);
           setShowGenderModal(true);
           // Don't navigate yet, wait for gender selection
         } else {
-          console.log('🔵 No gender selection needed or user already has gender');
-          console.log('🔵 Auth state updated, RootNavigator will handle navigation automatically');
+          Logger.auth(' No gender selection needed or user already has gender');
+          Logger.auth(' Auth state updated, RootNavigator will handle navigation automatically');
         }
       } else {
         // Handle Google Sign-in error
         Alert.alert('Google Sign-in Failed', result.error || 'Please try again');
       }
     } catch (error) {
-      console.error('Google Sign-in error:', error);
+      Logger.error('Google Sign-in error:', error);
       Alert.alert('Google Sign-in Failed', 'An error occurred. Please try again.');
     } finally {
       setGoogleLoading(false);
@@ -132,11 +133,11 @@ const LoginScreen = ({ navigation }) => {
   };
 
   const handleGenderSelected = async (gender) => {
-    console.log('🔵 Gender selected:', gender);
+    Logger.auth(' Gender selected:', gender);
     
     // Now that gender is selected, complete the login process
     if (pendingUser) {
-      console.log('🔵 Completing login process after gender selection...');
+      Logger.auth(' Completing login process after gender selection...');
       const token = await AsyncStorage.getItem('auth_token');
       
       // Update auth state to trigger navigation
@@ -144,7 +145,7 @@ const LoginScreen = ({ navigation }) => {
         user: { ...pendingUser, gender: gender },
         token: token
       });
-      console.log('🔵 Login completed with gender selection');
+      Logger.auth(' Login completed with gender selection');
     }
     
     setShowGenderModal(false);
@@ -152,11 +153,11 @@ const LoginScreen = ({ navigation }) => {
   };
 
   const handleGenderModalClose = async () => {
-    console.log('🔵 Gender modal closed without selection');
+    Logger.auth(' Gender modal closed without selection');
     
     // User skipped gender selection but should still be logged in
     if (pendingUser) {
-      console.log('🔵 Completing login process without gender selection...');
+      Logger.auth(' Completing login process without gender selection...');
       const token = await AsyncStorage.getItem('auth_token');
       
       // Update auth state to trigger navigation
@@ -164,7 +165,7 @@ const LoginScreen = ({ navigation }) => {
         user: pendingUser,
         token: token
       });
-      console.log('🔵 Login completed without gender selection');
+      Logger.auth(' Login completed without gender selection');
     }
     
     setShowGenderModal(false);

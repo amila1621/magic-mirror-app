@@ -62,7 +62,7 @@ const TabNavigator = () => {
           ),
         }}
       />
-      <Tab.Screen 
+      <Tab.Screen
         name={SCREENS.PROFILE} 
         component={ProfileScreen}
         options={{

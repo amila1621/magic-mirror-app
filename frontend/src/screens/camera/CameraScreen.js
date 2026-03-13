@@ -103,9 +103,9 @@ const CameraScreen = ({ navigation }) => {
         return;
       }
       
-      // Launch image picker - using MediaTypeOptions for proper media type selection
+      // Launch image picker - using string value for media type selection
       const result = await ImagePicker.launchImageLibraryAsync({
-        mediaTypes: ImagePicker.MediaTypeOptions.Images,
+        mediaTypes: 'images',
         allowsEditing: false,
         quality: 0.8,
       });

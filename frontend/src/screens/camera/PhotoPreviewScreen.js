@@ -113,9 +113,11 @@ const PhotoPreviewScreen = ({ route, navigation }) => {
       }
       
       // Check if the analysis was successful
-      if (response && response.success) {
-        // Extract the analysis results
-        const analysisData = response.data;
+      // Handle both response formats: response.success OR response.data.success
+      const isSuccess = response && (response.success || response.data?.success);
+      if (isSuccess) {
+        // Extract the analysis results - handle both response formats
+        const analysisData = response.data || response;
         
         // Complete progress animation when done
         setAnalysisProgress(100);
@@ -129,12 +131,12 @@ const PhotoPreviewScreen = ({ route, navigation }) => {
           screen: 'OutfitAnalysis',
           params: {
             analysisResults: {
-            id: analysisData.id,
+            id: analysisData?.outfit_id || analysisData?.id || Math.random().toString(),
             localPhotoId: saveResult.photoId, // Use local photo ID instead of URL
             image_url: saveResult.localPath, // Use local path for display
-            created_at: analysisData.created_at || new Date().toISOString(),
-            is_favorite: analysisData.is_favorite || false,
-            insights: analysisData.insights || {
+            created_at: analysisData?.created_at || new Date().toISOString(),
+            is_favorite: analysisData?.is_favorite || false,
+            insights: analysisData?.insights || {
               colors: {
                 primary: 'Unknown',
                 secondary: [],
@@ -145,32 +147,32 @@ const PhotoPreviewScreen = ({ route, navigation }) => {
               }
             },
             // Enhanced insights data - pass the nested structure from insights
-            overall_appeal: analysisData.insights?.overall_appeal || analysisData.overall_appeal,
-            body_flattering: analysisData.insights?.body_flattering || analysisData.body_flattering,
-            occasion_appropriateness: analysisData.insights?.occasion_appropriateness || analysisData.occasion_appropriateness,
-            style_personality: analysisData.insights?.style_personality || analysisData.style_personality,
+            overall_appeal: analysisData?.insights?.overall_appeal || analysisData?.overall_appeal,
+            body_flattering: analysisData?.insights?.body_flattering || analysisData?.body_flattering,
+            occasion_appropriateness: analysisData?.insights?.occasion_appropriateness || analysisData?.occasion_appropriateness,
+            style_personality: analysisData?.insights?.style_personality || analysisData?.style_personality,
             // Flattened data for backward compatibility
-            colors: analysisData.colors || analysisData.insights?.colors || {
+            colors: analysisData?.colors || analysisData?.insights?.colors || {
               primary: 'Unknown',
               secondary: [],
               harmony_rating: 0
             },
-            style: analysisData.style || analysisData.insights?.style || {
-              category: analysisData.insights?.style?.category || analysisData.insights?.style_personality?.style_category || 'Unknown'
+            style: analysisData?.style || analysisData?.insights?.style || {
+              category: analysisData?.insights?.style?.category || analysisData?.insights?.style_personality?.style_category || 'Unknown'
             },
-            suggestions: analysisData.suggestions || [],
-            tags: analysisData.tags || [],
+            suggestions: analysisData?.suggestions || [],
+            tags: analysisData?.tags || [],
             occasion: occasion,
             // Keep backward compatibility with the simplified format
             _simplified: {
-              colors: analysisData.insights?.colors || {
+              colors: analysisData?.insights?.colors || {
                 primary: 'Unknown',
                 secondary: [],
                 harmony: 0
               },
-              style: analysisData.insights?.style?.category || 'Unknown',
-              suggestions: Array.isArray(analysisData.suggestions) 
-                ? analysisData.suggestions.map(sugg => typeof sugg === 'object' ? sugg.text || String(sugg) : sugg)
+              style: analysisData?.insights?.style?.category || 'Unknown',
+              suggestions: Array.isArray(analysisData?.suggestions) 
+                ? analysisData.suggestions.map(sugg => typeof sugg === 'object' ? sugg.suggestion || sugg.text || String(sugg) : sugg)
                 : [],
               occasion: occasion
             }
@@ -199,6 +201,22 @@ const PhotoPreviewScreen = ({ route, navigation }) => {
     } finally {
       setIsAnalyzing(false);
     }
+  };
+
+  const handleQuickScore = () => {
+    if (!photoUri) return;
+    const token = useAuthStore.getState().token;
+    if (!token) {
+      Alert.alert('Authentication Required', 'Please log in to use Quick Score.', [
+        { text: 'Cancel', style: 'cancel' },
+        { text: 'Log In', onPress: () => navigation.navigate(SCREENS.LOGIN) }
+      ]);
+      return;
+    }
+    navigation.navigate(SCREENS.INSIGHTS, {
+      screen: SCREENS.QUICK_SCORE,
+      params: { imageUri: photoUri },
+    });
   };
 
   const occasionOptions = [
@@ -272,6 +290,14 @@ const PhotoPreviewScreen = ({ route, navigation }) => {
           )}
         </TouchableOpacity>
         
+        <TouchableOpacity
+          style={styles.quickScoreButton}
+          onPress={handleQuickScore}
+          disabled={isAnalyzing}
+        >
+          <Text style={styles.quickScoreButtonText}>⚡ Quick Score</Text>
+        </TouchableOpacity>
+
         <TouchableOpacity
           style={styles.retakeButton}
           onPress={handleRetakePhoto}
@@ -390,6 +416,19 @@ const styles = StyleSheet.create({
     fontSize: 16,
     color: COLORS.white,
     fontWeight: 'bold',
+  },
+  quickScoreButton: {
+    height: 54,
+    backgroundColor: COLORS.deepTeal || '#2A9D8F',
+    borderRadius: 12,
+    justifyContent: 'center',
+    alignItems: 'center',
+    marginBottom: 12,
+  },
+  quickScoreButtonText: {
+    fontSize: 16,
+    color: COLORS.white,
+    fontWeight: '600',
   },
   retakeButton: {
     height: 54,

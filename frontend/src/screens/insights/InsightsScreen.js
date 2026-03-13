@@ -28,6 +28,7 @@ import {
   SparkleIcon,
   FullBodyIcon,
   TargetIcon,
+  CalendarIcon,
 } from "../../utils/MaterialIcons";
 import outfitApi from "../../api/outfitApi";
 import { withRateLimit } from "../../utils/rateLimiter";
@@ -42,6 +43,7 @@ import {
 } from "../../components/modals";
 import { AIChatModal } from "../../components/chat";
 import ErrorBoundary from "../../components/ErrorBoundary";
+// import WardrobeSuggestions from "../../components/wardrobe/WardrobeSuggestions"; // disabled — wardrobe feature paused
 
 // Content sanitization helper
 const sanitizeText = (text) => {
@@ -167,7 +169,7 @@ const InsightsScreen = ({ route, navigation }) => {
   }
 
   // Use the transformed data with safe fallbacks
-  const safeAnalysisResults = transformedData;
+  const safeAnalysisResults = transformedData || {};
 
   // Function to toggle expanded state of suggestion cards
   const toggleCardExpansion = (cardIndex) => {
@@ -230,9 +232,10 @@ const InsightsScreen = ({ route, navigation }) => {
 
   // Function to navigate to outfit details screen
   const viewOutfitDetails = () => {
-    if (safeAnalysisResults.id) {
+    const outfitId = safeAnalysisResults?.outfit_id || safeAnalysisResults?.id;
+    if (outfitId) {
       navigation.navigate(SCREENS.OUTFIT_DETAILS, {
-        outfitId: safeAnalysisResults.id,
+        outfitId: outfitId,
         outfit: safeAnalysisResults, // Pass the full data
       });
     } else {
@@ -768,8 +771,13 @@ const InsightsScreen = ({ route, navigation }) => {
             const hasBodyFlattering = safeAnalysisResults.body_flattering?.silhouette_rating;
             const hasOccasionData = safeAnalysisResults.occasion_appropriateness?.appropriateness_rating;
             const hasQuickInsights = hasOverallAppeal || hasBodyFlattering || hasOccasionData;
+            
+            // Fallback to backend insights if structured data not available
+            const styleNotes = safeAnalysisResults.insights?.style_assessment?.style_notes;
+            const fitNotes = safeAnalysisResults.insights?.fit_analysis?.fit_notes;
+            const occasionRating = safeAnalysisResults.insights?.occasion_analysis?.appropriateness_rating;
 
-            if (!hasQuickInsights) {
+            if (!hasQuickInsights && !styleNotes && !fitNotes) {
               return (
                 <View style={styles.noDataContainer}>
                   <SparkleIcon size={48} color={COLORS.lightGray} />
@@ -779,6 +787,62 @@ const InsightsScreen = ({ route, navigation }) => {
                   <Text style={styles.noDataSubtext}>
                     Check back for appeal ratings, body flattering analysis, and occasion suitability
                   </Text>
+                </View>
+              );
+            }
+            
+            // Show backend insights if available
+            if (!hasQuickInsights && (styleNotes || fitNotes || occasionRating)) {
+              return (
+                <View style={styles.backendInsightsContainer}>
+                  {styleNotes && (
+                    <View style={styles.insightItem}>
+                      <View style={styles.insightHeader}>
+                        <View style={styles.insightIconContainer}>
+                          <SparkleIcon size={18} color={COLORS.primary} />
+                        </View>
+                        <Text style={styles.insightLabel}>Style Assessment</Text>
+                      </View>
+                      <Text style={styles.insightText}>{styleNotes}</Text>
+                    </View>
+                  )}
+                  
+                  {fitNotes && (
+                    <View style={styles.insightItem}>
+                      <View style={styles.insightHeader}>
+                        <View style={styles.insightIconContainer}>
+                          <FullBodyIcon size={18} color={COLORS.accent} />
+                        </View>
+                        <Text style={styles.insightLabel}>Fit Analysis</Text>
+                      </View>
+                      <Text style={styles.insightText}>{fitNotes}</Text>
+                    </View>
+                  )}
+                  
+                  {occasionRating !== undefined && (
+                    <View style={styles.progressBarItem}>
+                      <View style={styles.progressBarHeader}>
+                        <View style={styles.progressBarIconContainer}>
+                          <CalendarIcon size={20} color={COLORS.success} />
+                        </View>
+                        <View style={styles.progressBarLabelContainer}>
+                          <Text style={styles.progressBarLabel}>Occasion Appropriateness</Text>
+                          <Text style={styles.progressBarValue}>
+                            {Math.round(occasionRating * 100)}%
+                          </Text>
+                        </View>
+                      </View>
+                      <View style={styles.progressBarTrack}>
+                        <View 
+                          style={[
+                            styles.progressBarFill,
+                            styles.progressBarFillOccasion,
+                            { width: `${occasionRating * 100}%` }
+                          ]}
+                        />
+                      </View>
+                    </View>
+                  )}
                 </View>
               );
             }
@@ -904,11 +968,20 @@ const InsightsScreen = ({ route, navigation }) => {
             {Array.isArray(safeAnalysisResults.suggestions) && 
              safeAnalysisResults.suggestions.length > 0 && (
               <View style={styles.highlightCard}>
-                <Text style={styles.highlightLabel}>Quick Win </Text>
+                <Text style={styles.highlightLabel}>QUICK WIN</Text>
                 <Text style={styles.highlightText}>
-                  {safeAnalysisResults.suggestions.find(s => s.priority === 'high')?.text || 
-                   safeAnalysisResults.suggestions[0]?.text || 
-                   (typeof safeAnalysisResults.suggestions[0] === 'string' ? safeAnalysisResults.suggestions[0] : '')}
+                  {(() => {
+                    const highPriority = safeAnalysisResults.suggestions.find(s => s.priority === 'high');
+                    const firstSugg = safeAnalysisResults.suggestions[0];
+                    
+                    if (highPriority) {
+                      return highPriority.text || highPriority.suggestion || String(highPriority);
+                    }
+                    if (firstSugg) {
+                      return typeof firstSugg === 'string' ? firstSugg : (firstSugg.text || firstSugg.suggestion || String(firstSugg));
+                    }
+                    return '';
+                  })()}
                 </Text>
               </View>
             )}
@@ -916,11 +989,13 @@ const InsightsScreen = ({ route, navigation }) => {
 
         </View>
 
+        {/* Wardrobe Suggestions — disabled until wardrobe feature is ready */}
+
         {/* View Complete Analysis Button */}
         <TouchableOpacity 
           style={styles.viewMoreButton}
           onPress={() => navigation.navigate(SCREENS.OUTFIT_DETAILS, {
-            outfitId: safeAnalysisResults.id,
+            outfitId: safeAnalysisResults?.outfit_id || safeAnalysisResults?.id,
             outfit: safeAnalysisResults
           })}
         >
@@ -938,7 +1013,6 @@ const InsightsScreen = ({ route, navigation }) => {
             <Text style={styles.askMirrorButtonSubtext}>Your personal style advisor is ready to talk!</Text>
           </TouchableOpacity>
         </View>
-
 
         {/* Action Buttons */}
         <View style={styles.actionButtons}>
@@ -1825,7 +1899,7 @@ const InsightsScreen = ({ route, navigation }) => {
       <AIChatModal
         visible={modals.chatModal}
         onClose={() => setModals(prev => ({ ...prev, chatModal: false }))}
-        outfitId={safeAnalysisResults.id}
+        outfitId={safeAnalysisResults?.outfit_id || safeAnalysisResults?.id}
         outfitData={safeAnalysisResults}
       />
     </View>
@@ -4157,20 +4231,24 @@ const styles = StyleSheet.create({
   },
   progressBarItem: {
     marginBottom: 20,
+    backgroundColor: COLORS.backgroundSecondary,
+    borderRadius: 12,
+    paddingHorizontal: 10,
+    paddingVertical: 14,
   },
   progressBarHeader: {
     flexDirection: 'row',
     alignItems: 'center',
-    marginBottom: 1,
+    marginBottom: 8,
   },
   progressBarIconContainer: {
-    width: 40,
-    height: 40,
-    borderRadius: 20,
-    backgroundColor: COLORS.backgroundSecondary,
+    width: 28,
+    height: 28,
+    borderRadius: 14,
+    backgroundColor: COLORS.white,
     justifyContent: 'center',
     alignItems: 'center',
-    marginRight: 12,
+    marginRight: 8,
   },
   progressBarLabelContainer: {
     flex: 1,
@@ -4235,6 +4313,46 @@ const styles = StyleSheet.create({
     textAlign: 'center',
     lineHeight: 20,
     opacity: 0.8,
+  },
+  backendInsightsContainer: {
+    gap: 16,
+  },
+  insightItem: {
+    backgroundColor: COLORS.backgroundSecondary,
+    borderRadius: 12,
+    paddingHorizontal: 10,
+    paddingVertical: 14,
+  },
+  insightHeader: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    marginBottom: 8,
+  },
+  insightIconContainer: {
+    width: 28,
+    height: 28,
+    borderRadius: 14,
+    backgroundColor: COLORS.white,
+    justifyContent: 'center',
+    alignItems: 'center',
+    marginRight: 8,
+  },
+  insightLabel: {
+    fontSize: 15,
+    fontWeight: '600',
+    color: COLORS.text.primary,
+    flex: 1,
+  },
+  insightText: {
+    fontSize: 14,
+    color: COLORS.text.secondary,
+    lineHeight: 21,
+    paddingLeft: 0,
+  },
+  wardrobeSuggestions: {
+    marginTop: 20,
+    marginBottom: 20,
+    marginHorizontal: 0,
   },
 });
 

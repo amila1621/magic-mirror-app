@@ -9,6 +9,8 @@ export const SCREENS = {
     HOME: 'Home',
     CAMERA: 'Camera',
     INSIGHTS: 'Insights',
+    WARDROBE: 'Wardrobe',
+    WARDROBE_ITEM_DETAILS: 'WardrobeItemDetails',
     PROFILE: 'Profile',
     
     // Camera flow screens
@@ -38,6 +40,9 @@ export const SCREENS = {
     
     // Test screens
     CONNECTION_TEST: 'ConnectionTest',
-    
-  
+
+    // AI Analysis screens (Phase 1)
+    QUICK_SCORE: 'QuickScore',
+    DETAILED_ANALYSIS: 'DetailedAnalysis',
+    DETAILED_ANALYSIS_LOADING: 'DetailedAnalysisLoading',
 };

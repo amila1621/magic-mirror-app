@@ -24,14 +24,14 @@ export const testApiConnection = async () => {
     clearTimeout(timeoutId);
     
     if (response.ok) {
-      console.log('API connection successful');
+      Logger.log('API connection successful');
       return true;
     } else {
-      console.error('API connection failed with status:', response.status);
+      Logger.error('API connection failed with status:', response.status);
       return false;
     }
   } catch (error) {
-    console.error('API connection error:', error.message);
+    Logger.error('API connection error:', error.message);
     return false;
   }
 };
@@ -43,6 +43,7 @@ export const testApiConnection = async () => {
 export const showNetworkDiagnostics = async () => {
   try {
     const isConnected = await testApiConnection();
+import Logger from '../utils/logger';
     
     Alert.alert(
       'Network Diagnostics',

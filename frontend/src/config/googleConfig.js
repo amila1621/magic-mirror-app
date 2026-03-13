@@ -7,7 +7,7 @@ const GOOGLE_CONFIG = {
   webClientId: '409596592529-qsho3b4thhckvjkcirdge428gtb00307.apps.googleusercontent.com',
   
   // iOS client ID (will use webClientId if not specified)
-  iosClientId: '409596592529-qsho3b4thhckvjkcirdge428gtb00307.apps.googleusercontent.com',
+  iosClientId: '409596592529-uu0u0s9ja5nl0hp0mvee9upocpb38fhu.apps.googleusercontent.com',
   
   // Android client ID 
   androidClientId: '409596592529-03g39tl4asbdg8439k4r9vf5d4efaftp.apps.googleusercontent.com',

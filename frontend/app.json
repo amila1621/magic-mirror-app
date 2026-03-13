@@ -34,7 +34,8 @@
             ]
           }
         ]
-      }
+      },
+      "appleTeamId": "6ZRN8UVV5Y"
     },
     "android": {
       "adaptiveIcon": {
@@ -100,7 +101,7 @@
       [
         "@react-native-google-signin/google-signin",
         {
-          "iosUrlScheme": "com.googleusercontent.apps.409596592529-qsho3b4thhckvjkcirdge428gtb00307"
+          "iosUrlScheme": "com.googleusercontent.apps.409596592529-uu0u0s9ja5nl0hp0mvee9upocpb38fhu"
         }
       ]
     ],
