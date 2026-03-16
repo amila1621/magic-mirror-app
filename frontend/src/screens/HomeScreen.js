@@ -35,58 +35,18 @@ import { useMemoizedCallback, prefetchImages } from '../utils/memoization';
 import { useAccessibility } from '../hooks/useAccessibility';
 import Logger from '../utils/logger';
 
-// Mock data for styles (will be fetched from real API when available)
+// Mock data for styles — image_url is null so the colour-card fallback shows
 const STYLE_INSPIRATION = [
-  {
-    id: '1',
-    title: 'Minimalist',
-    image: require('../assets/images/outfit-placeholder.png'),
-  },
-  {
-    id: '2',
-    title: 'Bohemian',
-    image: require('../assets/images/outfit-placeholder.png'),
-  },
-  {
-    id: '3',
-    title: 'Streetwear',
-    image: require('../assets/images/outfit-placeholder.png'),
-  },
-  {
-    id: '4',
-    title: 'Classic',
-    image: require('../assets/images/outfit-placeholder.png'),
-  },
-  {
-    id: '5',
-    title: 'Preppy',
-    image: require('../assets/images/outfit-placeholder.png'),
-  },
-  {
-    id: '6',
-    title: 'Vintage',
-    image: require('../assets/images/outfit-placeholder.png'),
-  },
-  {
-    id: '7',
-    title: 'Athleisure',
-    image: require('../assets/images/outfit-placeholder.png'),
-  },
-  {
-    id: '8',
-    title: 'Casual Chic',
-    image: require('../assets/images/outfit-placeholder.png'),
-  },
-  {
-    id: '9',
-    title: 'Glam',
-    image: require('../assets/images/outfit-placeholder.png'),
-  },
-  {
-    id: '10',
-    title: 'Edgy',
-    image: require('../assets/images/outfit-placeholder.png'),
-  }
+  { id: '1',  title: 'Minimalist',  image_url: null },
+  { id: '2',  title: 'Bohemian',    image_url: null },
+  { id: '3',  title: 'Streetwear',  image_url: null },
+  { id: '4',  title: 'Classic',     image_url: null },
+  { id: '5',  title: 'Preppy',      image_url: null },
+  { id: '6',  title: 'Vintage',     image_url: null },
+  { id: '7',  title: 'Athleisure',  image_url: null },
+  { id: '8',  title: 'Casual Chic', image_url: null },
+  { id: '9',  title: 'Glam',        image_url: null },
+  { id: '10', title: 'Edgy',        image_url: null },
 ];
 
 const COLOR_TRENDS = [
@@ -97,8 +57,212 @@ const COLOR_TRENDS = [
   { id: '5', name: 'Deep Teal', color: LIGHT_THEME.deepTeal }
 ];
 
-const STYLE_CATEGORIES = ['Minimalist', 'Bohemian', 'Streetwear', 'Classic', 'Preppy', 
+const STYLE_CATEGORIES = ['Minimalist', 'Bohemian', 'Streetwear', 'Classic', 'Preppy',
                           'Vintage', 'Athleisure', 'Casual Chic', 'Glam', 'Edgy'];
+
+// Palette for outfit cards when no photo is available
+const OUTFIT_PALETTE = ['#FF8370', '#C64B8C', '#006D77', '#98D7C2', '#E8967A', '#7B68B0', '#D4A373'];
+
+const OutfitThumbnailCard = React.memo(({ item, onPress }) => {
+  const [imgError, setImgError] = useState(false);
+  const accentColor = OUTFIT_PALETTE[Math.abs(parseInt(String(item.id)) || 0) % OUTFIT_PALETTE.length];
+  const showPhoto = !!item.thumbnail_url && !imgError;
+
+  return (
+    <TouchableOpacity style={thumbStyles.card} onPress={onPress} activeOpacity={0.85}>
+      {/* Image / colour fill */}
+      <View style={[thumbStyles.visual, { backgroundColor: accentColor }]}>
+        {showPhoto && (
+          <Image
+            source={{ uri: item.thumbnail_url }}
+            style={StyleSheet.absoluteFillObject}
+            resizeMode="cover"
+            onError={() => setImgError(true)}
+          />
+        )}
+        {!showPhoto && (
+          <View style={thumbStyles.noPhotoInner}>
+            <Text style={thumbStyles.noPhotoEmoji}>👗</Text>
+            <Text style={thumbStyles.noPhotoLabel} numberOfLines={2}>{item.style || item.title}</Text>
+          </View>
+        )}
+        {/* Gradient-like bottom scrim */}
+        <View style={thumbStyles.scrim} />
+        {/* Score badge */}
+        <View style={thumbStyles.scoreBadge}>
+          <Text style={thumbStyles.scoreText}>{item.matchScore}%</Text>
+        </View>
+        {/* Saved indicator */}
+        {item.isSaved && <View style={thumbStyles.savedDot} />}
+      </View>
+      {/* Text row */}
+      <View style={thumbStyles.textRow}>
+        <Text style={thumbStyles.cardTitle} numberOfLines={1}>{item.title}</Text>
+        {item.style && item.style !== item.title && (
+          <Text style={thumbStyles.cardStyle} numberOfLines={1}>{item.style}</Text>
+        )}
+      </View>
+    </TouchableOpacity>
+  );
+});
+
+const thumbStyles = StyleSheet.create({
+  card: {
+    width: 160,
+    marginRight: 12,
+    borderRadius: 16,
+    backgroundColor: '#fff',
+    overflow: 'hidden',
+    shadowColor: '#000',
+    shadowOpacity: 0.1,
+    shadowRadius: 8,
+    shadowOffset: { width: 0, height: 2 },
+    elevation: 3,
+  },
+  visual: {
+    width: '100%',
+    height: 190,
+    justifyContent: 'center',
+    alignItems: 'center',
+  },
+  noPhotoInner: {
+    alignItems: 'center',
+    paddingHorizontal: 12,
+  },
+  noPhotoEmoji: {
+    fontSize: 36,
+    marginBottom: 8,
+  },
+  noPhotoLabel: {
+    fontSize: 13,
+    fontWeight: '600',
+    color: '#fff',
+    textAlign: 'center',
+    opacity: 0.9,
+  },
+  scrim: {
+    ...StyleSheet.absoluteFillObject,
+    top: '55%',
+    backgroundColor: 'rgba(0,0,0,0.35)',
+  },
+  scoreBadge: {
+    position: 'absolute',
+    bottom: 8,
+    right: 8,
+    backgroundColor: 'rgba(255,255,255,0.92)',
+    borderRadius: 10,
+    paddingHorizontal: 8,
+    paddingVertical: 3,
+  },
+  scoreText: {
+    fontSize: 11,
+    fontWeight: '700',
+    color: '#006D77',
+  },
+  savedDot: {
+    position: 'absolute',
+    top: 8,
+    right: 8,
+    width: 8,
+    height: 8,
+    borderRadius: 4,
+    backgroundColor: '#FF8370',
+  },
+  textRow: {
+    padding: 10,
+  },
+  cardTitle: {
+    fontSize: 13,
+    fontWeight: '700',
+    color: '#1a1a1a',
+  },
+  cardStyle: {
+    fontSize: 11,
+    color: '#757575',
+    marginTop: 2,
+  },
+});
+
+// Per-style accent colours used when Unsplash image is unavailable
+const STYLE_ACCENT = {
+  'Minimalist':  '#006D77',
+  'Bohemian':    '#C9813A',
+  'Streetwear':  '#2D2D2D',
+  'Classic':     '#8B7DB8',
+  'Preppy':      '#4A90D9',
+  'Vintage':     '#B87333',
+  'Athleisure':  '#98D7C2',
+  'Casual Chic': '#E8967A',
+  'Glam':        '#C64B8C',
+  'Edgy':        '#3D3D3D',
+};
+const STYLE_FALLBACK_COLOR = '#FF8370';
+
+const StyleInspirationCard = React.memo(({ item, onPress }) => {
+  const [imgError, setImgError] = useState(false);
+  const accentColor = STYLE_ACCENT[item.title] || STYLE_FALLBACK_COLOR;
+  const showPhoto = !!item.image_url && !imgError;
+
+  return (
+    <TouchableOpacity style={inspStyles.card} onPress={onPress} activeOpacity={0.8}>
+      <View style={[inspStyles.visual, { backgroundColor: accentColor }]}>
+        {showPhoto && (
+          <Image
+            source={{ uri: item.image_url }}
+            style={StyleSheet.absoluteFillObject}
+            resizeMode="cover"
+            onError={() => setImgError(true)}
+          />
+        )}
+        {/* Bottom scrim always present so text is readable */}
+        <View style={inspStyles.scrim} />
+        <View style={inspStyles.labelRow}>
+          <Text style={inspStyles.title} numberOfLines={2}>{item.title}</Text>
+          {item.user && (
+            <Text style={inspStyles.credit} numberOfLines={1}>Photo by {item.user}</Text>
+          )}
+        </View>
+      </View>
+    </TouchableOpacity>
+  );
+});
+
+const inspStyles = StyleSheet.create({
+  card: {
+    width: '48%',
+    height: 200,
+    borderRadius: 14,
+    overflow: 'hidden',
+    marginBottom: 12,
+    shadowColor: '#000',
+    shadowOpacity: 0.1,
+    shadowRadius: 6,
+    shadowOffset: { width: 0, height: 2 },
+    elevation: 3,
+  },
+  visual: {
+    flex: 1,
+    justifyContent: 'flex-end',
+  },
+  scrim: {
+    ...StyleSheet.absoluteFillObject,
+    top: '40%',
+    backgroundColor: 'rgba(0,0,0,0.42)',
+  },
+  labelRow: {
+    padding: 12,
+  },
+  title: {
+    fontSize: 15,
+    fontWeight: '700',
+    color: '#fff',
+  },
+  credit: {
+    fontSize: 10,
+    color: 'rgba(255,255,255,0.7)',
+    marginTop: 2,
+  },
+});
 
 const HomeScreen = ({ navigation }) => {
   const [isLoading, setIsLoading] = useState(true);
@@ -231,14 +395,19 @@ const HomeScreen = ({ navigation }) => {
           outfitsData = outfitsData.slice(0, 3);
           
           // Transform to match the UI format needed
-          const formattedOutfits = outfitsData.map(outfit => ({
-            id: outfit.id,
-            title: outfit.title || 'My Outfit',
-            description: outfit.analysis_summary || 'Outfit analysis',
-            image: { uri: outfit.image_path || outfit.image_url },
-            matchScore: outfit.match_score || Math.floor(Math.random() * 30) + 70,
-            created_at: outfit.created_at
-          }));
+          const formattedOutfits = outfitsData.map(outfit => {
+            const imageUri = outfit.thumbnail_url || outfit.image_path || (outfit.image_url || '');
+            return {
+              id: outfit.id,
+              title: outfit.title || 'My Outfit',
+              description: outfit.analysis_summary || 'Outfit analysis',
+              image: imageUri
+                ? { uri: imageUri }
+                : require('../assets/images/outfit-placeholder.png'),
+              matchScore: outfit.match_score || Math.floor(Math.random() * 30) + 70,
+              created_at: outfit.created_at
+            };
+          });
           
           setFeaturedOutfits(formattedOutfits);
         } else {
@@ -290,10 +459,6 @@ const HomeScreen = ({ navigation }) => {
           
           // Transform to match the UI format needed
           const formattedSaved = savedData.map(outfit => {
-            // Log each outfit to debug
-            Logger.log('Processing outfit:', outfit?.id || 'unknown id');
-
-            // Insights object holds style, suggestions, overall_score (from save_outfit_to_lookbook)
             const insights = outfit.insights || {};
             const suggestionsList = Array.isArray(insights.suggestions) ? insights.suggestions : [];
             const firstSuggestion = suggestionsList[0];
@@ -301,16 +466,12 @@ const HomeScreen = ({ navigation }) => {
               ? firstSuggestion
               : (firstSuggestion?.suggestion || firstSuggestion?.text || null);
 
-            // image_url from API is "" when no server image — treat as falsy
-            const imageUri = outfit.thumbnail_url || (outfit.image_url || '') || '';
-
             return {
               id: outfit.id || `saved-${Math.random().toString(36).substr(2, 9)}`,
               title: insights.style || outfit.title || 'Saved Outfit',
+              style: insights.style || null,
               description: descriptionText || outfit.analysis_summary || 'Saved for inspiration',
-              image: imageUri
-                ? { uri: imageUri }
-                : require('../assets/images/outfit-placeholder.png'),
+              thumbnail_url: outfit.thumbnail_url || null,
               matchScore: insights.overall_score
                 ? Math.round(insights.overall_score * 100)
                 : (outfit.match_score || Math.floor(Math.random() * 30) + 70),
@@ -424,35 +585,17 @@ const HomeScreen = ({ navigation }) => {
       });
       
       // Process the results into our app's format
-      const newItems = response.results.map((item, index) => {
-        const imageUri = item.urls?.regular;
-        console.log(`[Unsplash Item ${index}]`, {
-          id: item.id,
-          imageUri: imageUri,
-          hasUrls: !!item.urls,
-          user: item.user?.name
-        });
-        
-        return {
-          id: item.id,
-          title: STYLE_CATEGORIES[(page - 1) * ITEMS_PER_PAGE + index % STYLE_CATEGORIES.length],
-          image: { uri: imageUri },
-          user: item.user?.name,
-          unsplashLink: item.links?.html
-        };
-      });
-      
-      Logger.log("HomeScreen - Processed items:", {
-        count: newItems.length,
-        firstItemImage: newItems[0]?.image
-      });
-      
-      // Prefetch images for performance
-      const imageUrls = newItems.map(item => item.image.uri).filter(Boolean);
-      if (imageUrls.length > 0) {
-        Logger.log("HomeScreen - Prefetching images:", imageUrls.length);
-        prefetchImages(imageUrls, 3);
-      }
+      const newItems = response.results.map((item, index) => ({
+        id: item.id,
+        title: STYLE_CATEGORIES[(page - 1) * ITEMS_PER_PAGE + index % STYLE_CATEGORIES.length],
+        image_url: item.urls?.regular || null,
+        user: item.user?.name || null,
+        unsplashLink: item.links?.html || null,
+      }));
+
+      // Prefetch remote images for smoother scrolling
+      const imageUrls = newItems.map(i => i.image_url).filter(Boolean);
+      if (imageUrls.length > 0) prefetchImages(imageUrls, 3);
       
       // If no new items or we've reached the end of the data
       if (newItems.length === 0) {
@@ -542,51 +685,16 @@ const HomeScreen = ({ navigation }) => {
     </TouchableOpacity>
   ), [navigation]);
 
-  const renderStyleCard = useMemoizedCallback(({ item }) => {
-    console.log('[DEBUG] Rendering style card:', {
-      id: item.id,
-      title: item.title,
-      imageType: typeof item.image,
-      imageValue: item.image
-    });
-
-    // Handle both local require() images and remote URI images
-    const imageSource = typeof item.image === 'number'
-      ? item.image
-      : { uri: typeof item.image === 'string' ? item.image : item.image?.uri };
-
-    console.log('[DEBUG] Image source for card:', imageSource);
-
-    return (
-      <TouchableOpacity
-        style={styles.styleCardVertical}
-        onPress={() => navigation.navigate(SCREENS.STYLE_INSPIRATION, {
-          styleId: item.id,
-          styleTitle: item.title,
-          unsplashLink: item.unsplashLink
-        })}
-        activeOpacity={0.7}
-      >
-        <OptimizedImage
-          source={imageSource}
-          style={styles.styleImageVertical}
-          resizeMode="cover"
-          placeholder={require('../assets/images/placeholder-outfit.png')}
-          showLoading={true}
-          onError={(e) => {
-            console.log('[Style Image Error]', { id: item.id, error: e });
-          }}
-          onLoad={() => {
-            console.log('[Style Image Loaded]', { id: item.id });
-          }}
-        />
-        <View style={styles.styleGradientVertical}>
-          <Text style={styles.styleTitleVertical} numberOfLines={2}>{item.title}</Text>
-          {item.user && <Text style={styles.styleUserText} numberOfLines={1}>Photo by {item.user}</Text>}
-        </View>
-      </TouchableOpacity>
-    );
-  }, [navigation]);
+  const renderStyleCard = useCallback(({ item }) => (
+    <StyleInspirationCard
+      item={item}
+      onPress={() => navigation.navigate(SCREENS.STYLE_INSPIRATION, {
+        styleId: item.id,
+        styleTitle: item.title,
+        unsplashLink: item.unsplashLink,
+      })}
+    />
+  ), [navigation]);
 
   const renderColorTrend = ({ item }) => (
     <TouchableOpacity 
@@ -929,15 +1037,13 @@ const HomeScreen = ({ navigation }) => {
           </View>
           
           {loadingSaved ? (
-            // Show skeleton/shimmer loading state for outfits
             <View style={styles.loadingOutfitsContainer}>
-              {[1, 2, 3].map((item) => (
-                <View key={`skeleton-${item}`} style={styles.skeletonOutfitCard}>
-                  <View style={styles.skeletonImage} />
-                  <View style={styles.skeletonDetails}>
-                    <View style={styles.skeletonTitle} />
-                    <View style={styles.skeletonDescription} />
-                    <View style={styles.skeletonScore} />
+              {[1, 2, 3].map((i) => (
+                <View key={`sk-${i}`} style={[thumbStyles.card, { marginLeft: i === 1 ? responsiveDims.horizontalPadding : 0 }]}>
+                  <View style={[thumbStyles.visual, { backgroundColor: '#eee' }]} />
+                  <View style={{ padding: 10 }}>
+                    <View style={{ height: 12, backgroundColor: '#eee', borderRadius: 6, marginBottom: 6 }} />
+                    <View style={{ height: 10, backgroundColor: '#f4f4f4', borderRadius: 6, width: '60%' }} />
                   </View>
                 </View>
               ))}
@@ -946,20 +1052,23 @@ const HomeScreen = ({ navigation }) => {
             <FlatList
               data={savedOutfits}
               keyExtractor={(item) => `saved-${item.id}`}
-              renderItem={renderOutfitCard}
+              renderItem={({ item }) => (
+                <OutfitThumbnailCard
+                  item={item}
+                  onPress={() => navigation.navigate(SCREENS.OUTFIT_DETAILS, { outfitId: item.id })}
+                />
+              )}
               horizontal
               showsHorizontalScrollIndicator={false}
-              contentContainerStyle={[styles.outfitList, {
-                paddingLeft: responsiveDims.horizontalPadding
-              }]}
+              contentContainerStyle={{ paddingHorizontal: responsiveDims.horizontalPadding, paddingVertical: 4 }}
               ListEmptyComponent={
-                <View style={styles.emptyListContainer}>
-                  <Text style={dynamicStyles.emptyListText}>No saved outfits yet. Save outfits you like for inspiration!</Text>
+                <View style={[styles.emptyListContainer, { paddingHorizontal: responsiveDims.horizontalPadding }]}>
+                  <Text style={dynamicStyles.emptyListText}>No saved outfits yet. Analyse an outfit and tap Save!</Text>
                   <TouchableOpacity
                     style={dynamicStyles.emptyListButton}
-                    onPress={() => navigation.navigate(SCREENS.STYLE_INSPIRATION)}
+                    onPress={() => navigation.navigate(SCREENS.CAMERA)}
                   >
-                    <Text style={dynamicStyles.emptyListButtonText}>Explore Inspirations</Text>
+                    <Text style={dynamicStyles.emptyListButtonText}>Analyse Outfit</Text>
                   </TouchableOpacity>
                 </View>
               }
