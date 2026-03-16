@@ -173,6 +173,7 @@ class OutfitResponse(BaseModel):
     id: int
     user_id: int
     image_url: str
+    local_photo_reference: Optional[str] = None
     occasion: Optional[str]
     is_favorite: bool
     analysis_confidence: Optional[float]
