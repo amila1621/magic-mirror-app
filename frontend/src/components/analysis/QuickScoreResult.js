@@ -274,13 +274,6 @@ const QuickScoreResult = ({
               start={{ x: 0, y: 0 }}
               end={{ x: 1, y: 0 }}
             >
-              <MaterialCommunityIcons name="crown-outline" size={24} color="white" />
-              <View style={styles.upgradeContent}>
-                <Text style={styles.upgradeTitle}>Want Detailed AI Insights?</Text>
-                <Text style={styles.upgradeDescription}>
-                  Get personalized recommendations, trend analysis, and styling tips
-                </Text>
-              </View>
               <View style={styles.upgradeAction}>
                 <Text style={styles.upgradeButtonText}>
                   Get Detailed Analysis
@@ -291,6 +284,9 @@ const QuickScoreResult = ({
                   </Text>
                 )}
               </View>
+              <Text style={styles.upgradeDescription}>
+                Get personalized recommendations, trend analysis, and styling tips
+              </Text>
             </LinearGradient>
           </TouchableOpacity>
         )}
@@ -515,31 +511,21 @@ const styles = StyleSheet.create({
     overflow: 'hidden'
   },
   upgradeGradient: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    padding: 20
-  },
-  upgradeContent: {
-    flex: 1,
-    marginHorizontal: 16
-  },
-  upgradeTitle: {
-    fontSize: 16,
-    fontWeight: '600',
-    color: 'white'
+    flexDirection: 'column',
+    padding: 20,
+    gap: 8
   },
   upgradeDescription: {
-    fontSize: 14,
-    color: 'rgba(255,255,255,0.9)',
-    marginTop: 4,
+    fontSize: 13,
+    color: 'rgba(255,255,255,0.85)',
     lineHeight: 18
   },
   upgradeAction: {
-    alignItems: 'flex-end'
+    alignItems: 'flex-start'
   },
   upgradeButtonText: {
-    fontSize: 14,
-    fontWeight: '600',
+    fontSize: 16,
+    fontWeight: '700',
     color: 'white'
   },
   quotaRemaining: {

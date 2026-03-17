@@ -1100,10 +1100,8 @@ const HomeScreen = ({ navigation }) => {
               renderItem={renderStyleCard}
               keyExtractor={(item, index) => `${item.id}-${index}`}
               numColumns={2}
-              columnWrapperStyle={styles.styleGridRow}
-              contentContainerStyle={[styles.styleListVertical, {
-                paddingHorizontal: responsiveDims.horizontalPadding
-              }]}
+              columnWrapperStyle={[styles.styleGridRow, { paddingHorizontal: responsiveDims.horizontalPadding }]}
+              contentContainerStyle={styles.styleListVertical}
               showsVerticalScrollIndicator={false}
               scrollEnabled={false}
               onEndReached={handleLoadMoreStyles}
@@ -1594,7 +1592,7 @@ const styles = StyleSheet.create({
   styleGridRow: {
     flex: 1,
     flexDirection: 'row',
-    justifyContent: 'space-around',
+    justifyContent: 'space-between',
   },
   styleCardVertical: {
     width: '48%', // Almost half width with a small gap

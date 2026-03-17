@@ -1,15 +1,24 @@
 import React, { useState } from 'react';
 import { View, Text, TouchableOpacity, StyleSheet } from 'react-native';
 import { COLORS } from '../constants/colors';
+import {
+  WardrobeIcon,
+  StyleIcon,
+  FilterIcon,
+  CalendarIcon,
+  ColorLensIcon,
+  FullBodyIcon,
+  SparkleIcon,
+} from '../utils/MaterialIcons';
 
 const CATEGORY_ICONS = {
-  layering:        '🧣',
-  accessories:     '⌚',
-  variation:       '🔄',
-  seasonal:        '🌤️',
-  color:           '🎨',
-  fit:             '📐',
-  experimentation: '✨',
+  layering:        WardrobeIcon,
+  accessories:     StyleIcon,
+  variation:       FilterIcon,
+  seasonal:        CalendarIcon,
+  color:           ColorLensIcon,
+  fit:             FullBodyIcon,
+  experimentation: SparkleIcon,
 };
 
 const PRIORITY_BORDER = {
@@ -44,17 +53,17 @@ const SuggestionsSection = ({ suggestions = [], style }) => {
       <Text style={styles.sectionTitle}>Styling Suggestions</Text>
 
       {visible.map((item, i) => {
-        const icon = CATEGORY_ICONS[item.category?.toLowerCase()] || '💡';
+        const IconComponent = CATEGORY_ICONS[item.category?.toLowerCase()] || SparkleIcon;
         return (
           <View
             key={i}
             style={[
               styles.card,
-              { borderLeftColor: PRIORITY_BORDER[item.priority] || '#E0E0E0', backgroundColor: PRIORITY_BG[item.priority] || '#FFFFFF' },
+              { borderColor: PRIORITY_BORDER[item.priority] || '#E0E0E0', backgroundColor: PRIORITY_BG[item.priority] || '#FFFFFF' },
             ]}
           >
             <View style={styles.cardHeader}>
-              <Text style={styles.icon}>{icon}</Text>
+              <IconComponent size={18} color={PRIORITY_BORDER[item.priority] || COLORS.text?.secondary || '#757575'} style={styles.icon} />
               <Text style={styles.cardTitle} numberOfLines={2}>{item.suggestion}</Text>
             </View>
             {item.reasoning ? (
@@ -81,9 +90,9 @@ const SuggestionsSection = ({ suggestions = [], style }) => {
 const styles = StyleSheet.create({
   container:    { marginBottom: 12 },
   sectionTitle: { fontSize: 15, fontWeight: '700', color: COLORS.text?.primary || '#333333', marginBottom: 10 },
-  card:         { borderLeftWidth: 4, borderRadius: 12, padding: 14, marginBottom: 8 },
+  card:         { borderWidth: 1, borderRadius: 12, padding: 14, marginBottom: 8 },
   cardHeader:   { flexDirection: 'row', alignItems: 'flex-start', marginBottom: 6 },
-  icon:         { fontSize: 18, marginRight: 10, marginTop: 1 },
+  icon:         { marginRight: 10, marginTop: 1 },
   cardTitle:    { flex: 1, fontSize: 14, fontWeight: '600', color: COLORS.text?.primary || '#333333', lineHeight: 20 },
   reasoning:    { fontSize: 13, color: COLORS.text?.secondary || '#757575', lineHeight: 18, marginLeft: 28 },
   showMore:     { alignItems: 'center', paddingVertical: 10 },

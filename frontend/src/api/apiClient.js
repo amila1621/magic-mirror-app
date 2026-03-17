@@ -69,7 +69,7 @@ const getBaseUrl = () => {
       return url;
     }
   }
-  const fallback = 'http://localhost:8000/api/v1';
+  const fallback = 'https://api.magicmirror.live/api/v1';
   Logger.log('Using final fallback URL:', fallback);
   return fallback;
 };

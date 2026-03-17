@@ -1,19 +1,25 @@
 import React from 'react';
 import { View, Text, StyleSheet } from 'react-native';
 import { COLORS } from '../constants/colors';
+import {
+  WardrobeIcon,
+  StyleIcon,
+  ShoppingIcon,
+  FullBodyIcon,
+} from '../utils/MaterialIcons';
 
 const CATEGORY_ICONS = {
-  top:       '👔',
-  tops:      '👔',
-  bottom:    '👖',
-  bottoms:   '👖',
-  footwear:  '👞',
-  outerwear: '🧥',
-  accessory: '⌚',
-  accessories: '⌚',
-  dress:     '👗',
-  bag:       '👜',
-  hat:       '🎩',
+  top:         WardrobeIcon,
+  tops:        WardrobeIcon,
+  bottom:      WardrobeIcon,
+  bottoms:     WardrobeIcon,
+  dress:       WardrobeIcon,
+  outerwear:   WardrobeIcon,
+  footwear:    FullBodyIcon,
+  accessory:   StyleIcon,
+  accessories: StyleIcon,
+  hat:         StyleIcon,
+  bag:         ShoppingIcon,
 };
 
 /**
@@ -26,7 +32,7 @@ const CATEGORY_ICONS = {
  * @param {object} style - Optional container style override
  */
 const DetectedItemBadge = ({ category, type, color, color_hex, confidence, style }) => {
-  const icon = CATEGORY_ICONS[category?.toLowerCase()] || '👕';
+  const IconComponent = CATEGORY_ICONS[category?.toLowerCase()] || WardrobeIcon;
   const label = type
     ? type.replace(/_/g, ' ').replace(/\b\w/g, c => c.toUpperCase())
     : category;
@@ -35,7 +41,7 @@ const DetectedItemBadge = ({ category, type, color, color_hex, confidence, style
 
   return (
     <View style={[styles.container, style]}>
-      <Text style={styles.icon}>{icon}</Text>
+      <IconComponent size={20} color={COLORS.primary || '#FF8370'} style={styles.icon} />
       <Text style={styles.label} numberOfLines={1}>{label}</Text>
       {(color || isValidHex) && (
         <View style={styles.colorRow}>
@@ -56,7 +62,7 @@ const DetectedItemBadge = ({ category, type, color, color_hex, confidence, style
 
 const styles = StyleSheet.create({
   container:  { flexDirection: 'row', alignItems: 'center', paddingVertical: 7, paddingHorizontal: 2 },
-  icon:       { fontSize: 20, marginRight: 10 },
+  icon:       { marginRight: 10 },
   label:      { flex: 1, fontSize: 14, color: COLORS.text?.primary || '#333333' },
   colorRow:   { flexDirection: 'row', alignItems: 'center', marginLeft: 8 },
   swatch:     { width: 12, height: 12, borderRadius: 6, marginRight: 5, borderWidth: 1, borderColor: 'rgba(0,0,0,0.12)' },

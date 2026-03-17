@@ -126,7 +126,7 @@ const DetailedAnalysisScreen = ({ navigation, route }) => {
                 disabled={saving}
               >
                 <Text style={styles.saveBtnText}>
-                  {saving ? 'Saving…' : '🔖 Save to Lookbook'}
+                  {saving ? 'Saving…' : 'Save to Lookbook'}
                 </Text>
               </TouchableOpacity>
             </View>
