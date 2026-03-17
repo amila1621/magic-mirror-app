@@ -15,13 +15,13 @@ export const PREMIUM_BANNERS = {
         active: false,
     },
     
-    // Welcome message for new users
+    // Welcome message for new users (beta)
     welcome: {
         id: 'welcome',
-        title: 'Welcome to Fashion Insight!',
-        description: 'Discover your personal style and get outfit recommendations',
+        title: 'Welcome!',
+        description: 'We\'re in beta — try all features free! Love it? Fund us and help us grow ❤️',
         backgroundColor: COLORS.deepTeal,
-        buttonText: 'Get Started',
+        buttonText: 'Fund Us on PayPal',
         active: true,
     },
     

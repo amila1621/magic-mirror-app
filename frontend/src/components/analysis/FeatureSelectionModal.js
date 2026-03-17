@@ -11,7 +11,7 @@ import {
 } from 'react-native';
 import { BlurView } from 'expo-blur';
 import { LinearGradient } from 'expo-linear-gradient';
-import { Ionicons } from '@expo/vector-icons';
+import { MaterialCommunityIcons } from '@expo/vector-icons';
 import { COLORS } from '../../constants/colors';
 import Logger from '../../utils/logger';
 import MultiAIAnalysisApi from '../../api/multiAIAnalysisApi';
@@ -22,7 +22,7 @@ const FEATURE_TYPES = {
   QUICK_SCORE: {
     id: 'quick_score',
     title: 'Quick Score',
-    icon: 'flash',
+    icon: 'flash',         // mdi:flash
     description: 'Instant outfit rating and basic tips',
     processingTime: '~1 sec',
     tier: 'FREE',
@@ -33,7 +33,7 @@ const FEATURE_TYPES = {
   DETAILED_ANALYSIS: {
     id: 'detailed_analysis',
     title: 'Detailed Analysis',
-    icon: 'document-text',
+    icon: 'clipboard-text-outline',
     description: 'AI stylist insights and recommendations',
     processingTime: '~4 sec',
     tier: 'PREMIUM',
@@ -44,7 +44,7 @@ const FEATURE_TYPES = {
   STYLE_SEARCH: {
     id: 'style_search',
     title: 'Style Search',
-    icon: 'search',
+    icon: 'image-search-outline',
     description: 'Find similar outfits and inspiration',
     processingTime: '~2 sec',
     tier: 'FREE',
@@ -55,7 +55,7 @@ const FEATURE_TYPES = {
   VIRTUAL_TRYON: {
     id: 'virtual_tryon',
     title: 'Virtual Try-On',
-    icon: 'body',
+    icon: 'hanger',
     description: 'See how items look on you',
     processingTime: '~15 sec',
     tier: 'PREMIUM',
@@ -175,7 +175,7 @@ const FeatureSelectionModal = ({
         >
           <View style={styles.featureHeader}>
             <View style={styles.featureIconContainer}>
-              <Ionicons 
+              <MaterialCommunityIcons 
                 name={feature.icon} 
                 size={24} 
                 color="white" 
@@ -224,7 +224,7 @@ const FeatureSelectionModal = ({
           <View style={styles.featureList}>
             {feature.features.slice(0, 2).map((item, index) => (
               <View key={index} style={styles.featureItem}>
-                <Ionicons name="checkmark-circle" size={14} color="white" />
+                <MaterialCommunityIcons name="check-circle" size={14} color="white" />
                 <Text style={styles.featureItemText}>{item}</Text>
               </View>
             ))}
@@ -235,7 +235,7 @@ const FeatureSelectionModal = ({
           
           {isUnavailable && (
             <View style={styles.unavailableOverlay}>
-              <Ionicons 
+              <MaterialCommunityIcons 
                 name={availability.reason === 'premium_required' ? 'diamond' : 'time'} 
                 size={20} 
                 color="white" 
@@ -261,7 +261,7 @@ const FeatureSelectionModal = ({
         <View style={styles.header}>
           <Text style={styles.title}>Choose Your Analysis</Text>
           <TouchableOpacity onPress={onClose} style={styles.closeButton}>
-            <Ionicons name="close" size={24} color={COLORS.text} />
+            <MaterialCommunityIcons name="close" size={24} color={COLORS.text} />
           </TouchableOpacity>
         </View>
         
@@ -287,14 +287,14 @@ const FeatureSelectionModal = ({
                   start={{ x: 0, y: 0 }}
                   end={{ x: 1, y: 0 }}
                 >
-                  <Ionicons name="diamond" size={24} color="white" />
+                  <MaterialCommunityIcons name="crown-outline" size={24} color="white" />
                   <View style={styles.upgradeContent}>
                     <Text style={styles.upgradeTitle}>Unlock Premium Features</Text>
                     <Text style={styles.upgradeDescription}>
                       Get unlimited detailed analysis and virtual try-on
                     </Text>
                   </View>
-                  <Ionicons name="arrow-forward" size={20} color="white" />
+                  <MaterialCommunityIcons name="arrow-right" size={20} color="white" />
                 </LinearGradient>
               </TouchableOpacity>
             )}

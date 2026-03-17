@@ -2,7 +2,7 @@ import { create } from 'zustand';
 import { persist } from 'zustand/middleware';
 import secureZustandStorage from '../../utils/secureZustandStorage';
 import Logger from '../../utils/logger';
-import outfitApi from '../../api/outfitApi';
+import MultiAIAnalysisApi from '../../api/multiAIAnalysisApi';
 
 // Feature types and their properties
 export const FEATURE_TYPES = {
@@ -67,7 +67,7 @@ const useQuotaStore = create(
         quick_score: { used: 0, limit: 10, period: 'daily', resetAt: null },
         detailed_analysis: { used: 0, limit: 3, period: 'monthly', resetAt: null },
         style_search: { used: 0, limit: 20, period: 'daily', resetAt: null },
-        virtual_tryon: { used: 0, limit: 10, period: 'monthly', resetAt: null }
+        virtual_tryon: { used: 0, limit: 0, period: 'monthly', resetAt: null }  // 0 = not available on free tier
       },
       isLoading: false,
       lastUpdated: null,
@@ -81,35 +81,40 @@ const useQuotaStore = create(
         set({ isLoading: true, error: null });
         try {
           Logger.log('Initializing quotas from API...');
-          const response = await outfitApi.getUserQuotas();
-          const quotasData = response?.data?.quotas || {};
-          
-          // Merge with defaults and calculate reset times
-          const updatedQuotas = {};
-          for (const [featureId, featureInfo] of Object.entries(FEATURE_TYPES)) {
-            const apiData = quotasData[featureId] || {};
-            const currentQuota = get().quotas[featureId] || {};
-            
+          const statusData = await MultiAIAnalysisApi.getQuotaStatus();
+          // Backend returns { quotas: [...], user_id, ... } — convert array to keyed object
+          const quotasArray = statusData?.quotas || [];
+
+          const updatedQuotas = { ...get().quotas };
+          for (const apiData of quotasArray) {
+            const featureId = apiData.feature_type;
+            const featureInfo = getFeatureType(featureId);
+            if (!featureId) continue;
+
+            const nextResetMs = apiData.next_reset
+              ? new Date(apiData.next_reset).getTime()
+              : get().calculateResetTime(featureInfo?.period || 'daily');
+
             updatedQuotas[featureId] = {
-              used: apiData.used || currentQuota.used || 0,
-              limit: apiData.limit || featureInfo.defaultLimit,
-              period: apiData.period || featureInfo.period,
-              resetAt: currentQuota.resetAt || get().calculateResetTime(featureInfo.period)
+              used: apiData.used_count ?? updatedQuotas[featureId]?.used ?? 0,
+              limit: apiData.quota_limit ?? featureInfo?.defaultLimit ?? updatedQuotas[featureId]?.limit ?? 0,
+              period: apiData.reset_period ?? featureInfo?.period ?? 'daily',
+              resetAt: nextResetMs
             };
           }
-          
-          set({ 
+
+          set({
             quotas: updatedQuotas,
             isLoading: false,
             lastUpdated: Date.now()
           });
-          
+
           Logger.log('Quotas initialized successfully:', updatedQuotas);
         } catch (error) {
           Logger.error('Failed to initialize quotas:', error);
-          set({ 
+          set({
             error: error.message,
-            isLoading: false 
+            isLoading: false
           });
         }
       },
@@ -277,21 +282,42 @@ const useQuotaStore = create(
       updateSubscriptionTier: (tier) => {
         set({ subscriptionTier: tier });
         Logger.log(`Subscription tier updated to: ${tier}`);
-        
-        // Update quota limits based on subscription tier
+
         if (tier === 'premium') {
           get().upgradeQuotaLimits();
+        } else {
+          get().resetQuotaLimitsToFree();
         }
+      },
+
+      // Reset quota limits to free tier defaults
+      resetQuotaLimitsToFree: () => {
+        const freeLimits = {
+          quick_score: 5,
+          detailed_analysis: 3,
+          style_search: 10,
+          virtual_tryon: 0,
+        };
+        const currentQuotas = get().quotas;
+        const updatedQuotas = {};
+        for (const [featureId, quota] of Object.entries(currentQuotas)) {
+          updatedQuotas[featureId] = {
+            ...quota,
+            limit: freeLimits[featureId] ?? quota.limit,
+          };
+        }
+        set({ quotas: updatedQuotas });
+        Logger.log('Quota limits reset to free tier');
       },
 
       // Upgrade quota limits for premium users
       upgradeQuotaLimits: () => {
         const currentQuotas = get().quotas;
         const premiumLimits = {
-          quick_score: 50, // Increased from 10
-          detailed_analysis: 20, // Increased from 3
-          style_search: 100, // Increased from 20
-          virtual_tryon: 50 // Increased from 10
+          quick_score: 999,
+          detailed_analysis: 999,
+          style_search: 999,
+          virtual_tryon: 10
         };
 
         const updatedQuotas = {};

@@ -6,130 +6,215 @@ import {
   SafeAreaView,
   TouchableOpacity,
   ScrollView,
-  Image
+  Image,
+  ActivityIndicator,
+  Linking,
 } from 'react-native';
+import { useStripe } from '@stripe/stripe-react-native';
 import { COLORS } from '../../constants/colors';
-import { BackIcon, CheckIcon } from '../../utils/Icons';
+import { CheckIcon } from '../../utils/Icons';
 import { AppHeader } from '../../components/common';
+import useAuthStore from '../../store/zustand/authStore';
+import subscriptionApi from '../../api/subscriptionApi';
+import { PAYPAL_ME_URL } from '@env';
+import { BETA_MODE } from '../../constants/betaConfig';
 
 const SubscriptionScreen = ({ navigation }) => {
-  const [selectedPlan, setSelectedPlan] = useState('monthly');
+  const [selectedPlan, setSelectedPlan] = useState('yearly');
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState(null);
+
+  const { user, updateSubscription } = useAuthStore();
+  const { initPaymentSheet, presentPaymentSheet } = useStripe();
+
+  const isPremium = user?.is_premium === true;
 
   const plans = {
     monthly: {
       price: '$4.99',
       period: 'month',
       discount: null,
-      billingCycle: 'monthly'
+      billingCycle: 'monthly',
     },
     yearly: {
       price: '$49.99',
       period: 'year',
       discount: '16%',
-      billingCycle: 'annually'
-    }
+      billingCycle: 'annually',
+    },
   };
 
-  // Premium features
   const features = [
     {
       title: 'Unlimited outfit analyses',
-      description: 'Analyze as many outfits as you want with no daily limits'
+      description: 'Analyze as many outfits as you want with no daily limits',
     },
     {
       title: 'Advanced color harmony',
-      description: 'Get detailed color theory analysis for perfect matching'
+      description: 'Get detailed color theory analysis for perfect matching',
     },
     {
       title: 'Personalized style recommendations',
-      description: 'Receive recommendations tailored to your preferences'
+      description: 'Receive recommendations tailored to your preferences',
     },
     {
       title: 'Seasonal trend reports',
-      description: 'Stay ahead with exclusive trend forecasting'
+      description: 'Stay ahead with exclusive trend forecasting',
     },
     {
       title: 'Ad-free experience',
-      description: 'Enjoy the app without any advertisements'
-    }
+      description: 'Enjoy the app without any advertisements',
+    },
   ];
+
+  const handleSubscribe = async () => {
+    setLoading(true);
+    setError(null);
+    try {
+      // 1. Get client_secret from backend
+      const { client_secret } = await subscriptionApi.createPaymentIntent(selectedPlan);
+
+      // 2. Initialize Payment Sheet
+      const { error: initError } = await initPaymentSheet({
+        paymentIntentClientSecret: client_secret,
+        merchantDisplayName: 'Fashion Insight',
+        style: 'alwaysLight',
+      });
+      if (initError) {
+        setError(initError.message);
+        setLoading(false);
+        return;
+      }
+
+      // 3. Present Payment Sheet — Stripe handles card input securely
+      const { error: payError } = await presentPaymentSheet();
+      if (payError) {
+        if (payError.code !== 'Canceled') {
+          setError(payError.message);
+        }
+        setLoading(false);
+        return;
+      }
+
+      // 4. Payment confirmed by Stripe — update local state immediately.
+      // The webhook will sync is_premium on the backend asynchronously.
+      updateSubscription('premium');
+      navigation.goBack();
+    } catch (err) {
+      setError(err?.message || 'Payment failed. Please try again.');
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const handleManageSubscription = async () => {
+    try {
+      const { url } = await subscriptionApi.getPortalUrl();
+      await Linking.openURL(url);
+    } catch (err) {
+      setError('Could not open subscription management portal.');
+    }
+  };
+
+  const handleFundUs = async () => {
+    const url = PAYPAL_ME_URL || 'https://paypal.me';
+    await Linking.openURL(url);
+  };
 
   return (
     <SafeAreaView style={styles.container}>
-    <AppHeader
-      title="Premium Subscription"
-      onBackPress={() => navigation.goBack()}
-      backgroundColor={COLORS.primary}
-    />
+      <AppHeader
+        title="Premium Subscription"
+        onBackPress={() => navigation.goBack()}
+        backgroundColor={COLORS.primary}
+      />
 
       <ScrollView contentContainerStyle={styles.content}>
         <View style={styles.premiumBadge}>
-          <Image 
-            source={require('../../assets/images/premium-badge.png')} 
+          <Image
+            source={require('../../assets/images/premium-badge.png')}
             style={styles.premiumIcon}
           />
           <Text style={styles.premiumTitle}>Fashion Insight Premium</Text>
         </View>
 
-        <Text style={styles.tagline}>
-          Unlock your full fashion potential
-        </Text>
+        <Text style={styles.tagline}>Unlock your full fashion potential</Text>
 
-        {/* Plan Selection */}
-        <View style={styles.planSelectionContainer}>
-          <TouchableOpacity
-            style={[
-              styles.planOption,
-              selectedPlan === 'monthly' && styles.selectedPlan
-            ]}
-            onPress={() => setSelectedPlan('monthly')}
-          >
-            <Text style={[
-              styles.planTitle,
-              selectedPlan === 'monthly' && styles.selectedPlanText
-            ]}>
-              Monthly
-            </Text>
-            <Text style={[
-              styles.planPrice,
-              selectedPlan === 'monthly' && styles.selectedPlanText
-            ]}>
-              {plans.monthly.price}/{plans.monthly.period}
-            </Text>
-          </TouchableOpacity>
+        {error ? (
+          <Text style={styles.errorText}>{error}</Text>
+        ) : null}
 
-          <TouchableOpacity
-            style={[
-              styles.planOption,
-              selectedPlan === 'yearly' && styles.selectedPlan
-            ]}
-            onPress={() => setSelectedPlan('yearly')}
-          >
-            <View style={styles.planTitleContainer}>
-              <Text style={[
-                styles.planTitle,
-                selectedPlan === 'yearly' && styles.selectedPlanText
-              ]}>
-                Yearly
-              </Text>
-              {plans.yearly.discount && (
-                <View style={styles.discountBadge}>
-                  <Text style={styles.discountText}>Save {plans.yearly.discount}</Text>
+        {!isPremium && (
+          <>
+            {/* Plan Selection */}
+            <View style={styles.planSelectionContainer}>
+              <TouchableOpacity
+                style={[
+                  styles.planOption,
+                  selectedPlan === 'monthly' && styles.selectedPlan,
+                ]}
+                onPress={() => setSelectedPlan('monthly')}
+                activeOpacity={0.8}
+              >
+                <Text
+                  style={[
+                    styles.planTitle,
+                    selectedPlan === 'monthly' && styles.selectedPlanText,
+                  ]}
+                >
+                  Monthly
+                </Text>
+                <Text
+                  style={[
+                    styles.planPrice,
+                    selectedPlan === 'monthly' && styles.selectedPlanText,
+                  ]}
+                >
+                  {plans.monthly.price}/{plans.monthly.period}
+                </Text>
+              </TouchableOpacity>
+
+              <TouchableOpacity
+                style={[
+                  styles.planOption,
+                  selectedPlan === 'yearly' && styles.selectedPlan,
+                ]}
+                onPress={() => setSelectedPlan('yearly')}
+                activeOpacity={0.8}
+              >
+                <View style={styles.planTitleContainer}>
+                  <Text
+                    style={[
+                      styles.planTitle,
+                      selectedPlan === 'yearly' && styles.selectedPlanText,
+                    ]}
+                  >
+                    Yearly
+                  </Text>
+                  {plans.yearly.discount ? (
+                    <View style={styles.discountBadge}>
+                      <Text style={styles.discountText}>
+                        Save {plans.yearly.discount}
+                      </Text>
+                    </View>
+                  ) : null}
                 </View>
-              )}
+                <Text
+                  style={[
+                    styles.planPrice,
+                    selectedPlan === 'yearly' && styles.selectedPlanText,
+                  ]}
+                >
+                  {plans.yearly.price}/{plans.yearly.period}
+                </Text>
+              </TouchableOpacity>
             </View>
-            <Text style={[
-              styles.planPrice,
-              selectedPlan === 'yearly' && styles.selectedPlanText
-            ]}>
-              {plans.yearly.price}/{plans.yearly.period}
-            </Text>
-          </TouchableOpacity>
-        </View>
 
-        <Text style={styles.billingInfo}>
-          You'll be billed {plans[selectedPlan].billingCycle}. Cancel anytime.
-        </Text>
+            <Text style={styles.billingInfo}>
+              You'll be billed {plans[selectedPlan].billingCycle}. Cancel anytime.
+            </Text>
+          </>
+        )}
 
         {/* Features List */}
         <View style={styles.featuresContainer}>
@@ -148,22 +233,66 @@ const SubscriptionScreen = ({ navigation }) => {
           ))}
         </View>
 
-        {/* Subscribe Button */}
-        <TouchableOpacity style={styles.subscribeButton}>
-          <Text style={styles.subscribeButtonText}>Subscribe Now</Text>
-        </TouchableOpacity>
+        {isPremium ? (
+          <>
+            <Text style={styles.billingInfo}>
+              You are subscribed to Fashion Insight Premium.
+            </Text>
+            <TouchableOpacity
+              style={styles.subscribeButton}
+              onPress={handleManageSubscription}
+              activeOpacity={0.8}
+            >
+              <Text style={styles.subscribeButtonText}>Manage Subscription</Text>
+            </TouchableOpacity>
+          </>
+        ) : BETA_MODE ? (
+          <>
+            <View style={styles.betaBanner}>
+              <Text style={styles.betaTitle}>🚀 Beta Version</Text>
+              <Text style={styles.betaText}>
+                We're currently in beta and subscriptions are not yet active.
+                If you love the app and want to support its development, consider funding us!
+              </Text>
+            </View>
 
-        {/* Terms and Conditions */}
-        <Text style={styles.termsText}>
-          By subscribing, you agree to our Terms of Service and Privacy Policy. 
-          Your subscription will automatically renew unless canceled at least 24 hours 
-          before the end of the current period.
-        </Text>
+            <TouchableOpacity
+              style={styles.fundButton}
+              onPress={handleFundUs}
+              activeOpacity={0.8}
+            >
+              <Text style={styles.fundButtonText}>❤️ Fund Us on PayPal</Text>
+            </TouchableOpacity>
 
-        {/* Restore Purchases */}
-        <TouchableOpacity style={styles.restoreButton}>
-          <Text style={styles.restoreButtonText}>Restore Purchases</Text>
-        </TouchableOpacity>
+            <Text style={styles.termsText}>
+              You'll be notified when premium subscriptions launch. Thank you for being an early supporter!
+            </Text>
+          </>
+        ) : (
+          <>
+            <TouchableOpacity
+              style={[
+                styles.subscribeButton,
+                loading && styles.subscribeButtonDisabled,
+              ]}
+              onPress={handleSubscribe}
+              disabled={loading}
+              activeOpacity={0.8}
+            >
+              {loading ? (
+                <ActivityIndicator size="small" color={COLORS.white} />
+              ) : (
+                <Text style={styles.subscribeButtonText}>Subscribe Now</Text>
+              )}
+            </TouchableOpacity>
+
+            <Text style={styles.termsText}>
+              By subscribing, you agree to our Terms of Service and Privacy Policy.
+              Your subscription will automatically renew unless canceled at least 24 hours
+              before the end of the current period.
+            </Text>
+          </>
+        )}
       </ScrollView>
     </SafeAreaView>
   );
@@ -220,6 +349,13 @@ const styles = StyleSheet.create({
     color: COLORS.text.secondary,
     marginBottom: 24,
     textAlign: 'center',
+  },
+  errorText: {
+    color: COLORS.error || '#E53935',
+    fontSize: 14,
+    textAlign: 'center',
+    marginBottom: 16,
+    paddingHorizontal: 8,
   },
   planSelectionContainer: {
     flexDirection: 'row',
@@ -339,7 +475,10 @@ const styles = StyleSheet.create({
     paddingVertical: 16,
     width: '100%',
     alignItems: 'center',
-    marginBottom: 16,
+    marginBottom: 12,
+  },
+  subscribeButtonDisabled: {
+    opacity: 0.6,
   },
   subscribeButtonText: {
     fontSize: 16,
@@ -354,14 +493,38 @@ const styles = StyleSheet.create({
     marginBottom: 16,
     lineHeight: 18,
   },
-  restoreButton: {
-    paddingVertical: 8,
-    marginBottom: 24,
+  betaBanner: {
+    backgroundColor: '#FFF8E7',
+    borderWidth: 1,
+    borderColor: '#FFD700',
+    borderRadius: 12,
+    padding: 16,
+    width: '100%',
+    marginBottom: 20,
   },
-  restoreButtonText: {
-    fontSize: 14,
-    color: COLORS.primary,
-    fontWeight: '500',
+  betaTitle: {
+    fontSize: 16,
+    fontWeight: '700',
+    color: '#333',
+    marginBottom: 6,
+  },
+  betaText: {
+    fontSize: 13,
+    color: '#555',
+    lineHeight: 20,
+  },
+  fundButton: {
+    backgroundColor: '#009CDE',
+    borderRadius: 12,
+    paddingVertical: 16,
+    width: '100%',
+    alignItems: 'center',
+    marginBottom: 12,
+  },
+  fundButtonText: {
+    fontSize: 16,
+    fontWeight: 'bold',
+    color: COLORS.white,
   },
 });
 

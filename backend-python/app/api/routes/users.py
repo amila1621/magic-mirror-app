@@ -331,45 +331,6 @@ async def get_activity_history(
     return [OutfitResponse.model_validate(outfit) for outfit in outfits]
 
 
-@router.post(
-    "/upgrade",
-    response_model=Dict[str, Any],
-    summary="Upgrade to premium",
-    description="Upgrade current user to premium subscription"
-)
-async def upgrade_to_premium(
-    current_user: User = Depends(get_current_user),
-    db: AsyncSession = Depends(get_db)
-):
-    """Upgrade user to premium subscription"""
-    
-    if current_user.is_premium:
-        raise HTTPException(
-            status_code=status.HTTP_400_BAD_REQUEST,
-            detail="User is already premium"
-        )
-    
-    # In a real implementation, you would:
-    # 1. Process payment with Stripe/other payment processor
-    # 2. Update user's premium status
-    # 3. Set expiration date
-    # 4. Send confirmation email
-    
-    # For now, just mark as premium
-    current_user.is_premium = True
-    await db.commit()
-    
-    return {
-        "message": "Successfully upgraded to premium",
-        "is_premium": True,
-        "features_unlocked": [
-            "Unlimited outfit analyses",
-            "Advanced style recommendations",
-            "Wardrobe organization tools",
-            "Premium support"
-        ]
-    }
-
 
 @router.get(
     "/preferences/recommendations",

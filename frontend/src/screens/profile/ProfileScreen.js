@@ -8,29 +8,38 @@ import {
   Image,
   Switch,
   SafeAreaView,
-  Alert
+  Alert,
 } from 'react-native';
 import { useFocusEffect, useNavigation } from '@react-navigation/native';
+import { MaterialCommunityIcons } from '@expo/vector-icons';
 import { SCREENS } from '../../constants/routes';
 import { LIGHT_THEME } from '../../constants/colors';
 import { useTheme } from '../../utils/ThemeContext';
 import { useAuthStore } from '../../store/zustand';
+import useQuotaStore, { FEATURE_TYPES } from '../../store/zustand/quotaStore';
 import { authApi, userApi } from '../../api';
 import notificationService from '../../services/notificationService';
-import { 
-  BackIcon, 
+import {
+  BackIcon,
   LogoutIcon,
-  HistoryIcon,
-  LookbookIcon,
   SettingsIcon,
   IDIcon
 } from '../../utils/MaterialIcons';
 import { AppHeader } from '../../components';
 
+// better-icons suggestions (mdi collection) mapped to MaterialCommunityIcons
+const FEATURE_ICONS = {
+  quick_score:        { name: 'flash',                    color: '#FF8370' },
+  detailed_analysis:  { name: 'clipboard-text-outline',   color: '#C64B8C' },
+  style_search:       { name: 'image-search-outline',     color: '#006D77' },
+  virtual_tryon:      { name: 'hanger',                   color: '#C64B8C' },
+};
+
 const ProfileScreen = () => {
   const navigation = useNavigation();
   const { user: authUser, logout, updateUser } = useAuthStore();
   const { theme, isDarkMode } = useTheme();
+  const { quotas, getRemainingQuota, requiresUpgrade, getTimeUntilReset } = useQuotaStore();
   
   // Initialize local state with auth user data or fallback to default values
   const [user, setUser] = useState({
@@ -54,10 +63,10 @@ const ProfileScreen = () => {
         const profileData = await userApi.getProfile();
         const userData = profileData.data || profileData;
         
-        // Map subscription_type to subscription for frontend compatibility
+        // Always derive subscription from is_premium flag returned by the API
         const mappedUserData = {
           ...userData,
-          subscription: userData.subscription_type || userData.subscription || 'free'
+          subscription: userData.is_premium ? 'premium' : 'free',
         };
         
         // Ensure we update all user fields including activity data
@@ -356,16 +365,6 @@ const ProfileScreen = () => {
       fontSize: 14,
       color: theme.text.secondary,
     },
-    historyButtonText: {
-      fontSize: 14,
-      fontWeight: '600',
-      color: theme.primary,
-    },
-    lookbookButtonText: {
-      fontSize: 14,
-      fontWeight: '600',
-      color: theme.primary,
-    },
     stylePreferenceText: {
       fontSize: 14,
       fontWeight: '500',
@@ -430,13 +429,14 @@ const ProfileScreen = () => {
           </View>
           
           {user.subscription !== 'premium' && (
-            <TouchableOpacity 
+            <TouchableOpacity
               style={dynamicStyles.upgradeButton}
               onPress={() => navigation.navigate(SCREENS.SUBSCRIPTION)}
             >
               <Text style={dynamicStyles.upgradeButtonText}>Upgrade to Premium</Text>
             </TouchableOpacity>
           )}
+
         </View>
         
         {/* Usage Stats Section */}
@@ -457,22 +457,58 @@ const ProfileScreen = () => {
             </View>
           </View>
           
-          <View style={styles.buttonRow}>
-            <TouchableOpacity 
-              style={styles.historyButton}
-              onPress={() => navigation.navigate(SCREENS.HISTORY)}
-            >
-              <HistoryIcon size={18} color={theme.primary} style={styles.buttonIcon} />
-              <Text style={dynamicStyles.historyButtonText}>View History</Text>
-            </TouchableOpacity>
-            
-            <TouchableOpacity 
-              style={styles.lookbookButton}
-              onPress={() => navigation.navigate(SCREENS.LOOKBOOK)}
-            >
-              <LookbookIcon size={18} color={theme.primary} style={styles.buttonIcon} />
-              <Text style={dynamicStyles.lookbookButtonText}>My Lookbook</Text>
-            </TouchableOpacity>
+          {/* Remaining Feature Usage */}
+          <Text style={styles.sectionSubtitle}>Remaining uses this period</Text>
+          <View style={styles.quotaGrid}>
+            {Object.values(FEATURE_TYPES).map((feature) => {
+              const isLocked = requiresUpgrade(feature.id);
+              const quota = quotas[feature.id];
+              const remaining = getRemainingQuota(feature.id);
+              const total = quota?.limit ?? feature.defaultLimit;
+              const usedPct = total > 0 ? Math.min(100, ((total - remaining) / total) * 100) : 100;
+              const timeLeft = getTimeUntilReset(feature.id);
+
+              const featureIcon = FEATURE_ICONS[feature.id];
+
+              return (
+                <View key={feature.id} style={[styles.quotaCard, isLocked && styles.quotaCardLocked]}>
+                  <MaterialCommunityIcons
+                    name={featureIcon?.name ?? 'star-outline'}
+                    size={24}
+                    color={isLocked ? LIGHT_THEME.text.secondary : featureIcon?.color}
+                    style={styles.quotaCardIcon}
+                  />
+                  <Text style={[styles.quotaCardName, isLocked && styles.quotaCardNameDim]} numberOfLines={1}>
+                    {feature.name}
+                  </Text>
+                  {isLocked ? (
+                    <View style={styles.quotaCardLockRow}>
+                      <MaterialCommunityIcons name="lock-outline" size={12} color={LIGHT_THEME.text.secondary} />
+                      <Text style={styles.quotaCardLockLabel}> Premium</Text>
+                    </View>
+                  ) : (
+                    <>
+                      <Text style={[styles.quotaCardCount, remaining === 0 && styles.quotaCardCountEmpty]}>
+                        {remaining}
+                        <Text style={styles.quotaCardTotal}> / {total}</Text>
+                      </Text>
+                      <View style={styles.quotaBarBg}>
+                        <View
+                          style={[
+                            styles.quotaBarFill,
+                            { width: `${usedPct}%` },
+                            remaining === 0 && styles.quotaBarFillEmpty
+                          ]}
+                        />
+                      </View>
+                      <Text style={styles.quotaCardReset}>
+                        {timeLeft ? `Resets in ${timeLeft}` : `Per ${feature.period}`}
+                      </Text>
+                    </>
+                  )}
+                </View>
+              );
+            })}
           </View>
         </View>
         
@@ -675,6 +711,18 @@ const styles = StyleSheet.create({
     fontWeight: '600',
     color: LIGHT_THEME.white,
   },
+  fundUsButton: {
+    marginTop: 10,
+    paddingHorizontal: 20,
+    paddingVertical: 10,
+    backgroundColor: '#009CDE',
+    borderRadius: 8,
+  },
+  fundUsButtonText: {
+    fontSize: 14,
+    fontWeight: '600',
+    color: '#FFFFFF',
+  },
   section: {
     backgroundColor: LIGHT_THEME.white,
     borderRadius: 12,
@@ -716,39 +764,77 @@ const styles = StyleSheet.create({
     width: 1,
     backgroundColor: LIGHT_THEME.lightGray,
   },
-  buttonRow: {
+  quotaGrid: {
     flexDirection: 'row',
-    justifyContent: 'space-between',
+    flexWrap: 'wrap',
+    gap: 10,
+    marginTop: 4,
   },
-  historyButton: {
+  quotaCard: {
     flex: 1,
-    paddingVertical: 12,
-    backgroundColor: LIGHT_THEME.white,
-    borderRadius: 8,
-    alignItems: 'center',
-    marginRight: 8,
+    minWidth: '45%',
+    backgroundColor: '#FAFAFA',
+    borderRadius: 10,
+    padding: 12,
     borderWidth: 1,
-    borderColor: LIGHT_THEME.primary,
+    borderColor: LIGHT_THEME.lightGray,
   },
-  historyButtonText: {
-    fontSize: 14,
+  quotaCardLocked: {
+    opacity: 0.55,
+  },
+  quotaCardIcon: {
+    marginBottom: 6,
+  },
+  quotaCardName: {
+    fontSize: 11,
     fontWeight: '600',
-    color: LIGHT_THEME.primary,
+    color: LIGHT_THEME.text.primary,
+    marginBottom: 6,
   },
-  lookbookButton: {
-    flex: 1,
-    paddingVertical: 12,
-    backgroundColor: LIGHT_THEME.white,
-    borderRadius: 8,
+  quotaCardNameDim: {
+    color: LIGHT_THEME.text.secondary,
+  },
+  quotaCardLockRow: {
+    flexDirection: 'row',
     alignItems: 'center',
-    marginLeft: 8,
-    borderWidth: 1,
-    borderColor: LIGHT_THEME.primary,
+    marginTop: 4,
   },
-  lookbookButtonText: {
-    fontSize: 14,
-    fontWeight: '600',
+  quotaCardLockLabel: {
+    fontSize: 11,
+    color: LIGHT_THEME.text.secondary,
+  },
+  quotaCardCount: {
+    fontSize: 22,
+    fontWeight: 'bold',
     color: LIGHT_THEME.primary,
+    lineHeight: 26,
+  },
+  quotaCardCountEmpty: {
+    color: '#FF3B30',
+  },
+  quotaCardTotal: {
+    fontSize: 13,
+    fontWeight: '400',
+    color: LIGHT_THEME.text.secondary,
+  },
+  quotaBarBg: {
+    height: 4,
+    backgroundColor: LIGHT_THEME.lightGray,
+    borderRadius: 2,
+    marginVertical: 6,
+    overflow: 'hidden',
+  },
+  quotaBarFill: {
+    height: 4,
+    backgroundColor: LIGHT_THEME.primary,
+    borderRadius: 2,
+  },
+  quotaBarFillEmpty: {
+    backgroundColor: '#FF3B30',
+  },
+  quotaCardReset: {
+    fontSize: 10,
+    color: LIGHT_THEME.text.secondary,
   },
   stylePreferences: {
     flexDirection: 'row',

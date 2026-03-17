@@ -103,6 +103,12 @@
         {
           "iosUrlScheme": "com.googleusercontent.apps.409596592529-uu0u0s9ja5nl0hp0mvee9upocpb38fhu"
         }
+      ],
+      [
+        "@stripe/stripe-react-native",
+        {
+          "merchantIdentifier": "merchant.com.fashioninsight"
+        }
       ]
     ],
     "extra": {

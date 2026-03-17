@@ -80,6 +80,7 @@ class RoutingRequest:
     session_id: Optional[str] = None
     user_agent: Optional[str] = None
     ip_address: Optional[str] = None
+    is_premium: bool = False
 
 
 @dataclass
@@ -198,7 +199,7 @@ class FeatureRouterService:
         self.logger.info(f"Routing request for user {request.user_id}, feature {request.feature_type}")
         
         # 1. Get user's quota for this feature
-        quota = await self._get_or_create_quota(db, request.user_id, request.feature_type)
+        quota = await self._get_or_create_quota(db, request.user_id, request.feature_type, request.is_premium)
         
         # 2. Check if user can use this feature
         if not quota.can_use_feature:
@@ -244,13 +245,14 @@ class FeatureRouterService:
         return result
 
     async def _get_or_create_quota(
-        self, 
-        db: AsyncSession, 
-        user_id: int, 
-        feature_type: FeatureType
+        self,
+        db: AsyncSession,
+        user_id: int,
+        feature_type: FeatureType,
+        is_premium: bool = False
     ) -> FeatureQuota:
         """Get or create quota for user and feature type"""
-        
+
         # Try to get existing quota
         stmt = select(FeatureQuota).where(
             and_(
@@ -260,17 +262,25 @@ class FeatureRouterService:
         )
         result = await db.execute(stmt)
         quota = result.scalar_one_or_none()
-        
+
         if quota:
             # Check if quota needs reset
             if quota.next_reset_at and datetime.now(timezone.utc) >= quota.next_reset_at:
                 quota.reset_quota()
-                await db.commit()
+
+            # Update limits if user's tier has changed (upgrade or downgrade)
+            expected = self._get_default_quota_limits(feature_type, is_premium)
+            if quota.quota_limit != expected['limit'] or quota.reset_period != expected['period']:
+                quota.quota_limit = expected['limit']
+                quota.reset_period = expected['period']
+                quota.is_premium_feature = expected['is_premium']
+
+            await db.commit()
             return quota
-        
-        # Create new quota with default limits
-        default_limits = self._get_default_quota_limits(feature_type)
-        
+
+        # Create new quota with tier-appropriate limits
+        default_limits = self._get_default_quota_limits(feature_type, is_premium)
+
         quota = FeatureQuota(
             user_id=user_id,
             feature_type=feature_type,
@@ -279,45 +289,72 @@ class FeatureRouterService:
             is_premium_feature=default_limits['is_premium'],
             cost_per_use=default_limits['cost_per_use']
         )
-        
+
         # Set initial reset time
         quota.reset_quota()
-        
+
         db.add(quota)
         await db.commit()
         await db.refresh(quota)
-        
+
         return quota
 
-    def _get_default_quota_limits(self, feature_type: FeatureType) -> Dict[str, Any]:
-        """Get default quota limits for feature types"""
-        defaults = {
+    def _get_default_quota_limits(self, feature_type: FeatureType, is_premium: bool = False) -> Dict[str, Any]:
+        """Get quota limits for a feature based on the user's subscription tier."""
+        free_limits = {
             FeatureType.QUICK_SCORE: {
-                'limit': 100,
+                'limit': 10,
                 'period': QuotaPeriod.DAILY,
                 'is_premium': False,
                 'cost_per_use': 0.01
             },
             FeatureType.DETAILED_ANALYSIS: {
-                'limit': 10,
-                'period': QuotaPeriod.DAILY,
+                'limit': 3,
+                'period': QuotaPeriod.MONTHLY,
                 'is_premium': True,
                 'cost_per_use': 0.05
             },
             FeatureType.STYLE_SEARCH: {
-                'limit': 50,
+                'limit': 20,
                 'period': QuotaPeriod.DAILY,
                 'is_premium': False,
                 'cost_per_use': 0.02
             },
             FeatureType.VIRTUAL_TRYON: {
-                'limit': 5,
+                'limit': 0,  # Not available on free tier
+                'period': QuotaPeriod.MONTHLY,
+                'is_premium': True,
+                'cost_per_use': 0.10
+            }
+        }
+        premium_limits = {
+            FeatureType.QUICK_SCORE: {
+                'limit': 999,
+                'period': QuotaPeriod.DAILY,
+                'is_premium': False,
+                'cost_per_use': 0.01
+            },
+            FeatureType.DETAILED_ANALYSIS: {
+                'limit': 999,
+                'period': QuotaPeriod.MONTHLY,
+                'is_premium': True,
+                'cost_per_use': 0.05
+            },
+            FeatureType.STYLE_SEARCH: {
+                'limit': 999,
+                'period': QuotaPeriod.DAILY,
+                'is_premium': False,
+                'cost_per_use': 0.02
+            },
+            FeatureType.VIRTUAL_TRYON: {
+                'limit': 10,
                 'period': QuotaPeriod.DAILY,
                 'is_premium': True,
                 'cost_per_use': 0.10
             }
         }
-        
+
+        defaults = premium_limits if is_premium else free_limits
         return defaults.get(feature_type, {
             'limit': 10,
             'period': QuotaPeriod.DAILY,

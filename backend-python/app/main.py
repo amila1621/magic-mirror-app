@@ -11,7 +11,7 @@ from contextlib import asynccontextmanager
 from app.core.config import get_settings
 from app.core.database import engine, create_db_and_tables
 from app.core.cache_middleware import cache_lifespan, setup_cache_middleware
-from app.api.routes import auth, users, outfits, wardrobe, health, system, analyze, insights
+from app.api.routes import auth, users, outfits, wardrobe, health, system, analyze, insights, subscriptions
 from app.api.dependencies.auth import get_current_user
 
 settings = get_settings()
@@ -113,6 +113,13 @@ app.include_router(
     insights.router,
     prefix=f"{settings.API_V1_STR}/insights",
     tags=["Fashion Insights"]
+)
+
+# Add subscription management routes
+app.include_router(
+    subscriptions.router,
+    prefix="/api/v1/subscriptions",
+    tags=["subscriptions"],
 )
 
 # Add single user route for compatibility with frontend
