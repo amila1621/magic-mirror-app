@@ -105,9 +105,13 @@ export const transformOutfitData = (rawData, options = {}) => {
     // Basic properties
     id: rawData.id,
     image_url: rawData.image_url || rawData.image_path,
+    thumbnail_url: rawData.thumbnail_url,
+    local_photo_reference: rawData.local_photo_reference,
     created_at: rawData.created_at,
     is_favorite: rawData.is_favorite || false,
     title: rawData.title,
+    analysis_confidence: rawData.analysis_confidence,
+    wardrobe_items: rawData.wardrobe_items || [],
     
     // Colors data - handle nested insights structure and new hex format
     colors: {
@@ -152,7 +156,10 @@ export const transformOutfitData = (rawData, options = {}) => {
     
     // Store full insights for backward compatibility
     insights: rawData.insights,
-    
+
+    // Top-level overall_score (may come from insights blob for saved outfits)
+    overall_score: rawData.overall_score ?? rawData.insights?.overall_score ?? null,
+
     // Recommendations
     recommendations: rawData.recommendations
   };

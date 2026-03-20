@@ -139,6 +139,13 @@ const useAuthStore = create(
     {
       name: 'auth-storage',
       storage: secureZustandStorage,
+      onRehydrateStorage: () => (_state, error) => {
+        if (error) {
+          Logger.error('Auth store rehydration error:', error);
+        } else {
+          Logger.debug('Auth store rehydrated successfully');
+        }
+      },
       serialize: (state) => {
         // Ensure token is always a string or null, never an object
         const safeState = {

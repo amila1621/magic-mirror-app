@@ -90,6 +90,22 @@ const isPythonBackend = (url) => {
   return true; // Always Python backend
 };
 
+// Wait for Zustand persist to finish rehydrating (up to 2 seconds)
+const waitForHydration = () => {
+  return new Promise((resolve) => {
+    if (useAuthStore.persist.hasHydrated()) {
+      resolve();
+      return;
+    }
+    const unsub = useAuthStore.persist.onFinishHydration(() => {
+      unsub();
+      resolve();
+    });
+    // Safety timeout: don't block requests forever
+    setTimeout(resolve, 2000);
+  });
+};
+
 // Add request interceptor to attach auth token to requests
 apiClient.interceptors.request.use(
   async (config) => {
@@ -97,15 +113,19 @@ apiClient.interceptors.request.use(
       Logger.log('\n🔍 === API REQUEST INTERCEPTOR ===' );
       Logger.log('📍 Endpoint:', config.url);
       Logger.log('📍 Method:', config.method?.toUpperCase());
-      
+
+      // Wait for the Zustand store to finish rehydrating from secure storage
+      // before reading the token — avoids race-condition 401s on startup.
+      await waitForHydration();
+
       // First try to get token from Zustand store
       const token = useAuthStore.getState().token;
       const isLoggedIn = useAuthStore.getState().isLoggedIn;
-      
+
       Logger.auth(' Zustand State:');
       Logger.log('  - isLoggedIn:', isLoggedIn);
       Logger.log('  - token:', token ? `EXISTS (${token.substring(0, 20)}...)` : '❌ MISSING');
-      
+
       // If token exists in store, use it
       if (token) {
         config.headers.Authorization = `Bearer ${token}`;
@@ -113,12 +133,12 @@ apiClient.interceptors.request.use(
         Logger.network(' Authorization header:', `Bearer ${token.substring(0, 20)}...`);
         return config;
       }
-      
+
       // Fallback to AsyncStorage if not in store
       const storedToken = await AsyncStorage.getItem('auth_token');
-      
+
       Logger.log('💾 AsyncStorage token:', storedToken ? `EXISTS (${storedToken.substring(0, 20)}...)` : '❌ MISSING');
-      
+
       // If token exists in storage, add it to the request headers
       if (storedToken) {
         config.headers.Authorization = `Bearer ${storedToken}`;
@@ -131,7 +151,7 @@ apiClient.interceptors.request.use(
       Logger.error('❌ Auth token retrieval error:', error);
       // Continue with request even if token retrieval fails
     }
-    
+
     Logger.debug(' === END REQUEST INTERCEPTOR ===\n');
     return config;
   },
@@ -274,16 +294,16 @@ apiClient.interceptors.response.use(
     }
     
     // Handle unauthorized errors (token expired)
+    // Only logout if the user was actually logged in — prevents a timing race
+    // where the store hasn't rehydrated yet from wiping the persisted token.
     if (error.response && error.response.status === 401) {
-      // Clear user data from storage
-      await AsyncStorage.removeItem('auth_token');
-      await AsyncStorage.removeItem('user_data');
-      
-      // Clear Zustand store
-      useAuthStore.getState().logout();
-      
-      // You might want to redirect to login screen here
-      // or dispatch a logout action to your state management
+      const currentlyLoggedIn = useAuthStore.getState().isLoggedIn;
+      if (currentlyLoggedIn) {
+        // Token is genuinely expired/invalid — clear everything
+        await AsyncStorage.removeItem('auth_token');
+        await AsyncStorage.removeItem('user_data');
+        useAuthStore.getState().logout();
+      }
     }
     
     // Return the error to be handled by the service

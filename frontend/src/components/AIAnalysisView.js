@@ -241,7 +241,7 @@ const AIAnalysisView = ({ imageUri, analysisType = 'outfit', onAnalysisComplete 
         {/* Enhanced Occasion Analysis */}
         {hasEnhanced && analysisData.occasionAnalysis && Object.keys(analysisData.occasionAnalysis).length > 0 && (
           <View style={styles.analysisSection}>
-            <Text style={styles.sectionTitle}>OccasionSuitability</Text>
+            <Text style={styles.sectionTitle}>Occasion Suitability</Text>
             
             {analysisData.occasionAnalysis.formality_level && (
               <Text style={styles.formalityLevel}>Formality: {analysisData.occasionAnalysis.formality_level}</Text>

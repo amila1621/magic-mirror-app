@@ -431,12 +431,29 @@ const outfitApi = {
         const suggestions = (analysisResults.suggestions || []).map(s =>
           typeof s === 'object' ? (s.suggestion || s.text || String(s)) : s
         );
+        // Normalize colors: accept {name, hex} objects or plain strings
+        // Backend expects List[str] for Pydantic validation, so we JSON-encode objects
+        const rawColors = analysisResults.colors?.secondary || [];
+        const normalizedColors = rawColors.map(c =>
+          typeof c === 'string' ? c : JSON.stringify(c)
+        );
+
+        // Normalize occasions: accept {name, score} objects or plain strings
+        const rawOccasions = analysisResults.occasions_suited || [];
+        const normalizedOccasions = rawOccasions.map(o =>
+          typeof o === 'string' ? o : (o.name || String(o))
+        );
+
         const response = await apiClient.post('/outfits/save', {
           image_url: analysisResults.image_url || null,
           style: analysisResults.style || 'Saved Outfit',
-          colors: analysisResults.colors?.secondary || [],
+          style_elements: analysisResults.style_elements || [],
+          colors: normalizedColors,
           suggestions,
           overall_score: analysisResults.overall_score || null,
+          overall_impression: analysisResults.overall_impression || null,
+          overall_tone: analysisResults.overall_tone || [],
+          occasions_suited: normalizedOccasions,
           feature_type: analysisResults.feature_type || null,
         });
 

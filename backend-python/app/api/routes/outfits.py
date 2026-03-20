@@ -292,9 +292,13 @@ async def get_outfits(
 class SaveToLookbookRequest(BaseModel):
     image_url: Optional[str] = None
     style: Optional[str] = None
-    colors: Optional[List[str]] = []
+    style_elements: Optional[List[str]] = []
+    colors: Optional[List[Any]] = []  # accepts both strings and {name, hex} objects
     suggestions: Optional[List[str]] = []
     overall_score: Optional[float] = None
+    overall_impression: Optional[str] = None   # narrative text from Claude
+    overall_tone: Optional[List[str]] = []
+    occasions_suited: Optional[List[str]] = []
     feature_type: Optional[str] = None  # 'quick_score' or 'detailed_analysis'
 
 
@@ -318,10 +322,16 @@ async def save_outfit_to_lookbook(
         is_favorite=True,
         ai_processing_status="completed",
         insights={
-            "style": save_request.style or "Saved Outfit",
+            "style": {
+                "category": save_request.style or "Saved Outfit",
+                "elements": save_request.style_elements or [],
+            },
             "colors": {"secondary": save_request.colors or []},
             "suggestions": save_request.suggestions or [],
             "overall_score": save_request.overall_score,
+            "overall_impression": save_request.overall_impression,
+            "overall_tone": save_request.overall_tone or [],
+            "occasions_suited": save_request.occasions_suited or [],
             "feature_type": save_request.feature_type,
         },
         suggestions=save_request.suggestions or [],
