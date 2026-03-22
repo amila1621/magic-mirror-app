@@ -12,7 +12,7 @@ import {
   Alert,
   StyleSheet,
 } from 'react-native';
-import { Ionicons } from '@expo/vector-icons';
+import { MaterialCommunityIcons } from '@expo/vector-icons';
 import { chatApi } from '../../api';
 import { COLORS } from '../../constants/colors';
 
@@ -235,13 +235,13 @@ const AIChatModal = ({
               onPress={resetChat}
               style={styles.headerButton}
             >
-              <Ionicons name="refresh" size={20} color={COLORS.text.secondary} />
+              <MaterialCommunityIcons name="refresh" size={20} color={COLORS.text.secondary} />
             </TouchableOpacity>
             <TouchableOpacity 
               onPress={onClose}
               style={styles.headerButton}
             >
-              <Ionicons name="close" size={24} color={COLORS.text.secondary} />
+              <MaterialCommunityIcons name="close" size={24} color={COLORS.text.secondary} />
             </TouchableOpacity>
           </View>
         </View>
@@ -343,7 +343,7 @@ const AIChatModal = ({
               onPress={() => sendMessage()}
               disabled={!inputText.trim() || loading}
             >
-              <Ionicons 
+              <MaterialCommunityIcons 
                 name="send" 
                 size={20} 
                 color={(!inputText.trim() || loading) ? COLORS.text.secondary : COLORS.white} 

@@ -2,6 +2,7 @@ import { create } from 'zustand';
 import { persist } from 'zustand/middleware';
 import secureZustandStorage from '../../utils/secureZustandStorage';
 import Logger from '../../utils/logger';
+import useQuotaStore from './quotaStore';
 
 // Create auth store with persistence
 const useAuthStore = create(
@@ -29,21 +30,24 @@ const useAuthStore = create(
           Logger.warn('Token is missing or not a string in loginSuccess');
         }
         
-        // Map subscription_type to subscription for frontend compatibility
         const mappedUser = {
           ...user,
-          subscription: user?.subscription_type || user?.subscription || 'free'
+          subscription: user?.is_premium ? 'premium' : 'free',
         };
-        
+
         Logger.debug('Setting auth state: isLoggedIn = true');
-        set({ 
-          isLoading: false, 
-          isLoggedIn: true, 
-          user: mappedUser, 
+        set({
+          isLoading: false,
+          isLoggedIn: true,
+          user: mappedUser,
           token: token,
-          error: null 
+          error: null
         });
         Logger.debug('Auth state set successfully');
+
+        // Sync subscription tier to quota store
+        const tier = user?.is_premium ? 'premium' : 'free';
+        useQuotaStore.getState().updateSubscriptionTier(tier);
       },
       
       loginFailure: (error) => set({ 
@@ -83,21 +87,23 @@ const useAuthStore = create(
           Logger.warn('Token is missing or not a string in registerSuccess');
         }
         
-        // Map subscription_type to subscription for frontend compatibility
         const mappedUser = {
           ...user,
-          subscription: user?.subscription_type || user?.subscription || 'free'
+          subscription: user?.is_premium ? 'premium' : 'free',
         };
-        
+
         Logger.debug('Setting auth state after registration: isLoggedIn = true');
-        set({ 
-          isLoading: false, 
-          isLoggedIn: true, 
-          user: mappedUser, 
+        set({
+          isLoading: false,
+          isLoggedIn: true,
+          user: mappedUser,
           token: token,
-          error: null 
+          error: null
         });
         Logger.debug('Auth state set successfully after registration');
+
+        // Sync subscription tier to quota store (new users start on free tier)
+        useQuotaStore.getState().updateSubscriptionTier('free');
       },
       
       registerFailure: (error) => set({ 
@@ -109,6 +115,15 @@ const useAuthStore = create(
         error: null 
       }),
       
+      updateSubscription: (tier) => {
+        set((state) => ({
+          user: state.user
+            ? { ...state.user, is_premium: tier === 'premium', subscription: tier }
+            : state.user
+        }));
+        useQuotaStore.getState().updateSubscriptionTier(tier);
+      },
+
       updateUser: (userData) => set((state) => {
         // Map subscription_type to subscription for frontend compatibility
         const mappedUserData = {
@@ -124,6 +139,13 @@ const useAuthStore = create(
     {
       name: 'auth-storage',
       storage: secureZustandStorage,
+      onRehydrateStorage: () => (_state, error) => {
+        if (error) {
+          Logger.error('Auth store rehydration error:', error);
+        } else {
+          Logger.debug('Auth store rehydrated successfully');
+        }
+      },
       serialize: (state) => {
         // Ensure token is always a string or null, never an object
         const safeState = {

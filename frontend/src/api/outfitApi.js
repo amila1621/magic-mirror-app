@@ -4,6 +4,7 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import ErrorHandler from '../utils/errorHandler';
 import Logger from '../utils/logger';
 import imageCacheService from '../services/imageCacheService';
+import * as FileSystem from 'expo-file-system';
 
 // Maximum number of retries on network error
 const MAX_RETRIES = 2;
@@ -333,46 +334,60 @@ const outfitApi = {
       Logger.log('🔥 FORCING FRESH LOOKBOOK REQUEST - NO CACHE');
       const response = await apiClient.get('/outfits/lookbook');
       
+      // Helper: resolve thumbnail for one outfit — device cache first, then recover from
+      // local_photo_reference (the original URI stored in the DB by saveToLookbook).
+      const resolveOutfitThumbnail = async (outfit) => {
+        try {
+          // 1. Try device cache (fastest, always correct)
+          const imageRef = await imageCacheService.getOutfitImageRef(outfit.id);
+          if (imageRef) {
+            outfit.thumbnail_url = imageRef.thumbnailUri;
+            outfit.has_local_image = true;
+            return;
+          }
+
+          // 2. Cache miss — try to recover from local_photo_reference stored in DB
+          const localRef = outfit.local_photo_reference;
+          if (localRef) {
+            try {
+              const fileInfo = await FileSystem.getInfoAsync(localRef);
+              if (fileInfo.exists) {
+                // Re-cache so future loads are instant
+                await imageCacheService.storeOutfitImageRef(outfit.id, localRef);
+                const recovered = await imageCacheService.getOutfitImageRef(outfit.id);
+                if (recovered) {
+                  outfit.thumbnail_url = recovered.thumbnailUri;
+                  outfit.has_local_image = true;
+                  Logger.log(`♻️ Recovered image for outfit ${outfit.id} from local_photo_reference`);
+                  return;
+                }
+              }
+            } catch (_) {
+              // local_photo_reference may be stale — ignore
+            }
+          }
+
+          outfit.has_local_image = false;
+        } catch (error) {
+          Logger.error(`Failed to resolve thumbnail for outfit ${outfit.id}:`, error);
+          outfit.has_local_image = false;
+        }
+      };
+
       // Add cached image URLs to outfits
       Logger.log('🔍 LOOKBOOK DEBUG - Processing favorites...');
       if (response.data && response.data.favorites && Array.isArray(response.data.favorites)) {
           Logger.log(`🔍 Found ${response.data.favorites.length} favorite outfits`);
           for (const outfit of response.data.favorites) {
-            Logger.log(`🔍 Processing outfit ${outfit.id} - checking for cached image...`);
-            try {
-              const imageRef = await imageCacheService.getOutfitImageRef(outfit.id);
-              Logger.log(`🔍 Image reference result for outfit ${outfit.id}:`, imageRef);
-              if (imageRef) {
-                outfit.thumbnail_url = imageRef.thumbnailUri;
-                outfit.has_local_image = true;
-                Logger.log(`✅ Found cached image for outfit ${outfit.id} - thumbnail: ${imageRef.thumbnailUri}`);
-              } else {
-                outfit.has_local_image = false;
-                Logger.log(`❌ No cached image for outfit ${outfit.id}`);
-              }
-            } catch (error) {
-              Logger.error(`Failed to get cached image for outfit ${outfit.id}:`, error);
-              outfit.has_local_image = false;
-            }
+            await resolveOutfitThumbnail(outfit);
           }
           Logger.log('🔍 LOOKBOOK DEBUG - Final favorites with thumbnails:', response.data.favorites.map(f => ({ id: f.id, has_local_image: f.has_local_image, thumbnail_url: f.thumbnail_url })));
         }
-        
+
         // Also check recent outfits if they exist
         if (response.data && response.data.recent && Array.isArray(response.data.recent)) {
           for (const outfit of response.data.recent) {
-            try {
-              const imageRef = await imageCacheService.getOutfitImageRef(outfit.id);
-              if (imageRef) {
-                outfit.thumbnail_url = imageRef.thumbnailUri;
-                outfit.has_local_image = true;
-              } else {
-                outfit.has_local_image = false;
-              }
-            } catch (error) {
-              Logger.error(`Failed to get cached image for recent outfit ${outfit.id}:`, error);
-              outfit.has_local_image = false;
-            }
+            await resolveOutfitThumbnail(outfit);
           }
         }
         
@@ -416,12 +431,29 @@ const outfitApi = {
         const suggestions = (analysisResults.suggestions || []).map(s =>
           typeof s === 'object' ? (s.suggestion || s.text || String(s)) : s
         );
+        // Normalize colors: accept {name, hex} objects or plain strings
+        // Backend expects List[str] for Pydantic validation, so we JSON-encode objects
+        const rawColors = analysisResults.colors?.secondary || [];
+        const normalizedColors = rawColors.map(c =>
+          typeof c === 'string' ? c : JSON.stringify(c)
+        );
+
+        // Normalize occasions: accept {name, score} objects or plain strings
+        const rawOccasions = analysisResults.occasions_suited || [];
+        const normalizedOccasions = rawOccasions.map(o =>
+          typeof o === 'string' ? o : (o.name || String(o))
+        );
+
         const response = await apiClient.post('/outfits/save', {
           image_url: analysisResults.image_url || null,
           style: analysisResults.style || 'Saved Outfit',
-          colors: analysisResults.colors?.secondary || [],
+          style_elements: analysisResults.style_elements || [],
+          colors: normalizedColors,
           suggestions,
           overall_score: analysisResults.overall_score || null,
+          overall_impression: analysisResults.overall_impression || null,
+          overall_tone: analysisResults.overall_tone || [],
+          occasions_suited: normalizedOccasions,
           feature_type: analysisResults.feature_type || null,
         });
 

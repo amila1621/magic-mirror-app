@@ -31,12 +31,25 @@ const DetailedAnalysisScreen = ({ navigation, route }) => {
     setSaving(true);
     try {
       const analysis = result?.results?.analysis || result?.analysis || {};
+      const overallImp = analysis.overall_impression || {};
+      const styleBreak = analysis.style_breakdown || {};
+      const palette = analysis.color_analysis?.palette || {};
       const suggestions = (analysis.suggestions || []).map(s => s.suggestion || s);
+      // Include colors with hex codes so the lookbook can show swatches
+      const paletteColors = (palette.colors || []).map(c =>
+        c.hex ? { name: c.name, hex: c.hex } : c.name
+      );
       await outfitApi.saveToLookbook({
         image_url: imageUri,
-        style: analysis.style_breakdown?.primary_category || 'Detailed Analysis',
-        colors: { secondary: (analysis.color_analysis?.palette?.colors || []).map(c => c.name) },
+        style: styleBreak.primary_category || 'Detailed Analysis',
+        style_elements: styleBreak.style_elements || [],
+        colors: { secondary: paletteColors },
         suggestions,
+        overall_score: overallImp.vibe_score || null,
+        overall_impression: overallImp.text || null,
+        overall_tone: overallImp.tone || [],
+        occasions_suited: analysis.occasions_suited || [],
+        feature_type: 'detailed_analysis',
       });
       Alert.alert('Saved!', 'Outfit added to your lookbook.', [
         { text: 'View Lookbook', onPress: () => navigation.navigate('Lookbook') },
@@ -126,7 +139,7 @@ const DetailedAnalysisScreen = ({ navigation, route }) => {
                 disabled={saving}
               >
                 <Text style={styles.saveBtnText}>
-                  {saving ? 'Saving…' : '🔖 Save to Lookbook'}
+                  {saving ? 'Saving…' : 'Save to Lookbook'}
                 </Text>
               </TouchableOpacity>
             </View>

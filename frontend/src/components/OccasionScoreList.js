@@ -57,7 +57,7 @@ const styles = StyleSheet.create({
   container:    { marginBottom: 12 },
   sectionTitle: { fontSize: 15, fontWeight: '700', color: COLORS.text?.primary || '#333333', marginBottom: 10 },
   listContent:  { paddingRight: 16 },
-  item:         { backgroundColor: '#FFFFFF', borderRadius: 14, padding: 14, marginRight: 10, width: 130, shadowColor: '#000', shadowOpacity: 0.05, shadowRadius: 6, shadowOffset: { width: 0, height: 2 }, elevation: 2 },
+  item:         { backgroundColor: '#FFFFFF', borderWidth: 1, borderColor: '#E0E0E0', borderRadius: 14, padding: 14, marginRight: 10, width: 130, },
   occasionLabel:{ fontSize: 12, fontWeight: '600', color: COLORS.text?.primary || '#333333', marginBottom: 10, lineHeight: 16 },
   scoreRow:     { flexDirection: 'row', alignItems: 'center' },
   scoreTrack:   { flex: 1, height: 6, backgroundColor: COLORS.lightGray || '#F5F5F5', borderRadius: 3, overflow: 'hidden', marginRight: 6 },

@@ -9,7 +9,7 @@ import {
   ScrollView
 } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
-import { Ionicons } from '@expo/vector-icons';
+import { MaterialCommunityIcons } from '@expo/vector-icons';
 import { COLORS } from '../../constants/colors';
 import Logger from '../../utils/logger';
 
@@ -78,15 +78,15 @@ const QuickScoreResult = ({
     for (let i = 0; i < 5; i++) {
       if (i < fullStars) {
         stars.push(
-          <Ionicons key={i} name="star" size={16} color="#FFD700" />
+          <MaterialCommunityIcons key={i} name="star" size={16} color="#FFD700" />
         );
       } else if (i === fullStars && hasHalfStar) {
         stars.push(
-          <Ionicons key={i} name="star-half" size={16} color="#FFD700" />
+          <MaterialCommunityIcons key={i} name="star-half-full" size={16} color="#FFD700" />
         );
       } else {
         stars.push(
-          <Ionicons key={i} name="star-outline" size={16} color="#DDD" />
+          <MaterialCommunityIcons key={i} name="star-outline" size={16} color="#DDD" />
         );
       }
     }
@@ -129,11 +129,11 @@ const QuickScoreResult = ({
 
   const renderDetectedItem = (item, index) => {
     const categoryIcons = {
-      'top': 'shirt',
-      'bottom': 'pants', 
-      'footwear': 'shoe',
+      'top': 'tshirt-crew-outline',
+      'bottom': 'human-male',
+      'footwear': 'shoe-formal',
       'accessory': 'watch',
-      'outerwear': 'jacket'
+      'outerwear': 'hanger',
     };
 
     const icon = categoryIcons[item.category] || 'shirt';
@@ -142,7 +142,7 @@ const QuickScoreResult = ({
     return (
       <View key={index} style={styles.detectedItem}>
         <View style={styles.itemIcon}>
-          <Ionicons name={icon} size={20} color={COLORS.primary} />
+          <MaterialCommunityIcons name={icon} size={20} color={COLORS.primary} />
         </View>
         <View style={styles.itemInfo}>
           <Text style={styles.itemType}>
@@ -160,7 +160,7 @@ const QuickScoreResult = ({
       <View style={styles.header}>
         <Text style={styles.title}>Quick Rating</Text>
         <TouchableOpacity onPress={onClose} style={styles.closeButton}>
-          <Ionicons name="close" size={24} color={COLORS.text} />
+          <MaterialCommunityIcons name="close" size={24} color={COLORS.text} />
         </TouchableOpacity>
       </View>
 
@@ -274,13 +274,6 @@ const QuickScoreResult = ({
               start={{ x: 0, y: 0 }}
               end={{ x: 1, y: 0 }}
             >
-              <Ionicons name="diamond" size={24} color="white" />
-              <View style={styles.upgradeContent}>
-                <Text style={styles.upgradeTitle}>Want Detailed AI Insights?</Text>
-                <Text style={styles.upgradeDescription}>
-                  Get personalized recommendations, trend analysis, and styling tips
-                </Text>
-              </View>
               <View style={styles.upgradeAction}>
                 <Text style={styles.upgradeButtonText}>
                   Get Detailed Analysis
@@ -291,6 +284,9 @@ const QuickScoreResult = ({
                   </Text>
                 )}
               </View>
+              <Text style={styles.upgradeDescription}>
+                Get personalized recommendations, trend analysis, and styling tips
+              </Text>
             </LinearGradient>
           </TouchableOpacity>
         )}
@@ -515,31 +511,21 @@ const styles = StyleSheet.create({
     overflow: 'hidden'
   },
   upgradeGradient: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    padding: 20
-  },
-  upgradeContent: {
-    flex: 1,
-    marginHorizontal: 16
-  },
-  upgradeTitle: {
-    fontSize: 16,
-    fontWeight: '600',
-    color: 'white'
+    flexDirection: 'column',
+    padding: 20,
+    gap: 8
   },
   upgradeDescription: {
-    fontSize: 14,
-    color: 'rgba(255,255,255,0.9)',
-    marginTop: 4,
+    fontSize: 13,
+    color: 'rgba(255,255,255,0.85)',
     lineHeight: 18
   },
   upgradeAction: {
-    alignItems: 'flex-end'
+    alignItems: 'flex-start'
   },
   upgradeButtonText: {
-    fontSize: 14,
-    fontWeight: '600',
+    fontSize: 16,
+    fontWeight: '700',
     color: 'white'
   },
   quotaRemaining: {

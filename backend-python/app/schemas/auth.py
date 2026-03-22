@@ -126,6 +126,8 @@ class UserResponse(BaseModel):
     country: Optional[str] = Field(None, description="Country")
     city: Optional[str] = Field(None, description="City")
     provider: Optional[str] = Field(None, description="Authentication provider")
+    subscription_tier: str = "free"
+    subscription_status: str = "none"
     created_at: datetime = Field(..., description="Account creation date")
 
     model_config = ConfigDict(
@@ -145,6 +147,8 @@ class UserResponse(BaseModel):
                 "country": "United States",
                 "city": "New York",
                 "provider": "email",
+                "subscription_tier": "free",
+                "subscription_status": "none",
                 "created_at": "2025-01-03T21:30:00Z"
             }
         }

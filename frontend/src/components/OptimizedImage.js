@@ -84,18 +84,28 @@ const OptimizedImage = memo(({
     onError?.(e);
   };
 
+  const showPlaceholder = (error || !imageUri) && placeholder;
+
   return (
     <View style={[styles.container, style]}>
-      <Image
-        source={imageUri}
-        style={StyleSheet.absoluteFillObject}
-        resizeMode={resizeMode}
-        onLoad={handleLoad}
-        onError={handleError}
-        {...props}
-      />
-      
-      {loading && showLoading && (
+      {showPlaceholder ? (
+        <Image
+          source={placeholder}
+          style={StyleSheet.absoluteFillObject}
+          resizeMode={resizeMode}
+        />
+      ) : (
+        <Image
+          source={imageUri}
+          style={StyleSheet.absoluteFillObject}
+          resizeMode={resizeMode}
+          onLoad={handleLoad}
+          onError={handleError}
+          {...props}
+        />
+      )}
+
+      {loading && showLoading && !showPlaceholder && (
         <View style={styles.loadingContainer}>
           <ActivityIndicator size="small" color={COLORS.primary} />
         </View>

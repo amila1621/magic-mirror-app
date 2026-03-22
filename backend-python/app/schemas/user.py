@@ -72,6 +72,8 @@ class UserProfile(BaseModel):
     is_active: bool
     provider: Optional[str]
     privacy_settings: Optional[Dict[str, Any]]
+    subscription_tier: str = "free"
+    subscription_status: str = "none"
     created_at: datetime
 
     model_config = ConfigDict(
@@ -97,6 +99,8 @@ class UserProfile(BaseModel):
                     "public_profile": False,
                     "data_sharing": True
                 },
+                "subscription_tier": "free",
+                "subscription_status": "none",
                 "created_at": "2025-01-03T21:30:00Z"
             }
         }

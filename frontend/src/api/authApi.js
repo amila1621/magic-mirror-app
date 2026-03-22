@@ -14,21 +14,22 @@ const authApi = {
       
       // Call the API
       const response = await apiClient.post('/auth/register', userData);
-      
-      Logger.auth(' Registration API response:', JSON.stringify(response, null, 2));
-      
+      const data = response.data;
+
+      Logger.auth(' Registration API response:', JSON.stringify(data, null, 2));
+
       // Extract token (support both Laravel and Python backends)
-      const token = response.tokens?.access_token || response.access_token || response.token;
-      
+      const token = data.tokens?.access_token || data.access_token || data.token;
+
       // If successful, update auth state
-      if (response && token) {
+      if (data && token) {
         // Handle both user object and direct user properties in response
-        const user = response.user || response.data?.user || {
-          id: response.id,
-          name: response.name,
-          email: response.email,
-          gender: response.gender,
-          subscription_type: response.subscription_type || 'free'
+        const user = data.user || data.data?.user || {
+          id: data.id,
+          name: data.name,
+          email: data.email,
+          gender: data.gender,
+          subscription_type: data.subscription_type || 'free'
         };
         
         Logger.auth(' Extracted user data:', JSON.stringify(user, null, 2));
@@ -43,8 +44,8 @@ const authApi = {
           token: token
         });
       }
-      
-      return response;
+
+      return data;
     } catch (error) {
       // Update Zustand store with error
       useAuthStore.getState().registerFailure(error.message || 'Registration failed');
@@ -62,21 +63,22 @@ const authApi = {
       
       // Call the API
       const response = await apiClient.post('/auth/login', credentials);
-      
-      Logger.auth(' Login API response:', JSON.stringify(response, null, 2));
-      
+      const data = response.data;
+
+      Logger.auth(' Login API response:', JSON.stringify(data, null, 2));
+
       // Extract token (support both Laravel and Python backends)
-      const token = response.tokens?.access_token || response.access_token || response.token;
-      
+      const token = data.tokens?.access_token || data.access_token || data.token;
+
       // If successful, update auth state
-      if (response && token) {
+      if (data && token) {
         // Handle both user object and direct user properties in response
-        const user = response.user || response.data?.user || {
-          id: response.id,
-          name: response.name,
-          email: response.email,
-          gender: response.gender,
-          subscription_type: response.subscription_type || 'free'
+        const user = data.user || data.data?.user || {
+          id: data.id,
+          name: data.name,
+          email: data.email,
+          gender: data.gender,
+          subscription_type: data.subscription_type || 'free'
         };
         
         Logger.auth(' Extracted user data for login:', JSON.stringify(user, null, 2));
@@ -91,8 +93,8 @@ const authApi = {
           token: token
         });
       }
-      
-      return response;
+
+      return data;
     } catch (error) {
       // Update Zustand store with error
       useAuthStore.getState().loginFailure(error.message || 'Login failed');

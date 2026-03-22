@@ -23,17 +23,12 @@ const UpgradePromptBanner = ({
 
   return (
     <View style={[styles.container, style]}>
-      <Text style={styles.emoji}>💎</Text>
+
       <Text style={styles.title}>
         {hasRemaining ? 'Want Detailed AI Insights?' : 'Upgrade for Unlimited Access'}
       </Text>
-      <Text style={styles.subtitle}>
-        {hasRemaining
-          ? 'Get personalized recommendations, trend analysis, and styling tips.'
-          : "You've used all your free analyses. Upgrade to Premium for unlimited access."}
-      </Text>
 
-      <TouchableOpacity
+       <TouchableOpacity
         style={[styles.button, { backgroundColor: hasRemaining ? COLORS.primary : COLORS.accent }]}
         onPress={hasRemaining ? onPressDetailed : onPressUpgrade}
         activeOpacity={0.8}
@@ -44,6 +39,18 @@ const UpgradePromptBanner = ({
             : 'Upgrade to Premium'}
         </Text>
       </TouchableOpacity>
+
+     
+      
+      <Text style={styles.subtitle}>
+        {hasRemaining
+          ? 'Get personalized recommendations, trend analysis, and styling tips.'
+          : "You've used all your free analyses. Upgrade to Premium for unlimited access."}
+      </Text>
+
+      
+
+     
     </View>
   );
 };
@@ -52,7 +59,7 @@ const styles = StyleSheet.create({
   container:  { backgroundColor: '#F8F4FF', borderRadius: 16, padding: 20, marginTop: 16, alignItems: 'center' },
   emoji:      { fontSize: 28, marginBottom: 8 },
   title:      { fontSize: 16, fontWeight: '700', color: COLORS.text?.primary || '#333333', textAlign: 'center', marginBottom: 6 },
-  subtitle:   { fontSize: 13, color: COLORS.text?.secondary || '#757575', textAlign: 'center', lineHeight: 18, marginBottom: 16 },
+  subtitle:   { fontSize: 13, color: COLORS.text?.secondary || '#757575', textAlign: 'center', lineHeight: 18, marginBottom: 16, marginTop: 10 },
   button:     { paddingHorizontal: 24, paddingVertical: 13, borderRadius: 24, width: '100%', alignItems: 'center' },
   buttonText: { color: '#FFFFFF', fontWeight: '700', fontSize: 14 },
 });

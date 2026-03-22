@@ -1,6 +1,6 @@
 import React from 'react';
 import { View, Text, ScrollView, StyleSheet, TouchableOpacity } from 'react-native';
-import { Ionicons } from '@expo/vector-icons';
+import { MaterialCommunityIcons } from '@expo/vector-icons';
 import { LinearGradient } from 'expo-linear-gradient';
 
 const EnhancedAIAnalysisView = ({ analysisData, onClose }) => {
@@ -102,7 +102,7 @@ const EnhancedAIAnalysisView = ({ analysisData, onClose }) => {
         <View style={styles.headerContent}>
           <Text style={styles.title}>AI Fashion Analysis</Text>
           <TouchableOpacity onPress={onClose} style={styles.closeButton}>
-            <Ionicons name="close" size={24} color="white" />
+            <MaterialCommunityIcons name="close" size={24} color="white" />
           </TouchableOpacity>
         </View>
         <View style={styles.overallScores}>

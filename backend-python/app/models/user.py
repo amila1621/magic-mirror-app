@@ -45,6 +45,12 @@ class User(Base):
     is_premium: Mapped[bool] = mapped_column(Boolean, default=False, nullable=False)
     premium_expires_at: Mapped[Optional[sa.DateTime]] = mapped_column(DateTime(timezone=True), nullable=True)
     
+    # Subscription
+    stripe_customer_id: Mapped[Optional[str]] = mapped_column(String(255), unique=True, nullable=True)
+    stripe_subscription_id: Mapped[Optional[str]] = mapped_column(String(255), unique=True, nullable=True)
+    subscription_tier: Mapped[str] = mapped_column(String(20), nullable=False, default="free")
+    subscription_status: Mapped[str] = mapped_column(String(20), nullable=False, default="none")
+
     # Tokens
     remember_token: Mapped[Optional[str]] = mapped_column(String(100), nullable=True)
     

@@ -11,7 +11,7 @@ from contextlib import asynccontextmanager
 from app.core.config import get_settings
 from app.core.database import engine, create_db_and_tables
 from app.core.cache_middleware import cache_lifespan, setup_cache_middleware
-from app.api.routes import auth, users, outfits, wardrobe, health, system, analyze, insights
+from app.api.routes import auth, users, outfits, wardrobe, health, system, analyze, insights, subscriptions
 from app.api.dependencies.auth import get_current_user
 
 settings = get_settings()
@@ -51,11 +51,12 @@ app.add_middleware(
 app.add_middleware(
     TrustedHostMiddleware,
     allowed_hosts=["*"] if settings.DEBUG else [
-        "api.magicmirror.live", 
-        "magicmirror.live", 
-        "localhost", 
+        "api.magicmirror.live",
+        "magicmirror.live",
+        "localhost",
         "127.0.0.1",
-        "3.70.225.95",  # Current AWS server IP
+        "3.70.45.3",    # Current AWS Lightsail IP
+        "3.70.225.95",  # Previous AWS server IP
         "44.219.188.106",  # Previous server IP for compatibility
         "10.0.2.2",  # Android emulator
     ],
@@ -113,6 +114,13 @@ app.include_router(
     insights.router,
     prefix=f"{settings.API_V1_STR}/insights",
     tags=["Fashion Insights"]
+)
+
+# Add subscription management routes
+app.include_router(
+    subscriptions.router,
+    prefix="/api/v1/subscriptions",
+    tags=["subscriptions"],
 )
 
 # Add single user route for compatibility with frontend

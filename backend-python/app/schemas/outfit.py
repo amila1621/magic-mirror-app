@@ -173,23 +173,17 @@ class OutfitResponse(BaseModel):
     id: int
     user_id: int
     image_url: str
+    local_photo_reference: Optional[str] = None
     occasion: Optional[str]
     is_favorite: bool
     analysis_confidence: Optional[float]
     ai_processing_status: str
     insights: Optional[Dict[str, Any]]
-    suggestions: Optional[Union[List[Dict[str, Any]], Dict[str, Any]]]
+    suggestions: Optional[List[Any]] = None
+    quick_score_results: Optional[Dict[str, Any]] = None
+    detailed_analysis_results: Optional[Dict[str, Any]] = None
     created_at: datetime
     updated_at: datetime
-
-    @field_validator('suggestions', mode='before')
-    @classmethod
-    def validate_suggestions(cls, v):
-        """Convert suggestions list to dict if needed"""
-        if isinstance(v, list):
-            # Convert list of suggestions to a dict format
-            return {"items": v}
-        return v
 
     model_config = ConfigDict(
         from_attributes=True,

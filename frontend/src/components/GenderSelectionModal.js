@@ -47,7 +47,7 @@ const GenderSelectionModal = ({
       
       console.log('🔵 Gender update response:', response);
       
-      if (response.success) {
+      if (response && response.data) {
         Alert.alert(
           'Welcome!', 
           'Your profile has been updated. You can now get personalized clothing suggestions!',
@@ -62,7 +62,7 @@ const GenderSelectionModal = ({
           ]
         );
       } else {
-        throw new Error(response.message || 'Failed to update gender');
+        throw new Error('Failed to update gender');
       }
     } catch (error) {
       console.error('Gender update error:', error);

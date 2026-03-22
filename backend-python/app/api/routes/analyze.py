@@ -153,7 +153,8 @@ async def quick_score_analysis(
             max_cost=analysis_request.max_cost,
             max_processing_time_ms=analysis_request.max_processing_time_ms,
             required_capabilities=required_capabilities,
-            session_id=analysis_request.session_id or request_id
+            session_id=analysis_request.session_id or request_id,
+            is_premium=current_user.is_premium
         )
         
         # Route to appropriate model
@@ -334,7 +335,8 @@ async def detailed_analysis(
             max_cost=analysis_request.max_cost,
             max_processing_time_ms=analysis_request.max_processing_time_ms,
             required_capabilities=required_capabilities,
-            session_id=analysis_request.session_id or request_id
+            session_id=analysis_request.session_id or request_id,
+            is_premium=current_user.is_premium
         )
         
         # Route and process
@@ -447,7 +449,8 @@ async def style_search(
             },
             strategy=analysis_request.routing_strategy,
             required_capabilities=[ModelCapability.STYLE_SEARCH],
-            session_id=analysis_request.session_id or request_id
+            session_id=analysis_request.session_id or request_id,
+            is_premium=current_user.is_premium
         )
         
         routing_result = await feature_router.route_request(db, routing_request)
@@ -528,11 +531,23 @@ async def virtual_tryon(
     db: AsyncSession = Depends(get_db)
 ):
     """Virtual try-on using CatVTON model"""
-    
+
+    # Premium-only feature: block free users before any processing
+    if not current_user.is_premium:
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail={
+                "error": "premium_required",
+                "feature": "virtual_tryon",
+                "message": "Virtual Try-On is available for Premium subscribers only.",
+                "upgrade_message": "Upgrade to Premium to access Virtual Try-On."
+            }
+        )
+
     try:
         analysis_request = VirtualTryOnRequest.model_validate_json(request_data)
         request_id = str(uuid.uuid4())
-        
+
         routing_request = RoutingRequest(
             user_id=current_user.id,
             feature_type=FeatureType.VIRTUAL_TRYON,
@@ -544,7 +559,8 @@ async def virtual_tryon(
             },
             strategy=analysis_request.routing_strategy,
             required_capabilities=[ModelCapability.VIRTUAL_TRYON],
-            session_id=analysis_request.session_id or request_id
+            session_id=analysis_request.session_id or request_id,
+            is_premium=current_user.is_premium
         )
         
         routing_result = await feature_router.route_request(db, routing_request)
