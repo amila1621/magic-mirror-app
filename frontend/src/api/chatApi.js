@@ -17,15 +17,16 @@ const chatApi = {
   },
 
   // Legacy method for backward compatibility
-  discussOutfit: async (outfitId, message, conversationHistory = [], outfitData = null) => {
+  discussOutfit: async (outfitId, message, conversationHistory = [], outfitData = null, imageBase64 = null) => {
     try {
       const response = await apiClient.post('/chat/discuss', {
-        outfit_id: String(outfitId),
+        outfit_id: outfitId ? String(outfitId) : null,
         message,
         conversation_history: conversationHistory,
-        outfit_data: outfitData
+        outfit_data: outfitData,
+        image_base64: imageBase64,
       });
-      return response;
+      return response.data;
     } catch (error) {
       console.error('Chat discuss error:', error);
       throw error;
@@ -36,7 +37,7 @@ const chatApi = {
   getConversationStarter: async (outfitId) => {
     try {
       const response = await apiClient.get(`/chat/starter/${outfitId}`);
-      return response;
+      return response.data;
     } catch (error) {
       console.error('Get conversation starter error:', error);
       throw error;
@@ -47,7 +48,7 @@ const chatApi = {
   getQuickSuggestions: async (outfitId) => {
     try {
       const response = await apiClient.get(`/chat/suggestions/${outfitId}`);
-      return response;
+      return response.data;
     } catch (error) {
       console.error('Get quick suggestions error:', error);
       throw error;

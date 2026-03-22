@@ -11,16 +11,20 @@ import {
   ActivityIndicator,
   Alert,
   StyleSheet,
+  Image,
 } from 'react-native';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
 import { chatApi } from '../../api';
 import { COLORS } from '../../constants/colors';
 
-const AIChatModal = ({ 
-  visible, 
-  onClose, 
-  outfitId, 
-  outfitData = null 
+const AIChatModal = ({
+  visible,
+  onClose,
+  outfitId,
+  outfitData = null,
+  photoBase64 = null,
+  photoUri = null,
+  onAnalyse = null,   // optional callback — shows "Analyse Outfit" button in photo mode
 }) => {
   const [messages, setMessages] = useState([]);
   const [inputText, setInputText] = useState('');
@@ -29,8 +33,11 @@ const AIChatModal = ({
   const [isInitializing, setIsInitializing] = useState(false);
   const scrollViewRef = useRef();
 
+  // Photo preview mode: no outfit_id, using raw base64 image instead
+  const isPhotoMode = !outfitId && !!photoBase64;
+
   useEffect(() => {
-    if (visible && outfitId) {
+    if (visible && (outfitId || isPhotoMode)) {
       initializeChat();
     } else if (!visible) {
       // Reset chat when modal closes
@@ -38,12 +45,28 @@ const AIChatModal = ({
       setInputText('');
       setQuickSuggestions([]);
     }
-  }, [visible, outfitId]);
+  }, [visible, outfitId, isPhotoMode]);
 
   const initializeChat = async () => {
     setIsInitializing(true);
     try {
-      // Load conversation starter and quick suggestions
+      if (isPhotoMode) {
+        // Photo preview mode — no outfit_id yet, use friendly defaults
+        setMessages([{
+          role: 'assistant',
+          content: "Hey! I'm Mirror, your style advisor. I can see your photo. What would you like to know about this outfit?",
+          timestamp: new Date()
+        }]);
+        setQuickSuggestions([
+          "Does this outfit suit me?",
+          "What occasion is this for?",
+          "How can I improve this look?",
+          "What accessories would work here?",
+        ]);
+        return;
+      }
+
+      // Outfit mode — load personalized starter + suggestions from API
       const [starterResponse, suggestionsResponse] = await Promise.all([
         chatApi.getConversationStarter(outfitId),
         chatApi.getQuickSuggestions(outfitId)
@@ -67,7 +90,7 @@ const AIChatModal = ({
       // Set default welcome message with persona
       setMessages([{
         role: 'assistant',
-        content: "Hey there! 👋 I'm Maya, your personal style advisor. I've just finished analyzing your outfit and I have to say, there are some really interesting style choices here! What caught your eye about this look?",
+        content: "Hey! I'm Mirror, your personal style advisor. I've just finished analyzing your outfit. What would you like to know?",
         timestamp: new Date()
       }]);
     } finally {
@@ -98,16 +121,17 @@ const AIChatModal = ({
         }));
 
       const response = await chatApi.discussOutfit(
-        outfitId,
+        isPhotoMode ? null : outfitId,
         messageText.trim(),
         conversationHistory,
-        outfitData
+        outfitData,
+        isPhotoMode ? photoBase64 : null
       );
 
       if (response?.success) {
         const aiMessage = {
           role: 'assistant',
-          content: processMayaResponse(response.response),
+          content: processMirrorResponse(response.response),
           timestamp: new Date()
         };
         setMessages(prev => [...prev, aiMessage]);
@@ -129,17 +153,16 @@ const AIChatModal = ({
       console.log('Error response status:', error.status);
       console.log('Request was sent to:', `/chat/discuss with outfit_id: ${outfitId}`);
       
-      let errorContent = 'Oops! 😅 I seem to be having a moment here. Mind giving me a second to collect my thoughts?';
-      
-      // Handle different types of errors with personality
+      let errorContent = 'Something went wrong. Please try again.';
+
       if (error.status === 422) {
-        errorContent = 'Hmm, something seems off with that request. Could you try refreshing and asking again?';
+        errorContent = 'Something seems off with that request. Try refreshing and asking again.';
       } else if (error.status === 500) {
-        errorContent = 'Ugh, I\'m having some technical hiccups right now! 🤦‍♀️ Give me a moment and try again?';
+        errorContent = 'Having some technical issues right now. Give me a moment and try again.';
       } else if (error.status === 401) {
-        errorContent = 'It looks like you\'ll need to log in first before we can chat about your fabulous style! 💫';
+        errorContent = 'You need to be logged in to chat. Please log in and try again.';
       } else if (!error.response && !error.responseData) {
-        errorContent = 'I can\'t seem to reach my style database right now. Check your connection and let\'s try again! 📱';
+        errorContent = 'Cannot reach the server right now. Check your connection and try again.';
       }
       
       const errorMessage = {
@@ -151,8 +174,8 @@ const AIChatModal = ({
       setMessages(prev => [...prev, errorMessage]);
       
       Alert.alert(
-        'Maya Cannot Connect',
-        'Maya is having trouble connecting right now. Check your internet and we will get back to chatting about your style!'
+        'Mirror Cannot Connect',
+        'Mirror is having trouble connecting right now. Check your internet and we will get back to chatting about your style!'
       );
     } finally {
       setLoading(false);
@@ -170,41 +193,25 @@ const AIChatModal = ({
     });
   };
 
-  // Process Maya's response to ensure it's conversational and focused
-  const processMayaResponse = (response) => {
+  // Process Mirror's response — strip markdown asterisks, keep line breaks for structure
+  const processMirrorResponse = (response) => {
     if (!response) return response;
-    
-    // Count question marks to detect multiple questions
-    const questionMarks = (response.match(/\?/g) || []).length;
-    
-    // If response has more than 2 questions, focus on the first one
-    if (questionMarks > 2) {
-      // Split by sentences and find the first question
-      const sentences = response.split(/[.!]/);
-      const firstQuestion = sentences.find(sentence => sentence.includes('?'));
-      
-      if (firstQuestion) {
-        const cleanQuestion = firstQuestion.trim();
-        return cleanQuestion + " Let's start with that - I'd love to hear your thoughts! 😊";
-      }
-    }
-    
-    // If response has bullet points or lists, focus on the main message
-    if (response.includes('\\n-') || response.includes('\\n1.') || response.includes('\\n•')) {
-      const mainMessage = response.split(/\\n[-1•]/)[0].trim();
-      if (mainMessage.includes('?')) {
-        return mainMessage + " What do you think about that? 🤔";
-      }
-      return mainMessage + " What's your take on this? 😊";
-    }
-    
-    return response;
+
+    return response
+      // Strip bold and italic asterisks but keep the text
+      .replace(/\*\*(.+?)\*\*/gs, '$1')
+      .replace(/__(.+?)__/gs, '$1')
+      .replace(/\*(.+?)\*/gs, '$1')
+      .replace(/_(.+?)_/gs, '$1')
+      // Collapse 3+ newlines to 2 (keep paragraph spacing, avoid huge gaps)
+      .replace(/\n{3,}/g, '\n\n')
+      .trim();
   };
 
   const resetChat = () => {
     setMessages([{
       role: 'assistant',
-      content: "Hey! 👋 Maya here again. I'm always excited to talk style with you! What's on your fashion mind today?",
+      content: "Hey! Mirror here again. What would you like to know about your style?",
       timestamp: new Date()
     }]);
     setInputText('');
@@ -218,9 +225,10 @@ const AIChatModal = ({
       presentationStyle="pageSheet"
       onRequestClose={onClose}
     >
-      <KeyboardAvoidingView 
+      <KeyboardAvoidingView
         style={styles.container}
-        behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
+        behavior="padding"
+        keyboardVerticalOffset={Platform.OS === 'android' ? 30 : 0}
       >
         {/* Header */}
         <View style={styles.header}>
@@ -228,16 +236,25 @@ const AIChatModal = ({
             <View style={styles.aiIndicator}>
               <Text style={styles.aiAvatar}>M</Text>
             </View>
-            <Text style={styles.headerTitle}>Maya - Your Style Advisor</Text>
+            <Text style={styles.headerTitle}>Mirror </Text>
           </View>
           <View style={styles.headerRight}>
-            <TouchableOpacity 
+            {isPhotoMode && onAnalyse && (
+              <TouchableOpacity
+                style={styles.analyseButton}
+                onPress={() => { onClose(); onAnalyse(); }}
+              >
+                <MaterialCommunityIcons name="magnify-scan" size={15} color={COLORS.white} style={{ marginRight: 5 }} />
+                <Text style={styles.analyseButtonText}>Quick Score</Text>
+              </TouchableOpacity>
+            )}
+            <TouchableOpacity
               onPress={resetChat}
               style={styles.headerButton}
             >
               <MaterialCommunityIcons name="refresh" size={20} color={COLORS.text.secondary} />
             </TouchableOpacity>
-            <TouchableOpacity 
+            <TouchableOpacity
               onPress={onClose}
               style={styles.headerButton}
             >
@@ -247,16 +264,29 @@ const AIChatModal = ({
         </View>
 
         {/* Messages */}
-        <ScrollView 
+        <ScrollView
           ref={scrollViewRef}
           style={styles.messagesContainer}
           contentContainerStyle={styles.messagesContent}
-          onContentSizeChange={() => scrollViewRef.current?.scrollToEnd()}
+          onContentSizeChange={() => scrollViewRef.current?.scrollToEnd({ animated: true })}
+          onLayout={() => scrollViewRef.current?.scrollToEnd({ animated: false })}
         >
+          {/* Photo thumbnail shown in chat when in photo preview mode */}
+          {isPhotoMode && photoUri && (
+            <View style={styles.photoPreviewContainer}>
+              <Image
+                source={{ uri: photoUri }}
+                style={styles.photoPreviewImage}
+                resizeMode="cover"
+              />
+              <Text style={styles.photoPreviewLabel}>Your outfit</Text>
+            </View>
+          )}
+
           {isInitializing ? (
             <View style={styles.initializingContainer}>
               <ActivityIndicator size="small" color={COLORS.primary} />
-              <Text style={styles.initializingText}>Maya is getting familiar with your style...</Text>
+              <Text style={styles.initializingText}>Mirror is getting familiar with your style...</Text>
             </View>
           ) : (
             messages.map((message, index) => (
@@ -294,7 +324,7 @@ const AIChatModal = ({
             <View style={[styles.messageContainer, styles.aiMessage]}>
               <View style={[styles.messageBubble, styles.aiBubble, styles.loadingBubble]}>
                 <ActivityIndicator size="small" color={COLORS.primary} />
-                <Text style={styles.loadingText}>Maya is thinking...</Text>
+                <Text style={styles.loadingText}>Mirror is thinking...</Text>
               </View>
             </View>
           )}
@@ -303,7 +333,7 @@ const AIChatModal = ({
         {/* Quick Suggestions */}
         {quickSuggestions.length > 0 && messages.length <= 2 && !loading && (
           <View style={styles.suggestionsContainer}>
-            <Text style={styles.suggestionsTitle}>Maya suggests asking:</Text>
+            <Text style={styles.suggestionsTitle}>Mirror suggests asking:</Text>
             <ScrollView horizontal showsHorizontalScrollIndicator={false}>
               {quickSuggestions.map((suggestion, index) => (
                 <TouchableOpacity
@@ -327,7 +357,7 @@ const AIChatModal = ({
               style={styles.textInput}
               value={inputText}
               onChangeText={setInputText}
-              placeholder="What's on your style mind? 💭"
+              placeholder="Ask Mirror anything about your style..."
               placeholderTextColor={COLORS.text.secondary}
               multiline
               maxLength={1000}
@@ -366,24 +396,26 @@ const styles = StyleSheet.create({
     justifyContent: 'space-between',
     alignItems: 'center',
     paddingHorizontal: 16,
-    paddingVertical: 12,
+    paddingBottom: 12,
+    paddingTop: Platform.OS === 'ios' ? 50 : 12,
     borderBottomWidth: 1,
     borderBottomColor: COLORS.lightGray,
-    paddingTop: Platform.OS === 'ios' ? 50 : 12,
     backgroundColor: COLORS.white,
+    minHeight: Platform.OS === 'ios' ? 94 : 56,
   },
   headerLeft: {
     flexDirection: 'row',
     alignItems: 'center',
+    flex: 1,
   },
   aiIndicator: {
-    width: 32,
-    height: 32,
-    borderRadius: 16,
+    width: 36,
+    height: 36,
+    borderRadius: 18,
     backgroundColor: COLORS.primary,
     justifyContent: 'center',
     alignItems: 'center',
-    marginRight: 8,
+    marginRight: 10,
   },
   aiAvatar: {
     color: COLORS.white,
@@ -391,17 +423,17 @@ const styles = StyleSheet.create({
     fontWeight: 'bold',
   },
   headerTitle: {
-    fontSize: 18,
+    fontSize: 17,
     fontWeight: '600',
     color: COLORS.text.primary,
   },
   headerRight: {
     flexDirection: 'row',
     alignItems: 'center',
+    gap: 4,
   },
   headerButton: {
     padding: 8,
-    marginLeft: 8,
   },
   messagesContainer: {
     flex: 1,
@@ -410,6 +442,25 @@ const styles = StyleSheet.create({
   messagesContent: {
     padding: 16,
     paddingBottom: 8,
+  },
+  photoPreviewContainer: {
+    alignSelf: 'center',
+    marginBottom: 16,
+    borderRadius: 12,
+    overflow: 'hidden',
+    borderWidth: 1,
+    borderColor: COLORS.lightGray,
+  },
+  photoPreviewImage: {
+    width: 200,
+    height: 240,
+  },
+  photoPreviewLabel: {
+    fontSize: 12,
+    color: COLORS.text.secondary,
+    textAlign: 'center',
+    paddingVertical: 6,
+    backgroundColor: COLORS.white,
   },
   initializingContainer: {
     flexDirection: 'row',
@@ -551,6 +602,21 @@ const styles = StyleSheet.create({
   },
   sendButtonDisabled: {
     backgroundColor: COLORS.gray,
+  },
+  analyseButton: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    backgroundColor: COLORS.primary,
+    borderRadius: 20,
+    paddingHorizontal: 14,
+    paddingVertical: 8,
+    marginRight: 6,
+  },
+  analyseButtonText: {
+    color: COLORS.white,
+    fontSize: 14,
+    fontWeight: '600',
   },
 });
 

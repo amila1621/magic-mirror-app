@@ -268,9 +268,9 @@ class FeatureRouterService:
             if quota.next_reset_at and datetime.now(timezone.utc) >= quota.next_reset_at:
                 quota.reset_quota()
 
-            # Update limits if user's tier has changed (upgrade or downgrade)
+            # Sync limits whenever the stored limit doesn't match the expected tier limit
             expected = self._get_default_quota_limits(feature_type, is_premium)
-            if quota.quota_limit != expected['limit'] or quota.reset_period != expected['period']:
+            if quota.quota_limit != expected['limit']:
                 quota.quota_limit = expected['limit']
                 quota.reset_period = expected['period']
                 quota.is_premium_feature = expected['is_premium']
@@ -303,13 +303,13 @@ class FeatureRouterService:
         """Get quota limits for a feature based on the user's subscription tier."""
         free_limits = {
             FeatureType.QUICK_SCORE: {
-                'limit': 10,
+                'limit': 20,
                 'period': QuotaPeriod.DAILY,
                 'is_premium': False,
                 'cost_per_use': 0.01
             },
             FeatureType.DETAILED_ANALYSIS: {
-                'limit': 3,
+                'limit': 10,
                 'period': QuotaPeriod.MONTHLY,
                 'is_premium': True,
                 'cost_per_use': 0.05

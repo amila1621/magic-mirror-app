@@ -4,8 +4,9 @@ Outfit analysis endpoints
 
 from fastapi import APIRouter, Depends, HTTPException, status, UploadFile, File, Form
 from sqlalchemy.ext.asyncio import AsyncSession
-from sqlalchemy import select, desc
+from sqlalchemy import select, desc, and_
 from typing import Dict, Any, Optional, List
+from datetime import datetime, timezone
 import json
 import base64
 from pydantic import BaseModel
@@ -27,8 +28,72 @@ from app.schemas.outfit import (
 )
 from app.services.ai_analysis_service import AIAnalysisService
 from app.services.image_service import ImageService
+from app.models.feature_quota import FeatureQuota, FeatureType, QuotaPeriod
 
 router = APIRouter()
+
+
+# --- Quota limits for outfit analysis ---
+OUTFIT_ANALYSIS_DAILY_LIMIT_FREE = 5
+OUTFIT_ANALYSIS_DAILY_LIMIT_PREMIUM = 50
+
+
+async def _check_and_increment_outfit_quota(db: AsyncSession, user: User) -> int:
+    """
+    Check and increment the daily outfit analysis quota for a user.
+    Returns remaining quota after increment.
+    Raises HTTPException 429 if quota is exceeded.
+    """
+    limit = OUTFIT_ANALYSIS_DAILY_LIMIT_PREMIUM if user.is_premium else OUTFIT_ANALYSIS_DAILY_LIMIT_FREE
+
+    result = await db.execute(
+        select(FeatureQuota).where(
+            and_(
+                FeatureQuota.user_id == user.id,
+                FeatureQuota.feature_type == FeatureType.DETAILED_ANALYSIS
+            )
+        )
+    )
+    quota = result.scalar_one_or_none()
+
+    if quota:
+        # Auto-reset if period has passed
+        if quota.next_reset_at and datetime.now(timezone.utc) >= quota.next_reset_at:
+            quota.reset_quota()
+        # Sync limit in case tier changed
+        if quota.quota_limit != limit:
+            quota.quota_limit = limit
+    else:
+        quota = FeatureQuota(
+            user_id=user.id,
+            feature_type=FeatureType.DETAILED_ANALYSIS,
+            quota_limit=limit,
+            reset_period=QuotaPeriod.DAILY,
+            is_premium_feature=False,
+            cost_per_use=0.05,
+        )
+        quota.reset_quota()
+        db.add(quota)
+        await db.commit()
+        await db.refresh(quota)
+
+    if quota.is_quota_exceeded:
+        raise HTTPException(
+            status_code=429,
+            detail={
+                "error": "quota_exceeded",
+                "feature": "outfit_analysis",
+                "message": f"Daily outfit analysis limit reached ({limit}/day). Resets tomorrow.",
+                "used": quota.used_count,
+                "limit": quota.quota_limit,
+                "reset_at": quota.next_reset_at.isoformat() if quota.next_reset_at else None,
+                "upgrade_message": "Upgrade to Premium for 50 analyses per day.",
+            }
+        )
+
+    quota.increment_usage(0.05)
+    await db.commit()
+    return quota.remaining_quota
 
 
 def _build_outfit_insights(analysis_data: dict, confidence_score: float) -> dict:
@@ -134,11 +199,14 @@ async def analyze_outfit(
                 detail="File must be an image"
             )
         
+        # Check daily quota before doing any AI work
+        await _check_and_increment_outfit_quota(db, current_user)
+
         # Read image data
         print(f"[ANALYZE] Reading image data...")
         image_data = await image.read()
         print(f"[ANALYZE] Image size: {len(image_data)} bytes")
-        
+
         # Process image
         print(f"[ANALYZE] Processing image...")
         image_service = ImageService()
@@ -631,8 +699,11 @@ async def analyze_outfit_base64(
     db: AsyncSession = Depends(get_db)
 ):
     """Analyze outfit from base64 encoded image"""
-    
+
     try:
+        # Check daily quota before doing any AI work
+        await _check_and_increment_outfit_quota(db, current_user)
+
         # Decode base64 image
         try:
             if ',' in request.image_data:
