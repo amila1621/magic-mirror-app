@@ -466,10 +466,15 @@ const HomeScreen = ({ navigation }) => {
               ? firstSuggestion
               : (firstSuggestion?.suggestion || firstSuggestion?.text || null);
 
+            // insights.style may be an object {category, elements} — normalize to a string
+            const styleLabel = typeof insights.style === 'string'
+              ? insights.style
+              : (insights.style?.category || null);
+
             return {
               id: outfit.id || `saved-${Math.random().toString(36).substr(2, 9)}`,
-              title: insights.style || outfit.title || 'Saved Outfit',
-              style: insights.style || null,
+              title: styleLabel || outfit.title || 'Saved Outfit',
+              style: styleLabel,
               description: descriptionText || outfit.analysis_summary || 'Saved for inspiration',
               thumbnail_url: outfit.thumbnail_url || null,
               matchScore: insights.overall_score

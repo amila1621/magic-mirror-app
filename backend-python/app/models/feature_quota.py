@@ -142,14 +142,15 @@ class FeatureQuota(Base):
     
     def reset_quota(self) -> None:
         """Reset quota counters"""
+        from datetime import datetime, timedelta, timezone
+        now = datetime.now(timezone.utc)
+
         self.used_count = 0
         self.total_cost = 0.0
-        self.last_reset_at = sa.func.now()
-        
+        self.last_reset_at = now
+
         # Calculate next reset based on period
         if self.reset_period != QuotaPeriod.LIFETIME:
-            from datetime import datetime, timedelta
-            now = datetime.utcnow()
             if self.reset_period == QuotaPeriod.DAILY:
                 self.next_reset_at = now + timedelta(days=1)
             elif self.reset_period == QuotaPeriod.WEEKLY:

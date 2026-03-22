@@ -39,7 +39,7 @@ const ProfileScreen = () => {
   const navigation = useNavigation();
   const { user: authUser, logout, updateUser } = useAuthStore();
   const { theme, isDarkMode } = useTheme();
-  const { quotas, getRemainingQuota, requiresUpgrade, getTimeUntilReset } = useQuotaStore();
+  const { quotas, getRemainingQuota, requiresUpgrade, getTimeUntilReset, refreshQuotas } = useQuotaStore();
   
   // Initialize local state with auth user data or fallback to default values
   const [user, setUser] = useState({
@@ -135,6 +135,7 @@ const ProfileScreen = () => {
       };
       
       fetchUserActivity();
+      refreshQuotas();
     }, [authUser?.id, updateUser])
   );
 
@@ -470,18 +471,25 @@ const ProfileScreen = () => {
 
               const featureIcon = FEATURE_ICONS[feature.id];
 
+              const isComingSoon = feature.id === 'style_search' || feature.id === 'virtual_tryon';
+
               return (
-                <View key={feature.id} style={[styles.quotaCard, isLocked && styles.quotaCardLocked]}>
+                <View key={feature.id} style={[styles.quotaCard, (isLocked || isComingSoon) && styles.quotaCardLocked]}>
                   <MaterialCommunityIcons
                     name={featureIcon?.name ?? 'star-outline'}
                     size={24}
-                    color={isLocked ? LIGHT_THEME.text.secondary : featureIcon?.color}
+                    color={(isLocked || isComingSoon) ? LIGHT_THEME.text.secondary : featureIcon?.color}
                     style={styles.quotaCardIcon}
                   />
-                  <Text style={[styles.quotaCardName, isLocked && styles.quotaCardNameDim]} numberOfLines={1}>
+                  <Text style={[styles.quotaCardName, (isLocked || isComingSoon) && styles.quotaCardNameDim]} numberOfLines={1}>
                     {feature.name}
                   </Text>
-                  {isLocked ? (
+                  {isComingSoon ? (
+                    <View style={styles.quotaCardLockRow}>
+                      <MaterialCommunityIcons name="clock-outline" size={12} color={LIGHT_THEME.text.secondary} />
+                      <Text style={styles.quotaCardLockLabel}> Coming Soon</Text>
+                    </View>
+                  ) : isLocked ? (
                     <View style={styles.quotaCardLockRow}>
                       <MaterialCommunityIcons name="lock-outline" size={12} color={LIGHT_THEME.text.secondary} />
                       <Text style={styles.quotaCardLockLabel}> Premium</Text>

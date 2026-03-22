@@ -1,8 +1,9 @@
 import React, { useState } from 'react';
 import { View, Text, StyleSheet, TouchableOpacity, Image, ActivityIndicator, ScrollView, Alert } from 'react-native';
+import * as FileSystem from 'expo-file-system';
 import { COLORS } from '../../constants/colors';
 import { SCREENS } from '../../constants/routes';
-import { CheckIcon } from '../../utils/Icons';
+import { CheckIcon, SparkleIcon, MessageCircleIcon } from '../../utils/Icons';
 import { CommonActions } from '@react-navigation/native';
 import outfitApi from '../../api/outfitApi';
 import useAuthStore from '../../store/zustand/authStore';
@@ -10,6 +11,7 @@ import { AppHeader } from '../../components/common';
 import { localPhotoStorage } from '../../services/localPhotoStorage';
 import ErrorHandler from '../../utils/errorHandler';
 import { showErrorAlert } from '../../utils/errorUtils';
+import AIChatModal from '../../components/chat/AIChatModal';
 
 const PhotoPreviewScreen = ({ route, navigation }) => {
   const { photoUri, timestamp } = route.params || {};
@@ -17,6 +19,8 @@ const PhotoPreviewScreen = ({ route, navigation }) => {
   const [occasion, setOccasion] = useState('casual');
   const [analysisProgress, setAnalysisProgress] = useState(0);
   const [savedPhotoId, setSavedPhotoId] = useState(null);
+  const [chatModalVisible, setChatModalVisible] = useState(false);
+  const [photoBase64, setPhotoBase64] = useState(null);
   
   // Add animation progress effect when analyzing
   React.useEffect(() => {
@@ -279,23 +283,39 @@ const PhotoPreviewScreen = ({ route, navigation }) => {
         </View>
         
         <TouchableOpacity
-          style={[styles.analyzeButton, isAnalyzing && styles.disabledButton]}
-          onPress={handleAnalyzeOutfit}
-          disabled={isAnalyzing}
-        >
-          {isAnalyzing ? (
-            <ActivityIndicator color={COLORS.white} size="small" />
-          ) : (
-            <Text style={styles.analyzeButtonText}>Analyze Outfit</Text>
-          )}
-        </TouchableOpacity>
-        
-        <TouchableOpacity
           style={styles.quickScoreButton}
           onPress={handleQuickScore}
           disabled={isAnalyzing}
         >
-          <Text style={styles.quickScoreButtonText}>⚡ Quick Score</Text>
+          <SparkleIcon size={20} color={COLORS.white} style={{ marginRight: 8 }} />
+          <Text style={styles.quickScoreButtonText}>Quick Score</Text>
+        </TouchableOpacity>
+
+        <TouchableOpacity
+          style={styles.talkToMirrorButton}
+          onPress={async () => {
+            const token = useAuthStore.getState().token;
+            if (!token) {
+              Alert.alert('Authentication Required', 'Please log in to chat with Maya.', [
+                { text: 'Cancel', style: 'cancel' },
+                { text: 'Log In', onPress: () => navigation.navigate(SCREENS.LOGIN) }
+              ]);
+              return;
+            }
+            try {
+              const base64 = await FileSystem.readAsStringAsync(photoUri, {
+                encoding: FileSystem.EncodingType.Base64,
+              });
+              setPhotoBase64(base64);
+              setChatModalVisible(true);
+            } catch (e) {
+              Alert.alert('Error', 'Could not load photo for chat. Please try again.');
+            }
+          }}
+          disabled={isAnalyzing}
+        >
+          <MessageCircleIcon size={20} color={COLORS.white} style={{ marginRight: 8 }} />
+          <Text style={styles.talkToMirrorButtonText}>Ask the Mirror</Text>
         </TouchableOpacity>
 
         <TouchableOpacity
@@ -313,7 +333,7 @@ const PhotoPreviewScreen = ({ route, navigation }) => {
             <ActivityIndicator size="large" color={COLORS.primary} />
             <Text style={styles.loadingText}>Analyzing your outfit...</Text>
             <Text style={styles.loadingSubText}>Using AI to identify style, colors, and patterns</Text>
-            
+
             {/* Progress bar */}
             <View style={styles.progressBarContainer}>
               <View style={[styles.progressBar, { width: `${analysisProgress}%` }]} />
@@ -322,6 +342,15 @@ const PhotoPreviewScreen = ({ route, navigation }) => {
           </View>
         </View>
       )}
+
+      {/* Mirror chat modal — photo preview mode (no outfit_id) */}
+      <AIChatModal
+        visible={chatModalVisible}
+        onClose={() => setChatModalVisible(false)}
+        photoBase64={photoBase64}
+        photoUri={photoUri}
+        onAnalyse={handleQuickScore}
+      />
     </View>
   );
 };
@@ -421,11 +450,26 @@ const styles = StyleSheet.create({
     height: 54,
     backgroundColor: COLORS.deepTeal || '#2A9D8F',
     borderRadius: 12,
+    flexDirection: 'row',
     justifyContent: 'center',
     alignItems: 'center',
     marginBottom: 12,
   },
   quickScoreButtonText: {
+    fontSize: 16,
+    color: COLORS.white,
+    fontWeight: '600',
+  },
+  talkToMirrorButton: {
+    height: 54,
+    backgroundColor: COLORS.primary,
+    borderRadius: 12,
+    flexDirection: 'row',
+    justifyContent: 'center',
+    alignItems: 'center',
+    marginBottom: 12,
+  },
+  talkToMirrorButtonText: {
     fontSize: 16,
     color: COLORS.white,
     fontWeight: '600',
