@@ -129,11 +129,20 @@ const userApi = {
   // Upload profile picture
   uploadProfilePicture: async (imageData) => {
     try {
+      const ALLOWED_TYPES = ['image/jpeg', 'image/jpg', 'image/png', 'image/webp'];
+      const fileType = imageData.type || 'image/jpeg';
+      if (!ALLOWED_TYPES.includes(fileType.toLowerCase())) {
+        throw new Error('Invalid file type. Only JPEG, PNG, and WebP images are allowed.');
+      }
+      // Use a safe, predictable filename — never trust the caller's filename
+      const ext = fileType.split('/')[1].replace('jpeg', 'jpg');
+      const safeName = `profile_${Date.now()}.${ext}`;
+
       const formData = new FormData();
       formData.append('profile_picture', {
         uri: imageData.uri,
-        type: imageData.type || 'image/jpeg',
-        name: imageData.name || 'profile.jpg',
+        type: fileType,
+        name: safeName,
       });
 
       const response = await apiClient.post('/user/profile/picture', formData, {
@@ -272,19 +281,37 @@ const userApi = {
   // Delete account
   deleteAccount: async (confirmationData) => {
     try {
+      // Revoke push token before deleting so the server can clean it up
+      try {
+        await apiClient.delete('/user/push-token');
+      } catch (_) {
+        // Non-fatal — proceed with deletion even if token revoke fails
+      }
+
       const response = await apiClient.delete('/user/account', { data: confirmationData });
-      
+
       // Clear local storage after successful deletion
       await AsyncStorage.removeItem('auth_token');
       await AsyncStorage.removeItem('user_data');
-      
+
       // Update Zustand store
       const logout = useAuthStore.getState().logout;
       logout();
-      
+
       return response;
     } catch (error) {
       console.error('Delete account error:', error);
+      throw error;
+    }
+  },
+
+  // Export all user data (GDPR data portability)
+  exportData: async () => {
+    try {
+      const response = await apiClient.get('/user/export');
+      return response;
+    } catch (error) {
+      console.error('Export data error:', error);
       throw error;
     }
   },

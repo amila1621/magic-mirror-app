@@ -55,7 +55,12 @@ class AuthService:
             preferred_language=user_data.preferred_language,
             preferred_currency=user_data.preferred_currency,
             provider="email",
-            is_active=True
+            is_active=True,
+            privacy_settings={
+                "profile_visible": True,
+                "data_sharing": "minimal",
+                "analytics": False,
+            },
         )
         
         db.add(user)
@@ -91,8 +96,8 @@ class AuthService:
         result = await db.execute(stmt)
         user = result.scalar_one_or_none()
         
-        # Check if user exists and password is correct
-        if not user or not verify_password(login_data.password, user.password):
+        # Check if user exists and has a password (social auth users have no password)
+        if not user or not user.password or not verify_password(login_data.password, user.password):
             raise HTTPException(
                 status_code=status.HTTP_401_UNAUTHORIZED,
                 detail="Invalid email or password"
@@ -197,9 +202,14 @@ class AuthService:
             user_data = {
                 "name": name,
                 "email": email,
-                "password": "social_auth_no_password",  # No hashing for social users
+                "password": None,
                 "provider": provider,
-                "is_active": True
+                "is_active": True,
+                "privacy_settings": {
+                    "profile_visible": True,
+                    "data_sharing": "minimal",
+                    "analytics": False,
+                },
             }
             
             if provider == "google":
@@ -242,11 +252,81 @@ class AuthService:
         stmt = select(User).where(User.id == user_id)
         result = await db.execute(stmt)
         user = result.scalar_one_or_none()
-        
+
         if not user:
             return False
-            
+
         import sqlalchemy as sa
         user.email_verified_at = sa.func.now()  # Set current timestamp
         await db.commit()
+        return True
+
+    @staticmethod
+    async def generate_email_verification_code(user_id: int) -> str:
+        """Generate a 6-digit email verification code and store in Redis with 15-minute TTL"""
+        import secrets
+        from app.services.cache_service import CacheService
+        cache = CacheService()
+        code = str(secrets.randbelow(1000000)).zfill(6)
+        cache_key = f"email_verify:{user_id}"
+        await cache.set(cache_key, code, 900)  # 15 minutes
+        return code
+
+    @staticmethod
+    async def confirm_email_verification(user_id: int, code: str, db: AsyncSession) -> bool:
+        """Verify the 6-digit code and mark email as verified"""
+        from app.services.cache_service import CacheService
+        from datetime import datetime, timezone
+        cache = CacheService()
+        cache_key = f"email_verify:{user_id}"
+        stored_code = await cache.get(cache_key)
+        if not stored_code or stored_code != code:
+            return False
+        await cache.delete(cache_key)
+        stmt = select(User).where(User.id == user_id)
+        result = await db.execute(stmt)
+        user = result.scalar_one_or_none()
+        if not user:
+            return False
+        user.email_verified_at = datetime.now(timezone.utc)
+        await db.commit()
+        return True
+
+    @staticmethod
+    async def create_password_reset_token(email: str, db: AsyncSession) -> Optional[str]:
+        """Create a time-limited password reset token stored in Redis (1 hour TTL)"""
+        import secrets
+        import hashlib
+        from app.services.cache_service import CacheService
+        stmt = select(User).where(User.email == email)
+        result = await db.execute(stmt)
+        user = result.scalar_one_or_none()
+        if not user:
+            return None  # Caller must NOT reveal whether user exists
+        raw_token = secrets.token_urlsafe(32)
+        token_hash = hashlib.sha256(raw_token.encode()).hexdigest()
+        cache = CacheService()
+        await cache.set(f"password_reset:{token_hash}", str(user.id), 3600)
+        return raw_token
+
+    @staticmethod
+    async def confirm_password_reset(token: str, new_password: str, db: AsyncSession) -> bool:
+        """Verify reset token, update password, and invalidate all user tokens"""
+        import hashlib
+        from app.services.cache_service import CacheService
+        from app.services.token_blacklist_service import token_blacklist_service
+        token_hash = hashlib.sha256(token.encode()).hexdigest()
+        cache = CacheService()
+        user_id_str = await cache.get(f"password_reset:{token_hash}")
+        if not user_id_str:
+            return False
+        await cache.delete(f"password_reset:{token_hash}")
+        stmt = select(User).where(User.id == int(user_id_str))
+        result = await db.execute(stmt)
+        user = result.scalar_one_or_none()
+        if not user:
+            return False
+        user.password = get_password_hash(new_password)
+        await db.commit()
+        await token_blacklist_service.blacklist_all_user_tokens(user.id)
         return True

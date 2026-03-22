@@ -25,8 +25,12 @@ async def get_current_user_optional(
         return None
         
     try:
-        # Check if token is blacklisted
-        if await token_blacklist_service.is_token_blacklisted(credentials.credentials):
+        # Check if token is blacklisted — on Redis failure return None (optional auth)
+        try:
+            is_blacklisted = await token_blacklist_service.is_token_blacklisted(credentials.credentials)
+        except Exception:
+            return None
+        if is_blacklisted:
             return None
             
         user_id = verify_token(credentials.credentials)
@@ -55,14 +59,21 @@ async def get_current_user(
         )
     
     try:
-        # Check if token is blacklisted
-        if await token_blacklist_service.is_token_blacklisted(credentials.credentials):
+        # Check if token is blacklisted — fail closed: Redis failure = 503
+        try:
+            is_blacklisted = await token_blacklist_service.is_token_blacklisted(credentials.credentials)
+        except Exception:
+            raise HTTPException(
+                status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+                detail="Authentication service temporarily unavailable",
+            )
+        if is_blacklisted:
             raise HTTPException(
                 status_code=status.HTTP_401_UNAUTHORIZED,
                 detail="Token has been invalidated",
                 headers={"WWW-Authenticate": "Bearer"},
             )
-            
+
         user_id = verify_token(credentials.credentials)
         stmt = select(User).where(User.id == int(user_id))
         result = await db.execute(stmt)

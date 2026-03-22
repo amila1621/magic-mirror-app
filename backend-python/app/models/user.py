@@ -19,7 +19,7 @@ class User(Base):
     name: Mapped[str] = mapped_column(String(255), nullable=False)
     email: Mapped[str] = mapped_column(String(255), unique=True, index=True, nullable=False)
     email_verified_at: Mapped[Optional[sa.DateTime]] = mapped_column(DateTime(timezone=True), nullable=True)
-    password: Mapped[str] = mapped_column(String(255), nullable=False)
+    password: Mapped[Optional[str]] = mapped_column(String(255), nullable=True)
     
     # Profile information
     phone_number: Mapped[Optional[str]] = mapped_column(String(20), nullable=True)

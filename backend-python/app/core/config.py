@@ -86,6 +86,22 @@ class Settings(BaseSettings):
     STRIPE_PRICE_MONTHLY: Optional[str] = None
     STRIPE_PRICE_ANNUAL: Optional[str] = None
 
+    # Google OAuth Client IDs
+    GOOGLE_CLIENT_ID_IOS: str = Field(default="", description="Google OAuth client ID for iOS")
+    GOOGLE_CLIENT_ID_ANDROID: str = Field(default="", description="Google OAuth client ID for Android")
+    GOOGLE_CLIENT_ID_WEB: str = Field(default="", description="Google OAuth client ID for Web")
+
+    # Apple Sign In
+    APPLE_CLIENT_ID: str = Field(default="", description="Apple Sign In client ID (bundle ID)")
+
+    # Email (for verification and password reset)
+    MAIL_USERNAME: str = Field(default="", description="SMTP username")
+    MAIL_PASSWORD: str = Field(default="", description="SMTP password")
+    MAIL_FROM: str = Field(default="noreply@magicmirror.live", description="From email address")
+    MAIL_SERVER: str = Field(default="smtp.gmail.com", description="SMTP server")
+    MAIL_PORT: int = Field(default=587, description="SMTP port")
+    MAIL_TLS: bool = Field(default=True, description="Use TLS for email")
+
     class Config:
         env_file = ".env"
         case_sensitive = True

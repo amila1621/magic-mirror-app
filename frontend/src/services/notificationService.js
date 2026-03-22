@@ -4,6 +4,7 @@ import Constants from 'expo-constants';
 import { Platform } from 'react-native';
 import { userApi } from '../api';
 import { useAuthStore } from '../store/zustand';
+import Logger from '../utils/logger';
 
 // Configure how notifications are handled when the app is in the foreground
 Notifications.setNotificationHandler({
@@ -345,7 +346,6 @@ class NotificationService {
 
 // Create singleton instance
 const notificationService = new NotificationService();
-import Logger from '../utils/logger';
 
 export default notificationService;
 

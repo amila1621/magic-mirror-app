@@ -2,18 +2,19 @@
 Authentication endpoints
 """
 
+import asyncio
+import logging
 from fastapi import APIRouter, Depends, HTTPException, status, Request
 from sqlalchemy.ext.asyncio import AsyncSession
 from typing import Dict, Any
-import json
-import base64
 
 from app.core.database import get_db
+from app.core.config import get_settings
 from app.schemas.auth import (
-    UserRegister, 
-    UserLogin, 
-    UserResponse, 
-    Token, 
+    UserRegister,
+    UserLogin,
+    UserResponse,
+    Token,
     RefreshToken,
     SocialAuth,
     PasswordReset,
@@ -25,32 +26,105 @@ from app.services.token_blacklist_service import token_blacklist_service
 from app.models.user import User
 
 router = APIRouter()
+settings = get_settings()
+logger = logging.getLogger(__name__)
+
+from app.core.limiter import limiter
 
 
-def decode_jwt_payload(token: str) -> dict:
-    """Decode JWT token payload without verification (for Google ID tokens)"""
+# ---------------------------------------------------------------------------
+# Google ID token verification
+# ---------------------------------------------------------------------------
+
+async def verify_google_id_token(token: str) -> dict:
+    """Verify Google ID token using Google's public keys"""
     try:
-        # JWT tokens have 3 parts separated by dots
-        parts = token.split('.')
-        if len(parts) != 3:
-            raise ValueError("Invalid JWT token format")
-        
-        # Decode the payload (second part)
-        payload = parts[1]
-        
-        # Add padding if needed (JWT base64 might be missing padding)
-        padding = 4 - len(payload) % 4
-        if padding != 4:
-            payload += '=' * padding
-            
-        # Decode base64
-        decoded_bytes = base64.b64decode(payload)
-        payload_data = json.loads(decoded_bytes.decode('utf-8'))
-        
-        return payload_data
-    except Exception as e:
-        raise ValueError(f"Failed to decode JWT token: {str(e)}")
+        from google.oauth2 import id_token as google_id_token
+        from google.auth.transport import requests as google_requests
 
+        client_ids = [
+            settings.GOOGLE_CLIENT_ID_IOS,
+            settings.GOOGLE_CLIENT_ID_ANDROID,
+            settings.GOOGLE_CLIENT_ID_WEB,
+        ]
+        configured_ids = [cid for cid in client_ids if cid]
+
+        if not configured_ids:
+            raise ValueError("No Google client IDs configured on server")
+
+        def _verify():
+            request = google_requests.Request()
+            last_error = None
+            for client_id in configured_ids:
+                try:
+                    return google_id_token.verify_oauth2_token(token, request, client_id)
+                except ValueError as e:
+                    last_error = e
+                    continue
+            raise ValueError(f"Token audience does not match any client ID: {last_error}")
+
+        payload = await asyncio.get_event_loop().run_in_executor(None, _verify)
+
+        if not payload.get("email_verified", False):
+            raise ValueError("Google account email is not verified")
+
+        return payload
+    except Exception as e:
+        raise ValueError(f"Google token verification failed: {str(e)}")
+
+
+# ---------------------------------------------------------------------------
+# Apple ID token verification
+# ---------------------------------------------------------------------------
+
+APPLE_JWKS_URL = "https://appleid.apple.com/auth/keys"
+APPLE_ISSUER = "https://appleid.apple.com"
+
+
+async def verify_apple_id_token(token: str) -> dict:
+    """Verify Apple ID token using Apple's public JWKS"""
+    import httpx
+    from jose import jwt as jose_jwt, jwk, JWTError
+
+    if not settings.APPLE_CLIENT_ID:
+        raise ValueError("APPLE_CLIENT_ID not configured on server")
+
+    async with httpx.AsyncClient(timeout=10.0) as client:
+        resp = await client.get(APPLE_JWKS_URL)
+        resp.raise_for_status()
+        jwks = resp.json()
+
+    try:
+        header = jose_jwt.get_unverified_header(token)
+    except JWTError as e:
+        raise ValueError(f"Invalid Apple token header: {e}")
+
+    kid = header.get("kid")
+    matching_key = next(
+        (k for k in jwks.get("keys", []) if k.get("kid") == kid),
+        None,
+    )
+    if not matching_key:
+        raise ValueError(f"No Apple public key found for kid={kid}")
+
+    try:
+        key = jwk.construct(matching_key)
+        payload = jose_jwt.decode(
+            token,
+            key.to_dict(),
+            algorithms=["RS256"],
+            audience=settings.APPLE_CLIENT_ID,
+            issuer=APPLE_ISSUER,
+        )
+    except JWTError as e:
+        raise ValueError(f"Apple token verification failed: {e}")
+
+    return payload
+
+
+# ---------------------------------------------------------------------------
+# Auth endpoints
+# ---------------------------------------------------------------------------
 
 @router.post(
     "/register",
@@ -59,14 +133,14 @@ def decode_jwt_payload(token: str) -> dict:
     summary="Register new user",
     description="Register a new user account with email and password"
 )
+@limiter.limit("5/minute")
 async def register(
+    request: Request,
     user_data: UserRegister,
     db: AsyncSession = Depends(get_db)
 ):
     """Register a new user"""
-    
     user, tokens = await AuthService.register_user(user_data, db)
-    
     return {
         "message": "User registered successfully",
         "user": UserResponse.model_validate(user),
@@ -80,14 +154,14 @@ async def register(
     summary="User login",
     description="Authenticate user with email and password"
 )
+@limiter.limit("10/minute")
 async def login(
+    request: Request,
     login_data: UserLogin,
     db: AsyncSession = Depends(get_db)
 ):
     """Authenticate user and return tokens"""
-    
     user, tokens = await AuthService.authenticate_user(login_data, db)
-    
     return {
         "message": "Login successful",
         "user": UserResponse.model_validate(user),
@@ -102,34 +176,22 @@ async def login(
     summary="Social authentication",
     description="Authenticate or register user via social providers (Google, Apple)"
 )
+@limiter.limit("10/minute")
 async def social_auth(
+    request: Request,
     social_data: SocialAuth,
     db: AsyncSession = Depends(get_db)
 ):
-    """Social authentication (Google/Apple)"""
-    
-    if social_data.provider not in ["google", "apple"]:
+    """Social authentication — delegates to provider-specific endpoints"""
+    if social_data.provider == "google":
+        return await google_oauth(request, social_data, db)
+    elif social_data.provider == "apple":
+        return await apple_oauth(request, social_data, db)
+    else:
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,
             detail="Unsupported provider. Use 'google' or 'apple'"
         )
-    
-    # In a real implementation, you would verify the access_token with the provider
-    # For now, we'll trust the provided data
-    
-    user, tokens = await AuthService.register_social_user(
-        provider=social_data.provider,
-        provider_id=social_data.provider_id,
-        email=social_data.email,
-        name=social_data.name,
-        db=db
-    )
-    
-    return {
-        "message": f"Authentication successful via {social_data.provider}",
-        "user": UserResponse.model_validate(user),
-        "tokens": tokens
-    }
 
 
 @router.post(
@@ -143,7 +205,6 @@ async def refresh_token(
     db: AsyncSession = Depends(get_db)
 ):
     """Refresh access token"""
-    
     tokens = await AuthService.refresh_access_token(refresh_data.refresh_token, db)
     return tokens
 
@@ -159,25 +220,18 @@ async def logout(
     current_user: User = Depends(get_current_user)
 ):
     """Logout current user and invalidate token"""
-    
     try:
-        # Extract token from Authorization header
         auth_header = request.headers.get("Authorization")
         if auth_header and auth_header.startswith("Bearer "):
             token = auth_header.split(" ")[1]
-            
-            # Blacklist the current token
             success = await token_blacklist_service.blacklist_token(token, current_user.id)
-            
             if success:
                 return {"message": "Logged out successfully"}
             else:
                 return {"message": "Logout completed, but token may still be valid"}
         else:
             return {"message": "No valid token found to invalidate"}
-            
-    except Exception as e:
-        # Even if blacklisting fails, consider logout successful for UX
+    except Exception:
         return {"message": "Logged out successfully"}
 
 
@@ -195,31 +249,49 @@ async def get_current_user_info(
 
 
 @router.post(
-    "/verify-email",
+    "/send-verification",
     response_model=Dict[str, str],
-    summary="Verify email address",
-    description="Verify user email address with verification code"
+    summary="Send email verification code",
+    description="Send a 6-digit verification code to the current user's email"
 )
-async def verify_email(
+async def send_verification(
     current_user: User = Depends(get_current_user),
     db: AsyncSession = Depends(get_db)
 ):
-    """Verify user email address"""
-    
-    # In a real implementation, you would:
-    # 1. Accept a verification code/token
-    # 2. Validate the code against what was sent via email
-    # 3. Mark email as verified
-    
-    success = await AuthService.verify_email(current_user.id, db)
-    
-    if success:
-        return {"message": "Email verified successfully"}
-    else:
+    """Send email verification code"""
+    from app.services.email_service import send_verification_email
+    if current_user.email_verified_at is not None:
+        return {"message": "Email is already verified"}
+    code = await AuthService.generate_email_verification_code(current_user.id)
+    await send_verification_email(current_user.email, code)
+    return {"message": "Verification code sent to your email"}
+
+
+@router.post(
+    "/verify-email",
+    response_model=Dict[str, str],
+    summary="Verify email address",
+    description="Verify user email address with 6-digit code"
+)
+async def verify_email(
+    body: Dict[str, str],
+    current_user: User = Depends(get_current_user),
+    db: AsyncSession = Depends(get_db)
+):
+    """Verify user email with code"""
+    code = body.get("code", "").strip()
+    if not code or len(code) != 6 or not code.isdigit():
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,
-            detail="Email verification failed"
+            detail="Invalid verification code format"
         )
+    success = await AuthService.confirm_email_verification(current_user.id, code, db)
+    if success:
+        return {"message": "Email verified successfully"}
+    raise HTTPException(
+        status_code=status.HTTP_400_BAD_REQUEST,
+        detail="Invalid or expired verification code"
+    )
 
 
 @router.post(
@@ -228,17 +300,17 @@ async def verify_email(
     summary="Request password reset",
     description="Send password reset email"
 )
+@limiter.limit("3/minute")
 async def forgot_password(
+    request: Request,
     password_reset: PasswordReset,
     db: AsyncSession = Depends(get_db)
 ):
-    """Request password reset"""
-    
-    user = await AuthService.get_user_by_email(password_reset.email, db)
-    
-    # Always return success to prevent email enumeration attacks
-    # In a real implementation, send password reset email only if user exists
-    
+    """Request password reset — always returns success to prevent email enumeration"""
+    from app.services.email_service import send_password_reset_email
+    reset_token = await AuthService.create_password_reset_token(password_reset.email, db)
+    if reset_token:
+        await send_password_reset_email(password_reset.email, reset_token)
     return {"message": "If the email exists, a password reset link has been sent"}
 
 
@@ -252,15 +324,13 @@ async def reset_password(
     reset_data: PasswordResetConfirm,
     db: AsyncSession = Depends(get_db)
 ):
-    """Reset password with reset token"""
-    
-    # In a real implementation, you would:
-    # 1. Verify the reset token
-    # 2. Find the user associated with the token
-    # 3. Update the user's password
-    # 4. Invalidate the reset token
-    
-    # For now, return a placeholder response
+    """Reset password with time-limited token"""
+    success = await AuthService.confirm_password_reset(reset_data.token, reset_data.password, db)
+    if not success:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="Invalid or expired password reset token"
+        )
     return {"message": "Password reset successfully"}
 
 
@@ -271,53 +341,34 @@ async def reset_password(
     summary="Google OAuth authentication",
     description="Authenticate or register user via Google OAuth"
 )
+@limiter.limit("10/minute")
 async def google_oauth(
+    request: Request,
     social_data: SocialAuth,
     db: AsyncSession = Depends(get_db)
 ):
-    """Google OAuth authentication"""
-    
-    provider_id = None
-    email = None
-    name = None
-    
-    # Try to get ID token from various field names
-    id_token = social_data.idToken or social_data.id_token
-    
-    if id_token:
-        try:
-            # Decode the JWT token to extract user information
-            payload = decode_jwt_payload(id_token)
-            
-            provider_id = payload.get('sub')  # Google uses 'sub' for user ID
-            email = payload.get('email')
-            name = payload.get('name')
-            
-        except Exception as e:
-            raise HTTPException(
-                status_code=status.HTTP_400_BAD_REQUEST,
-                detail=f"Failed to decode Google ID token: {str(e)}"
-            )
-    else:
-        # Fallback to direct fields if no ID token
-        provider_id = social_data.provider_id or social_data.id
-        email = social_data.email
-        name = social_data.name
-        
-        # If user data is in nested user object, extract it
-        if social_data.user:
-            user_obj = social_data.user
-            email = email or user_obj.get('email')
-            name = name or user_obj.get('name') or user_obj.get('displayName') 
-            provider_id = provider_id or user_obj.get('id')
-    
-    # Validate required fields
-    if not email or not name or not provider_id:
+    """Google OAuth authentication with ID token verification"""
+    id_token_str = social_data.idToken or social_data.id_token
+    if not id_token_str:
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,
-            detail=f"Missing required fields: email={email}, name={name}, provider_id={provider_id}"
+            detail="Google ID token is required"
         )
-    
+    try:
+        payload = await verify_google_id_token(id_token_str)
+    except ValueError as e:
+        raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail=str(e))
+
+    provider_id = payload.get("sub")
+    email = payload.get("email")
+    name = payload.get("name") or payload.get("given_name", "")
+
+    if not provider_id or not email:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="Incomplete data in Google token"
+        )
+
     user, tokens = await AuthService.register_social_user(
         provider="google",
         provider_id=provider_id,
@@ -325,7 +376,6 @@ async def google_oauth(
         name=name,
         db=db
     )
-    
     return {
         "message": "Google authentication successful",
         "user": UserResponse.model_validate(user),
@@ -339,26 +389,44 @@ async def google_oauth(
     "/oauth/apple",
     response_model=Dict[str, Any],
     status_code=status.HTTP_200_OK,
-    summary="Apple OAuth authentication", 
-    description="Authenticate or register user via Apple OAuth"
+    summary="Apple OAuth authentication",
+    description="Authenticate or register user via Apple Sign In"
 )
+@limiter.limit("10/minute")
 async def apple_oauth(
+    request: Request,
     social_data: SocialAuth,
     db: AsyncSession = Depends(get_db)
 ):
-    """Apple OAuth authentication"""
-    
-    # Force provider to be Apple for this endpoint
-    social_data.provider = "apple"
-    
+    """Apple Sign In authentication with token verification"""
+    id_token_str = social_data.idToken or social_data.id_token or social_data.access_token
+    if not id_token_str:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="Apple identity token is required"
+        )
+    try:
+        payload = await verify_apple_id_token(id_token_str)
+    except ValueError as e:
+        raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail=str(e))
+
+    provider_id = payload.get("sub")
+    email = payload.get("email") or social_data.email
+    name = social_data.name or ""
+
+    if not provider_id:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="Missing subject in Apple token"
+        )
+
     user, tokens = await AuthService.register_social_user(
-        provider=social_data.provider,
-        provider_id=social_data.provider_id,
-        email=social_data.email,
-        name=social_data.name,
+        provider="apple",
+        provider_id=provider_id,
+        email=email or f"{provider_id}@privaterelay.appleid.com",
+        name=name,
         db=db
     )
-    
     return {
         "message": "Apple authentication successful",
         "user": UserResponse.model_validate(user),
@@ -376,24 +444,11 @@ async def apple_oauth(
 )
 async def get_auth_providers():
     """Get available authentication providers"""
-    
     return {
         "providers": [
-            {
-                "name": "email",
-                "display_name": "Email & Password",
-                "enabled": True
-            },
-            {
-                "name": "google", 
-                "display_name": "Google",
-                "enabled": True
-            },
-            {
-                "name": "apple",
-                "display_name": "Apple",
-                "enabled": True
-            }
+            {"name": "email", "display_name": "Email & Password", "enabled": True},
+            {"name": "google", "display_name": "Google", "enabled": True},
+            {"name": "apple", "display_name": "Apple", "enabled": True},
         ]
     }
 

@@ -33,19 +33,19 @@ def send_welcome_email(user_email: str, user_name: str):
         }
         
         # Mock email sending for now
-        logger.info(f"Sending welcome email to {user_email}")
-        
+        logger.info("Sending welcome email")
+
         # TODO: Integrate with actual email service
         # await email_service.send_template_email(**email_content)
-        
+
         return {
             "status": "sent",
             "recipient": user_email,
             "template": "welcome"
         }
-        
+
     except Exception as e:
-        logger.error(f"Failed to send welcome email to {user_email}: {str(e)}")
+        logger.error(f"Failed to send welcome email: {str(e)}")
         raise
 
 
@@ -72,19 +72,19 @@ def send_analysis_complete(user_email: str, outfit_id: int, analysis_summary: Di
             }
         }
         
-        logger.info(f"Sending analysis complete notification to {user_email} for outfit {outfit_id}")
-        
+        logger.info(f"Sending analysis complete notification for outfit {outfit_id}")
+
         # TODO: Integrate with actual email service
         # await email_service.send_template_email(**email_content)
-        
+
         return {
             "status": "sent",
             "recipient": user_email,
             "outfit_id": outfit_id
         }
-        
+
     except Exception as e:
-        logger.error(f"Failed to send analysis notification to {user_email}: {str(e)}")
+        logger.error(f"Failed to send analysis notification for outfit {outfit_id}: {str(e)}")
         raise
 
 
@@ -110,19 +110,19 @@ def send_style_insights_weekly(user_email: str, insights: Dict[str, Any]):
             }
         }
         
-        logger.info(f"Sending weekly insights to {user_email}")
-        
+        logger.info("Sending weekly insights email")
+
         # TODO: Integrate with actual email service
         # await email_service.send_template_email(**email_content)
-        
+
         return {
             "status": "sent",
             "recipient": user_email,
             "template": "weekly_insights"
         }
-        
+
     except Exception as e:
-        logger.error(f"Failed to send weekly insights to {user_email}: {str(e)}")
+        logger.error(f"Failed to send weekly insights email: {str(e)}")
         raise
 
 
@@ -207,19 +207,19 @@ def send_password_reset(user_email: str, reset_token: str):
             }
         }
         
-        logger.info(f"Sending password reset email to {user_email}")
-        
+        logger.info("Sending password reset email")
+
         # TODO: Integrate with actual email service
         # await email_service.send_template_email(**email_content)
-        
+
         return {
             "status": "sent",
             "recipient": user_email,
             "template": "password_reset"
         }
-        
+
     except Exception as e:
-        logger.error(f"Failed to send password reset email to {user_email}: {str(e)}")
+        logger.error(f"Failed to send password reset email: {str(e)}")
         raise
 
 
@@ -248,17 +248,17 @@ def send_premium_upgrade_confirmation(user_email: str, plan_name: str):
             }
         }
         
-        logger.info(f"Sending premium upgrade confirmation to {user_email}")
-        
+        logger.info("Sending premium upgrade confirmation email")
+
         # TODO: Integrate with actual email service
         # await email_service.send_template_email(**email_content)
-        
+
         return {
             "status": "sent",
             "recipient": user_email,
             "plan_name": plan_name
         }
-        
+
     except Exception as e:
-        logger.error(f"Failed to send premium confirmation to {user_email}: {str(e)}")
+        logger.error(f"Failed to send premium confirmation email: {str(e)}")
         raise

@@ -8,8 +8,11 @@ from typing import Optional, Set
 import redis.asyncio as redis
 from jose import jwt, JWTError
 
+import logging
 from app.core.config import get_settings
 from app.services.cache_service import CacheService
+
+logger = logging.getLogger(__name__)
 
 settings = get_settings()
 
@@ -70,26 +73,24 @@ class TokenBlacklistService:
             # Use default expiration for malformed tokens
             await self.cache_service.set(token_key, "1", 3600)  # 1 hour
             return True
-        except Exception:
+        except Exception as e:
+            logger.error("Failed to blacklist token for user %s: %s", user_id, e)
             return False
-    
+
     async def is_token_blacklisted(self, token: str) -> bool:
         """
-        Check if a token is blacklisted
-        
+        Check if a token is blacklisted.
+        Raises on Redis errors — callers must handle and return 503.
+
         Args:
             token: JWT token to check
-            
+
         Returns:
             bool: True if token is blacklisted
         """
-        try:
-            token_key = self.blacklist_prefix + self._hash_token(token)
-            result = await self.cache_service.get(token_key)
-            return result is not None
-        except Exception:
-            # If Redis is down, allow token for availability
-            return False
+        token_key = self.blacklist_prefix + self._hash_token(token)
+        result = await self.cache_service.get(token_key)
+        return result is not None
     
     async def blacklist_all_user_tokens(self, user_id: int) -> int:
         """
