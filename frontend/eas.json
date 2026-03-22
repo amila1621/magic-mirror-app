@@ -1,6 +1,7 @@
 {
   "cli": {
-    "version": ">= 7.8.0"
+    "version": ">= 7.8.0",
+    "appVersionSource": "local"
   },
   "build": {
     "development": {
@@ -11,7 +12,7 @@
       "distribution": "internal",
       "android": {
         "buildType": "apk",
-        "image": "latest"
+        "image": "stable"
       },
       "ios": {
         "resourceClass": "m1-medium"
