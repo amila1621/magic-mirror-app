@@ -12,7 +12,7 @@
       "distribution": "internal",
       "android": {
         "buildType": "apk",
-        "image": "stable"
+        "image": "latest"
       },
       "ios": {
         "resourceClass": "m1-medium"
