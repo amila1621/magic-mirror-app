@@ -2,7 +2,7 @@
 User management endpoints
 """
 
-from fastapi import APIRouter, Depends, HTTPException, status, Query
+from fastapi import APIRouter, Depends, HTTPException, Request, status, Query
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy import select, func, desc
 from typing import Dict, Any, List
@@ -22,6 +22,7 @@ from app.schemas.user import (
     StylePreferenceResponse
 )
 from app.schemas.outfit import OutfitResponse
+from app.services.token_blacklist_service import token_blacklist_service
 
 router = APIRouter()
 
@@ -66,28 +67,91 @@ async def update_profile(
 
 
 @router.delete(
-    "/profile",
+    "/account",
     response_model=Dict[str, str],
     summary="Delete user account",
-    description="Permanently delete current user's account and all associated data"
+    description="Permanently delete current user's account and all associated data (GDPR-compliant)"
 )
 async def delete_account(
+    request: Request,
     current_user: User = Depends(get_current_user),
     db: AsyncSession = Depends(get_db)
 ):
-    """Delete current user's account"""
-    
-    # In a real implementation, you might:
-    # 1. Soft delete (mark as inactive)
-    # 2. Schedule for hard deletion after a grace period
-    # 3. Remove associated data (outfits, wardrobe, etc.)
-    # 4. Send confirmation email
-    
-    # For now, mark as inactive
-    current_user.is_active = False
-    await db.commit()
-    
-    return {"message": "Account deletion initiated. You will receive a confirmation email."}
+    """Permanently delete current user's account and all associated data"""
+    from app.tasks.cleanup import purge_user_data
+
+    # Blacklist current token so it can't be reused after deletion
+    auth_header = request.headers.get("Authorization", "")
+    if auth_header.startswith("Bearer "):
+        token = auth_header.split(" ")[1]
+        try:
+            await token_blacklist_service.blacklist_token(token, current_user.id)
+        except Exception:
+            pass  # Non-fatal — purge continues regardless
+
+    # Schedule full data purge (cascade-deletes outfits, wardrobe, style prefs, etc.)
+    purge_user_data.delay(current_user.id, backup_first=True)
+
+    return {"message": "Account deletion scheduled. All your data will be permanently removed."}
+
+
+@router.get(
+    "/export",
+    response_model=Dict[str, Any],
+    summary="Export user data",
+    description="Export all personal data associated with this account (GDPR data portability)"
+)
+async def export_user_data(
+    current_user: User = Depends(get_current_user),
+    db: AsyncSession = Depends(get_db)
+):
+    """Return a full export of the user's personal data"""
+    outfit_stmt = select(Outfit).where(Outfit.user_id == current_user.id).order_by(desc(Outfit.created_at))
+    outfit_result = await db.execute(outfit_stmt)
+    outfits = outfit_result.scalars().all()
+
+    pref_stmt = select(StylePreference).where(StylePreference.user_id == current_user.id)
+    pref_result = await db.execute(pref_stmt)
+    preferences = pref_result.scalar_one_or_none()
+
+    return {
+        "export_created_at": datetime.utcnow().isoformat(),
+        "user": {
+            "id": current_user.id,
+            "name": current_user.name,
+            "email": current_user.email,
+            "phone_number": current_user.phone_number,
+            "gender": current_user.gender,
+            "date_of_birth": current_user.date_of_birth.isoformat() if current_user.date_of_birth else None,
+            "country": current_user.country,
+            "city": current_user.city,
+            "preferred_language": current_user.preferred_language,
+            "preferred_currency": current_user.preferred_currency,
+            "provider": current_user.provider,
+            "is_premium": current_user.is_premium,
+            "privacy_settings": current_user.privacy_settings,
+            "created_at": current_user.created_at.isoformat() if current_user.created_at else None,
+        },
+        "style_preferences": {
+            "preferred_styles": preferences.preferred_styles if preferences else None,
+            "favorite_colors": preferences.favorite_colors if preferences else None,
+            "body_type": preferences.body_type if preferences else None,
+            "budget_range": preferences.budget_range if preferences else None,
+        } if preferences else None,
+        "outfits": [
+            {
+                "id": outfit.id,
+                "occasion": outfit.occasion,
+                "is_favorite": outfit.is_favorite,
+                "insights": outfit.insights,
+                "suggestions": outfit.suggestions,
+                "analysis_confidence": outfit.analysis_confidence,
+                "created_at": outfit.created_at.isoformat() if outfit.created_at else None,
+            }
+            for outfit in outfits
+        ],
+        "total_outfits": len(outfits),
+    }
 
 
 @router.get(

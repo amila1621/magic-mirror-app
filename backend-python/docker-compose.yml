@@ -8,17 +8,15 @@ services:
     restart: unless-stopped
     environment:
       POSTGRES_DB: fashion_insight
-      POSTGRES_USER: postgres
-      POSTGRES_PASSWORD: postgres
+      POSTGRES_USER: ${POSTGRES_USER:-postgres}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
     volumes:
       - postgres_data:/var/lib/postgresql/data
       - ./init-db.sql:/docker-entrypoint-initdb.d/init-db.sql:ro
-    ports:
-      - "5432:5432"
     networks:
       - fashion_network
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U postgres -d fashion_insight"]
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-postgres} -d fashion_insight"]
       interval: 10s
       timeout: 5s
       retries: 5
@@ -28,15 +26,13 @@ services:
     image: redis:7-alpine
     container_name: fashion_insight_redis
     restart: unless-stopped
-    command: redis-server --appendonly yes --requirepass redis_password
+    command: redis-server --appendonly yes --requirepass ${REDIS_PASSWORD}
     volumes:
       - redis_data:/data
-    ports:
-      - "6379:6379"
     networks:
       - fashion_network
     healthcheck:
-      test: ["CMD", "redis-cli", "-a", "redis_password", "ping"]
+      test: ["CMD", "redis-cli", "-a", "${REDIS_PASSWORD}", "ping"]
       interval: 10s
       timeout: 5s
       retries: 5
@@ -49,15 +45,24 @@ services:
     container_name: fashion_insight_api
     restart: unless-stopped
     environment:
-      - DATABASE_URL=postgresql+asyncpg://postgres:postgres@postgres:5432/fashion_insight
-      - TEST_DATABASE_URL=postgresql+asyncpg://postgres:postgres@postgres:5432/fashion_insight_test
-      - REDIS_URL=redis://:redis_password@redis:6379/0
-      - CELERY_BROKER_URL=redis://:redis_password@redis:6379/1
-      - CELERY_RESULT_BACKEND=redis://:redis_password@redis:6379/2
-      - SECRET_KEY=${SECRET_KEY:-dev_secret_key_change_in_production}
+      - DATABASE_URL=postgresql+asyncpg://${POSTGRES_USER:-postgres}:${POSTGRES_PASSWORD}@postgres:5432/fashion_insight
+      - TEST_DATABASE_URL=postgresql+asyncpg://${POSTGRES_USER:-postgres}:${POSTGRES_PASSWORD}@postgres:5432/fashion_insight_test
+      - REDIS_URL=redis://:${REDIS_PASSWORD}@redis:6379/0
+      - CELERY_BROKER_URL=redis://:${REDIS_PASSWORD}@redis:6379/1
+      - CELERY_RESULT_BACKEND=redis://:${REDIS_PASSWORD}@redis:6379/2
+      - SECRET_KEY=${SECRET_KEY}
       - CLAUDE_API_KEY=${CLAUDE_API_KEY}
       - DEBUG=false
       - ENVIRONMENT=production
+      - GOOGLE_CLIENT_ID_IOS=${GOOGLE_CLIENT_ID_IOS:-}
+      - GOOGLE_CLIENT_ID_ANDROID=${GOOGLE_CLIENT_ID_ANDROID:-}
+      - GOOGLE_CLIENT_ID_WEB=${GOOGLE_CLIENT_ID_WEB:-}
+      - APPLE_CLIENT_ID=${APPLE_CLIENT_ID:-}
+      - MAIL_USERNAME=${MAIL_USERNAME:-}
+      - MAIL_PASSWORD=${MAIL_PASSWORD:-}
+      - MAIL_FROM=${MAIL_FROM:-noreply@magicmirror.live}
+      - MAIL_SERVER=${MAIL_SERVER:-smtp.gmail.com}
+      - MAIL_PORT=${MAIL_PORT:-587}
     ports:
       - "8000:8000"
     volumes:
@@ -86,11 +91,11 @@ services:
     restart: unless-stopped
     command: python celery_worker.py
     environment:
-      - DATABASE_URL=postgresql+asyncpg://postgres:postgres@postgres:5432/fashion_insight
-      - REDIS_URL=redis://:redis_password@redis:6379/0
-      - CELERY_BROKER_URL=redis://:redis_password@redis:6379/1
-      - CELERY_RESULT_BACKEND=redis://:redis_password@redis:6379/2
-      - SECRET_KEY=${SECRET_KEY:-dev_secret_key_change_in_production}
+      - DATABASE_URL=postgresql+asyncpg://${POSTGRES_USER:-postgres}:${POSTGRES_PASSWORD}@postgres:5432/fashion_insight
+      - REDIS_URL=redis://:${REDIS_PASSWORD}@redis:6379/0
+      - CELERY_BROKER_URL=redis://:${REDIS_PASSWORD}@redis:6379/1
+      - CELERY_RESULT_BACKEND=redis://:${REDIS_PASSWORD}@redis:6379/2
+      - SECRET_KEY=${SECRET_KEY}
       - CLAUDE_API_KEY=${CLAUDE_API_KEY}
       - ENVIRONMENT=production
     volumes:
@@ -118,11 +123,11 @@ services:
     restart: unless-stopped
     command: celery -A app.core.celery beat --loglevel=info
     environment:
-      - DATABASE_URL=postgresql+asyncpg://postgres:postgres@postgres:5432/fashion_insight
-      - REDIS_URL=redis://:redis_password@redis:6379/0
-      - CELERY_BROKER_URL=redis://:redis_password@redis:6379/1
-      - CELERY_RESULT_BACKEND=redis://:redis_password@redis:6379/2
-      - SECRET_KEY=${SECRET_KEY:-dev_secret_key_change_in_production}
+      - DATABASE_URL=postgresql+asyncpg://${POSTGRES_USER:-postgres}:${POSTGRES_PASSWORD}@postgres:5432/fashion_insight
+      - REDIS_URL=redis://:${REDIS_PASSWORD}@redis:6379/0
+      - CELERY_BROKER_URL=redis://:${REDIS_PASSWORD}@redis:6379/1
+      - CELERY_RESULT_BACKEND=redis://:${REDIS_PASSWORD}@redis:6379/2
+      - SECRET_KEY=${SECRET_KEY}
       - CLAUDE_API_KEY=${CLAUDE_API_KEY}
       - ENVIRONMENT=production
     volumes:
@@ -134,7 +139,7 @@ services:
     networks:
       - fashion_network
 
-  # Flower - Celery Monitoring
+  # Flower - Celery Monitoring (bound to localhost only)
   flower:
     build:
       context: .
@@ -143,11 +148,11 @@ services:
     restart: unless-stopped
     command: celery -A app.core.celery flower --port=5555
     environment:
-      - CELERY_BROKER_URL=redis://:redis_password@redis:6379/1
-      - CELERY_RESULT_BACKEND=redis://:redis_password@redis:6379/2
-      - FLOWER_BASIC_AUTH=${FLOWER_USER:-admin}:${FLOWER_PASSWORD:-admin}
+      - CELERY_BROKER_URL=redis://:${REDIS_PASSWORD}@redis:6379/1
+      - CELERY_RESULT_BACKEND=redis://:${REDIS_PASSWORD}@redis:6379/2
+      - FLOWER_BASIC_AUTH=${FLOWER_USER}:${FLOWER_PASSWORD}
     ports:
-      - "5555:5555"
+      - "127.0.0.1:5555:5555"
     depends_on:
       - redis
       - celery-worker

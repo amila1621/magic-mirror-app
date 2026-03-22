@@ -13,6 +13,9 @@ from app.core.database import engine, create_db_and_tables
 from app.core.cache_middleware import cache_lifespan, setup_cache_middleware
 from app.api.routes import auth, users, outfits, wardrobe, health, system, analyze, insights, subscriptions, chat
 from app.api.dependencies.auth import get_current_user
+from slowapi import _rate_limit_exceeded_handler
+from slowapi.errors import RateLimitExceeded
+from app.core.limiter import limiter
 
 settings = get_settings()
 
@@ -28,23 +31,29 @@ async def lifespan(app: FastAPI):
 
 
 # Create FastAPI application
+_is_dev = settings.DEBUG or settings.ENVIRONMENT != "production"
+
 app = FastAPI(
     title="Fashion Insight API",
     description="AI-powered fashion analysis and wardrobe management",
     version="2.0.0",
-    docs_url="/docs",
-    redoc_url="/redoc",
+    docs_url="/docs" if _is_dev else None,
+    redoc_url="/redoc" if _is_dev else None,
+    openapi_url="/openapi.json" if _is_dev else None,
     lifespan=lifespan,
-    openapi_url="/openapi.json",  # Always enable for debugging
 )
+
+# Rate limiter state and handler
+app.state.limiter = limiter
+app.add_exception_handler(RateLimitExceeded, _rate_limit_exceeded_handler)
 
 # Add CORS middleware
 app.add_middleware(
     CORSMiddleware,
     allow_origins=settings.CORS_ORIGINS,
     allow_credentials=True,
-    allow_methods=["*"],
-    allow_headers=["*"],
+    allow_methods=["GET", "POST", "PUT", "DELETE", "OPTIONS"],
+    allow_headers=["Authorization", "Content-Type", "Accept", "X-Requested-With"],
 )
 
 # Add security middleware

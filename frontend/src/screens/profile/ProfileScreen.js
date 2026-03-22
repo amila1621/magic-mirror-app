@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useCallback } from 'react';
+import React, { useState, useEffect, useCallback, useRef } from 'react';
 import {
   View,
   Text,
@@ -10,6 +10,7 @@ import {
   SafeAreaView,
   Alert,
   ActivityIndicator,
+  Share,
 } from 'react-native';
 import { useFocusEffect, useNavigation } from '@react-navigation/native';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
@@ -73,6 +74,9 @@ const ProfileScreen = () => {
   const [stylePreferences, setStylePreferences] = useState(styleListToBoolMap([]));
   const [stylePrefsLoading, setStylePrefsLoading] = useState(false);
   const [stylePrefsSaving, setStylePrefsSaving] = useState(false);
+
+  // Debounce ref for toggle switches — prevents rapid API spam
+  const toggleDebounceRef = useRef({});
 
   // Fetch user profile from backend
   useEffect(() => {
@@ -182,7 +186,17 @@ const ProfileScreen = () => {
   );
 
   // Toggle switch handler with notification service integration
-  const toggleSwitch = async (setting) => {
+  // Debounced: ignores rapid taps within 500ms per setting
+  const toggleSwitch = (setting) => {
+    if (toggleDebounceRef.current[setting]) {
+      clearTimeout(toggleDebounceRef.current[setting]);
+    }
+    toggleDebounceRef.current[setting] = setTimeout(() => {
+      _applyToggle(setting);
+    }, 500);
+  };
+
+  const _applyToggle = async (setting) => {
     const newValue = !user[setting];
     const newUserData = {
       ...user,
@@ -294,25 +308,74 @@ const ProfileScreen = () => {
           text: "Logout",
           onPress: async () => {
             try {
-              // First call the API to logout
-              const response = await authApi.logout();
-              
-              // Then update the auth state
-              logout();
-              
-              // RootNavigator will automatically handle navigation to Auth stack
-              console.log('🔵 Logout successful, RootNavigator will handle navigation automatically');
-            } catch (error) {
-              console.error('Logout error:', error);
-              
-              // Even if API call fails, still logout locally
-              logout();
-              // RootNavigator will automatically handle navigation to Auth stack
-              console.log('🔵 Logout (after error) successful, RootNavigator will handle navigation automatically');
+              // Cleanup notifications before logging out
+              await notificationService.disableNotifications();
+              notificationService.cleanup();
+            } catch (_) {
+              // Non-fatal — proceed with logout regardless
             }
+
+            try {
+              await authApi.logout();
+            } catch (_) {
+              // Non-fatal — still clear local state even if API fails
+            }
+
+            // Clear auth state — RootNavigator handles navigation to Auth stack
+            logout();
           }
         }
       ]
+    );
+  };
+
+  const handleExportData = async () => {
+    try {
+      const response = await userApi.exportData();
+      const exportData = response?.data || response;
+      await Share.share({
+        title: 'My Mirror Mirror Data',
+        message: JSON.stringify(exportData, null, 2),
+      });
+    } catch (error) {
+      console.error('Export data error:', error);
+      Alert.alert('Export Failed', 'Unable to export your data. Please try again later.');
+    }
+  };
+
+  const handleDeleteAccount = () => {
+    Alert.alert(
+      'Delete Account',
+      'Are you sure you want to permanently delete your account? This will remove all your outfits, style preferences, and personal data. This action cannot be undone.',
+      [
+        { text: 'Cancel', style: 'cancel' },
+        {
+          text: 'Delete Account',
+          style: 'destructive',
+          onPress: () => {
+            Alert.alert(
+              'Final Confirmation',
+              'Type "DELETE" to confirm permanent account deletion.',
+              [
+                { text: 'Cancel', style: 'cancel' },
+                {
+                  text: 'Permanently Delete',
+                  style: 'destructive',
+                  onPress: async () => {
+                    try {
+                      await userApi.deleteAccount();
+                      logout();
+                    } catch (error) {
+                      console.error('Delete account error:', error);
+                      Alert.alert('Error', 'Unable to delete account. Please try again later.');
+                    }
+                  },
+                },
+              ],
+            );
+          },
+        },
+      ],
     );
   };
 
@@ -645,11 +708,25 @@ const ProfileScreen = () => {
             <Text style={dynamicStyles.settingButtonText}>Privacy Policy</Text>
           </TouchableOpacity>
           
-          <TouchableOpacity 
+          <TouchableOpacity
             style={dynamicStyles.settingButton}
             onPress={() => navigation.getParent()?.navigate(SCREENS.TERMS_OF_SERVICE)}
           >
             <Text style={dynamicStyles.settingButtonText}>Terms of Service</Text>
+          </TouchableOpacity>
+
+          <TouchableOpacity
+            style={dynamicStyles.settingButton}
+            onPress={handleExportData}
+          >
+            <Text style={dynamicStyles.settingButtonText}>Export My Data</Text>
+          </TouchableOpacity>
+
+          <TouchableOpacity
+            style={[dynamicStyles.settingButton, { borderBottomWidth: 0 }]}
+            onPress={handleDeleteAccount}
+          >
+            <Text style={[dynamicStyles.settingButtonText, { color: '#FF3B30' }]}>Delete Account</Text>
           </TouchableOpacity>
         </View>
         

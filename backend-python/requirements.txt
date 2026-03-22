@@ -16,6 +16,9 @@ python-jose[cryptography]==3.3.0
 passlib[bcrypt]==1.7.4
 bcrypt==4.0.1
 python-multipart==0.0.6
+google-auth==2.29.0
+slowapi==0.1.9
+fastapi-mail==1.4.1
 
 # AI & Image Processing
 anthropic==0.25.0

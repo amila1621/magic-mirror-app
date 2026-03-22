@@ -48,7 +48,11 @@ def cleanup_expired_sessions():
 @celery_app.task(name="cleanup.cleanup_old_images")
 def cleanup_old_images():
     """
-    Clean up old image files that are no longer referenced
+    Clean up old image files that are no longer referenced.
+
+    Note: outfit images are processed entirely in memory (never written to disk),
+    so this task only applies to any locally-stored profile pictures or debug dumps.
+    In production with S3, profile picture cleanup is handled in purge_user_data().
     """
     try:
         uploads_dir = Path("uploads")
