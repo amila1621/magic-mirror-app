@@ -9,6 +9,7 @@ import {
   Switch,
   SafeAreaView,
   Alert,
+  ActivityIndicator,
 } from 'react-native';
 import { useFocusEffect, useNavigation } from '@react-navigation/native';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
@@ -35,6 +36,22 @@ const FEATURE_ICONS = {
   virtual_tryon:      { name: 'hanger',                   color: '#C64B8C' },
 };
 
+const STYLE_OPTIONS = [
+  'casual', 'formal', 'minimalist', 'bohemian', 'streetwear',
+  'athletic', 'preppy', 'vintage', 'business', 'romantic', 'edgy', 'classic',
+];
+
+const styleListToBoolMap = (preferredStyles) => {
+  const list = Array.isArray(preferredStyles) ? preferredStyles : [];
+  return STYLE_OPTIONS.reduce((acc, style) => {
+    acc[style] = list.includes(style);
+    return acc;
+  }, {});
+};
+
+const boolMapToStyleList = (styleMap) =>
+  Object.entries(styleMap).filter(([, v]) => v).map(([k]) => k);
+
 const ProfileScreen = () => {
   const navigation = useNavigation();
   const { user: authUser, logout, updateUser } = useAuthStore();
@@ -47,13 +64,15 @@ const ProfileScreen = () => {
     email: authUser?.email || '',
     profileImage: authUser?.profileImage || null,
     subscription: authUser?.subscription || 'free',
-    stylePreferences: authUser?.stylePreferences || {},
     notifications: authUser?.notifications !== undefined ? authUser.notifications : true,
     darkMode: authUser?.darkMode !== undefined ? authUser.darkMode : false,
-    // Add activity metrics with default values
     analyzedOutfitsCount: authUser?.analyzedOutfitsCount || 0,
     savedOutfitsCount: authUser?.savedOutfitsCount || 0
   });
+
+  const [stylePreferences, setStylePreferences] = useState(styleListToBoolMap([]));
+  const [stylePrefsLoading, setStylePrefsLoading] = useState(false);
+  const [stylePrefsSaving, setStylePrefsSaving] = useState(false);
 
   // Fetch user profile from backend
   useEffect(() => {
@@ -107,24 +126,46 @@ const ProfileScreen = () => {
     }
   }, [authUser?.id]);
 
+  const fetchStylePreferences = async () => {
+    if (!authUser?.id) return;
+    setStylePrefsLoading(true);
+    try {
+      const response = await userApi.getStylePreferences();
+      const data = response?.data || response;
+      const boolMap = styleListToBoolMap(data?.preferred_styles);
+      setStylePreferences(boolMap);
+      updateUser({ stylePreferences: boolMap });
+    } catch (error) {
+      if (error?.status === 404 || error?.response?.status === 404) {
+        setStylePreferences(styleListToBoolMap([]));
+      } else {
+        console.error('Error fetching style preferences:', error);
+      }
+    } finally {
+      setStylePrefsLoading(false);
+    }
+  };
+
+  useEffect(() => {
+    fetchStylePreferences();
+  }, [authUser?.id]);
+
   // Fetch user activity data each time the screen comes into focus
   useFocusEffect(
     useCallback(() => {
       const fetchUserActivity = async () => {
         try {
-          // Check if user is authenticated
           if (!authUser?.id) return;
-          
+
           const activityData = await userApi.getUserActivity();
           const activityStats = activityData.data || activityData;
-          
-          // Update local state and global state
+
           setUser(prevUser => ({
             ...prevUser,
             analyzedOutfitsCount: activityStats.analyzedOutfitsCount || 0,
             savedOutfitsCount: activityStats.savedOutfitsCount || 0
           }));
-          
+
           updateUser({
             analyzedOutfitsCount: activityStats.analyzedOutfitsCount || 0,
             savedOutfitsCount: activityStats.savedOutfitsCount || 0
@@ -133,8 +174,9 @@ const ProfileScreen = () => {
           console.error('Error fetching user activity:', error);
         }
       };
-      
+
       fetchUserActivity();
+      fetchStylePreferences();
       refreshQuotas();
     }, [authUser?.id, updateUser])
   );
@@ -222,20 +264,20 @@ const ProfileScreen = () => {
     }
   };
 
-  // Toggle style preference
-  const toggleStylePreference = (style) => {
-    const newStylePreferences = {
-      ...user.stylePreferences,
-      [style]: !user.stylePreferences[style]
-    };
-    
-    setUser(prevUser => ({
-      ...prevUser,
-      stylePreferences: newStylePreferences
-    }));
-    
-    // Update in Zustand store
-    updateUser({ stylePreferences: newStylePreferences });
+  const toggleStylePreference = async (style) => {
+    const updated = { ...stylePreferences, [style]: !stylePreferences[style] };
+    setStylePreferences(updated); // optimistic update
+    setStylePrefsSaving(true);
+    try {
+      await userApi.updateStylePreferences({ preferred_styles: boolMapToStyleList(updated) });
+      updateUser({ stylePreferences: updated });
+    } catch (error) {
+      console.error('Error saving style preferences:', error);
+      setStylePreferences(stylePreferences); // rollback
+      Alert.alert('Save Failed', 'Could not save your style preference. Please try again.');
+    } finally {
+      setStylePrefsSaving(false);
+    }
   };
   
   // Handle logout
@@ -522,32 +564,45 @@ const ProfileScreen = () => {
         
         {/* Style Preferences Section */}
         <View style={dynamicStyles.section}>
-          <Text style={dynamicStyles.sectionTitle}>Style Preferences</Text>
+          <View style={styles.stylePrefsHeader}>
+            <Text style={dynamicStyles.sectionTitle}>Style Preferences</Text>
+            {stylePrefsSaving && (
+              <ActivityIndicator size="small" color={theme.primary} style={styles.stylePrefsSpinner} />
+            )}
+          </View>
           <Text style={dynamicStyles.sectionSubtitle}>
             Select the styles you prefer to improve your recommendations
           </Text>
-          
-          <View style={styles.stylePreferences}>
-            {Object.entries(user.stylePreferences).map(([style, isSelected]) => (
-              <TouchableOpacity
-                key={style}
-                style={[
-                  dynamicStyles.stylePreferenceButton,
-                  isSelected && dynamicStyles.stylePreferenceSelected
-                ]}
-                onPress={() => toggleStylePreference(style)}
-              >
-                <Text
-                  style={[
-                    dynamicStyles.stylePreferenceText,
-                    isSelected && dynamicStyles.stylePreferenceTextSelected
-                  ]}
-                >
-                  {style.charAt(0).toUpperCase() + style.slice(1)}
-                </Text>
-              </TouchableOpacity>
-            ))}
-          </View>
+
+          {stylePrefsLoading ? (
+            <ActivityIndicator size="small" color={theme.primary} style={styles.stylePrefsLoader} />
+          ) : (
+            <View style={styles.stylePreferences}>
+              {STYLE_OPTIONS.map((style) => {
+                const isSelected = !!stylePreferences[style];
+                return (
+                  <TouchableOpacity
+                    key={style}
+                    style={[
+                      dynamicStyles.stylePreferenceButton,
+                      isSelected && dynamicStyles.stylePreferenceSelected,
+                    ]}
+                    onPress={() => toggleStylePreference(style)}
+                    disabled={stylePrefsSaving}
+                  >
+                    <Text
+                      style={[
+                        dynamicStyles.stylePreferenceText,
+                        isSelected && dynamicStyles.stylePreferenceTextSelected,
+                      ]}
+                    >
+                      {style.charAt(0).toUpperCase() + style.slice(1)}
+                    </Text>
+                  </TouchableOpacity>
+                );
+              })}
+            </View>
+          )}
         </View>
         
         {/* Settings Section */}
@@ -843,6 +898,18 @@ const styles = StyleSheet.create({
   quotaCardReset: {
     fontSize: 10,
     color: LIGHT_THEME.text.secondary,
+  },
+  stylePrefsHeader: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+  },
+  stylePrefsSpinner: {
+    marginLeft: 8,
+  },
+  stylePrefsLoader: {
+    marginVertical: 20,
+    alignSelf: 'center',
   },
   stylePreferences: {
     flexDirection: 'row',
