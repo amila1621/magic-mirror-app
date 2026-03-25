@@ -4,7 +4,7 @@
 const GOOGLE_CONFIG = {
   // Web client ID from Google Cloud Console
   // This is required for both iOS and Android
-  webClientId: '409596592529-qsho3b4thhckvjkcirdge428gtb00307.apps.googleusercontent.com',
+  webClientId: '702700248367-k1t36st3rtubfltgq82nv9o3eb2vrtda.apps.googleusercontent.com',
   
   // iOS client ID (will use webClientId if not specified)
   iosClientId: '409596592529-uu0u0s9ja5nl0hp0mvee9upocpb38fhu.apps.googleusercontent.com',

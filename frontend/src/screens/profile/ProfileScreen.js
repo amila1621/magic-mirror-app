@@ -130,7 +130,7 @@ const ProfileScreen = () => {
     }
   }, [authUser?.id]);
 
-  const fetchStylePreferences = async () => {
+  const fetchStylePreferences = useCallback(async () => {
     if (!authUser?.id) return;
     setStylePrefsLoading(true);
     try {
@@ -148,7 +148,7 @@ const ProfileScreen = () => {
     } finally {
       setStylePrefsLoading(false);
     }
-  };
+  }, [authUser?.id, updateUser]);
 
   useEffect(() => {
     fetchStylePreferences();
@@ -182,7 +182,7 @@ const ProfileScreen = () => {
       fetchUserActivity();
       fetchStylePreferences();
       refreshQuotas();
-    }, [authUser?.id, updateUser])
+    }, [authUser?.id, fetchStylePreferences, refreshQuotas])
   );
 
   // Toggle switch handler with notification service integration
@@ -355,16 +355,20 @@ const ProfileScreen = () => {
           onPress: () => {
             Alert.alert(
               'Final Confirmation',
-              'Type "DELETE" to confirm permanent account deletion.',
+              'This will permanently delete your account and all associated data. There is no way to recover your account after this.',
               [
                 { text: 'Cancel', style: 'cancel' },
                 {
-                  text: 'Permanently Delete',
+                  text: 'Yes, Delete Forever',
                   style: 'destructive',
                   onPress: async () => {
                     try {
                       await userApi.deleteAccount();
-                      logout();
+                      Alert.alert(
+                        'Account Deleted',
+                        'Your account and all associated data have been permanently deleted. You can create a new account at any time.',
+                        [{ text: 'OK', onPress: () => logout() }]
+                      );
                     } catch (error) {
                       console.error('Delete account error:', error);
                       Alert.alert('Error', 'Unable to delete account. Please try again later.');

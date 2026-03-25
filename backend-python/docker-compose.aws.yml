@@ -46,8 +46,6 @@ services:
     container_name: fashion_insight_api
     restart: always
     platform: linux/amd64
-    ports:
-      - "8000:8000"   # API port (Nginx on port 80 will proxy to this)
     env_file:
       - .env
     volumes:
@@ -72,6 +70,24 @@ services:
       options:
         max-size: "10m"
         max-file: "3"
+
+  # Nginx Reverse Proxy
+  nginx:
+    image: nginx:alpine
+    container_name: fashion_insight_nginx
+    restart: always
+    ports:
+      - "80:80"
+      - "443:443"
+    volumes:
+      - ./nginx.conf:/etc/nginx/nginx.conf:ro
+      - ./uploads:/usr/share/nginx/html/static/uploads:ro
+      - /etc/letsencrypt:/etc/letsencrypt:ro
+      - /var/www/certbot:/var/www/certbot:ro
+    depends_on:
+      - api
+    networks:
+      - fashion_network
 
 volumes:
   postgres_data:

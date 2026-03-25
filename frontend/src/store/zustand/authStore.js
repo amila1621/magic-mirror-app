@@ -124,6 +124,8 @@ const useAuthStore = create(
         useQuotaStore.getState().updateSubscriptionTier(tier);
       },
 
+      setToken: (newToken) => set({ token: newToken }),
+
       updateUser: (userData) => set((state) => {
         // Map subscription_type to subscription for frontend compatibility
         const mappedUserData = {

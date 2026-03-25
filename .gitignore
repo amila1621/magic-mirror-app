@@ -200,3 +200,4 @@ backend-python/docker-compose.aws.yml
 **/dev-certs/
 **/localhost.key
 **/localhost.crt
+backend-python/nginx.conf

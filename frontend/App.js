@@ -19,8 +19,8 @@ export default function App() {
     subscriptionApi
       .getConfig()
       .then(({ publishable_key }) => setStripeKey(publishable_key || ''))
-      .catch(() => {}); // fail silently — now a public endpoint, no auth needed
-  }, [isLoggedIn]);
+      .catch(() => {}); // fail silently — public endpoint, no auth needed
+  }, []);
 
   return (
     <ErrorBoundary>

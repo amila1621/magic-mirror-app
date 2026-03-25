@@ -26,6 +26,9 @@ AsyncSessionLocal = async_sessionmaker(
     expire_on_commit=False,
 )
 
+# Alias used by celery tasks
+async_session_factory = AsyncSessionLocal
+
 
 class Base(DeclarativeBase):
     """Base class for all database models"""

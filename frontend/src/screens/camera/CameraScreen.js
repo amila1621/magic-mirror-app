@@ -5,54 +5,45 @@ import * as ImagePicker from 'expo-image-picker';
 import { COLORS } from '../../constants/colors';
 import { SCREENS } from '../../constants/routes';
 
-import { CameraIcon, BackIcon, ImageIcon, ShieldIcon } from '../../utils/Icons';
+import { CameraIcon, FlipCameraIcon, BackIcon, ImageIcon, ShieldIcon } from '../../utils/Icons';
 import { useFocusEffect } from '@react-navigation/native';
-import { 
-  ACCESSIBILITY_LABELS, 
-  ACCESSIBILITY_HINTS, 
+import {
+  ACCESSIBILITY_LABELS,
+  ACCESSIBILITY_HINTS,
   ACCESSIBILITY_ROLES,
   announceForAccessibility
 } from '../../utils/accessibility';
 
-
+const TIMER_OPTIONS = [0, 3, 5, 10]; // 0 = off
 
 const CameraScreen = ({ navigation }) => {
   const [permission, requestPermission] = useCameraPermissions();
   const [facing, setFacing] = useState('front');
   const [isCapturing, setIsCapturing] = useState(false);
-  // Always initialize isCameraActive as false
   const [isCameraActive, setIsCameraActive] = useState(false);
+  const [timerOption, setTimerOption] = useState(0);      // selected seconds (0 = off)
+  const [countdown, setCountdown] = useState(null);       // active countdown value
   const cameraRef = useRef(null);
   const fadeAnim = useRef(new Animated.Value(0)).current;
+  const countdownScaleAnim = useRef(new Animated.Value(1)).current;
+  const countdownIntervalRef = useRef(null);
 
-  // Use useFocusEffect for handling camera initialization
   useFocusEffect(
     React.useCallback(() => {
       let isActive = true;
-      
-      console.log('Camera screen focused - resetting camera state');
-      
-      // Reset camera state first
       setIsCameraActive(false);
-      
-      // Short delay to ensure component is fully mounted and then reactivate
       const timer = setTimeout(() => {
-        if (isActive) {
-          console.log('Activating camera...');
-          setIsCameraActive(true);
-        }
-      }, 500); // Increased delay slightly for better reliability
-      
+        if (isActive) setIsCameraActive(true);
+      }, 500);
       return () => {
         isActive = false;
         clearTimeout(timer);
-        console.log('Camera screen unfocused - deactivating camera...');
+        cancelCountdown();
         setIsCameraActive(false);
       };
-    }, []) // Empty dependency array is correct for useFocusEffect
+    }, [])
   );
 
-  // Fade in animation effect for permission screens
   useEffect(() => {
     Animated.timing(fadeAnim, {
       toValue: 1,
@@ -61,60 +52,102 @@ const CameraScreen = ({ navigation }) => {
     }).start();
   }, [fadeAnim]);
 
-  // Additionally monitor navigation state to properly handle unmounting
   useEffect(() => {
     const unsubscribe = navigation.addListener('beforeRemove', () => {
+      cancelCountdown();
       setIsCameraActive(false);
     });
-
     return unsubscribe;
   }, [navigation]);
 
+  const cancelCountdown = () => {
+    if (countdownIntervalRef.current) {
+      clearInterval(countdownIntervalRef.current);
+      countdownIntervalRef.current = null;
+    }
+    setCountdown(null);
+    setIsCapturing(false);
+  };
+
+  const cycleTimer = () => {
+    if (countdown !== null) return; // don't change while counting
+    setTimerOption(prev => {
+      const idx = TIMER_OPTIONS.indexOf(prev);
+      return TIMER_OPTIONS[(idx + 1) % TIMER_OPTIONS.length];
+    });
+  };
+
+  const animateCountdownPulse = () => {
+    countdownScaleAnim.setValue(1.4);
+    Animated.spring(countdownScaleAnim, {
+      toValue: 1,
+      friction: 4,
+      useNativeDriver: true,
+    }).start();
+  };
+
   const takePicture = async () => {
     if (isCapturing || !cameraRef.current) return;
-    
+
+    if (timerOption === 0) {
+      // No timer — capture immediately
+      await capturePhoto();
+      return;
+    }
+
+    // Start countdown
     setIsCapturing(true);
-    
+    setCountdown(timerOption);
+    animateCountdownPulse();
+
+    let remaining = timerOption;
+    countdownIntervalRef.current = setInterval(async () => {
+      remaining -= 1;
+      if (remaining <= 0) {
+        clearInterval(countdownIntervalRef.current);
+        countdownIntervalRef.current = null;
+        setCountdown(0);
+        await capturePhoto();
+      } else {
+        setCountdown(remaining);
+        animateCountdownPulse();
+      }
+    }, 1000);
+  };
+
+  const capturePhoto = async () => {
     try {
-      // Take an actual picture with the camera
-      const photo = await cameraRef.current.takePictureAsync({
-        quality: 0.8,
-      });
-      
-      // Navigate to preview screen with actual photo data
+      const photo = await cameraRef.current.takePictureAsync({ quality: 0.8 });
+      setCountdown(null);
+      setIsCapturing(false);
       navigation.navigate(SCREENS.PHOTO_PREVIEW, {
         photoUri: photo.uri,
-        timestamp: new Date().toISOString()
+        timestamp: new Date().toISOString(),
       });
     } catch (error) {
       console.log('Error taking picture:', error);
-      Alert.alert('Error', 'Failed to take picture');
-    } finally {
+      setCountdown(null);
       setIsCapturing(false);
+      Alert.alert('Error', 'Failed to take picture');
     }
   };
-  
+
   const pickImageFromGallery = async () => {
     try {
-      // Request permission if needed
       const { status } = await ImagePicker.requestMediaLibraryPermissionsAsync();
       if (status !== 'granted') {
         Alert.alert('Permission Required', 'Please allow access to your photo library to select images');
         return;
       }
-      
-      // Launch image picker - using string value for media type selection
       const result = await ImagePicker.launchImageLibraryAsync({
         mediaTypes: 'images',
         allowsEditing: false,
         quality: 0.8,
       });
-      
       if (!result.canceled && result.assets && result.assets.length > 0) {
-        // Navigate to preview screen with selected image
         navigation.navigate(SCREENS.PHOTO_PREVIEW, {
           photoUri: result.assets[0].uri,
-          timestamp: new Date().toISOString()
+          timestamp: new Date().toISOString(),
         });
       }
     } catch (error) {
@@ -128,43 +161,24 @@ const CameraScreen = ({ navigation }) => {
   };
 
   if (!permission) {
-    // Camera permissions are still loading
     return (
-      <Animated.View 
-        style={[styles.permissionContainer, { opacity: fadeAnim }]}
-      >
+      <Animated.View style={[styles.permissionContainer, { opacity: fadeAnim }]}>
         <View style={styles.permissionIconContainer}>
           <CameraIcon size={50} color={COLORS.primary} />
-          <ActivityIndicator 
-            style={styles.permissionLoading} 
-            size="large" 
-            color={COLORS.primary}
-            accessibilityLabel={ACCESSIBILITY_LABELS.LOADING}
-          />
+          <ActivityIndicator style={styles.permissionLoading} size="large" color={COLORS.primary} />
         </View>
         <Text style={styles.permissionTitle}>Initializing Camera</Text>
-        <Text style={styles.permissionText}>
-          Please wait while we prepare the camera...
-        </Text>
-        <TouchableOpacity 
-          style={styles.cancelButton} 
-          onPress={() => navigation.goBack()}
-          accessibilityLabel="Cancel"
-          accessibilityHint="Tap to go back"
-          accessibilityRole={ACCESSIBILITY_ROLES.BUTTON}
-        >
+        <Text style={styles.permissionText}>Please wait while we prepare the camera...</Text>
+        <TouchableOpacity style={styles.cancelButton} onPress={() => navigation.goBack()}>
           <Text style={styles.cancelButtonText}>Cancel</Text>
         </TouchableOpacity>
       </Animated.View>
     );
   }
-  
+
   if (!permission.granted) {
-    // Camera permissions are not granted yet
     return (
-      <Animated.View 
-        style={[styles.permissionContainer, { opacity: fadeAnim }]}
-      >
+      <Animated.View style={[styles.permissionContainer, { opacity: fadeAnim }]}>
         <View style={styles.permissionIconContainer}>
           <ShieldIcon size={50} color={COLORS.primary} />
         </View>
@@ -175,22 +189,10 @@ const CameraScreen = ({ navigation }) => {
         <Text style={styles.permissionSubText}>
           Your photos remain private and will only be used for outfit analysis.
         </Text>
-        <TouchableOpacity 
-          style={styles.permissionButton} 
-          onPress={requestPermission}
-          accessibilityLabel="Allow camera access"
-          accessibilityHint="Tap to grant camera permissions for outfit analysis"
-          accessibilityRole={ACCESSIBILITY_ROLES.BUTTON}
-        >
+        <TouchableOpacity style={styles.permissionButton} onPress={requestPermission}>
           <Text style={styles.permissionButtonText}>Allow Camera Access</Text>
         </TouchableOpacity>
-        <TouchableOpacity 
-          style={styles.cancelButton} 
-          onPress={() => navigation.goBack()}
-          accessibilityLabel="Not now"
-          accessibilityHint="Tap to go back without granting camera access"
-          accessibilityRole={ACCESSIBILITY_ROLES.BUTTON}
-        >
+        <TouchableOpacity style={styles.cancelButton} onPress={() => navigation.goBack()}>
           <Text style={styles.cancelButtonText}>Not Now</Text>
         </TouchableOpacity>
       </Animated.View>
@@ -199,67 +201,86 @@ const CameraScreen = ({ navigation }) => {
 
   return (
     <View style={styles.container}>
-      {/* Camera view without any children */}
       {isCameraActive && (
-        <CameraView 
+        <CameraView
           ref={cameraRef}
-          style={styles.camera} 
+          style={styles.camera}
           facing={facing}
           ratio="16:9"
           active={true}
-          accessibilityLabel="Camera viewfinder"
-          accessibilityHint="Camera preview for taking outfit photos"
-          accessibilityRole={ACCESSIBILITY_ROLES.IMAGE}
         />
       )}
 
-      {/* Controls as siblings to the CameraView, not children */}
+      {/* Countdown overlay */}
+      {countdown !== null && (
+        <View style={styles.countdownOverlay}>
+          <Animated.Text
+            style={[styles.countdownText, { transform: [{ scale: countdownScaleAnim }] }]}
+          >
+            {countdown === 0 ? '📸' : countdown}
+          </Animated.Text>
+          <TouchableOpacity style={styles.cancelCountdownBtn} onPress={cancelCountdown}>
+            <Text style={styles.cancelCountdownText}>Cancel</Text>
+          </TouchableOpacity>
+        </View>
+      )}
+
+      {/* Timer selector — top left */}
+      <TouchableOpacity
+        style={styles.timerButton}
+        onPress={cycleTimer}
+        disabled={countdown !== null}
+        accessibilityLabel={timerOption === 0 ? 'Timer off' : `Timer set to ${timerOption} seconds`}
+        accessibilityHint="Tap to cycle through timer options: off, 3s, 5s, 10s"
+        accessibilityRole={ACCESSIBILITY_ROLES.BUTTON}
+      >
+        <Text style={[styles.timerButtonText, timerOption > 0 && styles.timerButtonTextActive]}>
+          {timerOption === 0 ? '⏱' : `${timerOption}s`}
+        </Text>
+      </TouchableOpacity>
+
+      {/* Flip button — top right */}
+      <TouchableOpacity
+        style={styles.flipButton}
+        onPress={toggleCameraFacing}
+        disabled={countdown !== null}
+        accessibilityLabel={`Switch to ${facing === 'back' ? 'front' : 'back'} camera`}
+        accessibilityRole={ACCESSIBILITY_ROLES.BUTTON}
+      >
+        <FlipCameraIcon size={24} color={COLORS.white} />
+      </TouchableOpacity>
+
+      {/* Bottom controls */}
       <View style={styles.controlsContainer}>
-        <TouchableOpacity 
-          style={styles.backButton} 
-          onPress={() => navigation.goBack()}
+        <TouchableOpacity
+          style={styles.backButton}
+          onPress={() => { cancelCountdown(); navigation.goBack(); }}
           accessibilityLabel={ACCESSIBILITY_LABELS.BACK_BUTTON}
-          accessibilityHint={ACCESSIBILITY_HINTS.BACK_HINT}
           accessibilityRole={ACCESSIBILITY_ROLES.BUTTON}
         >
           <BackIcon size={24} color={COLORS.white} />
         </TouchableOpacity>
-        
-        <TouchableOpacity 
-          style={[styles.captureButton, isCapturing && styles.disabledButton]} 
+
+        <TouchableOpacity
+          style={[styles.captureButton, (isCapturing && countdown === null) && styles.disabledButton]}
           onPress={takePicture}
-          disabled={isCapturing}
-          accessibilityLabel={ACCESSIBILITY_LABELS.TAKE_PHOTO}
-          accessibilityHint={ACCESSIBILITY_HINTS.TAKE_PHOTO_HINT}
+          disabled={isCapturing && countdown === null}
+          accessibilityLabel={timerOption > 0 ? `Take photo with ${timerOption} second timer` : ACCESSIBILITY_LABELS.TAKE_PHOTO}
           accessibilityRole={ACCESSIBILITY_ROLES.BUTTON}
-          accessibilityState={{
-            disabled: isCapturing,
-            busy: isCapturing
-          }}
         >
           <View style={styles.captureButtonInner} />
         </TouchableOpacity>
-        
-        <TouchableOpacity 
-          style={styles.galleryButton} 
+
+        <TouchableOpacity
+          style={styles.galleryButton}
           onPress={pickImageFromGallery}
+          disabled={countdown !== null}
           accessibilityLabel={ACCESSIBILITY_LABELS.UPLOAD_PHOTO}
-          accessibilityHint={ACCESSIBILITY_HINTS.UPLOAD_PHOTO_HINT}
           accessibilityRole={ACCESSIBILITY_ROLES.BUTTON}
         >
           <ImageIcon size={24} color={COLORS.white} />
         </TouchableOpacity>
       </View>
-      
-      <TouchableOpacity 
-        style={styles.flipButton} 
-        onPress={toggleCameraFacing}
-        accessibilityLabel={`Switch to ${facing === 'back' ? 'front' : 'back'} camera`}
-        accessibilityHint="Tap to flip camera between front and back"
-        accessibilityRole={ACCESSIBILITY_ROLES.BUTTON}
-      >
-        <CameraIcon size={24} color={COLORS.white} />
-      </TouchableOpacity>
     </View>
   );
 };
@@ -276,50 +297,74 @@ const styles = StyleSheet.create({
     right: 0,
     bottom: 0,
   },
-  permissionContainer: {
-    flex: 1,
-    justifyContent: 'center',
-    alignItems: 'center',
-    backgroundColor: COLORS.black,
-    paddingHorizontal: 24,
-  },
-  permissionIconContainer: {
-    width: 100,
-    height: 100,
-    borderRadius: 50,
-    backgroundColor: 'rgba(255, 255, 255, 0.1)',
-    justifyContent: 'center',
-    alignItems: 'center',
-    marginBottom: 30,
-  },
-  permissionLoading: {
+  // ── Countdown overlay ──────────────────────────────────────────────
+  countdownOverlay: {
     position: 'absolute',
     top: 0,
     left: 0,
     right: 0,
     bottom: 0,
+    justifyContent: 'center',
+    alignItems: 'center',
+    backgroundColor: 'rgba(0,0,0,0.35)',
+    zIndex: 20,
   },
-  permissionTitle: {
+  countdownText: {
+    fontSize: 120,
+    fontWeight: '800',
     color: COLORS.white,
-    fontSize: 22,
-    fontWeight: 'bold',
-    textAlign: 'center',
-    marginBottom: 16,
+    textShadowColor: 'rgba(0,0,0,0.5)',
+    textShadowOffset: { width: 0, height: 2 },
+    textShadowRadius: 8,
   },
-  permissionText: {
+  cancelCountdownBtn: {
+    marginTop: 32,
+    paddingVertical: 10,
+    paddingHorizontal: 28,
+    borderRadius: 20,
+    borderWidth: 1.5,
+    borderColor: 'rgba(255,255,255,0.6)',
+  },
+  cancelCountdownText: {
     color: COLORS.white,
     fontSize: 16,
-    textAlign: 'center',
-    marginBottom: 12,
-    lineHeight: 24,
+    fontWeight: '500',
   },
-  permissionSubText: {
-    color: 'rgba(255, 255, 255, 0.7)',
-    fontSize: 14,
-    textAlign: 'center',
-    marginBottom: 30,
-    lineHeight: 20,
+  // ── Timer button ───────────────────────────────────────────────────
+  timerButton: {
+    position: 'absolute',
+    top: 70,
+    left: 20,
+    backgroundColor: 'rgba(0,0,0,0.4)',
+    width: 45,
+    height: 45,
+    borderRadius: 23,
+    justifyContent: 'center',
+    alignItems: 'center',
+    zIndex: 10,
   },
+  timerButtonText: {
+    color: 'rgba(255,255,255,0.8)',
+    fontSize: 20,
+    fontWeight: '600',
+  },
+  timerButtonTextActive: {
+    color: COLORS.primary || '#FF8370',
+  },
+  // ── Flip button ────────────────────────────────────────────────────
+  flipButton: {
+    position: 'absolute',
+    top: 70,
+    right: 20,
+    backgroundColor: 'rgba(0,0,0,0.4)',
+    width: 45,
+    height: 45,
+    borderRadius: 23,
+    justifyContent: 'center',
+    alignItems: 'center',
+    zIndex: 10,
+  },
+  // ── Bottom controls ────────────────────────────────────────────────
   controlsContainer: {
     height: 100,
     backgroundColor: 'rgba(0,0,0,0.6)',
@@ -353,20 +398,50 @@ const styles = StyleSheet.create({
   disabledButton: {
     opacity: 0.5,
   },
-  flipButton: {
-    position: 'absolute',
-    top: 50,
-    right: 20,
-    backgroundColor: 'rgba(0,0,0,0.4)',
-    width: 45,
-    height: 45,
-    borderRadius: 23,
-    justifyContent: 'center',
-    alignItems: 'center',
-    zIndex: 10,
-  },
   galleryButton: {
     padding: 10,
+  },
+  // ── Permission screens ─────────────────────────────────────────────
+  permissionContainer: {
+    flex: 1,
+    justifyContent: 'center',
+    alignItems: 'center',
+    backgroundColor: COLORS.black,
+    paddingHorizontal: 24,
+  },
+  permissionIconContainer: {
+    width: 100,
+    height: 100,
+    borderRadius: 50,
+    backgroundColor: 'rgba(255, 255, 255, 0.1)',
+    justifyContent: 'center',
+    alignItems: 'center',
+    marginBottom: 30,
+  },
+  permissionLoading: {
+    position: 'absolute',
+    top: 0, left: 0, right: 0, bottom: 0,
+  },
+  permissionTitle: {
+    color: COLORS.white,
+    fontSize: 22,
+    fontWeight: 'bold',
+    textAlign: 'center',
+    marginBottom: 16,
+  },
+  permissionText: {
+    color: COLORS.white,
+    fontSize: 16,
+    textAlign: 'center',
+    marginBottom: 12,
+    lineHeight: 24,
+  },
+  permissionSubText: {
+    color: 'rgba(255, 255, 255, 0.7)',
+    fontSize: 14,
+    textAlign: 'center',
+    marginBottom: 30,
+    lineHeight: 20,
   },
   permissionButton: {
     marginBottom: 16,

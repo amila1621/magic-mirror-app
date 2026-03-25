@@ -71,7 +71,7 @@ const AuthProvider = ({ children }) => {
         // Keep splash screen visible for at least 2.5 seconds
         setTimeout(() => {
           setIsInitializing(false);
-        }, 5500);
+        }, 3000);
       }
     };
 

@@ -13,7 +13,7 @@ class Settings(BaseSettings):
     
     # Database
     DATABASE_URL: str = Field(..., description="Database connection URL")
-    TEST_DATABASE_URL: str = Field(..., description="Test database connection URL")
+    TEST_DATABASE_URL: str = Field(default="", description="Test database connection URL")
     
     # Security
     SECRET_KEY: str = Field(..., description="Secret key for JWT token signing")
@@ -22,7 +22,7 @@ class Settings(BaseSettings):
     
     # AI Services
     CLAUDE_API_KEY: str = Field(..., description="Claude AI API key")
-    CLAUDE_MODEL: str = Field(default="claude-3-5-sonnet-20241022", description="Claude model")
+    CLAUDE_MODEL: str = Field(default="claude-sonnet-4-6", description="Claude model")
     
     # AI Model Configuration
     MMFASHION_ENDPOINT: str = Field(default="http://localhost:8001", description="MMFashion model endpoint")

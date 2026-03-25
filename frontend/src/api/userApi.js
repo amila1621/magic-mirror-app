@@ -294,10 +294,6 @@ const userApi = {
       await AsyncStorage.removeItem('auth_token');
       await AsyncStorage.removeItem('user_data');
 
-      // Update Zustand store
-      const logout = useAuthStore.getState().logout;
-      logout();
-
       return response;
     } catch (error) {
       console.error('Delete account error:', error);

@@ -23,7 +23,7 @@ const PrivacyPolicyScreen = ({ navigation }) => {
     
 
       <ScrollView contentContainerStyle={styles.content}>
-        <Text style={styles.lastUpdated}>Last updated: September 2025</Text>
+        <Text style={styles.lastUpdated}>Last updated: March 2026</Text>
         
         <View style={styles.highlightBox}>
           <Text style={styles.highlightTitle}>🔒 Privacy-First Design</Text>
@@ -105,16 +105,22 @@ const PrivacyPolicyScreen = ({ navigation }) => {
 
           <Text style={styles.subSectionTitle}>AI Analysis Process:</Text>
           <View style={styles.bulletPoint}>
-            <Text style={styles.bulletText}>• Only compressed, analysis-ready data is sent to our AI servers</Text>
+            <Text style={styles.bulletText}>• Your photo is resized and optimised on our server, then forwarded to the Claude AI (Anthropic) for analysis</Text>
           </View>
           <View style={styles.bulletPoint}>
-            <Text style={styles.bulletText}>• Original high-resolution photos never leave your device</Text>
+            <Text style={styles.bulletText}>• Original high-resolution photos never leave your device — only the optimised version is transmitted</Text>
           </View>
           <View style={styles.bulletPoint}>
-            <Text style={styles.bulletText}>• Server-side temporary files are immediately deleted after analysis</Text>
+            <Text style={styles.bulletText}>• Anthropic does not store or retain your image after the analysis request completes</Text>
           </View>
           <View style={styles.bulletPoint}>
-            <Text style={styles.bulletText}>• Analysis results (style insights) are stored to improve your recommendations</Text>
+            <Text style={styles.bulletText}>• Anthropic does not use API inputs (including your photos) to train their AI models</Text>
+          </View>
+          <View style={styles.bulletPoint}>
+            <Text style={styles.bulletText}>• Images are held in memory only during processing — never written to disk on our servers</Text>
+          </View>
+          <View style={styles.bulletPoint}>
+            <Text style={styles.bulletText}>• Analysis results (style insights) are stored to power your wardrobe history and recommendations</Text>
           </View>
         </View>
 
@@ -209,7 +215,7 @@ const PrivacyPolicyScreen = ({ navigation }) => {
             We use select third-party services to provide AI analysis while maintaining privacy:
           </Text>
           <View style={styles.bulletPoint}>
-            <Text style={styles.bulletText}>• Claude AI (Anthropic): Powers outfit analysis using compressed image data only</Text>
+            <Text style={styles.bulletText}>• Claude AI (Anthropic): Powers outfit analysis. Your image is sent to Anthropic's API for the duration of the request only — it is not stored, retained, or used for model training. See anthropic.com/legal/privacy for details.</Text>
           </View>
           <View style={styles.bulletPoint}>
             <Text style={styles.bulletText}>• AWS (Cloud Infrastructure): Secure, encrypted data transmission and processing</Text>
@@ -235,8 +241,8 @@ const PrivacyPolicyScreen = ({ navigation }) => {
           <Text style={styles.sectionText}>
             If you have any questions about this Privacy Policy, please contact us at:
           </Text>
-          <Text style={styles.contactText}>Email: privacy@fashioninsightapp.com</Text>
-          <Text style={styles.contactText}>Address: [Your Company Address]</Text>
+          <Text style={styles.contactText}>Email: contact@magicmirror.live</Text>
+          <Text style={styles.contactText}>Address: Nahatehtankatu 10 D69, 90130 Oulu, Finland</Text>
         </View>
       </ScrollView>
     </SafeAreaView>

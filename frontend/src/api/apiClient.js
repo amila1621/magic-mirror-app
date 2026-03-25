@@ -113,6 +113,7 @@ apiClient.interceptors.request.use(
       Logger.log('\n🔍 === API REQUEST INTERCEPTOR ===' );
       Logger.log('📍 Endpoint:', config.url);
       Logger.log('📍 Method:', config.method?.toUpperCase());
+      Logger.log('📍 Full URL:', (config.baseURL || apiClient.defaults.baseURL) + config.url);
 
       // Wait for the Zustand store to finish rehydrating from secure storage
       // before reading the token — avoids race-condition 401s on startup.
@@ -195,6 +196,7 @@ apiClient.interceptors.response.use(
     Logger.log('\n❌ === API ERROR INTERCEPTOR ===');
     Logger.log('📍 Endpoint:', error.config?.url);
     Logger.log('📍 Method:', error.config?.method?.toUpperCase());
+    Logger.log('📍 Full URL:', (error.config?.baseURL || apiClient.defaults.baseURL) + error.config?.url);
     
     // Add more detailed error information to help with debugging
     const enhancedError = error;
@@ -297,9 +299,44 @@ apiClient.interceptors.response.use(
     // Only logout if the user was actually logged in — prevents a timing race
     // where the store hasn't rehydrated yet from wiping the persisted token.
     if (error.response && error.response.status === 401) {
+      const originalRequest = error.config;
       const currentlyLoggedIn = useAuthStore.getState().isLoggedIn;
-      if (currentlyLoggedIn) {
-        // Token is genuinely expired/invalid — clear everything
+
+      if (currentlyLoggedIn && !originalRequest._retry) {
+        // Mark so we don't retry more than once
+        originalRequest._retry = true;
+
+        try {
+          Logger.log('🔄 Token expired — attempting refresh...');
+          const refreshResponse = await apiClient.post('/auth/refresh');
+          const newToken =
+            refreshResponse.data?.tokens?.access_token ||
+            refreshResponse.data?.access_token ||
+            refreshResponse.data?.token;
+
+          if (newToken) {
+            Logger.log('✅ Token refreshed successfully');
+            await AsyncStorage.setItem('auth_token', newToken);
+            useAuthStore.getState().setToken(newToken);
+
+            if (refreshResponse.data?.user) {
+              await AsyncStorage.setItem('user_data', JSON.stringify(refreshResponse.data.user));
+            }
+
+            // Retry the original request with the new token
+            originalRequest.headers.Authorization = `Bearer ${newToken}`;
+            return apiClient(originalRequest);
+          }
+        } catch (refreshError) {
+          Logger.warn('❌ Token refresh failed — logging out', refreshError?.message);
+        }
+
+        // Refresh failed or returned no token — clear everything
+        await AsyncStorage.removeItem('auth_token');
+        await AsyncStorage.removeItem('user_data');
+        useAuthStore.getState().logout();
+      } else if (currentlyLoggedIn && originalRequest._retry) {
+        // Already retried — the refresh token itself is expired, log out
         await AsyncStorage.removeItem('auth_token');
         await AsyncStorage.removeItem('user_data');
         useAuthStore.getState().logout();

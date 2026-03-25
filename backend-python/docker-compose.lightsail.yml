@@ -62,6 +62,9 @@ services:
       - STRIPE_PRICE_ANNUAL=${STRIPE_PRICE_ANNUAL}
       - MMFASHION_USE_STUB=${MMFASHION_USE_STUB:-True}
       - MAX_IMAGE_SIZE_MB=${MAX_IMAGE_SIZE_MB:-10}
+      - GOOGLE_CLIENT_ID_IOS=${GOOGLE_CLIENT_ID_IOS}
+      - GOOGLE_CLIENT_ID_ANDROID=${GOOGLE_CLIENT_ID_ANDROID}
+      - GOOGLE_CLIENT_ID_WEB=${GOOGLE_CLIENT_ID_WEB}
     volumes:
       - ./uploads:/app/uploads
       - ./logs:/app/logs

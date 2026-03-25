@@ -63,7 +63,7 @@ async def verify_google_id_token(token: str) -> dict:
                     continue
             raise ValueError(f"Token audience does not match any client ID: {last_error}")
 
-        payload = await asyncio.get_event_loop().run_in_executor(None, _verify)
+        payload = await asyncio.get_running_loop().run_in_executor(None, _verify)
 
         if not payload.get("email_verified", False):
             raise ValueError("Google account email is not verified")
