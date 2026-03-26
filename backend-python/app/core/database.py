@@ -17,6 +17,8 @@ engine = create_async_engine(
     echo=settings.DEBUG,
     future=True,
     pool_pre_ping=True,
+    pool_size=20,
+    max_overflow=10,
 )
 
 # Create async session maker

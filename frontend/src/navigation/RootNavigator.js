@@ -21,8 +21,10 @@ import TermsOfServiceScreen from '../screens/profile/TermsOfServiceScreen';
 import SubscriptionScreen from '../screens/subscription/SubscriptionScreen';
 import GeneralInsightsScreen from '../screens/insights/GeneralInsightsScreen';
 
-// Import test screens
-import ConnectionTestScreen from '../screens/ConnectionTestScreen';
+// Import test screens (development only)
+const ConnectionTestScreen = __DEV__
+  ? require('../screens/ConnectionTestScreen').default
+  : null;
 
 const RootStack = createNativeStackNavigator();
 
@@ -74,8 +76,10 @@ const RootNavigator = () => {
           </>
         )}
         
-        {/* Test screens - always available */}
-        <RootStack.Screen name={SCREENS.CONNECTION_TEST} component={ConnectionTestScreen} />
+        {/* Test screens - development only */}
+        {__DEV__ && ConnectionTestScreen && (
+          <RootStack.Screen name={SCREENS.CONNECTION_TEST} component={ConnectionTestScreen} />
+        )}
       </RootStack.Navigator>
     </NavigationContainer>
   );

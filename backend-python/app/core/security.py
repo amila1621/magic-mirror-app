@@ -4,7 +4,8 @@ Security and authentication utilities
 
 from datetime import datetime, timedelta, timezone
 from typing import Any, Union, Optional
-from jose import jwt, JWTError
+import jwt
+from jwt.exceptions import InvalidTokenError as JWTError
 from passlib.context import CryptContext
 from fastapi import HTTPException, status
 

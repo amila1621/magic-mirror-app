@@ -12,10 +12,6 @@ const OutfitListScreen = () => {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
   
-  // Mock token for demo purposes - in a real app, this would come from authentication state
-  // For example: const { token } = useAuth();
-  const token = 'your-auth-token';
-
   useEffect(() => {
     // Fetch outfits when component mounts
     fetchOutfits();
@@ -27,7 +23,7 @@ const OutfitListScreen = () => {
     
     try {
       // Use the API service to fetch outfits from the backend
-      const response = await ApiService.outfits.getAll(token);
+      const response = await ApiService.outfits.getAll();
       
       if (response.success) {
         setOutfits(response.data || []);

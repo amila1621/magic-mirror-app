@@ -51,6 +51,9 @@ class User(Base):
     subscription_tier: Mapped[str] = mapped_column(String(20), nullable=False, default="free")
     subscription_status: Mapped[str] = mapped_column(String(20), nullable=False, default="none")
 
+    # Role-based access control
+    role: Mapped[str] = mapped_column(String(20), nullable=False, server_default='user')
+
     # Tokens
     remember_token: Mapped[Optional[str]] = mapped_column(String(100), nullable=True)
     

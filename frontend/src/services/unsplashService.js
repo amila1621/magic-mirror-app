@@ -1,7 +1,5 @@
 import axios from 'axios';
-
-// Unsplash API credentials
-const UNSPLASH_ACCESS_KEY = 'REMOVED_SECRET';
+import { UNSPLASH_ACCESS_KEY } from '@env';
 const UNSPLASH_API_URL = 'https://api.unsplash.com';
 
 /**

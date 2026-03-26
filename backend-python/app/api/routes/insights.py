@@ -2,6 +2,7 @@
 Fashion Insights and Trends endpoints
 """
 
+import logging
 from fastapi import APIRouter, Depends, HTTPException, status, Query
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy import select, desc
@@ -14,6 +15,7 @@ from app.models.user import User
 from app.models.outfit import Outfit
 
 router = APIRouter()
+logger = logging.getLogger(__name__)
 
 
 def get_current_season() -> str:
@@ -252,11 +254,12 @@ async def get_fashion_insights(
                 personal = await get_personalized_insights(db, current_user)
                 insights.extend(personal)
             except Exception as e:
-                print(f"Personal insights error: {e}")
+                logger.warning("Personal insights error for user %s: %s", current_user.id, e)
         
         return {"success": True, "insights": insights[:8], "generated_at": datetime.now().isoformat(), "season": get_current_season()}
     except Exception as e:
-        raise HTTPException(status_code=500, detail=str(e))
+        logger.exception("Failed to retrieve fashion insights for user %s: %s", current_user.id, e)
+        raise HTTPException(status_code=500, detail="Failed to retrieve fashion insights. Please try again.")
 
 
 @router.get("/fashion-insights/public", summary="Get public insights")
@@ -269,4 +272,5 @@ async def get_public_insights():
         insights.extend(await fetch_trending_insights())
         return {"success": True, "insights": insights[:6], "generated_at": datetime.now().isoformat(), "season": get_current_season()}
     except Exception as e:
-        raise HTTPException(status_code=500, detail=str(e))
+        logger.exception("Failed to retrieve public fashion insights: %s", e)
+        raise HTTPException(status_code=500, detail="Failed to retrieve fashion insights. Please try again.")

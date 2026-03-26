@@ -18,6 +18,7 @@ from app.core.security import (
 from app.core.config import get_settings
 from app.models.user import User
 from app.schemas.auth import UserRegister, UserLogin, Token
+from app.services.token_blacklist_service import token_blacklist_service
 
 settings = get_settings()
 
@@ -135,6 +136,11 @@ class AuthService:
         """Refresh access token using refresh token"""
         
         try:
+            # Check blacklist before verifying the token signature
+            is_blacklisted = await token_blacklist_service.is_token_blacklisted(refresh_token)
+            if is_blacklisted:
+                raise HTTPException(status_code=401, detail="Refresh token has been revoked")
+
             # Verify refresh token
             user_id = verify_token(refresh_token)
             

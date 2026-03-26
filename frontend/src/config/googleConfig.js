@@ -1,25 +1,20 @@
 // Google Sign-in Configuration
-// Note: You'll need to replace these with your actual Google credentials
+// Client IDs loaded from .env via react-native-dotenv (@env)
+import {
+  GOOGLE_WEB_CLIENT_ID,
+  GOOGLE_IOS_CLIENT_ID,
+  GOOGLE_ANDROID_CLIENT_ID,
+} from '@env';
 
 const GOOGLE_CONFIG = {
-  // Web client ID from Google Cloud Console
-  // This is required for both iOS and Android
-  webClientId: '702700248367-k1t36st3rtubfltgq82nv9o3eb2vrtda.apps.googleusercontent.com',
-  
-  // iOS client ID (will use webClientId if not specified)
-  iosClientId: '409596592529-uu0u0s9ja5nl0hp0mvee9upocpb38fhu.apps.googleusercontent.com',
-  
-  // Android client ID 
-  androidClientId: '409596592529-03g39tl4asbdg8439k4r9vf5d4efaftp.apps.googleusercontent.com',
-  
-  // Scopes to request
+  webClientId: GOOGLE_WEB_CLIENT_ID,
+  iosClientId: GOOGLE_IOS_CLIENT_ID,
+  androidClientId: GOOGLE_ANDROID_CLIENT_ID,
   scopes: ['email', 'profile'],
-  
-  // Additional configuration
-  hostedDomain: '', // Optional: restrict to specific domain
-  forceCodeForRefreshToken: true, // Android only
-  accountName: '', // Android only
-  profileImageSize: 120, // iOS only
+  hostedDomain: '',
+  forceCodeForRefreshToken: true,
+  accountName: '',
+  profileImageSize: 120,
 };
 
 export default GOOGLE_CONFIG;

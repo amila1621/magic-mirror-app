@@ -1,6 +1,5 @@
 import axios from 'axios';
-import AsyncStorage from '@react-native-async-storage/async-storage';
-import { 
+import {
   API_BASE_URL,
   FALLBACK_API_URL_1,
   FALLBACK_API_URL_2,
@@ -127,24 +126,11 @@ apiClient.interceptors.request.use(
       Logger.log('  - isLoggedIn:', isLoggedIn);
       Logger.log('  - token:', token ? `EXISTS (${token.substring(0, 20)}...)` : '❌ MISSING');
 
-      // If token exists in store, use it
+      // Attach token from Zustand store (persisted to Keychain via secureZustandStorage)
       if (token) {
         config.headers.Authorization = `Bearer ${token}`;
         Logger.debug(' Token attached from Zustand store');
         Logger.network(' Authorization header:', `Bearer ${token.substring(0, 20)}...`);
-        return config;
-      }
-
-      // Fallback to AsyncStorage if not in store
-      const storedToken = await AsyncStorage.getItem('auth_token');
-
-      Logger.log('💾 AsyncStorage token:', storedToken ? `EXISTS (${storedToken.substring(0, 20)}...)` : '❌ MISSING');
-
-      // If token exists in storage, add it to the request headers
-      if (storedToken) {
-        config.headers.Authorization = `Bearer ${storedToken}`;
-        Logger.debug(' Token attached from AsyncStorage');
-        Logger.network(' Authorization header:', `Bearer ${storedToken.substring(0, 20)}...`);
       } else {
         Logger.warn(' NO TOKEN FOUND - Request will be sent without authentication');
       }
@@ -210,9 +196,7 @@ apiClient.interceptors.response.use(
       if (error.response.status === 403) {
         Logger.log('\n⚠️ === 403 FORBIDDEN ERROR - AUTHENTICATION ISSUE ===');
         const token = useAuthStore.getState().token;
-        const storedToken = await AsyncStorage.getItem('auth_token');
         Logger.auth(' Token in Zustand:', token ? 'EXISTS' : '❌ MISSING');
-        Logger.log('💾 Token in Storage:', storedToken ? 'EXISTS' : '❌ MISSING');
         Logger.network(' Authorization header sent:', error.config?.headers?.Authorization ? 'YES' : '❌ NO');
         if (error.config?.headers?.Authorization) {
           Logger.network(' Header value:', error.config.headers.Authorization.substring(0, 30) + '...');
@@ -316,11 +300,10 @@ apiClient.interceptors.response.use(
 
           if (newToken) {
             Logger.log('✅ Token refreshed successfully');
-            await AsyncStorage.setItem('auth_token', newToken);
             useAuthStore.getState().setToken(newToken);
 
             if (refreshResponse.data?.user) {
-              await AsyncStorage.setItem('user_data', JSON.stringify(refreshResponse.data.user));
+              useAuthStore.getState().setUser(refreshResponse.data.user);
             }
 
             // Retry the original request with the new token
@@ -332,13 +315,9 @@ apiClient.interceptors.response.use(
         }
 
         // Refresh failed or returned no token — clear everything
-        await AsyncStorage.removeItem('auth_token');
-        await AsyncStorage.removeItem('user_data');
         useAuthStore.getState().logout();
       } else if (currentlyLoggedIn && originalRequest._retry) {
         // Already retried — the refresh token itself is expired, log out
-        await AsyncStorage.removeItem('auth_token');
-        await AsyncStorage.removeItem('user_data');
         useAuthStore.getState().logout();
       }
     }

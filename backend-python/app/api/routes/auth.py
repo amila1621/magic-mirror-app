@@ -18,7 +18,8 @@ from app.schemas.auth import (
     RefreshToken,
     SocialAuth,
     PasswordReset,
-    PasswordResetConfirm
+    PasswordResetConfirm,
+    LogoutRequest
 )
 from app.services.auth_service import AuthService
 from app.api.dependencies.auth import get_current_user
@@ -83,40 +84,24 @@ APPLE_ISSUER = "https://appleid.apple.com"
 
 async def verify_apple_id_token(token: str) -> dict:
     """Verify Apple ID token using Apple's public JWKS"""
-    import httpx
-    from jose import jwt as jose_jwt, jwk, JWTError
+    import jwt
+    from jwt import PyJWKClient
+    from jwt.exceptions import InvalidTokenError
 
     if not settings.APPLE_CLIENT_ID:
         raise ValueError("APPLE_CLIENT_ID not configured on server")
 
-    async with httpx.AsyncClient(timeout=10.0) as client:
-        resp = await client.get(APPLE_JWKS_URL)
-        resp.raise_for_status()
-        jwks = resp.json()
-
     try:
-        header = jose_jwt.get_unverified_header(token)
-    except JWTError as e:
-        raise ValueError(f"Invalid Apple token header: {e}")
-
-    kid = header.get("kid")
-    matching_key = next(
-        (k for k in jwks.get("keys", []) if k.get("kid") == kid),
-        None,
-    )
-    if not matching_key:
-        raise ValueError(f"No Apple public key found for kid={kid}")
-
-    try:
-        key = jwk.construct(matching_key)
-        payload = jose_jwt.decode(
+        jwks_client = PyJWKClient(APPLE_JWKS_URL)
+        signing_key = jwks_client.get_signing_key_from_jwt(token)
+        payload = jwt.decode(
             token,
-            key.to_dict(),
+            signing_key.key,
             algorithms=["RS256"],
             audience=settings.APPLE_CLIENT_ID,
             issuer=APPLE_ISSUER,
         )
-    except JWTError as e:
+    except InvalidTokenError as e:
         raise ValueError(f"Apple token verification failed: {e}")
 
     return payload
@@ -200,7 +185,9 @@ async def social_auth(
     summary="Refresh access token",
     description="Get new access token using refresh token"
 )
+@limiter.limit("10/minute")
 async def refresh_token(
+    request: Request,
     refresh_data: RefreshToken,
     db: AsyncSession = Depends(get_db)
 ):
@@ -217,6 +204,7 @@ async def refresh_token(
 )
 async def logout(
     request: Request,
+    logout_data: LogoutRequest = LogoutRequest(),
     current_user: User = Depends(get_current_user)
 ):
     """Logout current user and invalidate token"""
@@ -225,6 +213,11 @@ async def logout(
         if auth_header and auth_header.startswith("Bearer "):
             token = auth_header.split(" ")[1]
             success = await token_blacklist_service.blacklist_token(token, current_user.id)
+
+            # Also blacklist the refresh token if one was provided
+            if logout_data.refresh_token:
+                await token_blacklist_service.blacklist_token(logout_data.refresh_token, current_user.id)
+
             if success:
                 return {"message": "Logged out successfully"}
             else:
@@ -254,7 +247,9 @@ async def get_current_user_info(
     summary="Send email verification code",
     description="Send a 6-digit verification code to the current user's email"
 )
+@limiter.limit("3/hour")
 async def send_verification(
+    request: Request,
     current_user: User = Depends(get_current_user),
     db: AsyncSession = Depends(get_db)
 ):
@@ -273,7 +268,9 @@ async def send_verification(
     summary="Verify email address",
     description="Verify user email address with 6-digit code"
 )
+@limiter.limit("5/minute")
 async def verify_email(
+    request: Request,
     body: Dict[str, str],
     current_user: User = Depends(get_current_user),
     db: AsyncSession = Depends(get_db)
@@ -320,7 +317,9 @@ async def forgot_password(
     summary="Reset password",
     description="Reset password with reset token"
 )
+@limiter.limit("5/minute")
 async def reset_password(
+    request: Request,
     reset_data: PasswordResetConfirm,
     db: AsyncSession = Depends(get_db)
 ):
@@ -357,7 +356,8 @@ async def google_oauth(
     try:
         payload = await verify_google_id_token(id_token_str)
     except ValueError as e:
-        raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail=str(e))
+        logger.exception("Google token verification failed: %s", e)
+        raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Authentication failed. Please try again.")
 
     provider_id = payload.get("sub")
     email = payload.get("email")
@@ -408,7 +408,8 @@ async def apple_oauth(
     try:
         payload = await verify_apple_id_token(id_token_str)
     except ValueError as e:
-        raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail=str(e))
+        logger.exception("Apple token verification failed: %s", e)
+        raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Authentication failed. Please try again.")
 
     provider_id = payload.get("sub")
     email = payload.get("email") or social_data.email

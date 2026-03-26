@@ -34,11 +34,7 @@ const authApi = {
         
         Logger.auth(' Extracted user data:', JSON.stringify(user, null, 2));
         
-        // Store the auth token and user data
-        await AsyncStorage.setItem('auth_token', token);
-        await AsyncStorage.setItem('user_data', JSON.stringify(user));
-        
-        // Update Zustand store
+        // Update Zustand store (persists to Keychain via secureZustandStorage)
         registerSuccess({
           user: user,
           token: token
@@ -83,11 +79,7 @@ const authApi = {
         
         Logger.auth(' Extracted user data for login:', JSON.stringify(user, null, 2));
         
-        // Store the auth token and user data
-        await AsyncStorage.setItem('auth_token', token);
-        await AsyncStorage.setItem('user_data', JSON.stringify(user));
-        
-        // Update Zustand store
+        // Update Zustand store (persists to Keychain via secureZustandStorage)
         loginSuccess({
           user: user,
           token: token
@@ -135,19 +127,18 @@ const authApi = {
   // Check if user is logged in
   isAuthenticated: async () => {
     try {
-      const token = await AsyncStorage.getItem('auth_token');
-      return !!token; // Convert to boolean
+      const token = useAuthStore.getState().token;
+      return !!token;
     } catch (error) {
       Logger.error('Auth check error:', error);
       return false;
     }
   },
-  
+
   // Get the current user data
   getCurrentUser: async () => {
     try {
-      const userData = await AsyncStorage.getItem('user_data');
-      return userData ? JSON.parse(userData) : null;
+      return useAuthStore.getState().user || null;
     } catch (error) {
       Logger.error('Get user data error:', error);
       return null;
@@ -203,10 +194,8 @@ const authApi = {
     try {
       const response = await apiClient.post('/auth/verify-email', { token });
       
-      // Update user data in storage if verification successful
+      // Update user data if verification successful
       if (response && response.user) {
-        await AsyncStorage.setItem('user_data', JSON.stringify(response.user));
-        
         // Update Zustand store with verified user
         const setUser = useAuthStore.getState().setUser;
         setUser(response.user);
@@ -235,10 +224,8 @@ const authApi = {
     try {
       const response = await apiClient.put('/auth/profile', profileData);
       
-      // Update user data in storage if successful
+      // Update user data if successful
       if (response && response.user) {
-        await AsyncStorage.setItem('user_data', JSON.stringify(response.user));
-        
         // Update Zustand store with updated user
         const setUser = useAuthStore.getState().setUser;
         setUser(response.user);
@@ -259,13 +246,12 @@ const authApi = {
       // Extract token (support both Laravel and Python backends)
       const token = response.tokens?.access_token || response.access_token || response.token;
       
-      // Update token in storage if successful
+      // Update token in Zustand store (persists to Keychain) if successful
       if (response && token) {
-        await AsyncStorage.setItem('auth_token', token);
-        
+        useAuthStore.getState().setToken(token);
+
         // Update Zustand store if user data is included
         if (response.user) {
-          await AsyncStorage.setItem('user_data', JSON.stringify(response.user));
           const setUser = useAuthStore.getState().setUser;
           setUser(response.user);
         }
@@ -320,14 +306,6 @@ const authApi = {
       
       // If successful, update auth state (but only if gender selection is not needed)
       if (response && token && user) {
-        Logger.auth(' Token and user found, storing in AsyncStorage...');
-        
-        // Always store the auth token and user data
-        await AsyncStorage.setItem('auth_token', token);
-        await AsyncStorage.setItem('user_data', JSON.stringify(user));
-        
-        Logger.auth(' Stored in AsyncStorage successfully');
-        
         // Only update Zustand store (which triggers navigation) if gender selection is not needed
         if (!needsGenderSelection) {
           Logger.auth(' No gender selection needed, updating auth state...');
@@ -365,13 +343,11 @@ const authApi = {
       
       // Update user data if successful
       if (response && response.user) {
-        await AsyncStorage.setItem('user_data', JSON.stringify(response.user));
-        
         // Update Zustand store
         const updateUser = useAuthStore.getState().updateUser;
         updateUser(response.user);
       }
-      
+
       return response;
     } catch (error) {
       Logger.error(`Link OAuth ${provider} error:`, error);
@@ -386,13 +362,11 @@ const authApi = {
       
       // Update user data if successful
       if (response && response.user) {
-        await AsyncStorage.setItem('user_data', JSON.stringify(response.user));
-        
         // Update Zustand store
         const updateUser = useAuthStore.getState().updateUser;
         updateUser(response.user);
       }
-      
+
       return response;
     } catch (error) {
       Logger.error(`Unlink OAuth ${provider} error:`, error);
@@ -431,9 +405,7 @@ const authApi = {
       if (response && response.data) {
         // Handle both direct user object and nested data structure
         const userData = response.data.user || response.data || response;
-        
-        await AsyncStorage.setItem('user_data', JSON.stringify(userData));
-        
+
         // Update Zustand store
         const updateUser = useAuthStore.getState().updateUser;
         updateUser(userData);

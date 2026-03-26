@@ -155,6 +155,19 @@ class UserResponse(BaseModel):
     )
 
 
+class LogoutRequest(BaseModel):
+    """Schema for logout request (optional refresh token to blacklist)"""
+    refresh_token: Optional[str] = Field(None, description="Refresh token to blacklist")
+
+    model_config = ConfigDict(
+        json_schema_extra={
+            "example": {
+                "refresh_token": "def50200..."
+            }
+        }
+    )
+
+
 class PasswordReset(BaseModel):
     """Schema for password reset request"""
     email: EmailStr = Field(..., description="Email address")

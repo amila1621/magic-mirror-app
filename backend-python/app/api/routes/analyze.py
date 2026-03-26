@@ -8,7 +8,7 @@ New endpoint structure:
 - /api/analyze/tryon - Virtual try-on processing
 """
 
-from fastapi import APIRouter, Depends, HTTPException, status, UploadFile, File, Form, Query
+from fastapi import APIRouter, Depends, HTTPException, status, UploadFile, File, Form, Query, Request
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy import select, desc, and_
 from typing import Dict, Any, Optional, List
@@ -36,6 +36,8 @@ import logging
 
 logger = logging.getLogger(__name__)
 router = APIRouter()
+
+from app.core.limiter import limiter
 
 
 # Pydantic models for requests and responses
@@ -110,7 +112,9 @@ class QuotaStatusResponse(BaseModel):
     summary="Quick outfit scoring",
     description="Fast AI-powered outfit scoring using MMFashion model"
 )
+@limiter.limit("30/minute")
 async def quick_score_analysis(
+    request: Request,
     image: UploadFile = File(..., description="Outfit image file"),
     request_data: str = Form(..., description="JSON string with analysis parameters"),
     current_user: User = Depends(get_current_user),
@@ -123,9 +127,10 @@ async def quick_score_analysis(
         try:
             analysis_request = QuickScoreRequest.model_validate_json(request_data)
         except Exception as e:
+            logger.warning("Invalid quick score request data from user %s: %s", current_user.id, e)
             raise HTTPException(
                 status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
-                detail=f"Invalid request data: {str(e)}"
+                detail="Invalid request data. Please check your input and try again."
             )
         
         # Generate request ID
@@ -241,16 +246,16 @@ async def quick_score_analysis(
             if fallback_result:
                 try:
                     fallback_results = await ai_service.basic_quick_analysis(
-                        processed_image,
+                        image_bytes,
                         analysis_request.dict()
                     )
-                    
+
                     await feature_router.mark_usage_completed(
                         db,
                         fallback_result.usage_record.id,
                         fallback_results
                     )
-                    
+
                     return AnalysisResponse(
                         request_id=request_id,
                         feature_type="quick_score",
@@ -261,18 +266,18 @@ async def quick_score_analysis(
                         routing_info={
                             "strategy": "fallback",
                             "reason": fallback_result.routing_reason,
-                            "original_error": str(analysis_error)
                         },
                         quota_remaining=fallback_result.quota.remaining_quota
                     )
-                except:
-                    pass
+                except Exception as fallback_err:
+                    logger.warning("Fallback analysis also failed: %s", fallback_err)
             
+            logger.exception("Quick score analysis failed for request %s, user %s", request_id, current_user.id)
             raise HTTPException(
                 status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
-                detail=f"Analysis failed: {str(analysis_error)}"
+                detail="Quick score analysis failed. Please try again."
             )
-    
+
     except HTTPException:
         raise
     except ValueError as e:
@@ -284,11 +289,12 @@ async def quick_score_analysis(
                 detail={
                     "error": "quota_exceeded",
                     "feature": "quick_score",
-                    "message": str(e),
+                    "message": "You have exceeded your quota for this feature.",
                     "upgrade_message": "Upgrade to Premium for unlimited analyses",
                 }
             )
-        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=str(e))
+        logger.warning("Bad request in quick_score_analysis for user %s: %s", current_user.id, e)
+        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="Invalid request. Please check your input.")
     except Exception as e:
         logger.error(f"Unexpected error in quick_score_analysis: {e}")
         raise HTTPException(
@@ -298,12 +304,14 @@ async def quick_score_analysis(
 
 
 @router.post(
-    "/detailed", 
+    "/detailed",
     response_model=AnalysisResponse,
     summary="Detailed outfit analysis",
     description="Comprehensive AI-powered outfit analysis using Claude Anthropic"
 )
+@limiter.limit("10/minute")
 async def detailed_analysis(
+    request: Request,
     image: UploadFile = File(..., description="Outfit image file"),
     request_data: str = Form(..., description="JSON string with analysis parameters"),
     current_user: User = Depends(get_current_user),
@@ -392,11 +400,12 @@ async def detailed_analysis(
                 routing_result.usage_record.id,
                 str(analysis_error)
             )
+            logger.exception("Detailed analysis failed for request %s, user %s", request_id, current_user.id)
             raise HTTPException(
                 status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
-                detail=f"Detailed analysis failed: {str(analysis_error)}"
+                detail="Detailed analysis failed. Please try again."
             )
-    
+
     except HTTPException:
         raise
     except ValueError as e:
@@ -407,11 +416,12 @@ async def detailed_analysis(
                 detail={
                     "error": "quota_exceeded",
                     "feature": "detailed_analysis",
-                    "message": str(e),
+                    "message": "You have exceeded your quota for this feature.",
                     "upgrade_message": "Upgrade to Premium for unlimited analyses",
                 }
             )
-        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=str(e))
+        logger.warning("Bad request in detailed_analysis for user %s: %s", current_user.id, e)
+        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="Invalid request. Please check your input.")
     except Exception as e:
         logger.error(f"Unexpected error in detailed_analysis: {e}")
         raise HTTPException(
@@ -422,11 +432,13 @@ async def detailed_analysis(
 
 @router.post(
     "/search",
-    response_model=AnalysisResponse, 
+    response_model=AnalysisResponse,
     summary="Style search",
     description="Find similar styles using FashionCLIP"
 )
+@limiter.limit("15/minute")
 async def style_search(
+    request: Request,
     image: UploadFile = File(..., description="Outfit image file"),
     request_data: str = Form(..., description="JSON string with search parameters"),
     current_user: User = Depends(get_current_user),
@@ -502,11 +514,12 @@ async def style_search(
                 routing_result.usage_record.id,
                 str(analysis_error)
             )
+            logger.exception("Style search failed for request %s, user %s", request_id, current_user.id)
             raise HTTPException(
                 status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
-                detail=f"Style search failed: {str(analysis_error)}"
+                detail="Style search failed. Please try again."
             )
-    
+
     except HTTPException:
         raise
     except Exception as e:
@@ -523,7 +536,9 @@ async def style_search(
     summary="Virtual try-on",
     description="Virtual try-on processing using CatVTON"
 )
+@limiter.limit("5/minute")
 async def virtual_tryon(
+    request: Request,
     image: UploadFile = File(..., description="Person image file"),
     garment_image: UploadFile = File(..., description="Garment image file"),
     request_data: str = Form(..., description="JSON string with try-on parameters"),
@@ -617,11 +632,12 @@ async def virtual_tryon(
                 routing_result.usage_record.id,
                 str(analysis_error)
             )
+            logger.exception("Virtual try-on failed for request %s, user %s", request_id, current_user.id)
             raise HTTPException(
                 status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
-                detail=f"Virtual try-on failed: {str(analysis_error)}"
+                detail="Virtual try-on failed. Please try again."
             )
-    
+
     except HTTPException:
         raise
     except Exception as e:
@@ -638,7 +654,9 @@ async def virtual_tryon(
     summary="Batch analysis",
     description="Run multiple analysis types on the same image"
 )
+@limiter.limit("5/minute")
 async def batch_analysis(
+    request: Request,
     image: UploadFile = File(..., description="Outfit image file"),
     request_data: str = Form(..., description="JSON string with batch analysis parameters"),
     current_user: User = Depends(get_current_user),
@@ -713,25 +731,25 @@ async def batch_analysis(
                 ))
                 
             except Exception as feature_error:
-                logger.error(f"Batch feature {feature} failed: {feature_error}")
+                logger.exception("Batch feature %s failed for user %s: %s", feature, current_user.id, feature_error)
                 results.append(AnalysisResponse(
                     request_id=f"{batch_id}-{feature}",
                     feature_type=feature,
                     model_used="error",
                     status="failed",
                     routing_info={
-                        "error": str(feature_error)
+                        "error": "Feature analysis failed"
                     },
                     quota_remaining=0
                 ))
-        
+
         return results
-        
+
     except Exception as e:
-        logger.error(f"Batch analysis failed: {e}")
+        logger.exception("Batch analysis failed for user %s: %s", current_user.id, e)
         raise HTTPException(
             status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
-            detail=f"Batch analysis failed: {str(e)}"
+            detail="Batch analysis failed. Please try again."
         )
 
 
