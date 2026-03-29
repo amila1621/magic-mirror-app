@@ -1,0 +1,40 @@
+{% block content %}
+<!-- Heading -->
+<table width="100%" cellpadding="0" cellspacing="0" style="margin-bottom:28px;">
+  <tr>
+    <td align="center">
+      <h2 style="margin:0 0 10px;font-size:24px;font-weight:700;color:#111827;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Helvetica,Arial,sans-serif;">Your analysis is ready.</h2>
+      <p style="margin:0;color:#6B7280;font-size:15px;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Helvetica,Arial,sans-serif;">Maya has finished analysing your outfit</p>
+    </td>
+  </tr>
+</table>
+
+<!-- Result Card -->
+<table width="100%" cellpadding="0" cellspacing="0" style="background:#F5F5F5;border-radius:10px;padding:28px;margin:0 0 24px;">
+  <tr>
+    <!-- Score -->
+    <td width="50%" valign="top" style="padding-right:20px;border-right:1px solid #E5E7EB;">
+      <div style="font-size:11px;color:#9CA3AF;letter-spacing:1px;text-transform:uppercase;margin-bottom:8px;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Helvetica,Arial,sans-serif;">Overall Rating</div>
+      <div style="font-size:48px;font-weight:800;color:#FF8370;line-height:1;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Helvetica,Arial,sans-serif;">{{ "%.1f"|format(overall_rating) }}</div>
+      <div style="font-size:14px;color:#9CA3AF;margin-top:4px;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Helvetica,Arial,sans-serif;">out of 10</div>
+    </td>
+    <!-- Category -->
+    <td width="50%" valign="top" style="padding-left:24px;">
+      <div style="font-size:11px;color:#9CA3AF;letter-spacing:1px;text-transform:uppercase;margin-bottom:8px;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Helvetica,Arial,sans-serif;">Style Category</div>
+      <div style="font-size:20px;font-weight:700;color:#111827;line-height:1.3;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Helvetica,Arial,sans-serif;">{{ style_category }}</div>
+    </td>
+  </tr>
+</table>
+
+<!-- CTA -->
+<table width="100%" cellpadding="0" cellspacing="0" style="margin:8px 0 24px;">
+  <tr>
+    <td align="center">
+      <a href="https://magicmirror.live" style="display:inline-block;background:#006D77;color:#ffffff!important;text-decoration:none;padding:14px 36px;border-radius:8px;font-size:15px;font-weight:600;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Helvetica,Arial,sans-serif;">View Full Analysis</a>
+    </td>
+  </tr>
+</table>
+
+<hr style="border:none;border-top:1px solid #E5E7EB;margin:24px 0;" />
+<p style="color:#9CA3AF;font-size:13px;text-align:center;margin:0;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Helvetica,Arial,sans-serif;">Open the app to see Maya's full breakdown, suggestions, and styling tips.</p>
+{% endblock %}

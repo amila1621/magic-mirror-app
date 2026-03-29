@@ -174,25 +174,110 @@ class CacheService:
     async def increment(self, key: str, amount: int = 1) -> Optional[int]:
         """
         Increment numeric value in cache
-        
+
         Args:
             key: Cache key
             amount: Amount to increment by
-            
+
         Returns:
             New value after increment, or None on error
         """
         if not self._initialized:
             await self.initialize()
-        
+
         try:
             result = await self.redis_client.incrby(key, amount)
             return result
-            
+
         except Exception as e:
             logger.error(f"Cache INCREMENT error for key '{key}': {str(e)}")
             return None
+
+    async def increment_with_ttl(self, key: str, ttl: int, amount: int = 1) -> Optional[int]:
+        """
+        Atomically increment a key, setting TTL only on the first write.
+        Uses SET NX (only-if-not-exists) for the first increment so the lockout
+        window is fixed from the first failure — not sliding on every attempt.
+
+        Args:
+            key: Cache key
+            ttl: Expiry in seconds — applied once when key is first created
+            amount: Amount to increment by
+
+        Returns:
+            New value after increment, or None on error
+        """
+        if not self._initialized:
+            await self.initialize()
+
+        if not self.redis_client:
+            return None
+
+        try:
+            # Try to set the key to '1' only if it doesn't exist (first failure)
+            # If SET NX succeeds, the key is new — TTL is set atomically.
+            # If SET NX fails, the key already exists — just INCR without touching TTL.
+            pipe = self.redis_client.pipeline()
+            pipe.set(key, 1, ex=ttl, nx=True)   # SET key 1 EX ttl NX
+            pipe.incrby(key, amount)              # INCR always (returns new value)
+            results = await pipe.execute()
+            return results[1]  # INCRBY result
+        except Exception as e:
+            logger.error(f"Cache INCREMENT_WITH_TTL error for key '{key}': {str(e)}")
+            return None
     
+    async def sadd(self, key: str, *values: str) -> Optional[int]:
+        """Add one or more members to a Redis set. Returns number of new members added."""
+        if not self._initialized:
+            await self.initialize()
+        if not self.redis_client:
+            return None
+        try:
+            return await self.redis_client.sadd(key, *values)
+        except Exception as e:
+            logger.error(f"Cache SADD error for key '{key}': {str(e)}")
+            return None
+
+    async def smembers(self, key: str) -> Optional[set]:
+        """Return all members of a Redis set, or None on error."""
+        if not self._initialized:
+            await self.initialize()
+        if not self.redis_client:
+            return None
+        try:
+            return await self.redis_client.smembers(key)
+        except Exception as e:
+            logger.error(f"Cache SMEMBERS error for key '{key}': {str(e)}")
+            return None
+
+    async def expire(self, key: str, seconds: int) -> bool:
+        """Set TTL on an existing key. Returns True if TTL was set."""
+        if not self._initialized:
+            await self.initialize()
+        if not self.redis_client:
+            return False
+        try:
+            result = await self.redis_client.expire(key, seconds)
+            return bool(result)
+        except Exception as e:
+            logger.error(f"Cache EXPIRE error for key '{key}': {str(e)}")
+            return False
+
+    async def keys(self, pattern: str) -> list:
+        """Return all keys matching a pattern. Use sparingly — scans entire keyspace."""
+        if not self._initialized:
+            await self.initialize()
+        if not self.redis_client:
+            return []
+        try:
+            result = []
+            async for key in self.redis_client.scan_iter(match=pattern):
+                result.append(key)
+            return result
+        except Exception as e:
+            logger.error(f"Cache KEYS error for pattern '{pattern}': {str(e)}")
+            return []
+
     async def get_many(self, keys: List[str]) -> Dict[str, Any]:
         """
         Get multiple values from cache

@@ -1,264 +1,128 @@
 """
-Email notification tasks
+Email notification Celery tasks.
+
+Each task calls the async email_service function via asyncio.run().
+Tasks return {"status": "sent"|"failed", "recipient": email}.
 """
 
+import asyncio
 import logging
-from typing import Dict, Any, List
+from typing import Any, Dict, List
+
 from celery import current_task
 
 from app.core.celery import celery_app
+from app.services import email_service
 
 logger = logging.getLogger(__name__)
 
 
-@celery_app.task(name="email_tasks.send_welcome_email")
-def send_welcome_email(user_email: str, user_name: str):
-    """
-    Send welcome email to new user
-    
-    Args:
-        user_email: User's email address
-        user_name: User's display name
-    """
+@celery_app.task(name="email_tasks.send_welcome_email", bind=True, max_retries=3)
+def send_welcome_email(self, user_email: str, user_name: str):
     try:
-        # In production, integrate with email service (SendGrid, SES, etc.)
-        email_content = {
-            "to": user_email,
-            "subject": "Welcome to Fashion Insight!",
-            "template": "welcome",
-            "data": {
-                "user_name": user_name,
-                "app_name": "Fashion Insight"
-            }
-        }
-        
-        # Mock email sending for now
-        logger.info("Sending welcome email")
-
-        # TODO: Integrate with actual email service
-        # await email_service.send_template_email(**email_content)
-
-        return {
-            "status": "sent",
-            "recipient": user_email,
-            "template": "welcome"
-        }
-
-    except Exception as e:
-        logger.error(f"Failed to send welcome email: {str(e)}")
-        raise
+        sent = asyncio.run(email_service.send_welcome_email(user_email, user_name))
+        return {"status": "sent" if sent else "skipped", "recipient": user_email}
+    except Exception as exc:
+        logger.error("send_welcome_email failed for %s: %s", user_email, exc)
+        raise self.retry(exc=exc, countdown=60)
 
 
-@celery_app.task(name="email_tasks.send_analysis_complete")
-def send_analysis_complete(user_email: str, outfit_id: int, analysis_summary: Dict[str, Any]):
-    """
-    Send notification when outfit analysis is complete
-    
-    Args:
-        user_email: User's email address
-        outfit_id: ID of analyzed outfit
-        analysis_summary: Summary of analysis results
-    """
+@celery_app.task(name="email_tasks.send_analysis_complete", bind=True, max_retries=3)
+def send_analysis_complete(self, user_email: str, outfit_id: int, analysis_summary: Dict[str, Any]):
     try:
-        email_content = {
-            "to": user_email,
-            "subject": "Your Fashion Analysis is Ready!",
-            "template": "analysis_complete",
-            "data": {
-                "outfit_id": outfit_id,
-                "overall_rating": analysis_summary.get("overall_rating", 0),
-                "style_category": analysis_summary.get("style_category", "Unknown"),
-                "suggestions_count": len(analysis_summary.get("suggestions", []))
-            }
-        }
-        
-        logger.info(f"Sending analysis complete notification for outfit {outfit_id}")
-
-        # TODO: Integrate with actual email service
-        # await email_service.send_template_email(**email_content)
-
-        return {
-            "status": "sent",
-            "recipient": user_email,
-            "outfit_id": outfit_id
-        }
-
-    except Exception as e:
-        logger.error(f"Failed to send analysis notification for outfit {outfit_id}: {str(e)}")
-        raise
+        sent = asyncio.run(email_service.send_analysis_complete_email(
+            user_email,
+            outfit_id,
+            analysis_summary.get("overall_rating", 0),
+            analysis_summary.get("style_category", "Unknown"),
+        ))
+        return {"status": "sent" if sent else "skipped", "recipient": user_email, "outfit_id": outfit_id}
+    except Exception as exc:
+        logger.error("send_analysis_complete failed for outfit %s: %s", outfit_id, exc)
+        raise self.retry(exc=exc, countdown=60)
 
 
-@celery_app.task(name="email_tasks.send_style_insights_weekly")
-def send_style_insights_weekly(user_email: str, insights: Dict[str, Any]):
-    """
-    Send weekly style insights email
-    
-    Args:
-        user_email: User's email address
-        insights: Generated style insights
-    """
+@celery_app.task(name="email_tasks.send_style_insights_weekly", bind=True, max_retries=3)
+def send_style_insights_weekly(self, user_email: str, insights: Dict[str, Any]):
     try:
-        email_content = {
-            "to": user_email,
-            "subject": "Your Weekly Style Insights",
-            "template": "weekly_insights",
-            "data": {
-                "total_outfits": insights.get("total_outfits", 0),
-                "top_colors": insights.get("top_colors", []),
-                "style_trends": insights.get("style_trends", []),
-                "recommendations": insights.get("recommendations", [])
-            }
-        }
-        
-        logger.info("Sending weekly insights email")
+        sent = asyncio.run(email_service.send_weekly_insights_email(
+            user_email,
+            insights.get("total_outfits", 0),
+            insights.get("top_colors", []),
+            insights.get("recommendations", []),
+        ))
+        return {"status": "sent" if sent else "skipped", "recipient": user_email}
+    except Exception as exc:
+        logger.error("send_style_insights_weekly failed for %s: %s", user_email, exc)
+        raise self.retry(exc=exc, countdown=60)
 
-        # TODO: Integrate with actual email service
-        # await email_service.send_template_email(**email_content)
 
-        return {
-            "status": "sent",
-            "recipient": user_email,
-            "template": "weekly_insights"
-        }
+@celery_app.task(name="email_tasks.send_password_reset", bind=True, max_retries=3)
+def send_password_reset(self, user_email: str, reset_token: str):
+    try:
+        sent = asyncio.run(email_service.send_password_reset_email(user_email, reset_token))
+        return {"status": "sent" if sent else "skipped", "recipient": user_email}
+    except Exception as exc:
+        logger.error("send_password_reset failed for %s: %s", user_email, exc)
+        raise self.retry(exc=exc, countdown=60)
 
-    except Exception as e:
-        logger.error(f"Failed to send weekly insights email: {str(e)}")
-        raise
+
+@celery_app.task(name="email_tasks.send_premium_upgrade_confirmation", bind=True, max_retries=3)
+def send_premium_upgrade_confirmation(self, user_email: str, plan_name: str):
+    try:
+        sent = asyncio.run(email_service.send_premium_upgrade_email(user_email, plan_name))
+        return {"status": "sent" if sent else "skipped", "recipient": user_email, "plan_name": plan_name}
+    except Exception as exc:
+        logger.error("send_premium_upgrade_confirmation failed for %s: %s", user_email, exc)
+        raise self.retry(exc=exc, countdown=60)
 
 
 @celery_app.task(name="email_tasks.send_batch_notifications")
 def send_batch_notifications(notifications: List[Dict[str, Any]]):
-    """
-    Send multiple email notifications in batch
-    
-    Args:
-        notifications: List of notification dictionaries
-    """
     results = []
-    
     for notification in notifications:
         try:
             email_type = notification.get("type")
-            
             if email_type == "welcome":
                 result = send_welcome_email.delay(
-                    notification["user_email"],
-                    notification["user_name"]
+                    notification["user_email"], notification["user_name"]
                 )
             elif email_type == "analysis_complete":
                 result = send_analysis_complete.delay(
                     notification["user_email"],
                     notification["outfit_id"],
-                    notification["analysis_summary"]
+                    notification["analysis_summary"],
                 )
             elif email_type == "weekly_insights":
                 result = send_style_insights_weekly.delay(
-                    notification["user_email"],
-                    notification["insights"]
+                    notification["user_email"], notification["insights"]
+                )
+            elif email_type == "premium_upgrade":
+                result = send_premium_upgrade_confirmation.delay(
+                    notification["user_email"], notification["plan_name"]
                 )
             else:
                 raise ValueError(f"Unknown email type: {email_type}")
-            
+
             results.append({
                 "type": email_type,
                 "recipient": notification["user_email"],
                 "task_id": result.id,
-                "status": "queued"
+                "status": "queued",
             })
-            
         except Exception as e:
-            logger.error(f"Failed to queue {notification.get('type', 'unknown')} email: {str(e)}")
+            logger.error("Failed to queue %s email: %s", notification.get("type"), e)
             results.append({
                 "type": notification.get("type", "unknown"),
                 "recipient": notification.get("user_email", "unknown"),
                 "task_id": None,
                 "status": "failed",
-                "error": str(e)
+                "error": str(e),
             })
-    
+
     return {
         "batch_id": current_task.request.id,
         "total_notifications": len(notifications),
         "queued_count": len([r for r in results if r["status"] == "queued"]),
-        "results": results
+        "results": results,
     }
-
-
-@celery_app.task(name="email_tasks.send_password_reset")
-def send_password_reset(user_email: str, reset_token: str):
-    """
-    Send password reset email
-    
-    Args:
-        user_email: User's email address
-        reset_token: Password reset token
-    """
-    try:
-        # Generate reset URL (in production, use actual domain)
-        reset_url = f"https://fashioninsight.app/reset-password?token={reset_token}"
-        
-        email_content = {
-            "to": user_email,
-            "subject": "Reset Your Fashion Insight Password",
-            "template": "password_reset",
-            "data": {
-                "reset_url": reset_url,
-                "expires_in": "24 hours"
-            }
-        }
-        
-        logger.info("Sending password reset email")
-
-        # TODO: Integrate with actual email service
-        # await email_service.send_template_email(**email_content)
-
-        return {
-            "status": "sent",
-            "recipient": user_email,
-            "template": "password_reset"
-        }
-
-    except Exception as e:
-        logger.error(f"Failed to send password reset email: {str(e)}")
-        raise
-
-
-@celery_app.task(name="email_tasks.send_premium_upgrade_confirmation")
-def send_premium_upgrade_confirmation(user_email: str, plan_name: str):
-    """
-    Send premium upgrade confirmation email
-    
-    Args:
-        user_email: User's email address
-        plan_name: Name of the premium plan
-    """
-    try:
-        email_content = {
-            "to": user_email,
-            "subject": "Welcome to Fashion Insight Premium!",
-            "template": "premium_upgrade",
-            "data": {
-                "plan_name": plan_name,
-                "features": [
-                    "Unlimited outfit analyses",
-                    "Advanced style insights",
-                    "Priority AI processing",
-                    "Exclusive style trends"
-                ]
-            }
-        }
-        
-        logger.info("Sending premium upgrade confirmation email")
-
-        # TODO: Integrate with actual email service
-        # await email_service.send_template_email(**email_content)
-
-        return {
-            "status": "sent",
-            "recipient": user_email,
-            "plan_name": plan_name
-        }
-
-    except Exception as e:
-        logger.error(f"Failed to send premium confirmation email: {str(e)}")
-        raise

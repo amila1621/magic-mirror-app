@@ -6,7 +6,7 @@ from fastapi import APIRouter, Depends, HTTPException, Request, status, Query
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy import select, func, desc, delete
 from typing import Dict, Any, List
-from datetime import datetime, timedelta
+from datetime import datetime, timedelta, timezone
 
 from app.core.database import get_db
 from app.api.dependencies.auth import get_current_user
@@ -15,7 +15,7 @@ from app.models.style_preference import StylePreference
 from app.models.outfit import Outfit
 from app.models.wardrobe_item import WardrobeItem
 from app.models.feature_quota import FeatureQuota
-from app.models.feature_usage import FeatureUsage
+from app.models.feature_usage import FeatureUsage, UsageStatus
 from app.models.outfit_combination import OutfitCombination
 from app.models.feedback import Feedback
 from app.schemas.user import (
@@ -336,15 +336,32 @@ async def get_user_stats(
     total_wardrobe_items_result = await db.execute(total_wardrobe_items_stmt)
     total_wardrobe_items = total_wardrobe_items_result.scalar() or 0
 
+    now = datetime.now(timezone.utc)
+    start_of_month = now.replace(day=1, hour=0, minute=0, second=0, microsecond=0)
+
+    total_combinations_stmt = select(func.count(OutfitCombination.id)).where(
+        OutfitCombination.user_id == current_user.id
+    )
+    total_combinations_result = await db.execute(total_combinations_stmt)
+    total_combinations = total_combinations_result.scalar() or 0
+
+    analysis_count_stmt = select(func.count(FeatureUsage.id)).where(
+        FeatureUsage.user_id == current_user.id,
+        FeatureUsage.status == UsageStatus.COMPLETED,
+        FeatureUsage.created_at >= start_of_month,
+    )
+    analysis_count_result = await db.execute(analysis_count_stmt)
+    analysis_count_this_month = analysis_count_result.scalar() or 0
+
     return {
         "user_id": current_user.id,
         "account_created": current_user.created_at,
         "is_premium": current_user.is_premium,
         "total_outfits": total_outfits,
         "total_wardrobe_items": total_wardrobe_items,
-        "total_combinations": 0,  # TODO: Query actual count from combinations table
+        "total_combinations": total_combinations,
         "favorite_outfits": favorite_outfits,
-        "analysis_count_this_month": 0,  # TODO: Query actual count with date filter
+        "analysis_count_this_month": analysis_count_this_month,
     }
 
 
@@ -388,6 +405,8 @@ async def get_user_activity(
 )
 async def get_activity_history(
     filter: str = Query("all", description="Filter history by: all, today, week, month"),
+    limit: int = Query(20, ge=1, le=50, description="Items per page (max 50)"),
+    offset: int = Query(0, ge=0, description="Offset for pagination"),
     current_user: User = Depends(get_current_user),
     db: AsyncSession = Depends(get_db)
 ):
@@ -397,7 +416,7 @@ async def get_activity_history(
     stmt = select(Outfit).where(Outfit.user_id == current_user.id)
 
     # Apply time filters
-    now = datetime.utcnow()
+    now = datetime.now(timezone.utc)
     if filter == "today":
         start_of_day = now.replace(hour=0, minute=0, second=0, microsecond=0)
         stmt = stmt.where(Outfit.created_at >= start_of_day)
@@ -409,8 +428,8 @@ async def get_activity_history(
         stmt = stmt.where(Outfit.created_at >= start_of_month)
     # "all" doesn't add any filter
 
-    # Order by most recent first
-    stmt = stmt.order_by(desc(Outfit.created_at))
+    # Order by most recent first, then paginate
+    stmt = stmt.order_by(desc(Outfit.created_at)).limit(limit).offset(offset)
 
     # Execute query
     result = await db.execute(stmt)

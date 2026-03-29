@@ -280,44 +280,46 @@ const RegisterScreen = ({ navigation }) => {
       registerStart();
       
       try {
-        // Call register API with sanitized data
+        // Call register API — stores token+user silently but does NOT log in yet
         await authApi.register(sanitizedData);
-        
-        // If we get here, registration was successful (authApi already updated the store)
-        // No need to call registerSuccess() again as authApi.register() already handled it
-        
-        // The RootNavigator will automatically handle navigation based on auth state
-        console.log('🔵 Registration successful, auth state updated, RootNavigator will handle navigation automatically');
+
+        // Reset loading state before navigating so it doesn't bleed into verification screen
+        useAuthStore.getState().clearLoading();
+
+        // Navigate to email verification (backend already sent the code)
+        // Only pass email for display; user+token are read from the store by that screen
+        navigation.navigate(SCREENS.EMAIL_VERIFICATION, {
+          email: sanitizedData.email,
+        });
       } catch (error) {
-        // Handle registration errors
         let errorMessage = 'Registration failed. Please try again.';
-        
-        if (error.responseData && error.responseData.errors) {
-          // Laravel validation errors come as an object with field names as keys
+
+        if (error.responseData?.errors) {
+          // Laravel-style field validation errors
           const validationErrors = error.responseData.errors;
           const errorFields = Object.keys(validationErrors);
-          
           if (errorFields.length > 0) {
-            // Update form errors to show validation issues
             const newErrors = {};
-            errorFields.forEach(field => {
-              newErrors[field] = validationErrors[field][0];
-            });
+            errorFields.forEach(field => { newErrors[field] = validationErrors[field][0]; });
             setErrors(newErrors);
-            
-            // Only show one error message in the alert
             errorMessage = validationErrors[errorFields[0]][0];
           }
-        } else if (error.responseData && error.responseData.message) {
+        } else if (error.responseData?.detail) {
+          // FastAPI-style error — map known messages to specific fields
+          errorMessage = error.responseData.detail;
+          const detail = errorMessage.toLowerCase();
+          if (detail.includes('email') && detail.includes('registered')) {
+            setErrors(prev => ({ ...prev, email: errorMessage }));
+            setTouched(prev => ({ ...prev, email: true }));
+          }
+        } else if (error.responseData?.message) {
           errorMessage = error.responseData.message;
-        } else if (error.message && error.message.includes('Network')) {
-          // Network error handling
+        } else if (error.message?.includes('Network')) {
           errorMessage = 'Network error. Please check your internet connection and try again.';
         } else if (error.message) {
-          // Generic error with message
           errorMessage = error.message;
         }
-        
+
         registerFailure(errorMessage);
         Alert.alert('Registration Failed', errorMessage);
       }

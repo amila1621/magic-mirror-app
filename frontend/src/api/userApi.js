@@ -93,6 +93,17 @@ const userApi = {
     }
   },
   
+  // Get the user's statistics (combinations, monthly analysis count)
+  getUserStats: async () => {
+    try {
+      const response = await apiClient.get('/user/stats');
+      return response;
+    } catch (error) {
+      console.error('Get user stats error:', error);
+      throw error;
+    }
+  },
+
   // Get the user's subscription status
   getSubscriptionStatus: async () => {
     try {

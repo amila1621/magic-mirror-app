@@ -54,6 +54,10 @@ const API_URLS = [
 // Reset last successful URL to force fresh connection attempts
 let lastSuccessfulUrl = null;
 
+// Singleton promise for token refresh — prevents concurrent 401s from firing
+// multiple simultaneous refresh requests with the same (soon-to-be-invalid) token.
+let refreshPromise = null;
+
 // Find first valid URL from the list, prioritizing the last known working URL
 const getBaseUrl = () => {
   if (lastSuccessfulUrl) {
@@ -287,30 +291,49 @@ apiClient.interceptors.response.use(
       const currentlyLoggedIn = useAuthStore.getState().isLoggedIn;
 
       if (currentlyLoggedIn && !originalRequest._retry) {
-        // Mark so we don't retry more than once
+        // Mark so we don't retry more than once per request
         originalRequest._retry = true;
 
         try {
-          Logger.log('🔄 Token expired — attempting refresh...');
-          const refreshResponse = await apiClient.post('/auth/refresh');
-          const newToken =
-            refreshResponse.data?.tokens?.access_token ||
-            refreshResponse.data?.access_token ||
-            refreshResponse.data?.token;
-
-          if (newToken) {
-            Logger.log('✅ Token refreshed successfully');
-            useAuthStore.getState().setToken(newToken);
-
-            if (refreshResponse.data?.user) {
-              useAuthStore.getState().setUser(refreshResponse.data.user);
+          // Use a singleton promise: if a refresh is already in flight, wait for
+          // that one instead of firing a second request with the same refresh token.
+          if (!refreshPromise) {
+            Logger.log('🔄 Token expired — attempting refresh...');
+            const storedRefreshToken = useAuthStore.getState().refreshToken;
+            if (!storedRefreshToken) {
+              throw new Error('No refresh token available');
             }
 
-            // Retry the original request with the new token
-            originalRequest.headers.Authorization = `Bearer ${newToken}`;
-            return apiClient(originalRequest);
+            refreshPromise = apiClient
+              .post('/auth/refresh', { refresh_token: storedRefreshToken })
+              .then((res) => {
+                const newToken =
+                  res.data?.tokens?.access_token ||
+                  res.data?.access_token ||
+                  res.data?.token;
+                const newRefreshToken =
+                  res.data?.tokens?.refresh_token ||
+                  res.data?.refresh_token;
+
+                if (!newToken) throw new Error('No access token in refresh response');
+
+                useAuthStore.getState().setToken(newToken);
+                if (newRefreshToken) useAuthStore.getState().setRefreshToken(newRefreshToken);
+                if (res.data?.user) useAuthStore.getState().setUser(res.data.user);
+
+                Logger.log('✅ Token refreshed successfully');
+                return newToken;
+              })
+              .finally(() => {
+                refreshPromise = null;
+              });
           }
+
+          const newToken = await refreshPromise;
+          originalRequest.headers.Authorization = `Bearer ${newToken}`;
+          return apiClient(originalRequest);
         } catch (refreshError) {
+          refreshPromise = null;
           Logger.warn('❌ Token refresh failed — logging out', refreshError?.message);
         }
 

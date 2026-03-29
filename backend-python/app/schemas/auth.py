@@ -194,3 +194,20 @@ class PasswordResetConfirm(BaseModel):
             }
         }
     )
+
+
+class PasswordChange(BaseModel):
+    """Schema for changing password while logged in"""
+    current_password: str = Field(..., description="Current password")
+    password: str = Field(..., min_length=8, max_length=128, description="New password")
+    password_confirmation: str = Field(..., min_length=8, max_length=128, description="New password confirmation")
+
+    model_config = ConfigDict(
+        json_schema_extra={
+            "example": {
+                "current_password": "oldpassword123",
+                "password": "newpassword123",
+                "password_confirmation": "newpassword123"
+            }
+        }
+    )

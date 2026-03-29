@@ -12,6 +12,7 @@ const useAuthStore = create(
       isLoggedIn: false,
       user: null,
       token: null,
+      refreshToken: null,
       isLoading: false,
       error: null,
 
@@ -20,16 +21,17 @@ const useAuthStore = create(
       
       loginSuccess: (userData) => {
         Logger.auth('Auth store loginSuccess called', userData);
-        
+
         // Safely extract user data
         const user = userData?.user || userData || {};
-        
-        // Ensure token is a string
+
+        // Ensure tokens are strings
         const token = typeof userData?.token === 'string' ? userData.token : null;
+        const refreshToken = typeof userData?.refreshToken === 'string' ? userData.refreshToken : null;
         if (!token) {
           Logger.warn('Token is missing or not a string in loginSuccess');
         }
-        
+
         const mappedUser = {
           ...user,
           subscription: user?.is_premium ? 'premium' : 'free',
@@ -41,6 +43,7 @@ const useAuthStore = create(
           isLoggedIn: true,
           user: mappedUser,
           token: token,
+          refreshToken: refreshToken,
           error: null
         });
         Logger.debug('Auth state set successfully');
@@ -63,10 +66,11 @@ const useAuthStore = create(
           Logger.error('Error clearing secure storage:', error);
         }
         
-        set({ 
-          isLoggedIn: false, 
-          user: null, 
-          token: null 
+        set({
+          isLoggedIn: false,
+          user: null,
+          token: null,
+          refreshToken: null,
         });
       },
       
@@ -111,9 +115,11 @@ const useAuthStore = create(
         error 
       }),
       
-      clearErrors: () => set({ 
-        error: null 
+      clearErrors: () => set({
+        error: null
       }),
+
+      clearLoading: () => set({ isLoading: false }),
       
       updateSubscription: (tier) => {
         set((state) => ({
@@ -125,6 +131,8 @@ const useAuthStore = create(
       },
 
       setToken: (newToken) => set({ token: newToken }),
+      setRefreshToken: (newRefreshToken) => set({ refreshToken: newRefreshToken }),
+      setUser: (userData) => set({ user: userData }),
 
       updateUser: (userData) => set((state) => {
         // Map subscription_type to subscription for frontend compatibility
@@ -141,29 +149,42 @@ const useAuthStore = create(
     {
       name: 'auth-storage',
       storage: secureZustandStorage,
-      onRehydrateStorage: () => (_state, error) => {
+      onRehydrateStorage: () => (state, error) => {
         if (error) {
           Logger.error('Auth store rehydration error:', error);
         } else {
           Logger.debug('Auth store rehydrated successfully');
+          // Always reset transient UI state on app start — never persist loading/error
+          if (state) {
+            state.isLoading = false;
+            state.error = null;
+          }
         }
       },
       serialize: (state) => {
-        // Ensure token is always a string or null, never an object
+        // Only persist auth state — exclude transient UI state (isLoading, error)
+        const { isLoading, error, ...persistable } = state.state;
         const safeState = {
-          ...state.state,
-          token: typeof state.state.token === 'string' ? state.state.token : null,
+          ...persistable,
+          token: typeof persistable.token === 'string' ? persistable.token : null,
+          refreshToken: typeof persistable.refreshToken === 'string' ? persistable.refreshToken : null,
         };
         return JSON.stringify(safeState);
       },
       deserialize: (str) => {
         try {
           const parsed = JSON.parse(str);
-          // Sanitize token to ensure it's a string
+          // Sanitize tokens to ensure they're strings
           if (parsed.token && typeof parsed.token !== 'string') {
             Logger.warn('Token corruption detected, clearing token');
             parsed.token = null;
           }
+          if (parsed.refreshToken && typeof parsed.refreshToken !== 'string') {
+            parsed.refreshToken = null;
+          }
+          // Always start fresh with no loading/error state
+          parsed.isLoading = false;
+          parsed.error = null;
           return { state: parsed, version: 0 };
         } catch (error) {
           Logger.error('Error deserializing auth state:', error);

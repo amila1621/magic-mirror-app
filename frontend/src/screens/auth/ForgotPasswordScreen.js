@@ -189,11 +189,11 @@ const ForgotPasswordScreen = ({ navigation }) => {
           
           <TouchableOpacity
             style={[
-              styles.sendButton, 
-              (isLoading || !email || emailError) && styles.disabledButton
+              styles.sendButton,
+              (isLoading || !email || !!emailError) && styles.disabledButton
             ]}
             onPress={handleSendResetEmail}
-            disabled={isLoading || !email || emailError}
+            disabled={isLoading || !email || !!emailError}
           >
             {isLoading ? (
               <ActivityIndicator color={COLORS.white} size="small" />

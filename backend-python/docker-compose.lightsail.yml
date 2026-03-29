@@ -65,6 +65,12 @@ services:
       - GOOGLE_CLIENT_ID_IOS=${GOOGLE_CLIENT_ID_IOS}
       - GOOGLE_CLIENT_ID_ANDROID=${GOOGLE_CLIENT_ID_ANDROID}
       - GOOGLE_CLIENT_ID_WEB=${GOOGLE_CLIENT_ID_WEB}
+      - MAIL_USERNAME=${MAIL_USERNAME}
+      - MAIL_PASSWORD=${MAIL_PASSWORD}
+      - MAIL_FROM=${MAIL_FROM:-noreply@magicmirror.live}
+      - MAIL_SERVER=${MAIL_SERVER:-smtp.zoho.com}
+      - MAIL_PORT=${MAIL_PORT:-587}
+      - MAIL_TLS=${MAIL_TLS:-True}
     volumes:
       - ./uploads:/app/uploads
       - ./logs:/app/logs

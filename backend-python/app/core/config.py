@@ -97,8 +97,8 @@ class Settings(BaseSettings):
     # Email (for verification and password reset)
     MAIL_USERNAME: str = Field(default="", description="SMTP username")
     MAIL_PASSWORD: str = Field(default="", description="SMTP password")
-    MAIL_FROM: str = Field(default="noreply@magicmirror.live", description="From email address")
-    MAIL_SERVER: str = Field(default="smtp.gmail.com", description="SMTP server")
+    MAIL_FROM: str = Field(default="contact@magicmirror.live", description="From email address")
+    MAIL_SERVER: str = Field(default="smtp.zoho.com", description="SMTP server")
     MAIL_PORT: int = Field(default=587, description="SMTP port")
     MAIL_TLS: bool = Field(default=True, description="Use TLS for email")
 

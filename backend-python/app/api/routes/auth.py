@@ -19,6 +19,7 @@ from app.schemas.auth import (
     SocialAuth,
     PasswordReset,
     PasswordResetConfirm,
+    PasswordChange,
     LogoutRequest
 )
 from app.services.auth_service import AuthService
@@ -126,6 +127,13 @@ async def register(
 ):
     """Register a new user"""
     user, tokens = await AuthService.register_user(user_data, db)
+    from app.services.email_service import send_welcome_email, send_verification_email
+    asyncio.create_task(send_welcome_email(user.email, user.name or user.email))
+    try:
+        code = await AuthService.generate_email_verification_code(user.id)
+        await send_verification_email(user.email, code)
+    except Exception as e:
+        logger.error("Failed to send verification email to user %s: %s", user.id, e)
     return {
         "message": "User registered successfully",
         "user": UserResponse.model_validate(user),
@@ -268,7 +276,7 @@ async def send_verification(
     summary="Verify email address",
     description="Verify user email address with 6-digit code"
 )
-@limiter.limit("5/minute")
+@limiter.limit("10/hour")
 async def verify_email(
     request: Request,
     body: Dict[str, str],
@@ -334,6 +342,34 @@ async def reset_password(
 
 
 @router.post(
+    "/change-password",
+    response_model=Dict[str, str],
+    summary="Change password",
+    description="Change password for authenticated user"
+)
+@limiter.limit("5/minute")
+async def change_password(
+    request: Request,
+    body: PasswordChange,
+    current_user: User = Depends(get_current_user),
+    db: AsyncSession = Depends(get_db)
+):
+    """Change password — requires current password, invalidates all tokens on success"""
+    if body.password != body.password_confirmation:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="Passwords do not match"
+        )
+    success = await AuthService.change_password(current_user.id, body.current_password, body.password, db)
+    if not success:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="Current password is incorrect"
+        )
+    return {"message": "Password changed successfully"}
+
+
+@router.post(
     "/oauth/google",
     response_model=Dict[str, Any],
     status_code=status.HTTP_200_OK,
@@ -369,13 +405,16 @@ async def google_oauth(
             detail="Incomplete data in Google token"
         )
 
-    user, tokens = await AuthService.register_social_user(
+    user, tokens, is_new_user = await AuthService.register_social_user(
         provider="google",
         provider_id=provider_id,
         email=email,
         name=name,
         db=db
     )
+    if is_new_user:
+        from app.services.email_service import send_welcome_email
+        asyncio.create_task(send_welcome_email(user.email, user.name or user.email))
     return {
         "message": "Google authentication successful",
         "user": UserResponse.model_validate(user),
@@ -421,13 +460,16 @@ async def apple_oauth(
             detail="Missing subject in Apple token"
         )
 
-    user, tokens = await AuthService.register_social_user(
+    user, tokens, is_new_user = await AuthService.register_social_user(
         provider="apple",
         provider_id=provider_id,
         email=email or f"{provider_id}@privaterelay.appleid.com",
         name=name,
         db=db
     )
+    if is_new_user:
+        from app.services.email_service import send_welcome_email
+        asyncio.create_task(send_welcome_email(user.email, user.name or user.email))
     return {
         "message": "Apple authentication successful",
         "user": UserResponse.model_validate(user),

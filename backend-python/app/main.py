@@ -3,10 +3,16 @@ Fashion Insight App - FastAPI Backend
 Main application entry point
 """
 
-from fastapi import FastAPI, Depends
+import json
+from pathlib import Path
+from urllib.parse import quote
+
+from fastapi import FastAPI, Depends, Query, Request
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.middleware.trustedhost import TrustedHostMiddleware
+from fastapi.responses import HTMLResponse
 from contextlib import asynccontextmanager
+from jinja2 import Environment, FileSystemLoader, select_autoescape
 
 from app.core.config import get_settings
 from app.core.database import engine, create_db_and_tables
@@ -18,6 +24,13 @@ from slowapi.errors import RateLimitExceeded
 from app.core.limiter import limiter
 
 settings = get_settings()
+
+# Jinja2 env for web (non-email) templates
+_WEB_TEMPLATES_DIR = Path(__file__).parent / "templates" / "web"
+_web_jinja = Environment(
+    loader=FileSystemLoader(str(_WEB_TEMPLATES_DIR)),
+    autoescape=select_autoescape(["html"]),
+)
 
 
 @asynccontextmanager
@@ -158,6 +171,33 @@ async def get_user_activity(current_user = Depends(get_current_user)):
         },
         "timeline": []
     }
+
+
+@app.get("/reset-password", response_class=HTMLResponse, include_in_schema=False)
+@limiter.limit("10/minute")
+async def reset_password_redirect(
+    request: Request,
+    token: str = Query(default="", max_length=512),
+):
+    """
+    Web landing page for password reset deep links.
+    Email sends https://api.magicmirror.live/reset-password?token=...
+    This page immediately attempts to open the app via the custom URL scheme,
+    with a fallback UI if the app is not installed.
+    """
+    safe_token = token.strip()
+    has_token = bool(safe_token)
+    deep_link = (
+        f"fashioninsight:///reset-password?token={quote(safe_token, safe='')}"
+        if has_token
+        else "fashioninsight:///reset-password"
+    )
+    html = _web_jinja.get_template("reset_password.html").render(
+        deep_link=deep_link,
+        deep_link_json=json.dumps(deep_link),
+        has_token_json=json.dumps(has_token),
+    )
+    return HTMLResponse(content=html)
 
 
 @app.get("/")

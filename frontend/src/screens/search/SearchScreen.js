@@ -12,6 +12,7 @@ import { AppHeader } from '../../components/common';
 import { searchApi } from '../../api';
 import { COLORS, SPACING } from '../../design-system/tokens';
 import Logger from '../../utils/logger';
+import useAuthStore from '../../store/zustand/authStore';
 import { useFocusEffect } from '@react-navigation/native';
 
 /**
@@ -26,6 +27,8 @@ const SearchScreen = ({ navigation, route }) => {
   const [refreshing, setRefreshing] = useState(false);
   const [currentQuery, setCurrentQuery] = useState('');
   
+  const user = useAuthStore((state) => state.user);
+
   // Pagination state
   const [hasMoreResults, setHasMoreResults] = useState(false);
   const [loadingMore, setLoadingMore] = useState(false);
@@ -241,11 +244,11 @@ const SearchScreen = ({ navigation, route }) => {
       setSearchError(null);
       setCurrentQuery('discovery');
 
-      // TODO: Get user preferences from store
+      const styleMap = user?.stylePreferences || {};
       const userPreferences = {
-        styles: ['casual', 'minimal'],
-        colors: ['neutral', 'earth-tones'],
-        seasons: ['spring', 'summer']
+        preferred_styles: Object.keys(styleMap).filter(k => styleMap[k]),
+        favorite_colors: Array.isArray(user?.favoriteColors) ? user.favoriteColors : [],
+        common_occasions: Array.isArray(user?.commonOccasions) ? user.commonOccasions : [],
       };
 
       const results = await searchApi.getDiscoveryFeed(userPreferences, {
@@ -270,7 +273,7 @@ const SearchScreen = ({ navigation, route }) => {
     } finally {
       setIsSearching(false);
     }
-  }, []);
+  }, [user]);
 
   return (
     <SafeAreaView style={styles.container}>

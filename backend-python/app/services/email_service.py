@@ -1,42 +1,76 @@
 """
-Email service for sending verification and password reset emails
+Email service — sends transactional emails via Zoho Mail SMTP (fastapi-mail).
+
+Templates live in app/templates/email/ as individual Jinja2 HTML files.
+To redesign an email, edit the corresponding .html file — no changes needed here.
+
+All functions return True on success, False on failure (never raise).
+Silently skips if MAIL_USERNAME is not configured (dev/test environments).
 """
 
 import logging
+from pathlib import Path
+from typing import Any, Dict, List
+
+from jinja2 import Environment, FileSystemLoader, select_autoescape
+
 from app.core.config import get_settings
 
 settings = get_settings()
 logger = logging.getLogger(__name__)
 
+# Jinja2 environment pointed at the email templates directory
+_TEMPLATES_DIR = Path(__file__).parent.parent / "templates" / "email"
+_jinja = Environment(
+    loader=FileSystemLoader(str(_TEMPLATES_DIR)),
+    autoescape=select_autoescape(["html"]),
+)
+
+
+def _render(template_name: str, **kwargs: Any) -> str:
+    """Render a Jinja2 email template and return HTML string."""
+    return _jinja.get_template(template_name).render(**kwargs)
+
+
+def _configured() -> bool:
+    return bool(settings.MAIL_USERNAME and settings.MAIL_SERVER)
+
+
+def _conf():
+    from fastapi_mail import ConnectionConfig
+    return ConnectionConfig(
+        MAIL_USERNAME=settings.MAIL_USERNAME,
+        MAIL_PASSWORD=settings.MAIL_PASSWORD,
+        MAIL_FROM=settings.MAIL_FROM,
+        MAIL_PORT=settings.MAIL_PORT,
+        MAIL_SERVER=settings.MAIL_SERVER,
+        MAIL_STARTTLS=settings.MAIL_TLS,
+        MAIL_SSL_TLS=False,
+        USE_CREDENTIALS=True,
+    )
+
+
+async def _send(subject: str, recipients: List[str], html: str) -> bool:
+    """Low-level send helper — shared by all public functions."""
+    from fastapi_mail import FastMail, MessageSchema
+    message = MessageSchema(
+        subject=subject,
+        recipients=recipients,
+        body=html,
+        subtype="html",
+    )
+    await FastMail(_conf()).send_message(message)
+
 
 async def send_verification_email(email: str, code: str) -> bool:
-    """Send email verification code to user"""
-    if not settings.MAIL_USERNAME or not settings.MAIL_SERVER:
-        logger.warning("Email service not configured — skipping verification email to %s", email)
+    """Send 6-digit email verification code."""
+    if not _configured():
+        logger.warning("Email not configured — skipping verification email to %s", email)
         return False
     try:
-        from fastapi_mail import FastMail, MessageSchema, ConnectionConfig
-        conf = ConnectionConfig(
-            MAIL_USERNAME=settings.MAIL_USERNAME,
-            MAIL_PASSWORD=settings.MAIL_PASSWORD,
-            MAIL_FROM=settings.MAIL_FROM,
-            MAIL_PORT=settings.MAIL_PORT,
-            MAIL_SERVER=settings.MAIL_SERVER,
-            MAIL_STARTTLS=settings.MAIL_TLS,
-            MAIL_SSL_TLS=False,
-            USE_CREDENTIALS=True,
-        )
-        message = MessageSchema(
-            subject="Mirror Mirror — Verify your email",
-            recipients=[email],
-            body=(
-                f"Your Mirror Mirror verification code is: {code}\n\n"
-                f"This code expires in 15 minutes. If you did not request this, ignore this email."
-            ),
-            subtype="plain",
-        )
-        fm = FastMail(conf)
-        await fm.send_message(message)
+        html = _render("verification.html", subject="Verify your email", code=code)
+        await _send("Mirror Mirror — Verify your email", [email], html)
+        logger.info("Verification email sent to %s", email)
         return True
     except Exception as e:
         logger.error("Failed to send verification email to %s: %s", email, e)
@@ -44,36 +78,96 @@ async def send_verification_email(email: str, code: str) -> bool:
 
 
 async def send_password_reset_email(email: str, reset_token: str) -> bool:
-    """Send password reset link to user"""
-    if not settings.MAIL_USERNAME or not settings.MAIL_SERVER:
-        logger.warning("Email service not configured — skipping password reset email to %s", email)
+    """Send password reset deep-link."""
+    if not _configured():
+        logger.warning("Email not configured — skipping password reset email to %s", email)
         return False
     try:
-        from fastapi_mail import FastMail, MessageSchema, ConnectionConfig
-        conf = ConnectionConfig(
-            MAIL_USERNAME=settings.MAIL_USERNAME,
-            MAIL_PASSWORD=settings.MAIL_PASSWORD,
-            MAIL_FROM=settings.MAIL_FROM,
-            MAIL_PORT=settings.MAIL_PORT,
-            MAIL_SERVER=settings.MAIL_SERVER,
-            MAIL_STARTTLS=settings.MAIL_TLS,
-            MAIL_SSL_TLS=False,
-            USE_CREDENTIALS=True,
-        )
-        reset_link = f"mirrorapp://reset-password?token={reset_token}"
-        message = MessageSchema(
-            subject="Mirror Mirror — Reset your password",
-            recipients=[email],
-            body=(
-                f"You requested a password reset.\n\n"
-                f"Tap this link to reset your password (expires in 1 hour):\n{reset_link}\n\n"
-                f"If you did not request this, ignore this email and your password will remain unchanged."
-            ),
-            subtype="plain",
-        )
-        fm = FastMail(conf)
-        await fm.send_message(message)
+        reset_link = f"https://api.magicmirror.live/reset-password?token={reset_token}"
+        html = _render("password_reset.html", subject="Reset your password", reset_link=reset_link)
+        await _send("Mirror Mirror — Reset your password", [email], html)
+        logger.info("Password reset email sent to %s", email)
         return True
     except Exception as e:
         logger.error("Failed to send password reset email to %s: %s", email, e)
+        return False
+
+
+async def send_welcome_email(email: str, name: str) -> bool:
+    """Send welcome email after registration."""
+    if not _configured():
+        logger.warning("Email not configured — skipping welcome email to %s", email)
+        return False
+    try:
+        html = _render("welcome.html", subject="Welcome to Mirror Mirror", name=name or "there")
+        await _send("Welcome to Mirror Mirror ✨", [email], html)
+        logger.info("Welcome email sent to %s", email)
+        return True
+    except Exception as e:
+        logger.error("Failed to send welcome email to %s: %s", email, e)
+        return False
+
+
+async def send_premium_upgrade_email(email: str, plan_name: str) -> bool:
+    """Send premium upgrade confirmation."""
+    if not _configured():
+        logger.warning("Email not configured — skipping premium upgrade email to %s", email)
+        return False
+    try:
+        html = _render("premium_upgrade.html", subject="Welcome to Premium", plan_name=plan_name)
+        await _send("Welcome to Mirror Mirror Premium 🌟", [email], html)
+        logger.info("Premium upgrade email sent to %s (%s)", email, plan_name)
+        return True
+    except Exception as e:
+        logger.error("Failed to send premium upgrade email to %s: %s", email, e)
+        return False
+
+
+async def send_analysis_complete_email(
+    email: str,
+    outfit_id: int,
+    overall_rating: float,
+    style_category: str,
+) -> bool:
+    """Send notification when a background outfit analysis is complete."""
+    if not _configured():
+        return False
+    try:
+        html = _render(
+            "analysis_complete.html",
+            subject="Your analysis is ready",
+            outfit_id=outfit_id,
+            overall_rating=overall_rating,
+            style_category=style_category,
+        )
+        await _send("Your Mirror Mirror analysis is ready", [email], html)
+        logger.info("Analysis complete email sent to %s (outfit %s)", email, outfit_id)
+        return True
+    except Exception as e:
+        logger.error("Failed to send analysis complete email to %s: %s", email, e)
+        return False
+
+
+async def send_weekly_insights_email(
+    email: str,
+    total_outfits: int,
+    top_colors: List[str],
+    recommendations: List[str],
+) -> bool:
+    """Send weekly style insights digest."""
+    if not _configured():
+        return False
+    try:
+        html = _render(
+            "weekly_insights.html",
+            subject="Your weekly style recap",
+            total_outfits=total_outfits,
+            top_colors=top_colors,
+            recommendations=recommendations,
+        )
+        await _send("Your weekly Mirror Mirror style insights", [email], html)
+        logger.info("Weekly insights email sent to %s", email)
+        return True
+    except Exception as e:
+        logger.error("Failed to send weekly insights email to %s: %s", email, e)
         return False

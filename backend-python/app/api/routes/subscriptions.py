@@ -10,6 +10,7 @@ Provides:
 - POST /webhook/stripe            — Stripe event webhook (public, signature-verified)
 """
 
+import asyncio
 import logging
 from datetime import datetime, timezone
 from typing import Any, Dict, Optional
@@ -252,14 +253,18 @@ async def stripe_webhook(
         if user:
             interval = data.get("plan", {}).get("interval", "month")
             period_end = data.get("current_period_end")
+            tier = "annual" if interval == "year" else "monthly"
             user.is_premium = True
-            user.subscription_tier = "annual" if interval == "year" else "monthly"
+            user.subscription_tier = tier
             user.subscription_status = "active"
             user.stripe_subscription_id = data["id"]
             if period_end:
                 user.premium_expires_at = datetime.fromtimestamp(period_end, tz=timezone.utc)
             db.add(user)
             await db.commit()
+            from app.services.email_service import send_premium_upgrade_email
+            plan_label = "Annual Premium" if tier == "annual" else "Monthly Premium"
+            asyncio.create_task(send_premium_upgrade_email(user.email, plan_label))
 
     elif event_type == "customer.subscription.updated":
         user = await _find_user_by_stripe_customer(data["customer"], db)
