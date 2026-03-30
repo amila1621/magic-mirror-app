@@ -83,6 +83,8 @@ class AIAnalysisService:
             
             return result
             
+        except HTTPException:
+            raise
         except ValueError as e:
             logger.warning(f"Validation error in outfit analysis: {str(e)}")
             return {
@@ -94,7 +96,7 @@ class AIAnalysisService:
             logger.error(f"Error in outfit analysis: {str(e)}", exc_info=True)
             return {
                 'success': False,
-                'error': 'analysis_error', 
+                'error': 'analysis_error',
                 'message': 'AI analysis service temporarily unavailable'
             }
     
@@ -571,6 +573,12 @@ Rules:
             base_analysis = await self.analyze_outfit(image_data, request_params)
 
             # analyze_outfit returns {success, analysis: <claude json>, wardrobe_items, ...}
+            if not base_analysis.get("success"):
+                raise HTTPException(
+                    status_code=503,
+                    detail=base_analysis.get("message", "AI analysis service temporarily unavailable")
+                )
+
             # The screen reads result.results.analysis so expose it at that key
             claude_data = base_analysis.get("analysis", {})
 

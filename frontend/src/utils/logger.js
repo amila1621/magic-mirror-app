@@ -53,11 +53,11 @@ class Logger {
   // Auth-specific logging (sanitized)
   static auth(message, userData = null) {
     if (isDevelopment) {
-      const sanitized = userData ? {
+      const sanitized = userData && typeof userData === 'object' ? {
         ...userData,
         token: userData.token ? `${userData.token.substring(0, 20)}...` : undefined,
         password: userData.password ? '[REDACTED]' : undefined
-      } : null;
+      } : userData;
       console.log(`🔐 ${message}`, sanitized);
     }
   }

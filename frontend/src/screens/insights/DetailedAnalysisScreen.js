@@ -100,6 +100,25 @@ const DetailedAnalysisScreen = ({ navigation, route }) => {
 
   const analysis = result?.analysis || result?.results?.analysis || result?.results || {};
 
+  // If analysis has no useful data (Claude call failed silently), treat as error
+  const hasAnalysisData = !!(analysis.overall_impression || analysis.style_breakdown || analysis.suggestions);
+  if (!hasAnalysisData && !routeError) {
+    return (
+      <ErrorBoundary>
+        <SafeAreaView style={styles.container}>
+          <AppHeader title="Detailed Analysis" onBackPress={() => navigation.goBack()} />
+          <View style={styles.centered}>
+            <Text style={styles.errorIcon}>⚠️</Text>
+            <Text style={styles.errorTitle}>Analysis unavailable</Text>
+            <Text style={styles.errorSubtext}>
+              The AI service could not analyse this outfit. Please try again.
+            </Text>
+          </View>
+        </SafeAreaView>
+      </ErrorBoundary>
+    );
+  }
+
   const overallImpression = analysis.overall_impression || {};
   const styleBreakdown    = analysis.style_breakdown    || {};
   const colorAnalysis     = analysis.color_analysis     || {};

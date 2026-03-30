@@ -6,6 +6,9 @@ import sys
 from pathlib import Path
 from contextlib import asynccontextmanager
 
+# Add parent directory to path for imports FIRST
+sys.path.insert(0, str(Path(__file__).parent.parent))
+
 from fastapi import FastAPI, Request
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.middleware.gzip import GZipMiddleware
@@ -13,12 +16,9 @@ from fastapi.responses import JSONResponse
 from prometheus_client import make_asgi_app, Counter, Histogram
 import uvicorn
 
-# Add parent directory to path for imports
-sys.path.append(str(Path(__file__).parent.parent))
-
 from .routes import router
-from ..config import settings
-from ..utils import performance_monitor, cleanup_all_caches
+from config import settings
+from utils import performance_monitor, cleanup_all_caches
 
 # Prometheus metrics
 REQUEST_COUNT = Counter('requests_total', 'Total requests', ['method', 'endpoint', 'status'])

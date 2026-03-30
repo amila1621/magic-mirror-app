@@ -134,20 +134,31 @@ const LoginScreen = ({ navigation }) => {
 
   const handleGenderSelected = async (gender) => {
     Logger.auth(' Gender selected:', gender);
-    
+
     // Now that gender is selected, complete the login process
     if (pendingUser) {
       Logger.auth(' Completing login process after gender selection...');
-      const token = await AsyncStorage.getItem('auth_token');
-      
+      const token = useAuthStore.getState().token;
+      const refreshToken = useAuthStore.getState().refreshToken;
+
       // Update auth state to trigger navigation
       loginSuccess({
         user: { ...pendingUser, gender: gender },
-        token: token
+        token: token,
+        refreshToken: refreshToken,
       });
+
+      // Persist gender to backend so it's remembered on next login
+      try {
+        await authApi.updateGender(gender);
+        Logger.auth(' Gender saved to backend successfully');
+      } catch (err) {
+        Logger.warn(' Failed to save gender to backend:', err?.message);
+      }
+
       Logger.auth(' Login completed with gender selection');
     }
-    
+
     setShowGenderModal(false);
     setPendingUser(null);
   };
@@ -158,12 +169,14 @@ const LoginScreen = ({ navigation }) => {
     // User skipped gender selection but should still be logged in
     if (pendingUser) {
       Logger.auth(' Completing login process without gender selection...');
-      const token = await AsyncStorage.getItem('auth_token');
-      
+      const token = useAuthStore.getState().token;
+      const refreshToken = useAuthStore.getState().refreshToken;
+
       // Update auth state to trigger navigation
       loginSuccess({
         user: pendingUser,
-        token: token
+        token: token,
+        refreshToken: refreshToken,
       });
       Logger.auth(' Login completed without gender selection');
     }

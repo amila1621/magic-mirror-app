@@ -93,6 +93,17 @@ const userApi = {
     }
   },
   
+  // Get the user's statistics (combinations, monthly analysis count)
+  getUserStats: async () => {
+    try {
+      const response = await apiClient.get('/user/stats');
+      return response;
+    } catch (error) {
+      console.error('Get user stats error:', error);
+      throw error;
+    }
+  },
+
   // Get the user's subscription status
   getSubscriptionStatus: async () => {
     try {
@@ -293,10 +304,6 @@ const userApi = {
       // Clear local storage after successful deletion
       await AsyncStorage.removeItem('auth_token');
       await AsyncStorage.removeItem('user_data');
-
-      // Update Zustand store
-      const logout = useAuthStore.getState().logout;
-      logout();
 
       return response;
     } catch (error) {

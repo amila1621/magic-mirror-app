@@ -5,15 +5,18 @@ GET  /chat/starter/{id} — conversation opener for a saved outfit
 GET  /chat/suggestions/{id} — quick suggestion chips for a saved outfit
 """
 
-from fastapi import APIRouter, Depends
+from fastapi import APIRouter, Depends, HTTPException, Request
 from sqlalchemy.ext.asyncio import AsyncSession
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
 from typing import Optional, List
 
 from app.api.dependencies.auth import get_current_user
 from app.core.database import get_db
+from app.core.limiter import limiter
+from app.models.feature_quota import FeatureType
 from app.models.user import User
 from app.services.chat_service import ChatService
+from app.services.feature_router import feature_router
 
 router = APIRouter()
 chat_service = ChatService()
@@ -21,15 +24,17 @@ chat_service = ChatService()
 
 class ChatDiscussRequest(BaseModel):
     outfit_id: Optional[str] = None
-    message: str
-    conversation_history: Optional[List[dict]] = []
+    message: str = Field(..., max_length=2000)
+    conversation_history: Optional[List[dict]] = Field(default=[], max_length=50)
     outfit_data: Optional[dict] = None
     image_base64: Optional[str] = None  # photo-preview mode: raw base64, no outfit_id needed
 
 
 @router.post("/discuss")
+@limiter.limit("20/minute")
 async def discuss_outfit(
-    request: ChatDiscussRequest,
+    request: Request,
+    body: ChatDiscussRequest,
     current_user: User = Depends(get_current_user),
     db: AsyncSession = Depends(get_db)
 ):
@@ -38,15 +43,42 @@ async def discuss_outfit(
     - Pass outfit_id for a saved/analyzed outfit (Maya gets full context from DB)
     - Pass image_base64 for a fresh photo from camera preview (no DB record needed)
     """
-    return await chat_service.discuss_outfit(
-        outfit_id=request.outfit_id,
-        message=request.message,
-        conversation_history=request.conversation_history or [],
-        outfit_data=request.outfit_data,
-        image_base64=request.image_base64,
+    quota = await feature_router._get_or_create_quota(
+        db, current_user.id, FeatureType.CHAT, current_user.is_premium
+    )
+    if not quota.can_use_feature:
+        raise HTTPException(
+            status_code=429,
+            detail={
+                "error": "quota_exceeded",
+                "feature": "chat",
+                "used": quota.used_count,
+                "limit": quota.quota_limit,
+                "reset_at": quota.next_reset_at.isoformat() if quota.next_reset_at else None,
+                "message": "Daily chat limit reached. Upgrade to premium for unlimited chats."
+            }
+        )
+
+    response = await chat_service.discuss_outfit(
+        outfit_id=body.outfit_id,
+        message=body.message,
+        conversation_history=body.conversation_history or [],
+        outfit_data=body.outfit_data,
+        image_base64=body.image_base64,
         db=db,
         current_user=current_user
     )
+
+    quota.increment_usage()
+    try:
+        await db.commit()
+    except Exception:
+        import logging
+        logging.getLogger(__name__).error(
+            f"Failed to increment chat quota for user {current_user.id}"
+        )
+
+    return response
 
 
 @router.get("/starter/{outfit_id}")

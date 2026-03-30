@@ -17,6 +17,12 @@ export const linkingConfig = {
           [SCREENS.LOGIN]: 'login',
           [SCREENS.REGISTER]: 'register',
           [SCREENS.FORGOT_PASSWORD]: 'forgot-password',
+          [SCREENS.RESET_PASSWORD]: {
+            path: 'reset-password',
+            parse: {
+              token: (token) => token,
+            },
+          },
           [SCREENS.EMAIL_VERIFICATION]: {
             path: 'verify-email/:token?',
             parse: {
@@ -153,7 +159,6 @@ export class DeepLinkManager {
     try {
       const initialUrl = await Linking.getInitialURL();
       if (initialUrl) {
-        console.log('Initial URL:', initialUrl);
         if (this.isReady) {
           this.handleDeepLink(initialUrl);
         } else {
@@ -161,14 +166,13 @@ export class DeepLinkManager {
         }
       }
     } catch (error) {
-      console.error('Error getting initial URL:', error);
+      console.error('Error getting initial URL:', error?.message || 'unknown error');
     }
   }
   
   // Add linking event listener
   addLinkingListener() {
     const subscription = Linking.addEventListener('url', (event) => {
-      console.log('Incoming URL:', event.url);
       if (this.isReady) {
         this.handleDeepLink(event.url);
       } else {
@@ -188,7 +192,6 @@ export class DeepLinkManager {
     
     try {
       const parsedUrl = Linking.parse(url);
-      console.log('Parsed URL:', parsedUrl);
       
       // Handle special cases
       if (this.handleSpecialCases(parsedUrl)) {
@@ -199,7 +202,7 @@ export class DeepLinkManager {
       // The linking config will handle the navigation automatically
       
     } catch (error) {
-      console.error('Error handling deep link:', error);
+      console.error('Error handling deep link:', error?.message || 'unknown error');
       this.handleFallback(url);
     }
   }
@@ -232,11 +235,12 @@ export class DeepLinkManager {
       return true;
     }
     
-    // Handle password reset
-    if (path?.includes('reset-password')) {
+    // Handle password reset — covers both fashioninsight:///reset-password (path)
+    // and fashioninsight://reset-password (hostname, older format)
+    if (path?.includes('reset-password') || hostname === 'reset-password') {
       const token = queryParams?.token;
-      if (token) {
-        this.navigateToPasswordReset(token);
+      if (token && typeof token === 'string' && token.trim().length > 10) {
+        this.navigateToPasswordReset(token.trim());
         return true;
       }
     }
@@ -253,7 +257,6 @@ export class DeepLinkManager {
   
   // Handle OAuth callback
   handleOAuthCallback(provider, queryParams) {
-    console.log(`OAuth callback for ${provider}:`, queryParams);
     
     // Extract OAuth data
     const { code, state, error } = queryParams || {};
@@ -311,15 +314,12 @@ export class DeepLinkManager {
   // Navigate to password reset
   navigateToPasswordReset(token) {
     if (this.navigationRef) {
-      this.navigationRef.navigate(SCREENS.FORGOT_PASSWORD, {
-        resetToken: token
-      });
+      this.navigationRef.navigate(SCREENS.RESET_PASSWORD, { token });
     }
   }
   
   // Handle fallback for unrecognized links
   handleFallback(url) {
-    console.log('Falling back to home for URL:', url);
     if (this.navigationRef) {
       this.navigationRef.navigate(SCREENS.HOME);
     }

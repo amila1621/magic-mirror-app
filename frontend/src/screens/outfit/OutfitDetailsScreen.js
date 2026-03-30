@@ -1365,8 +1365,6 @@ const styles = StyleSheet.create({
   },
   insightContent: {
     paddingLeft: 12,
-    borderLeftWidth: 2,
-    borderLeftColor: COLORS.primary,
   },
   insightText: {
     fontSize: 14,
@@ -1500,8 +1498,6 @@ const styles = StyleSheet.create({
     borderRadius: 8,
     backgroundColor: 'rgba(67, 160, 71, 0.15)',
     marginBottom: 12,
-    borderLeftWidth: 3,
-    borderLeftColor: COLORS.success,
   },
   harmonyAssessmentText: {
     fontSize: 14,
@@ -1590,8 +1586,6 @@ const styles = StyleSheet.create({
     backgroundColor: COLORS.primary + '10',
     padding: 12,
     borderRadius: 8,
-    borderLeftWidth: 3,
-    borderLeftColor: COLORS.primary,
   },
   overallAssessmentTitle: {
     fontSize: 15,
@@ -1874,8 +1868,6 @@ const styles = StyleSheet.create({
     backgroundColor: '#F8FFF8',
     borderRadius: 12,
     padding: 16,
-    borderLeftWidth: 4,
-    borderLeftColor: '#4CAF50',
   },
   harmonyAssessmentTitle: {
     fontSize: 14,
@@ -1999,8 +1991,6 @@ const styles = StyleSheet.create({
     backgroundColor: '#F5F5F5',
     borderRadius: 12,
     padding: 16,
-    borderLeftWidth: 4,
-    borderLeftColor: COLORS.primary,
   },
   paletteInfoTitle: {
     fontSize: 14,
@@ -2061,8 +2051,6 @@ const styles = StyleSheet.create({
     shadowOpacity: 0.08,
     shadowRadius: 8,
     elevation: 3,
-    borderLeftWidth: 4,
-    borderLeftColor: '#FF9800',
   },
   trendCardHeader: {
     marginBottom: 12,
@@ -2208,8 +2196,6 @@ const styles = StyleSheet.create({
     padding: 16,
     borderRadius: 12,
     marginBottom: 16,
-    borderLeftWidth: 4,
-    borderLeftColor: COLORS.primary,
   },
   assessmentText: {
     fontSize: 16,
@@ -2244,7 +2230,7 @@ const styles = StyleSheet.create({
     padding: 16,
     borderRadius: 12,
     marginBottom: 16,
-    alignItems: 'center',
+    alignItems: 'flex-start',
   },
   impressionLabel: {
     fontSize: 12,
@@ -2257,7 +2243,7 @@ const styles = StyleSheet.create({
     fontSize: 18,
     fontWeight: '600',
     color: COLORS.primary,
-    textAlign: 'center',
+    textAlign: 'left',
     fontStyle: 'italic',
   },
   featuresSection: {

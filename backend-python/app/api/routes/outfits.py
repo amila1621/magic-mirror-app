@@ -2,7 +2,9 @@
 Outfit analysis endpoints
 """
 
-from fastapi import APIRouter, Depends, HTTPException, status, UploadFile, File, Form
+import logging
+
+from fastapi import APIRouter, Depends, HTTPException, status, UploadFile, File, Form, Request
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy import select, desc, and_
 from typing import Dict, Any, Optional, List
@@ -12,6 +14,7 @@ import base64
 from pydantic import BaseModel
 
 from app.core.database import get_db
+from app.core.limiter import limiter
 from app.api.dependencies.auth import get_current_user
 from app.models.user import User
 from app.models.outfit import Outfit
@@ -30,6 +33,7 @@ from app.services.ai_analysis_service import AIAnalysisService
 from app.services.image_service import ImageService
 from app.models.feature_quota import FeatureQuota, FeatureType, QuotaPeriod
 
+logger = logging.getLogger(__name__)
 router = APIRouter()
 
 
@@ -164,7 +168,9 @@ def _build_outfit_insights(analysis_data: dict, confidence_score: float) -> dict
     summary="Analyze outfit from image",
     description="Upload an image and get AI-powered fashion analysis with style insights and suggestions"
 )
+@limiter.limit("10/minute")
 async def analyze_outfit(
+    request: Request,
     image: UploadFile = File(..., description="Outfit image file"),
     analysis_request: str = Form(..., description="JSON string with analysis parameters"),
     current_user: User = Depends(get_current_user),
@@ -173,48 +179,35 @@ async def analyze_outfit(
     """Analyze outfit from uploaded image"""
     
     try:
-        # DEBUG: Log incoming request
-        print(f"[ANALYZE] Received request from user {current_user.id}")
-        print(f"[ANALYZE] Image filename: {image.filename}, Content-Type: {image.content_type}")
-        print(f"[ANALYZE] Analysis request string: {analysis_request[:200] if analysis_request else 'None'}")
-        
         # Parse analysis parameters
         try:
             request_data = json.loads(analysis_request)
             analysis_params = OutfitAnalysisRequest(**request_data)
-            print(f"[ANALYZE] Parsed params: {analysis_params}")
         except (json.JSONDecodeError, ValueError) as e:
-            print(f"[ANALYZE ERROR] Failed to parse: {str(e)}")
-            print(f"[ANALYZE ERROR] Raw data: {analysis_request}")
+            logger.warning("Failed to parse analysis parameters: %s", e)
             raise HTTPException(
                 status_code=status.HTTP_400_BAD_REQUEST,
-                detail=f"Invalid analysis parameters: {str(e)}"
+                detail="Invalid analysis parameters."
             )
-        
+
         # Validate image file
         if not image.content_type or not image.content_type.startswith('image/'):
-            print(f"[ANALYZE ERROR] Invalid content type: {image.content_type}")
             raise HTTPException(
                 status_code=status.HTTP_400_BAD_REQUEST,
                 detail="File must be an image"
             )
-        
+
         # Check daily quota before doing any AI work
         await _check_and_increment_outfit_quota(db, current_user)
 
         # Read image data
-        print(f"[ANALYZE] Reading image data...")
         image_data = await image.read()
-        print(f"[ANALYZE] Image size: {len(image_data)} bytes")
 
         # Process image
-        print(f"[ANALYZE] Processing image...")
         image_service = ImageService()
         upload_result = await image_service.process_upload(image_data, image.filename or "outfit.jpg")
-        print(f"[ANALYZE] Upload result: {upload_result}")
-        
+
         if not upload_result['success']:
-            print(f"[ANALYZE ERROR] Upload failed: {upload_result.get('message')}")
             raise HTTPException(
                 status_code=status.HTTP_400_BAD_REQUEST,
                 detail=upload_result['message']
@@ -297,12 +290,10 @@ async def analyze_outfit(
     except HTTPException:
         raise
     except Exception as e:
-        print(f"[ANALYZE ERROR] Unexpected exception: {type(e).__name__}: {str(e)}")
-        import traceback
-        print(f"[ANALYZE ERROR] Traceback: {traceback.format_exc()}")
+        logger.exception("Outfit analysis failed: %s", e)
         raise HTTPException(
             status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
-            detail=f"Analysis failed: {str(e)}"
+            detail="Analysis failed. Please try again."
         )
 
 
@@ -675,9 +666,10 @@ async def upload_image(
     except HTTPException:
         raise
     except Exception as e:
+        logger.exception("Image upload failed: %s", e)
         raise HTTPException(
             status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
-            detail=f"Image upload failed: {str(e)}"
+            detail="Image upload failed. Please try again."
         )
 
 
@@ -693,8 +685,10 @@ class Base64AnalysisRequest(BaseModel):
     summary="Analyze outfit from base64 image",
     description="Upload base64 encoded image and get AI-powered fashion analysis"
 )
+@limiter.limit("10/minute")
 async def analyze_outfit_base64(
-    request: Base64AnalysisRequest,
+    request: Request,
+    body: Base64AnalysisRequest,
     current_user: User = Depends(get_current_user),
     db: AsyncSession = Depends(get_db)
 ):
@@ -706,17 +700,18 @@ async def analyze_outfit_base64(
 
         # Decode base64 image
         try:
-            if ',' in request.image_data:
+            if ',' in body.image_data:
                 # Remove data URL prefix if present
-                base64_data = request.image_data.split(',')[1]
+                base64_data = body.image_data.split(',')[1]
             else:
-                base64_data = request.image_data
+                base64_data = body.image_data
                 
             image_bytes = base64.b64decode(base64_data)
         except Exception as e:
+            logger.warning("Invalid base64 image data: %s", e)
             raise HTTPException(
                 status_code=status.HTTP_400_BAD_REQUEST,
-                detail=f"Invalid base64 image data: {str(e)}"
+                detail="Invalid base64 image data."
             )
         
         # Process image
@@ -731,7 +726,7 @@ async def analyze_outfit_base64(
         
         # Get user style preferences if requested
         user_preferences = None
-        if request.use_preferences:
+        if body.use_preferences:
             stmt = select(StylePreference).where(StylePreference.user_id == current_user.id)
             result = await db.execute(stmt)
             prefs = result.scalar_one_or_none()
@@ -742,22 +737,22 @@ async def analyze_outfit_base64(
                     'common_occasions': prefs.common_occasions,
                     'lifestyle': prefs.lifestyle
                 }
-        
+
         # Perform AI analysis
         ai_service = AIAnalysisService()
         analysis_result = await ai_service.analyze_outfit(image_bytes, user_preferences)
-        
+
         if not analysis_result['success']:
             raise HTTPException(
                 status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
                 detail=analysis_result['message']
             )
-        
+
         # Save outfit record to database
         outfit = Outfit(
             user_id=current_user.id,
             image_path=upload_result['storage_path'],
-            occasion=request.occasion,
+            occasion=body.occasion,
             insights=analysis_result['analysis'].get('insights', {}),
             suggestions=analysis_result['analysis'].get('suggestions', []),
             analysis_confidence=analysis_result['confidence_score'],
@@ -806,7 +801,8 @@ async def analyze_outfit_base64(
     except HTTPException:
         raise
     except Exception as e:
+        logger.exception("Base64 outfit analysis failed: %s", e)
         raise HTTPException(
             status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
-            detail=f"Analysis failed: {str(e)}"
+            detail="Analysis failed. Please try again."
         )

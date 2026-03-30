@@ -325,6 +325,12 @@ class FeatureRouterService:
                 'period': QuotaPeriod.MONTHLY,
                 'is_premium': True,
                 'cost_per_use': 0.10
+            },
+            FeatureType.CHAT: {
+                'limit': 20,
+                'period': QuotaPeriod.DAILY,
+                'is_premium': False,
+                'cost_per_use': 0.02
             }
         }
         premium_limits = {
@@ -351,6 +357,12 @@ class FeatureRouterService:
                 'period': QuotaPeriod.DAILY,
                 'is_premium': True,
                 'cost_per_use': 0.10
+            },
+            FeatureType.CHAT: {
+                'limit': 999,
+                'period': QuotaPeriod.DAILY,
+                'is_premium': False,
+                'cost_per_use': 0.02
             }
         }
 

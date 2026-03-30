@@ -1,0 +1,38 @@
+{% block content %}
+<!-- Heading -->
+<table width="100%" cellpadding="0" cellspacing="0" style="margin-bottom:28px;">
+  <tr>
+    <td align="center">
+      <h2 style="margin:0 0 10px;font-size:24px;font-weight:700;color:#111827;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Helvetica,Arial,sans-serif;">Verify your email</h2>
+      <p style="margin:0;color:#6B7280;font-size:15px;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Helvetica,Arial,sans-serif;">Enter this code in the Mirror Mirror app</p>
+    </td>
+  </tr>
+</table>
+
+<!-- Code Block -->
+<table width="100%" cellpadding="0" cellspacing="0" style="margin:0 0 24px;">
+  <tr>
+    <td align="center">
+      <div style="display:inline-block;background:#F5F5F5;border-radius:10px;padding:24px 48px;border-left:4px solid #FF8370;">
+        <span style="font-size:38px;font-weight:700;letter-spacing:12px;color:#111827;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Helvetica,Arial,sans-serif;">{{ code }}</span>
+      </div>
+    </td>
+  </tr>
+</table>
+
+<!-- Expiry -->
+<table width="100%" cellpadding="0" cellspacing="0" style="background:#F5F5F5;border-radius:10px;padding:16px 20px;margin:0 0 24px;">
+  <tr>
+    <td align="center">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" style="vertical-align:middle;margin-right:8px;" xmlns="http://www.w3.org/2000/svg">
+        <circle cx="12" cy="12" r="10" stroke="#6B7280" stroke-width="2"/>
+        <path d="M12 6V12L16 14" stroke="#6B7280" stroke-width="2" stroke-linecap="round"/>
+      </svg>
+      <span style="color:#6B7280;font-size:14px;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Helvetica,Arial,sans-serif;">This code expires in <strong style="color:#111827;">15 minutes</strong></span>
+    </td>
+  </tr>
+</table>
+
+<hr style="border:none;border-top:1px solid #E5E7EB;margin:24px 0;" />
+<p style="color:#9CA3AF;font-size:13px;text-align:center;margin:0;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Helvetica,Arial,sans-serif;">If you didn't create a Mirror Mirror account, ignore this email.</p>
+{% endblock %}

@@ -51,6 +51,8 @@ coverage.xml
 
 # Environments
 .env
+.env.production
+.env.*
 .venv
 env/
 venv/

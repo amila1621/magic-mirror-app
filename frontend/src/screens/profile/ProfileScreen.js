@@ -68,7 +68,9 @@ const ProfileScreen = () => {
     notifications: authUser?.notifications !== undefined ? authUser.notifications : true,
     darkMode: authUser?.darkMode !== undefined ? authUser.darkMode : false,
     analyzedOutfitsCount: authUser?.analyzedOutfitsCount || 0,
-    savedOutfitsCount: authUser?.savedOutfitsCount || 0
+    savedOutfitsCount: authUser?.savedOutfitsCount || 0,
+    totalCombinations: 0,
+    analysisCountThisMonth: 0,
   });
 
   const [stylePreferences, setStylePreferences] = useState(styleListToBoolMap([]));
@@ -99,25 +101,29 @@ const ProfileScreen = () => {
         }));
         updateUser(mappedUserData);
         
-        // Fetch fashion activity stats if not included in profile data
-        if (!userData.analyzedOutfitsCount || !userData.savedOutfitsCount) {
-          try {
-            const activityData = await userApi.getUserActivity();
-            const activityStats = activityData.data || activityData;
-            
-            setUser(prevUser => ({
-              ...prevUser,
-              analyzedOutfitsCount: activityStats.analyzedOutfitsCount || 0,
-              savedOutfitsCount: activityStats.savedOutfitsCount || 0
-            }));
-            
-            updateUser({
-              analyzedOutfitsCount: activityStats.analyzedOutfitsCount || 0,
-              savedOutfitsCount: activityStats.savedOutfitsCount || 0
-            });
-          } catch (activityError) {
-            console.error('Error fetching activity data:', activityError);
-          }
+        // Fetch fashion activity stats and user stats in parallel
+        try {
+          const [activityData, statsData] = await Promise.all([
+            userApi.getUserActivity(),
+            userApi.getUserStats(),
+          ]);
+          const activityStats = activityData.data || activityData;
+          const stats = statsData.data || statsData;
+
+          setUser(prevUser => ({
+            ...prevUser,
+            analyzedOutfitsCount: activityStats.analyzedOutfitsCount || 0,
+            savedOutfitsCount: activityStats.savedOutfitsCount || 0,
+            totalCombinations: stats.total_combinations || 0,
+            analysisCountThisMonth: stats.analysis_count_this_month || 0,
+          }));
+
+          updateUser({
+            analyzedOutfitsCount: activityStats.analyzedOutfitsCount || 0,
+            savedOutfitsCount: activityStats.savedOutfitsCount || 0,
+          });
+        } catch (activityError) {
+          console.error('Error fetching activity data:', activityError);
         }
       } catch (error) {
         console.error('Error fetching user profile:', error);
@@ -130,7 +136,7 @@ const ProfileScreen = () => {
     }
   }, [authUser?.id]);
 
-  const fetchStylePreferences = async () => {
+  const fetchStylePreferences = useCallback(async () => {
     if (!authUser?.id) return;
     setStylePrefsLoading(true);
     try {
@@ -138,7 +144,11 @@ const ProfileScreen = () => {
       const data = response?.data || response;
       const boolMap = styleListToBoolMap(data?.preferred_styles);
       setStylePreferences(boolMap);
-      updateUser({ stylePreferences: boolMap });
+      updateUser({
+        stylePreferences: boolMap,
+        favoriteColors: Array.isArray(data?.favorite_colors) ? data.favorite_colors : [],
+        commonOccasions: Array.isArray(data?.common_occasions) ? data.common_occasions : [],
+      });
     } catch (error) {
       if (error?.status === 404 || error?.response?.status === 404) {
         setStylePreferences(styleListToBoolMap([]));
@@ -148,7 +158,7 @@ const ProfileScreen = () => {
     } finally {
       setStylePrefsLoading(false);
     }
-  };
+  }, [authUser?.id, updateUser]);
 
   useEffect(() => {
     fetchStylePreferences();
@@ -161,18 +171,24 @@ const ProfileScreen = () => {
         try {
           if (!authUser?.id) return;
 
-          const activityData = await userApi.getUserActivity();
+          const [activityData, statsData] = await Promise.all([
+            userApi.getUserActivity(),
+            userApi.getUserStats(),
+          ]);
           const activityStats = activityData.data || activityData;
+          const stats = statsData.data || statsData;
 
           setUser(prevUser => ({
             ...prevUser,
             analyzedOutfitsCount: activityStats.analyzedOutfitsCount || 0,
-            savedOutfitsCount: activityStats.savedOutfitsCount || 0
+            savedOutfitsCount: activityStats.savedOutfitsCount || 0,
+            totalCombinations: stats.total_combinations || 0,
+            analysisCountThisMonth: stats.analysis_count_this_month || 0,
           }));
 
           updateUser({
             analyzedOutfitsCount: activityStats.analyzedOutfitsCount || 0,
-            savedOutfitsCount: activityStats.savedOutfitsCount || 0
+            savedOutfitsCount: activityStats.savedOutfitsCount || 0,
           });
         } catch (error) {
           console.error('Error fetching user activity:', error);
@@ -182,7 +198,7 @@ const ProfileScreen = () => {
       fetchUserActivity();
       fetchStylePreferences();
       refreshQuotas();
-    }, [authUser?.id, updateUser])
+    }, [authUser?.id, fetchStylePreferences, refreshQuotas])
   );
 
   // Toggle switch handler with notification service integration
@@ -355,16 +371,20 @@ const ProfileScreen = () => {
           onPress: () => {
             Alert.alert(
               'Final Confirmation',
-              'Type "DELETE" to confirm permanent account deletion.',
+              'This will permanently delete your account and all associated data. There is no way to recover your account after this.',
               [
                 { text: 'Cancel', style: 'cancel' },
                 {
-                  text: 'Permanently Delete',
+                  text: 'Yes, Delete Forever',
                   style: 'destructive',
                   onPress: async () => {
                     try {
                       await userApi.deleteAccount();
-                      logout();
+                      Alert.alert(
+                        'Account Deleted',
+                        'Your account and all associated data have been permanently deleted. You can create a new account at any time.',
+                        [{ text: 'OK', onPress: () => logout() }]
+                      );
                     } catch (error) {
                       console.error('Delete account error:', error);
                       Alert.alert('Error', 'Unable to delete account. Please try again later.');
@@ -462,14 +482,15 @@ const ProfileScreen = () => {
       borderRadius: 8,
     },
     statNumber: {
-      fontSize: 32,
+      fontSize: 28,
       fontWeight: 'bold',
       color: theme.primary,
       marginBottom: 4,
     },
     statLabel: {
-      fontSize: 14,
+      fontSize: 12,
       color: theme.text.secondary,
+      textAlign: 'center',
     },
     stylePreferenceText: {
       fontSize: 14,
@@ -547,25 +568,40 @@ const ProfileScreen = () => {
         
         {/* Usage Stats Section */}
         <View style={dynamicStyles.section}>
-          <Text style={dynamicStyles.sectionTitle}>Your Fashion Activity</Text>
-          
+          <View style={styles.activityHeader}>
+            <Text style={dynamicStyles.sectionTitle}>Your Fashion Activity</Text>
+            {user.analysisCountThisMonth > 0 && (
+              <View style={styles.monthBadge}>
+                <Text style={styles.monthBadgeText}>{user.analysisCountThisMonth} this month</Text>
+              </View>
+            )}
+          </View>
+
           <View style={styles.statsContainer}>
             <View style={styles.statItem}>
               <Text style={dynamicStyles.statNumber}>{user.analyzedOutfitsCount}</Text>
-              <Text style={dynamicStyles.statLabel}>Analyzed Outfits</Text>
+              <Text style={dynamicStyles.statLabel}>Analysed</Text>
             </View>
-            
+
             <View style={styles.statDivider} />
-            
+
             <View style={styles.statItem}>
               <Text style={dynamicStyles.statNumber}>{user.savedOutfitsCount}</Text>
               <Text style={dynamicStyles.statLabel}>Saved Looks</Text>
             </View>
+
+            <View style={styles.statDivider} />
+
+            <View style={styles.statItem}>
+              <Text style={dynamicStyles.statNumber}>{user.totalCombinations}</Text>
+              <Text style={dynamicStyles.statLabel}>Combinations</Text>
+            </View>
           </View>
-          
+
           {/* Remaining Feature Usage */}
-          <Text style={styles.sectionSubtitle}>Remaining uses this period</Text>
-          <View style={styles.quotaGrid}>
+          <View style={styles.quotaSection}>
+            <Text style={styles.quotaSectionTitle}>Remaining uses this period</Text>
+            <View style={styles.quotaGrid}>
             {Object.values(FEATURE_TYPES).map((feature) => {
               const isLocked = requiresUpgrade(feature.id);
               const quota = quotas[feature.id];
@@ -622,9 +658,10 @@ const ProfileScreen = () => {
                 </View>
               );
             })}
+            </View>
           </View>
         </View>
-        
+
         {/* Style Preferences Section */}
         <View style={dynamicStyles.section}>
           <View style={styles.stylePrefsHeader}>
@@ -882,33 +919,70 @@ const styles = StyleSheet.create({
     color: LIGHT_THEME.text.secondary,
     marginBottom: 16,
   },
+  activityHeader: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    marginBottom: 16,
+  },
+  monthBadge: {
+    backgroundColor: LIGHT_THEME.lightGray,
+    borderRadius: 20,
+    paddingHorizontal: 10,
+    paddingVertical: 3,
+  },
+  monthBadgeText: {
+    fontSize: 11,
+    color: LIGHT_THEME.text.secondary,
+    fontWeight: '500',
+  },
   statsContainer: {
     flexDirection: 'row',
     justifyContent: 'space-around',
-    marginBottom: 20,
+    backgroundColor: '#FAFAFA',
+    borderRadius: 12,
+    borderWidth: 1,
+    borderColor: LIGHT_THEME.lightGray,
+    paddingVertical: 16,
+    marginBottom: 16,
   },
   statItem: {
+    flex: 1,
     alignItems: 'center',
   },
   statNumber: {
-    fontSize: 32,
+    fontSize: 28,
     fontWeight: 'bold',
     color: LIGHT_THEME.primary,
     marginBottom: 4,
   },
   statLabel: {
-    fontSize: 14,
+    fontSize: 12,
     color: LIGHT_THEME.text.secondary,
+    textAlign: 'center',
   },
   statDivider: {
     width: 1,
     backgroundColor: LIGHT_THEME.lightGray,
+    marginVertical: 4,
+  },
+  quotaSection: {
+    backgroundColor: '#FAFAFA',
+    borderRadius: 12,
+    borderWidth: 1,
+    borderColor: LIGHT_THEME.lightGray,
+    padding: 14,
+  },
+  quotaSectionTitle: {
+    fontSize: 13,
+    fontWeight: '600',
+    color: LIGHT_THEME.text.primary,
+    marginBottom: 12,
   },
   quotaGrid: {
     flexDirection: 'row',
     flexWrap: 'wrap',
     gap: 10,
-    marginTop: 4,
   },
   quotaCard: {
     flex: 1,

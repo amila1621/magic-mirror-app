@@ -22,25 +22,45 @@ const HistoryScreen = ({ navigation }) => {
   const [filter, setFilter] = useState('all'); // 'all', 'week', 'month'
   const [error, setError] = useState(null);
 
+  const mapOutfitToHistoryItem = (outfit) => {
+    const title = outfit.occasion
+      ? outfit.occasion.charAt(0).toUpperCase() + outfit.occasion.slice(1) + ' Outfit'
+      : 'Outfit Analysis';
+
+    const styleNote = outfit.insights?.style_assessment?.style_notes
+      ?? outfit.insights?.overview ?? null;
+    const score = outfit.quick_score_results?.overall_score ?? outfit.analysis_confidence;
+    const summary = styleNote
+      ?? (score != null ? `Style score: ${Math.round(score * 100)}%` : 'No summary available.');
+
+    return {
+      ...outfit,
+      date: outfit.created_at,
+      title,
+      summary,
+      type: outfit.is_favorite ? 'saved' : 'analysis',
+    };
+  };
+
   useEffect(() => {
     // Fetch history data from the API
     const fetchHistory = async () => {
       try {
         setLoading(true);
         setError(null);
-        
+
         const response = await userApi.getActivityHistory(filter);
-        
+
         if (response && response.data && Array.isArray(response.data)) {
-          setHistoryItems(response.data);
+          setHistoryItems(response.data.map(mapOutfitToHistoryItem));
         } else if (response && response.data && response.data.success && Array.isArray(response.data.data)) {
           // Handle nested response structure
-          setHistoryItems(response.data.data);
+          setHistoryItems(response.data.data.map(mapOutfitToHistoryItem));
         } else {
           console.warn('Unexpected API response format:', response);
           setHistoryItems([]);
         }
-        
+
         setLoading(false);
       } catch (error) {
         console.error('Error fetching history:', error);

@@ -1,0 +1,90 @@
+{% block content %}
+<!-- Heading -->
+<table width="100%" cellpadding="0" cellspacing="0" style="margin-bottom:28px;">
+  <tr>
+    <td align="center">
+      <h2 style="margin:0 0 10px;font-size:24px;font-weight:700;color:#111827;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Helvetica,Arial,sans-serif;">Welcome, {{ name }}.</h2>
+      <p style="margin:0;color:#6B7280;font-size:15px;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Helvetica,Arial,sans-serif;">Your AI-powered personal style advisor is ready.</p>
+    </td>
+  </tr>
+</table>
+
+<!-- Features Card -->
+<table width="100%" cellpadding="0" cellspacing="0" style="background:#F5F5F5;border-radius:10px;padding:24px;margin:0 0 24px;">
+  <tr>
+    <td style="padding-bottom:16px;font-weight:600;color:#111827;font-size:13px;letter-spacing:1px;text-transform:uppercase;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Helvetica,Arial,sans-serif;">What you can do</td>
+  </tr>
+  <!-- Outfit Analysis -->
+  <tr><td style="padding-bottom:16px;">
+    <table width="100%" cellpadding="0" cellspacing="0"><tr>
+      <td width="34" valign="top" style="padding-top:1px;">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+          <path d="M23 19C23 19.5304 22.7893 20.0391 22.4142 20.4142C22.0391 20.7893 21.5304 21 21 21H3C2.46957 21 1.96086 20.7893 1.58579 20.4142C1.21071 20.0391 1 19.5304 1 19V8C1 7.46957 1.21071 6.96086 1.58579 6.58579C1.96086 6.21071 2.46957 6 3 6H7L9 3H15L17 6H21C21.5304 6 22.0391 6.21071 22.4142 6.58579C22.7893 6.96086 23 7.46957 23 8V19Z" stroke="#FF8370" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+          <circle cx="12" cy="13" r="4" stroke="#FF8370" stroke-width="2"/>
+        </svg>
+      </td>
+      <td style="padding-left:12px;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Helvetica,Arial,sans-serif;">
+        <div style="color:#111827;font-size:15px;font-weight:600;margin-bottom:3px;">Analyse your outfits</div>
+        <div style="color:#6B7280;font-size:13px;line-height:1.5;">Photograph your outfit and get an instant style score — plus a detailed AI breakdown of your colour harmony, fit, style category, and occasion suitability.</div>
+      </td>
+    </tr></table>
+  </td></tr>
+  <!-- Mirror AI -->
+  <tr><td style="padding-bottom:16px;">
+    <table width="100%" cellpadding="0" cellspacing="0"><tr>
+      <td width="34" valign="top" style="padding-top:1px;">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+          <path d="M21 15C21 15.5304 20.7893 16.0391 20.4142 16.4142C20.0391 16.7893 19.5304 17 19 17H7L3 21V7C3 6.46957 3.21071 5.96086 3.58579 5.58579C3.96086 5.21071 4.46957 5 5 5H19C19.5304 5 20.0391 5.21071 20.4142 5.58579C20.7893 5.96086 21 6.46957 21 7V15Z" stroke="#006D77" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+        </svg>
+      </td>
+      <td style="padding-left:12px;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Helvetica,Arial,sans-serif;">
+        <div style="color:#111827;font-size:15px;font-weight:600;margin-bottom:3px;">Talk to the Mirror</div>
+        <div style="color:#6B7280;font-size:13px;line-height:1.5;">Ask your AI style advisor anything — before or after analysis. Get personalised advice on what to wear, what to change, and what suits you.</div>
+      </td>
+    </tr></table>
+  </td></tr>
+  <!-- Lookbook -->
+  <tr><td style="padding-bottom:16px;">
+    <table width="100%" cellpadding="0" cellspacing="0"><tr>
+      <td width="34" valign="top" style="padding-top:1px;">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+          <rect x="3" y="3" width="7" height="7" rx="1" stroke="#C64B8C" stroke-width="2"/>
+          <rect x="14" y="3" width="7" height="7" rx="1" stroke="#C64B8C" stroke-width="2"/>
+          <rect x="3" y="14" width="7" height="7" rx="1" stroke="#C64B8C" stroke-width="2"/>
+          <rect x="14" y="14" width="7" height="7" rx="1" stroke="#C64B8C" stroke-width="2"/>
+        </svg>
+      </td>
+      <td style="padding-left:12px;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Helvetica,Arial,sans-serif;">
+        <div style="color:#111827;font-size:15px;font-weight:600;margin-bottom:3px;">Build your Lookbook</div>
+        <div style="color:#6B7280;font-size:13px;line-height:1.5;">Every outfit you analyse gets saved to your Lookbook with its style score. Browse, compare, and track how your style evolves over time.</div>
+      </td>
+    </tr></table>
+  </td></tr>
+  <!-- Wardrobe -->
+  <tr><td>
+    <table width="100%" cellpadding="0" cellspacing="0"><tr>
+      <td width="34" valign="top" style="padding-top:1px;">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+          <path d="M20.59 13.41L13.42 20.58C13.2325 20.7675 13.0098 20.9161 12.7648 21.0173C12.5199 21.1185 12.2574 21.1703 11.9925 21.1697C11.7277 21.1691 11.4654 21.1161 11.2208 21.0138C10.9762 20.9115 10.7542 20.7619 10.568 20.574L2 12V5C2 4.46957 2.21071 3.96086 2.58579 3.58579C2.96086 3.21071 3.46957 3 4 3H6C7.06087 3 8.07828 3.42143 8.82843 4.17157L12 7.34L15.17 4.17C15.9201 3.42143 16.9375 3 18 3H20C20.5304 3 21.0391 3.21071 21.4142 3.58579C21.7893 3.96086 22 4.46957 22 5V12C22 12.5304 21.7893 13.0391 21.4142 13.41H20.59Z" stroke="#98D7C2" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+        </svg>
+      </td>
+      <td style="padding-left:12px;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Helvetica,Arial,sans-serif;">
+        <div style="color:#111827;font-size:15px;font-weight:600;margin-bottom:3px;">Manage your Wardrobe</div>
+        <div style="color:#6B7280;font-size:13px;line-height:1.5;">Add individual clothing items to your digital wardrobe. See stats on what you own, explore outfit combinations, and keep your closet organised.</div>
+      </td>
+    </tr></table>
+  </td></tr>
+</table>
+
+<!-- CTA -->
+<table width="100%" cellpadding="0" cellspacing="0" style="margin:8px 0 24px;">
+  <tr>
+    <td align="center">
+      <a href="https://magicmirror.live" style="display:inline-block;background:#006D77;color:#ffffff!important;text-decoration:none;padding:14px 36px;border-radius:8px;font-size:15px;font-weight:600;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Helvetica,Arial,sans-serif;">Open Mirror Mirror</a>
+    </td>
+  </tr>
+</table>
+
+<hr style="border:none;border-top:1px solid #E5E7EB;margin:24px 0;" />
+<p style="color:#9CA3AF;font-size:13px;text-align:center;margin:0;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Helvetica,Arial,sans-serif;">Need help? Reply to this email and we'll get back to you.</p>
+{% endblock %}

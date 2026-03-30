@@ -17,6 +17,8 @@ engine = create_async_engine(
     echo=settings.DEBUG,
     future=True,
     pool_pre_ping=True,
+    pool_size=20,
+    max_overflow=10,
 )
 
 # Create async session maker
@@ -25,6 +27,9 @@ AsyncSessionLocal = async_sessionmaker(
     class_=AsyncSession,
     expire_on_commit=False,
 )
+
+# Alias used by celery tasks
+async_session_factory = AsyncSessionLocal
 
 
 class Base(DeclarativeBase):

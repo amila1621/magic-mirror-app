@@ -18,7 +18,9 @@ from app.schemas.auth import (
     RefreshToken,
     SocialAuth,
     PasswordReset,
-    PasswordResetConfirm
+    PasswordResetConfirm,
+    PasswordChange,
+    LogoutRequest
 )
 from app.services.auth_service import AuthService
 from app.api.dependencies.auth import get_current_user
@@ -63,7 +65,7 @@ async def verify_google_id_token(token: str) -> dict:
                     continue
             raise ValueError(f"Token audience does not match any client ID: {last_error}")
 
-        payload = await asyncio.get_event_loop().run_in_executor(None, _verify)
+        payload = await asyncio.get_running_loop().run_in_executor(None, _verify)
 
         if not payload.get("email_verified", False):
             raise ValueError("Google account email is not verified")
@@ -83,40 +85,24 @@ APPLE_ISSUER = "https://appleid.apple.com"
 
 async def verify_apple_id_token(token: str) -> dict:
     """Verify Apple ID token using Apple's public JWKS"""
-    import httpx
-    from jose import jwt as jose_jwt, jwk, JWTError
+    import jwt
+    from jwt import PyJWKClient
+    from jwt.exceptions import InvalidTokenError
 
     if not settings.APPLE_CLIENT_ID:
         raise ValueError("APPLE_CLIENT_ID not configured on server")
 
-    async with httpx.AsyncClient(timeout=10.0) as client:
-        resp = await client.get(APPLE_JWKS_URL)
-        resp.raise_for_status()
-        jwks = resp.json()
-
     try:
-        header = jose_jwt.get_unverified_header(token)
-    except JWTError as e:
-        raise ValueError(f"Invalid Apple token header: {e}")
-
-    kid = header.get("kid")
-    matching_key = next(
-        (k for k in jwks.get("keys", []) if k.get("kid") == kid),
-        None,
-    )
-    if not matching_key:
-        raise ValueError(f"No Apple public key found for kid={kid}")
-
-    try:
-        key = jwk.construct(matching_key)
-        payload = jose_jwt.decode(
+        jwks_client = PyJWKClient(APPLE_JWKS_URL)
+        signing_key = jwks_client.get_signing_key_from_jwt(token)
+        payload = jwt.decode(
             token,
-            key.to_dict(),
+            signing_key.key,
             algorithms=["RS256"],
             audience=settings.APPLE_CLIENT_ID,
             issuer=APPLE_ISSUER,
         )
-    except JWTError as e:
+    except InvalidTokenError as e:
         raise ValueError(f"Apple token verification failed: {e}")
 
     return payload
@@ -141,6 +127,13 @@ async def register(
 ):
     """Register a new user"""
     user, tokens = await AuthService.register_user(user_data, db)
+    from app.services.email_service import send_welcome_email, send_verification_email
+    asyncio.create_task(send_welcome_email(user.email, user.name or user.email))
+    try:
+        code = await AuthService.generate_email_verification_code(user.id)
+        await send_verification_email(user.email, code)
+    except Exception as e:
+        logger.error("Failed to send verification email to user %s: %s", user.id, e)
     return {
         "message": "User registered successfully",
         "user": UserResponse.model_validate(user),
@@ -200,7 +193,9 @@ async def social_auth(
     summary="Refresh access token",
     description="Get new access token using refresh token"
 )
+@limiter.limit("10/minute")
 async def refresh_token(
+    request: Request,
     refresh_data: RefreshToken,
     db: AsyncSession = Depends(get_db)
 ):
@@ -217,6 +212,7 @@ async def refresh_token(
 )
 async def logout(
     request: Request,
+    logout_data: LogoutRequest = LogoutRequest(),
     current_user: User = Depends(get_current_user)
 ):
     """Logout current user and invalidate token"""
@@ -225,6 +221,11 @@ async def logout(
         if auth_header and auth_header.startswith("Bearer "):
             token = auth_header.split(" ")[1]
             success = await token_blacklist_service.blacklist_token(token, current_user.id)
+
+            # Also blacklist the refresh token if one was provided
+            if logout_data.refresh_token:
+                await token_blacklist_service.blacklist_token(logout_data.refresh_token, current_user.id)
+
             if success:
                 return {"message": "Logged out successfully"}
             else:
@@ -254,7 +255,9 @@ async def get_current_user_info(
     summary="Send email verification code",
     description="Send a 6-digit verification code to the current user's email"
 )
+@limiter.limit("3/hour")
 async def send_verification(
+    request: Request,
     current_user: User = Depends(get_current_user),
     db: AsyncSession = Depends(get_db)
 ):
@@ -273,7 +276,9 @@ async def send_verification(
     summary="Verify email address",
     description="Verify user email address with 6-digit code"
 )
+@limiter.limit("10/hour")
 async def verify_email(
+    request: Request,
     body: Dict[str, str],
     current_user: User = Depends(get_current_user),
     db: AsyncSession = Depends(get_db)
@@ -320,7 +325,9 @@ async def forgot_password(
     summary="Reset password",
     description="Reset password with reset token"
 )
+@limiter.limit("5/minute")
 async def reset_password(
+    request: Request,
     reset_data: PasswordResetConfirm,
     db: AsyncSession = Depends(get_db)
 ):
@@ -332,6 +339,34 @@ async def reset_password(
             detail="Invalid or expired password reset token"
         )
     return {"message": "Password reset successfully"}
+
+
+@router.post(
+    "/change-password",
+    response_model=Dict[str, str],
+    summary="Change password",
+    description="Change password for authenticated user"
+)
+@limiter.limit("5/minute")
+async def change_password(
+    request: Request,
+    body: PasswordChange,
+    current_user: User = Depends(get_current_user),
+    db: AsyncSession = Depends(get_db)
+):
+    """Change password — requires current password, invalidates all tokens on success"""
+    if body.password != body.password_confirmation:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="Passwords do not match"
+        )
+    success = await AuthService.change_password(current_user.id, body.current_password, body.password, db)
+    if not success:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="Current password is incorrect"
+        )
+    return {"message": "Password changed successfully"}
 
 
 @router.post(
@@ -357,7 +392,8 @@ async def google_oauth(
     try:
         payload = await verify_google_id_token(id_token_str)
     except ValueError as e:
-        raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail=str(e))
+        logger.exception("Google token verification failed: %s", e)
+        raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Authentication failed. Please try again.")
 
     provider_id = payload.get("sub")
     email = payload.get("email")
@@ -369,13 +405,16 @@ async def google_oauth(
             detail="Incomplete data in Google token"
         )
 
-    user, tokens = await AuthService.register_social_user(
+    user, tokens, is_new_user = await AuthService.register_social_user(
         provider="google",
         provider_id=provider_id,
         email=email,
         name=name,
         db=db
     )
+    if is_new_user:
+        from app.services.email_service import send_welcome_email
+        asyncio.create_task(send_welcome_email(user.email, user.name or user.email))
     return {
         "message": "Google authentication successful",
         "user": UserResponse.model_validate(user),
@@ -408,7 +447,8 @@ async def apple_oauth(
     try:
         payload = await verify_apple_id_token(id_token_str)
     except ValueError as e:
-        raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail=str(e))
+        logger.exception("Apple token verification failed: %s", e)
+        raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Authentication failed. Please try again.")
 
     provider_id = payload.get("sub")
     email = payload.get("email") or social_data.email
@@ -420,13 +460,16 @@ async def apple_oauth(
             detail="Missing subject in Apple token"
         )
 
-    user, tokens = await AuthService.register_social_user(
+    user, tokens, is_new_user = await AuthService.register_social_user(
         provider="apple",
         provider_id=provider_id,
         email=email or f"{provider_id}@privaterelay.appleid.com",
         name=name,
         db=db
     )
+    if is_new_user:
+        from app.services.email_service import send_welcome_email
+        asyncio.create_task(send_welcome_email(user.email, user.name or user.email))
     return {
         "message": "Apple authentication successful",
         "user": UserResponse.model_validate(user),

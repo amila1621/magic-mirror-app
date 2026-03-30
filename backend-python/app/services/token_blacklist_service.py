@@ -6,7 +6,8 @@ import asyncio
 from datetime import datetime, timezone, timedelta
 from typing import Optional, Set
 import redis.asyncio as redis
-from jose import jwt, JWTError
+import jwt
+from jwt.exceptions import InvalidTokenError as JWTError
 
 import logging
 from app.core.config import get_settings

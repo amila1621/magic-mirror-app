@@ -2,6 +2,7 @@
 Health check endpoints
 """
 
+import logging
 from fastapi import APIRouter, Depends
 from sqlalchemy.ext.asyncio import AsyncSession
 import sqlalchemy as sa
@@ -10,6 +11,7 @@ from datetime import datetime
 from app.core.database import get_db
 
 router = APIRouter()
+logger = logging.getLogger(__name__)
 
 
 @router.get("/")
@@ -37,9 +39,10 @@ async def health_check_db(db: AsyncSession = Depends(get_db)):
             "timestamp": datetime.utcnow().isoformat()
         }
     except Exception as e:
+        logger.exception("Health check database connectivity failed: %s", e)
         return {
             "status": "unhealthy",
             "database": "disconnected",
-            "error": str(e),
+            "error": "Health check failed",
             "timestamp": datetime.utcnow().isoformat()
         }

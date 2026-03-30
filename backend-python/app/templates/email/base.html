@@ -1,0 +1,73 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>{{ subject }}</title>
+  <style>
+    /* ── Reset ── */
+    body { margin: 0; padding: 0; background: #F5F5F5; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif; }
+    table { border-collapse: collapse; }
+
+    /* ── Wrapper ── */
+    .wrapper { width: 100%; background: #F5F5F5; padding: 40px 0; }
+    .container { max-width: 560px; margin: 0 auto; background: #ffffff; border-radius: 12px; overflow: hidden; }
+
+    /* ── Header ── */
+    .header { background: #FF8370; padding: 36px 40px; text-align: center; }
+    .header img  { display: block; margin: 0 auto 14px; border-radius: 12px; }
+    .header h1   { margin: 0 0 4px; color: #ffffff; font-size: 20px; font-weight: 700; letter-spacing: 3px; text-transform: uppercase; }
+    .header p    { margin: 0; color: rgba(255,255,255,0.80); font-size: 11px; letter-spacing: 1.5px; text-transform: uppercase; }
+
+    /* ── Body ── */
+    .body { padding: 36px 40px; color: #111827; font-size: 15px; line-height: 1.65; }
+    .body h2  { margin: 0 0 10px; font-size: 22px; font-weight: 700; color: #111827; }
+    .body p   { margin: 0 0 16px; }
+
+    /* ── Button ── */
+    .btn { display: inline-block; background: #006D77; color: #ffffff !important; text-decoration: none;
+           padding: 14px 32px; border-radius: 8px; font-size: 15px; font-weight: 600; margin: 8px 0 24px; }
+
+    /* ── Card ── */
+    .card { background: #F5F5F5; border-radius: 10px; padding: 24px; margin: 20px 0; }
+
+    /* ── Divider ── */
+    .divider { border: none; border-top: 1px solid #E5E7EB; margin: 24px 0; }
+
+    /* ── Footer ── */
+    .footer { padding: 24px 40px; text-align: center; color: #9CA3AF; font-size: 12px; line-height: 1.6; border-top: 1px solid #E5E7EB; }
+    .footer a { color: #006D77; text-decoration: none; }
+  </style>
+</head>
+<body>
+  <div class="wrapper">
+    <table class="container" width="560" align="center" cellpadding="0" cellspacing="0">
+
+      <!-- Header -->
+      <tr>
+        <td class="header">
+          <img src="https://api.magicmirror.live/static/uploads/logo.png" alt="Mirror Mirror" width="56" height="56" />
+          <h1>Mirror Mirror</h1>
+          <p>Your AI Style Advisor</p>
+        </td>
+      </tr>
+
+      <!-- Body -->
+      <tr>
+        <td class="body">
+          {% block content %}{% endblock %}
+        </td>
+      </tr>
+
+      <!-- Footer -->
+      <tr>
+        <td class="footer">
+          <p style="margin:0 0 4px;">© 2026 Mirror Mirror &nbsp;·&nbsp; <a href="https://magicmirror.live">magicmirror.live</a></p>
+          <p style="margin:0;">You're receiving this because you have a Mirror Mirror account.</p>
+        </td>
+      </tr>
+
+    </table>
+  </div>
+</body>
+</html>

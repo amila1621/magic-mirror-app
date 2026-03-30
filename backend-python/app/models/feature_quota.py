@@ -17,6 +17,7 @@ class FeatureType(str, Enum):
     DETAILED_ANALYSIS = "detailed_analysis"  # Claude detailed analysis
     STYLE_SEARCH = "style_search"        # FashionCLIP style search
     VIRTUAL_TRYON = "virtual_tryon"      # CatVTON virtual try-on
+    CHAT = "chat"                        # Maya AI chat (Talk to the Mirror)
 
 
 class QuotaPeriod(str, Enum):

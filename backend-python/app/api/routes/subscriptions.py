@@ -10,6 +10,7 @@ Provides:
 - POST /webhook/stripe            — Stripe event webhook (public, signature-verified)
 """
 
+import asyncio
 import logging
 from datetime import datetime, timezone
 from typing import Any, Dict, Optional
@@ -50,12 +51,14 @@ def _feature_limits(is_premium: bool) -> Dict[str, Dict[str, Any]]:
             "detailed_analysis":  {"limit": 999, "period": "monthly"},
             "style_search":       {"limit": 999, "period": "daily"},
             "virtual_tryon":      {"limit": 10,  "period": "monthly"},
+            "chat":               {"limit": 999, "period": "daily"},
         }
     return {
         "quick_score":        {"limit": 5,  "period": "daily"},
         "detailed_analysis":  {"limit": 3,  "period": "monthly"},
         "style_search":       {"limit": 10, "period": "daily"},
         "virtual_tryon":      {"limit": 0,  "period": "monthly"},
+        "chat":               {"limit": 20, "period": "daily"},
     }
 
 
@@ -145,7 +148,8 @@ async def create_payment_intent(
         result = stripe_service.create_subscription(customer_id, price_id)
         return result
     except stripe.StripeError as e:
-        raise HTTPException(status_code=400, detail=str(e.user_message))
+        logger.exception("Stripe error: %s", e)
+        raise HTTPException(status_code=400, detail="Payment processing failed. Please try again.")
 
 
 # ---------------------------------------------------------------------------
@@ -167,7 +171,8 @@ async def cancel_subscription(
         try:
             stripe_service.cancel_subscription(current_user.stripe_subscription_id)
         except stripe.StripeError as e:
-            raise HTTPException(status_code=400, detail=str(e.user_message))
+            logger.exception("Stripe error: %s", e)
+            raise HTTPException(status_code=400, detail="Subscription cancellation failed. Please try again.")
 
     current_user.subscription_status = "canceling"
     await db.commit()
@@ -210,7 +215,8 @@ async def get_billing_portal(
         )
         return {"url": portal_url}
     except stripe.StripeError as e:
-        raise HTTPException(status_code=400, detail=str(e.user_message))
+        logger.exception("Stripe error: %s", e)
+        raise HTTPException(status_code=400, detail="Unable to open billing portal. Please try again.")
 
 
 # ---------------------------------------------------------------------------
@@ -236,7 +242,8 @@ async def stripe_webhook(
             payload, sig_header, settings.STRIPE_WEBHOOK_SECRET or ""
         )
     except (ValueError, stripe.errors.SignatureVerificationError) as e:
-        raise HTTPException(status_code=400, detail=f"Webhook signature invalid: {e}")
+        logger.warning("Stripe webhook signature verification failed: %s", e)
+        raise HTTPException(status_code=400, detail="Webhook signature invalid.")
 
     event_type: str = event["type"]
     data: Dict[str, Any] = event["data"]["object"]
@@ -246,14 +253,18 @@ async def stripe_webhook(
         if user:
             interval = data.get("plan", {}).get("interval", "month")
             period_end = data.get("current_period_end")
+            tier = "annual" if interval == "year" else "monthly"
             user.is_premium = True
-            user.subscription_tier = "annual" if interval == "year" else "monthly"
+            user.subscription_tier = tier
             user.subscription_status = "active"
             user.stripe_subscription_id = data["id"]
             if period_end:
                 user.premium_expires_at = datetime.fromtimestamp(period_end, tz=timezone.utc)
             db.add(user)
             await db.commit()
+            from app.services.email_service import send_premium_upgrade_email
+            plan_label = "Annual Premium" if tier == "annual" else "Monthly Premium"
+            asyncio.create_task(send_premium_upgrade_email(user.email, plan_label))
 
     elif event_type == "customer.subscription.updated":
         user = await _find_user_by_stripe_customer(data["customer"], db)

@@ -120,34 +120,30 @@ const useQuotaStore = create(
       },
 
       // Check if feature is available (quota not exceeded)
+      // Pure read — no set() calls. Expired quotas are treated as fully reset.
       isFeatureAvailable: (featureId) => {
         const quota = get().quotas[featureId];
         if (!quota) return false;
-        
-        // Check if quota period has reset
+
         const now = Date.now();
         if (quota.resetAt && now >= quota.resetAt) {
-          // Reset the quota
-          get().resetQuota(featureId);
-          return true;
+          return true; // period has reset — full quota available
         }
-        
+
         return quota.used < quota.limit;
       },
 
       // Get remaining quota for a feature
+      // Pure read — no set() calls. Expired quotas are treated as fully reset.
       getRemainingQuota: (featureId) => {
         const quota = get().quotas[featureId];
         if (!quota) return 0;
-        
-        // Check if quota period has reset
+
         const now = Date.now();
         if (quota.resetAt && now >= quota.resetAt) {
-          // Reset the quota and return full limit
-          get().resetQuota(featureId);
-          return quota.limit;
+          return quota.limit; // period has reset — return full limit
         }
-        
+
         return Math.max(0, quota.limit - quota.used);
       },
 

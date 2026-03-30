@@ -3,6 +3,8 @@ export const SCREENS = {
     LOGIN: 'Login',
     REGISTER: 'Register',
     FORGOT_PASSWORD: 'ForgotPassword',
+    RESET_PASSWORD: 'ResetPassword',
+    EMAIL_VERIFICATION: 'EmailVerification',
     
     // Main navigation flow screens
     MAIN_STACK: 'MainStack',

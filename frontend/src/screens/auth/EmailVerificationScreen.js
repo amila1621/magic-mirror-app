@@ -8,13 +8,13 @@ import {
   ActivityIndicator,
   ScrollView,
   KeyboardAvoidingView,
-  Platform
+  Platform,
+  SafeAreaView
 } from 'react-native';
 import { COLORS } from '../../constants/colors';
-import { SCREENS } from '../../constants/routes';
 import { authApi } from '../../api';
+import { useAuthStore } from '../../store/zustand';
 import { Input, Button } from '../../design-system';
-import AccessibleScreen from '../../components/AccessibleScreen';
 
 const EmailVerificationScreen = ({ navigation, route }) => {
   const [verificationCode, setVerificationCode] = useState('');
@@ -25,6 +25,9 @@ const EmailVerificationScreen = ({ navigation, route }) => {
   const [error, setError] = useState('');
 
   const { email } = route.params || {};
+  // Read token and user from store — set there during registration before navigating here
+  const token = useAuthStore((state) => state.token);
+  const user = useAuthStore((state) => state.user);
 
   useEffect(() => {
     let interval;
@@ -48,22 +51,9 @@ const EmailVerificationScreen = ({ navigation, route }) => {
     setError('');
 
     try {
-      const response = await authApi.verifyEmail(verificationCode.trim());
-      
-      if (response.success) {
-        Alert.alert(
-          'Success',
-          'Your email has been verified successfully!',
-          [
-            {
-              text: 'Continue',
-              onPress: () => navigation.navigate(SCREENS.MAIN)
-            }
-          ]
-        );
-      } else {
-        setError(response.message || 'Invalid verification code');
-      }
+      await authApi.verifyEmail(verificationCode.trim());
+      // Verification succeeded — log in and enter the app
+      useAuthStore.getState().loginSuccess({ user, token });
     } catch (error) {
       setError(error.message || 'Verification failed. Please try again.');
     } finally {
@@ -78,15 +68,10 @@ const EmailVerificationScreen = ({ navigation, route }) => {
     setError('');
 
     try {
-      const response = await authApi.sendEmailVerification();
-      
-      if (response.success) {
-        Alert.alert('Success', 'A new verification code has been sent to your email.');
-        setCanResend(false);
-        setResendTimer(60); // 60 seconds cooldown
-      } else {
-        setError(response.message || 'Failed to resend verification code');
-      }
+      await authApi.sendEmailVerification();
+      Alert.alert('Success', 'A new verification code has been sent to your email.');
+      setCanResend(false);
+      setResendTimer(60);
     } catch (error) {
       setError(error.message || 'Failed to resend verification code');
     } finally {
@@ -102,17 +87,14 @@ const EmailVerificationScreen = ({ navigation, route }) => {
         { text: 'Cancel', style: 'cancel' },
         {
           text: 'Continue',
-          onPress: () => navigation.navigate(SCREENS.MAIN)
+          onPress: () => useAuthStore.getState().loginSuccess({ user, token })
         }
       ]
     );
   };
 
   return (
-    <AccessibleScreen
-      title="Email Verification"
-      announcement="Email verification screen"
-    >
+    <SafeAreaView style={styles.safeArea}>
       <KeyboardAvoidingView
         style={styles.container}
         behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
@@ -183,11 +165,15 @@ const EmailVerificationScreen = ({ navigation, route }) => {
           </View>
         </ScrollView>
       </KeyboardAvoidingView>
-    </AccessibleScreen>
+    </SafeAreaView>
   );
 };
 
 const styles = StyleSheet.create({
+  safeArea: {
+    flex: 1,
+    backgroundColor: COLORS.background,
+  },
   container: {
     flex: 1,
     backgroundColor: COLORS.background,

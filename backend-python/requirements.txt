@@ -1,5 +1,5 @@
 # Web Framework
-fastapi==0.109.0
+fastapi>=0.115.0
 uvicorn[standard]==0.25.0
 pydantic==2.5.3
 pydantic-settings==2.1.0
@@ -12,17 +12,18 @@ psycopg2-binary==2.9.9
 aiosqlite==0.19.0
 
 # Authentication & Security
-python-jose[cryptography]==3.3.0
+PyJWT[cryptography]>=2.9.0
 passlib[bcrypt]==1.7.4
 bcrypt==4.0.1
-python-multipart==0.0.6
+python-multipart>=0.0.9
 google-auth==2.29.0
+requests>=2.31.0
 slowapi==0.1.9
 fastapi-mail==1.4.1
 
 # AI & Image Processing
 anthropic==0.25.0
-Pillow==10.2.0
+Pillow>=10.3.0
 opencv-python==4.9.0.80
 numpy==1.26.3
 
@@ -43,7 +44,7 @@ isort==5.13.2
 flake8==7.0.0
 
 # Production
-gunicorn==21.2.0
+gunicorn>=22.0.0
 python-dotenv==1.0.0
 email-validator==2.0.0
 stripe==8.11.0

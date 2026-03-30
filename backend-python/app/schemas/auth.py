@@ -155,6 +155,19 @@ class UserResponse(BaseModel):
     )
 
 
+class LogoutRequest(BaseModel):
+    """Schema for logout request (optional refresh token to blacklist)"""
+    refresh_token: Optional[str] = Field(None, description="Refresh token to blacklist")
+
+    model_config = ConfigDict(
+        json_schema_extra={
+            "example": {
+                "refresh_token": "def50200..."
+            }
+        }
+    )
+
+
 class PasswordReset(BaseModel):
     """Schema for password reset request"""
     email: EmailStr = Field(..., description="Email address")
@@ -178,6 +191,23 @@ class PasswordResetConfirm(BaseModel):
             "example": {
                 "token": "abc123...",
                 "password": "newsecurepassword123"
+            }
+        }
+    )
+
+
+class PasswordChange(BaseModel):
+    """Schema for changing password while logged in"""
+    current_password: str = Field(..., description="Current password")
+    password: str = Field(..., min_length=8, max_length=128, description="New password")
+    password_confirmation: str = Field(..., min_length=8, max_length=128, description="New password confirmation")
+
+    model_config = ConfigDict(
+        json_schema_extra={
+            "example": {
+                "current_password": "oldpassword123",
+                "password": "newpassword123",
+                "password_confirmation": "newpassword123"
             }
         }
     )

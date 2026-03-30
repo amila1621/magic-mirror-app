@@ -1,0 +1,47 @@
+{
+  "project_info": {
+    "project_number": "702700248367",
+    "project_id": "magic-mirror-472ee",
+    "storage_bucket": "magic-mirror-472ee.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:702700248367:android:6c695feae45829832e55da",
+        "android_client_info": {
+          "package_name": "com.fashioninsight.app"
+        }
+      },
+      "oauth_client": [
+        {
+          "client_id": "702700248367-dt4ka1u9m0ife61roikg563lbsjkd6a4.apps.googleusercontent.com",
+          "client_type": 1,
+          "android_info": {
+            "package_name": "com.fashioninsight.app",
+            "certificate_hash": "5e8f16062ea3cd2c4a0d547876baa6f38cabf625"
+          }
+        },
+        {
+          "client_id": "702700248367-k1t36st3rtubfltgq82nv9o3eb2vrtda.apps.googleusercontent.com",
+          "client_type": 3
+        }
+      ],
+      "api_key": [
+        {
+          "current_key": "***REDACTED_FIREBASE_KEY***"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": [
+            {
+              "client_id": "702700248367-k1t36st3rtubfltgq82nv9o3eb2vrtda.apps.googleusercontent.com",
+              "client_type": 3
+            }
+          ]
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}

@@ -706,20 +706,6 @@ const outfitApi = {
     }
   },
 
-  // Get user's analysis history for personalized insights
-  // Note: This endpoint doesn't exist yet on the backend, so we'll simulate it
-  getUserAnalysisHistory: async () => {
-    // Simulate API response - in future this should call actual endpoint
-    // return retryRequest(async () => {
-    //   const response = await apiClient.get('/outfits/user/history');
-    //   // ... API logic
-    // }, 'user_analysis_history');
-    
-    // For now, return empty array to avoid 404 errors
-    Logger.log('getUserAnalysisHistory: Backend endpoint not implemented yet');
-    return [];
-  },
-
   // === FEATURE-BASED AI ANALYSIS METHODS ===
   
   // Quick Score Analysis - MMFashion service for instant feedback (0.5-1s response)

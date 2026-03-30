@@ -22,11 +22,11 @@
  */
 
 import React, { useState, useEffect, useRef } from 'react';
-import { 
-  View, 
-  Text, 
-  StyleSheet, 
-  TextInput, 
+import {
+  View,
+  Text,
+  StyleSheet,
+  TextInput,
   TouchableOpacity,
   ScrollView,
   KeyboardAvoidingView,
@@ -35,6 +35,7 @@ import {
   ActivityIndicator,
   Keyboard
 } from 'react-native';
+import Icon from 'react-native-vector-icons/Feather';
 import { COLORS } from '../../constants/colors';
 import { SCREENS } from '../../constants/routes';
 import { useAuthStore } from '../../store/zustand';
@@ -46,6 +47,8 @@ const RegisterScreen = ({ navigation }) => {
   const [password, setPassword] = useState('');
   const [confirmPassword, setConfirmPassword] = useState('');
   const [gender, setGender] = useState('');
+  const [showPassword, setShowPassword] = useState(false);
+  const [showConfirmPassword, setShowConfirmPassword] = useState(false);
   const [errors, setErrors] = useState({});
   const [touched, setTouched] = useState({
     name: false,
@@ -277,44 +280,46 @@ const RegisterScreen = ({ navigation }) => {
       registerStart();
       
       try {
-        // Call register API with sanitized data
+        // Call register API — stores token+user silently but does NOT log in yet
         await authApi.register(sanitizedData);
-        
-        // If we get here, registration was successful (authApi already updated the store)
-        // No need to call registerSuccess() again as authApi.register() already handled it
-        
-        // The RootNavigator will automatically handle navigation based on auth state
-        console.log('🔵 Registration successful, auth state updated, RootNavigator will handle navigation automatically');
+
+        // Reset loading state before navigating so it doesn't bleed into verification screen
+        useAuthStore.getState().clearLoading();
+
+        // Navigate to email verification (backend already sent the code)
+        // Only pass email for display; user+token are read from the store by that screen
+        navigation.navigate(SCREENS.EMAIL_VERIFICATION, {
+          email: sanitizedData.email,
+        });
       } catch (error) {
-        // Handle registration errors
         let errorMessage = 'Registration failed. Please try again.';
-        
-        if (error.responseData && error.responseData.errors) {
-          // Laravel validation errors come as an object with field names as keys
+
+        if (error.responseData?.errors) {
+          // Laravel-style field validation errors
           const validationErrors = error.responseData.errors;
           const errorFields = Object.keys(validationErrors);
-          
           if (errorFields.length > 0) {
-            // Update form errors to show validation issues
             const newErrors = {};
-            errorFields.forEach(field => {
-              newErrors[field] = validationErrors[field][0];
-            });
+            errorFields.forEach(field => { newErrors[field] = validationErrors[field][0]; });
             setErrors(newErrors);
-            
-            // Only show one error message in the alert
             errorMessage = validationErrors[errorFields[0]][0];
           }
-        } else if (error.responseData && error.responseData.message) {
+        } else if (error.responseData?.detail) {
+          // FastAPI-style error — map known messages to specific fields
+          errorMessage = error.responseData.detail;
+          const detail = errorMessage.toLowerCase();
+          if (detail.includes('email') && detail.includes('registered')) {
+            setErrors(prev => ({ ...prev, email: errorMessage }));
+            setTouched(prev => ({ ...prev, email: true }));
+          }
+        } else if (error.responseData?.message) {
           errorMessage = error.responseData.message;
-        } else if (error.message && error.message.includes('Network')) {
-          // Network error handling
+        } else if (error.message?.includes('Network')) {
           errorMessage = 'Network error. Please check your internet connection and try again.';
         } else if (error.message) {
-          // Generic error with message
           errorMessage = error.message;
         }
-        
+
         registerFailure(errorMessage);
         Alert.alert('Registration Failed', errorMessage);
       }
@@ -401,24 +406,33 @@ const RegisterScreen = ({ navigation }) => {
 
           <View style={styles.inputGroup}>
             <Text style={styles.label}>Password</Text>
-            <TextInput
-              style={[
-                styles.input, 
-                errors.password && touched.password && styles.inputError
-              ]}
-              placeholder="Create a password"
-              value={password}
-              onChangeText={handlePasswordChange}
-              onBlur={handlePasswordBlur}
-              secureTextEntry
-              autoComplete="password-new"
-              textContentType="newPassword"
-              maxLength={100}
-              placeholderTextColor={COLORS.text.tertiary}
-              accessible={true}
-              accessibilityLabel="Password input field"
-              accessibilityHint="Create a strong password with at least 8 characters, including uppercase, lowercase, and numbers"
-            />
+            <View style={styles.passwordContainer}>
+              <TextInput
+                style={[
+                  styles.passwordInput,
+                  errors.password && touched.password && styles.inputError
+                ]}
+                placeholder="Create a password"
+                value={password}
+                onChangeText={handlePasswordChange}
+                onBlur={handlePasswordBlur}
+                secureTextEntry={!showPassword}
+                autoComplete="password-new"
+                textContentType="newPassword"
+                maxLength={100}
+                placeholderTextColor={COLORS.text.tertiary}
+                accessible={true}
+                accessibilityLabel="Password input field"
+                accessibilityHint="Create a strong password with at least 8 characters, including uppercase, lowercase, and numbers"
+              />
+              <TouchableOpacity
+                style={styles.eyeButton}
+                onPress={() => setShowPassword(prev => !prev)}
+                accessibilityLabel={showPassword ? 'Hide password' : 'Show password'}
+              >
+                <Icon name={showPassword ? 'eye-off' : 'eye'} size={20} color={COLORS.text.tertiary} />
+              </TouchableOpacity>
+            </View>
             {errors.password && touched.password && (
               <Text style={styles.errorText}>{errors.password}</Text>
             )}
@@ -431,24 +445,33 @@ const RegisterScreen = ({ navigation }) => {
 
           <View style={styles.inputGroup}>
             <Text style={styles.label}>Confirm Password</Text>
-            <TextInput
-              style={[
-                styles.input, 
-                errors.confirmPassword && touched.confirmPassword && styles.inputError
-              ]}
-              placeholder="Confirm your password"
-              value={confirmPassword}
-              onChangeText={handleConfirmPasswordChange}
-              onBlur={handleConfirmPasswordBlur}
-              secureTextEntry
-              autoComplete="password-new"
-              textContentType="newPassword"
-              maxLength={100}
-              placeholderTextColor={COLORS.text.tertiary}
-              accessible={true}
-              accessibilityLabel="Confirm password input field"
-              accessibilityHint="Re-enter your password to confirm"
-            />
+            <View style={styles.passwordContainer}>
+              <TextInput
+                style={[
+                  styles.passwordInput,
+                  errors.confirmPassword && touched.confirmPassword && styles.inputError
+                ]}
+                placeholder="Confirm your password"
+                value={confirmPassword}
+                onChangeText={handleConfirmPasswordChange}
+                onBlur={handleConfirmPasswordBlur}
+                secureTextEntry={!showConfirmPassword}
+                autoComplete="password-new"
+                textContentType="newPassword"
+                maxLength={100}
+                placeholderTextColor={COLORS.text.tertiary}
+                accessible={true}
+                accessibilityLabel="Confirm password input field"
+                accessibilityHint="Re-enter your password to confirm"
+              />
+              <TouchableOpacity
+                style={styles.eyeButton}
+                onPress={() => setShowConfirmPassword(prev => !prev)}
+                accessibilityLabel={showConfirmPassword ? 'Hide confirm password' : 'Show confirm password'}
+              >
+                <Icon name={showConfirmPassword ? 'eye-off' : 'eye'} size={20} color={COLORS.text.tertiary} />
+              </TouchableOpacity>
+            </View>
             {errors.confirmPassword && touched.confirmPassword && (
               <Text style={styles.errorText}>{errors.confirmPassword}</Text>
             )}
@@ -627,6 +650,26 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderColor: COLORS.lightGray,
     color: COLORS.text.primary,
+  },
+  passwordContainer: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    backgroundColor: COLORS.white,
+    borderRadius: 12,
+    borderWidth: 1,
+    borderColor: COLORS.lightGray,
+  },
+  passwordInput: {
+    flex: 1,
+    paddingHorizontal: 16,
+    paddingVertical: 14,
+    fontSize: 16,
+    color: COLORS.text.primary,
+    borderWidth: 0,
+  },
+  eyeButton: {
+    paddingHorizontal: 14,
+    paddingVertical: 14,
   },
   inputError: {
     borderColor: COLORS.error,

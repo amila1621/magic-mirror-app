@@ -9,15 +9,17 @@ from fastapi import HTTPException, status
 from typing import Optional, Tuple
 
 from app.core.security import (
-    verify_password, 
-    get_password_hash, 
-    create_access_token, 
+    verify_password,
+    get_password_hash,
+    create_access_token,
     create_refresh_token,
-    verify_token
+    verify_token,
+    verify_refresh_token,
 )
 from app.core.config import get_settings
 from app.models.user import User
 from app.schemas.auth import UserRegister, UserLogin, Token
+from app.services.token_blacklist_service import token_blacklist_service
 
 settings = get_settings()
 
@@ -109,7 +111,14 @@ class AuthService:
                 status_code=status.HTTP_401_UNAUTHORIZED,
                 detail="Account is disabled"
             )
-        
+
+        # Require email verification before allowing login
+        if not user.email_verified_at:
+            raise HTTPException(
+                status_code=status.HTTP_403_FORBIDDEN,
+                detail="Please verify your email address before logging in"
+            )
+
         # Create tokens
         access_token_expires = timedelta(minutes=settings.ACCESS_TOKEN_EXPIRE_MINUTES)
         access_token = create_access_token(
@@ -135,8 +144,13 @@ class AuthService:
         """Refresh access token using refresh token"""
         
         try:
-            # Verify refresh token
-            user_id = verify_token(refresh_token)
+            # Check blacklist before verifying the token signature
+            is_blacklisted = await token_blacklist_service.is_token_blacklisted(refresh_token)
+            if is_blacklisted:
+                raise HTTPException(status_code=401, detail="Refresh token has been revoked")
+
+            # Verify refresh token (also validates type claim)
+            user_id = verify_refresh_token(refresh_token)
             
             # Get user to verify they still exist and are active
             stmt = select(User).where(User.id == int(user_id))
@@ -149,14 +163,17 @@ class AuthService:
                     detail="Invalid refresh token"
                 )
             
+            # Blacklist the old refresh token so it can't be reused
+            await token_blacklist_service.blacklist_token(refresh_token, user.id)
+
             # Create new tokens
             access_token_expires = timedelta(minutes=settings.ACCESS_TOKEN_EXPIRE_MINUTES)
             access_token = create_access_token(
-                subject=str(user.id), 
+                subject=str(user.id),
                 expires_delta=access_token_expires
             )
             new_refresh_token = create_refresh_token(subject=str(user.id))
-            
+
             return Token(
                 access_token=access_token,
                 refresh_token=new_refresh_token,
@@ -177,26 +194,27 @@ class AuthService:
         email: str,
         name: str,
         db: AsyncSession
-    ) -> Tuple[User, Token]:
-        """Register user via social authentication"""
-        
+    ) -> Tuple[User, Token, bool]:
+        """Register user via social authentication. Third return value is True for new users."""
+
         # Check if user already exists by email
         stmt = select(User).where(User.email == email)
         result = await db.execute(stmt)
         existing_user = result.scalar_one_or_none()
-        
+
         if existing_user:
             # Update existing user with social provider info
             if provider == "google" and not existing_user.google_id:
                 existing_user.google_id = provider_id
             elif provider == "apple" and not existing_user.apple_id:
                 existing_user.apple_id = provider_id
-                
+
             if not existing_user.provider:
                 existing_user.provider = provider
-                
+
             await db.commit()
             user = existing_user
+            is_new_user = False
         else:
             # Create new user
             user_data = {
@@ -221,23 +239,24 @@ class AuthService:
             db.add(user)
             await db.commit()
             await db.refresh(user)
-        
+            is_new_user = True
+
         # Create tokens
         access_token_expires = timedelta(minutes=settings.ACCESS_TOKEN_EXPIRE_MINUTES)
         access_token = create_access_token(
-            subject=str(user.id), 
+            subject=str(user.id),
             expires_delta=access_token_expires
         )
         refresh_token = create_refresh_token(subject=str(user.id))
-        
+
         tokens = Token(
             access_token=access_token,
             refresh_token=refresh_token,
             token_type="bearer",
             expires_in=settings.ACCESS_TOKEN_EXPIRE_MINUTES * 60
         )
-        
-        return user, tokens
+
+        return user, tokens, is_new_user
 
     @staticmethod
     async def get_user_by_email(email: str, db: AsyncSession) -> Optional[User]:
@@ -274,15 +293,28 @@ class AuthService:
 
     @staticmethod
     async def confirm_email_verification(user_id: int, code: str, db: AsyncSession) -> bool:
-        """Verify the 6-digit code and mark email as verified"""
+        """Verify the 6-digit code and mark email as verified.
+        Locks the user out after 5 failed attempts for 1 hour."""
         from app.services.cache_service import CacheService
         from datetime import datetime, timezone
         cache = CacheService()
         cache_key = f"email_verify:{user_id}"
-        stored_code = await cache.get(cache_key)
-        if not stored_code or stored_code != code:
+        attempts_key = f"email_verify_attempts:{user_id}"
+
+        # Check lockout
+        attempts_raw = await cache.get(attempts_key)
+        if attempts_raw and int(attempts_raw) >= 5:
             return False
+
+        stored_code = await cache.get(cache_key)
+        if not stored_code or str(stored_code) != code:
+            # Atomic increment + TTL reset in one pipeline — no race condition
+            await cache.increment_with_ttl(attempts_key, 3600)
+            return False
+
+        # Success — clean up both keys
         await cache.delete(cache_key)
+        await cache.delete(attempts_key)
         stmt = select(User).where(User.id == user_id)
         result = await db.execute(stmt)
         user = result.scalar_one_or_none()
@@ -308,6 +340,21 @@ class AuthService:
         cache = CacheService()
         await cache.set(f"password_reset:{token_hash}", str(user.id), 3600)
         return raw_token
+
+    @staticmethod
+    async def change_password(user_id: int, current_password: str, new_password: str, db: AsyncSession) -> bool:
+        """Verify current password then update to new password. Invalidates all existing tokens."""
+        stmt = select(User).where(User.id == user_id)
+        result = await db.execute(stmt)
+        user = result.scalar_one_or_none()
+        if not user or not user.password:
+            return False
+        if not verify_password(current_password, user.password):
+            return False
+        user.password = get_password_hash(new_password)
+        await db.commit()
+        await token_blacklist_service.blacklist_all_user_tokens(user.id)
+        return True
 
     @staticmethod
     async def confirm_password_reset(token: str, new_password: str, db: AsyncSession) -> bool:
