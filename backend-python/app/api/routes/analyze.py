@@ -184,18 +184,10 @@ async def quick_score_analysis(
         # Perform analysis based on selected model
         start_time = datetime.now(timezone.utc)
         try:
-            if routing_result.selected_model.ai_model.value == "mmfashion":
-                # Use MMFashion for quick scoring
-                results = await ai_service.quick_score_with_mmfashion(
-                    image_bytes,
-                    analysis_request.dict()
-                )
-            else:
-                # Fallback to basic analysis
-                results = await ai_service.basic_quick_analysis(
-                    image_bytes,
-                    analysis_request.dict()
-                )
+            results = await ai_service.quick_score(
+                image_bytes,
+                analysis_request.dict()
+            )
             
             processing_time = int((datetime.now(timezone.utc) - start_time).total_seconds() * 1000)
             
@@ -698,7 +690,7 @@ async def batch_analysis(
 
                 # Route to appropriate analysis method
                 if feature_type == FeatureType.QUICK_SCORE:
-                    analysis_results = await ai_service.quick_score_with_mmfashion(image_bytes, {})
+                    analysis_results = await ai_service.quick_score(image_bytes, {})
                 elif feature_type == FeatureType.DETAILED_ANALYSIS:
                     analysis_results = await ai_service.detailed_analysis_with_claude(image_bytes, {})
                 elif feature_type == FeatureType.STYLE_SEARCH:
@@ -759,7 +751,9 @@ async def batch_analysis(
     summary="Get user quota status",
     description="Get current quota status for all AI features"
 )
+@limiter.limit("30/minute")
 async def get_quota_status(
+    request: Request,
     current_user: User = Depends(get_current_user),
     db: AsyncSession = Depends(get_db)
 ):

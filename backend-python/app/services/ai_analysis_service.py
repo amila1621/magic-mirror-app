@@ -13,7 +13,6 @@ from PIL import Image, ImageOps
 import cv2
 import numpy as np
 from anthropic import AsyncAnthropic
-import httpx
 from fastapi import HTTPException
 
 from app.core.config import get_settings
@@ -450,58 +449,10 @@ Rules:
     # Feature-Specific Analysis Methods
     # ========================================
 
-    def _mmfashion_stub(self) -> Dict[str, Any]:
-        """Deterministic MMFashion stub — returned when real model is unavailable or USE_STUB is True."""
-        return {
-            "feature_type": "quick_score",
-            "model_used": "mmfashion-stub",
-            "scores": {
-                "overall":        {"value": 8.2, "confidence": 0.91, "percentile": 82},
-                "color_harmony":  {"value": 8.8, "confidence": 0.93},
-                "style_cohesion": {"value": 7.9, "confidence": 0.87},
-                "fit_proportion": {"value": 7.6, "confidence": 0.84},
-            },
-            "detected_items": [],
-            "quick_insights": [
-                "Clean, cohesive color palette",
-                "Well-balanced proportions",
-                "Strong style consistency",
-            ],
-            "upgrade_prompt": {
-                "show": True,
-                "message": "Get detailed AI insights and personalized recommendations",
-                "remaining_free_analyses": 3,
-            },
-        }
-
-    async def quick_score_with_mmfashion(self, image_data: bytes, request_params: Dict[str, Any]) -> Dict[str, Any]:
-        """
-        Quick outfit scoring. Tries MMFashion first; falls back to Claude when
-        MMFashion is unavailable (stub mode or unreachable).
-        """
-        use_stub = getattr(settings, 'MMFASHION_USE_STUB', True) or not getattr(settings, 'ENABLE_MMFASHION', False)
-
-        if not use_stub:
-            try:
-                async with httpx.AsyncClient(timeout=settings.MODEL_TIMEOUT_SECONDS) as client:
-                    response = await client.post(
-                        f"{settings.MMFASHION_ENDPOINT}/score",
-                        content=image_data,
-                        headers={"Content-Type": "image/jpeg"},
-                    )
-                    response.raise_for_status()
-                    logger.info("Quick score completed via MMFashion")
-                    return response.json()
-            except Exception as e:
-                logger.warning(f"MMFashion unavailable ({e}), falling back to Claude quick score")
-
-        # --- Claude fallback ---
-        return await self._quick_score_with_claude(image_data, request_params)
-
-    async def _quick_score_with_claude(self, image_data: bytes, request_params: Dict[str, Any]) -> Dict[str, Any]:
+    async def quick_score(self, image_data: bytes, request_params: Dict[str, Any]) -> Dict[str, Any]:
         """Quick outfit scoring via Claude with a concise scoring prompt."""
         try:
-            logger.info("Performing quick score with Claude (MMFashion fallback)")
+            logger.info("Performing quick score with Claude")
             processed_image, _ = await self._process_image(image_data)
             base64_image = base64.b64encode(processed_image).decode('utf-8')
 
@@ -549,7 +500,7 @@ Rules:
             if not data.get('outfit_detected', False):
                 raise ValueError("No outfit detected in image")
 
-            logger.info("Quick score with Claude completed")
+            logger.info("Quick score completed")
             return data
 
         except Exception as e:

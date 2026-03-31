@@ -323,6 +323,17 @@ const userApi = {
     }
   },
 
+  // Request a GDPR data export sent as a JSON attachment to the user's registered email
+  requestDataExport: async () => {
+    try {
+      const response = await apiClient.post('/user/export/email');
+      return response;
+    } catch (error) {
+      console.error('Request data export error:', error);
+      throw error;
+    }
+  },
+
   // Push notification related APIs
   
   // Update push token

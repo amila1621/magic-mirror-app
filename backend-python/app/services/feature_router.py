@@ -109,24 +109,11 @@ class FeatureRouterService:
     def _initialize_models(self) -> Dict[AIModel, ModelInfo]:
         """Initialize available AI models with their capabilities and characteristics"""
         return {
-            AIModel.MMFASHION: ModelInfo(
-                name="MMFashion",
-                ai_model=AIModel.MMFASHION,
-                capabilities=[
-                    ModelCapability.QUICK_SCORING,
-                    ModelCapability.COLOR_ANALYSIS,
-                    ModelCapability.PATTERN_RECOGNITION
-                ],
-                cost_per_use=0.01,
-                avg_processing_time_ms=1500,
-                quality_score=0.75,
-                max_concurrent_requests=50,
-                endpoint_url="/api/models/mmfashion"
-            ),
             AIModel.CLAUDE_ANTHROPIC: ModelInfo(
                 name="Claude Anthropic",
                 ai_model=AIModel.CLAUDE_ANTHROPIC,
                 capabilities=[
+                    ModelCapability.QUICK_SCORING,
                     ModelCapability.DETAILED_ANALYSIS,
                     ModelCapability.COLOR_ANALYSIS,
                     ModelCapability.FABRIC_DETECTION,

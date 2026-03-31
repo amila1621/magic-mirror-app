@@ -14,8 +14,9 @@ celery_app = Celery(
     backend=settings.CELERY_RESULT_BACKEND,
     include=[
         "app.tasks.ai_analysis",
-        "app.tasks.image_processing", 
-        "app.tasks.email_tasks"
+        "app.tasks.image_processing",
+        "app.tasks.email_tasks",
+        "app.tasks.cleanup",
     ]
 )
 

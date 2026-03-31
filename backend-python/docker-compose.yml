@@ -121,7 +121,7 @@ services:
       dockerfile: Dockerfile
     container_name: fashion_insight_beat
     restart: unless-stopped
-    command: celery -A app.core.celery beat --loglevel=info
+    command: celery -A app.core.celery beat --loglevel=info --schedule /app/logs/celerybeat-schedule
     environment:
       - DATABASE_URL=postgresql+asyncpg://${POSTGRES_USER:-postgres}:${POSTGRES_PASSWORD}@postgres:5432/fashion_insight
       - REDIS_URL=redis://:${REDIS_PASSWORD}@redis:6379/0

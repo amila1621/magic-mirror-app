@@ -65,7 +65,11 @@ const useAuthStore = create(
         } catch (error) {
           Logger.error('Error clearing secure storage:', error);
         }
-        
+
+        // Reset quota store fully so it doesn't bleed into the next user's session
+        useQuotaStore.getState().resetUsedCounts();
+        useQuotaStore.getState().updateSubscriptionTier('free');
+
         set({
           isLoggedIn: false,
           user: null,

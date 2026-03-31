@@ -213,8 +213,7 @@ class Outfit(Base):
         
         # Return weighted average, giving more weight to detailed analysis
         weights = {
-            "claude_anthropic": 0.4,
-            "mmfashion": 0.3,
+            "claude_anthropic": 0.7,
             "fashionclip": 0.2,
             "catvton": 0.1
         }

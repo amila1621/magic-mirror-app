@@ -8,6 +8,7 @@ All functions return True on success, False on failure (never raise).
 Silently skips if MAIL_USERNAME is not configured (dev/test environments).
 """
 
+import json
 import logging
 from pathlib import Path
 from typing import Any, Dict, List
@@ -170,4 +171,61 @@ async def send_weekly_insights_email(
         return True
     except Exception as e:
         logger.error("Failed to send weekly insights email to %s: %s", email, e)
+        return False
+
+
+async def _send_with_attachment(
+    subject: str,
+    recipients: List[str],
+    html: str,
+    attachment_bytes: bytes,
+    attachment_filename: str,
+    attachment_content_type: str,
+) -> None:
+    """Low-level send helper that attaches a single file."""
+    from fastapi_mail import FastMail, MessageSchema
+    message = MessageSchema(
+        subject=subject,
+        recipients=recipients,
+        body=html,
+        subtype="html",
+        attachments=[
+            {
+                "file": attachment_bytes,
+                "filename": attachment_filename,
+                "content-type": attachment_content_type,
+            }
+        ],
+    )
+    await FastMail(_conf()).send_message(message)
+
+
+async def send_data_export_email(email: str, name: str, export_data: dict) -> bool:
+    """Send GDPR data export as JSON attachment."""
+    if not _configured():
+        logger.warning("Email not configured — skipping data export email to %s", email)
+        return False
+    try:
+        display_name = name or "there"
+        html = (
+            f"<p>Hi {display_name},</p>"
+            "<p>Your Mirror Mirror data export is attached to this email as a JSON file.</p>"
+            "<p>The export contains all personal data associated with your account, including your profile, "
+            "style preferences, outfits, wardrobe items, outfit combinations, feedback, and feature quota information.</p>"
+            "<p>If you have any questions about your data, please contact our support team.</p>"
+            "<p>— The Mirror Mirror Team</p>"
+        )
+        attachment_bytes = json.dumps(export_data, indent=2, ensure_ascii=False).encode("utf-8")
+        await _send_with_attachment(
+            subject="Mirror Mirror — Your Data Export",
+            recipients=[email],
+            html=html,
+            attachment_bytes=attachment_bytes,
+            attachment_filename="magic_mirror_data_export.json",
+            attachment_content_type="application/json",
+        )
+        logger.info("Data export email sent to %s", email)
+        return True
+    except Exception as e:
+        logger.error("Failed to send data export email to %s: %s", email, e)
         return False

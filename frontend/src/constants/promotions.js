@@ -15,14 +15,14 @@ export const PREMIUM_BANNERS = {
         active: false,
     },
     
-    // Welcome message for new users (beta)
+    // Welcome message for new users
     welcome: {
         id: 'welcome',
         title: 'Welcome!',
-        description: 'We\'re in beta — try all features free! Love it? Fund us and help us grow ❤️',
+        description: 'Upgrade to Premium to unlock unlimited analyses and personalized style tips.',
         backgroundColor: COLORS.deepTeal,
-        buttonText: 'Fund Us on PayPal',
-        active: true,
+        buttonText: 'Upgrade',
+        active: false,
     },
     
     // Summer promotion

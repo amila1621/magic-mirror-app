@@ -16,8 +16,6 @@ import { CheckIcon } from '../../utils/Icons';
 import { AppHeader } from '../../components/common';
 import useAuthStore from '../../store/zustand/authStore';
 import subscriptionApi from '../../api/subscriptionApi';
-import { PAYPAL_ME_URL } from '@env';
-import { BETA_MODE } from '../../constants/betaConfig';
 
 const SubscriptionScreen = ({ navigation }) => {
   const [selectedPlan, setSelectedPlan] = useState('yearly');
@@ -46,20 +44,20 @@ const SubscriptionScreen = ({ navigation }) => {
 
   const features = [
     {
-      title: 'Unlimited outfit analyses',
-      description: 'Analyze as many outfits as you want with no daily limits',
+      title: 'Unlimited Quick Score',
+      description: 'Get instant outfit ratings with no daily limits',
     },
     {
-      title: 'Advanced color harmony',
-      description: 'Get detailed color theory analysis for perfect matching',
+      title: 'Unlimited Detailed Analysis',
+      description: 'Full AI stylist breakdowns — color, fit, occasion — as often as you want',
+    },
+    {
+      title: 'Talk to the Mirror',
+      description: 'Chat with your AI stylist about any outfit, anytime',
     },
     {
       title: 'Personalized style recommendations',
-      description: 'Receive recommendations tailored to your preferences',
-    },
-    {
-      title: 'Seasonal trend reports',
-      description: 'Stay ahead with exclusive trend forecasting',
+      description: 'Receive recommendations tailored to your style preferences',
     },
     {
       title: 'Ad-free experience',
@@ -114,11 +112,6 @@ const SubscriptionScreen = ({ navigation }) => {
     } catch (err) {
       setError('Could not open subscription management portal.');
     }
-  };
-
-  const handleFundUs = async () => {
-    const url = PAYPAL_ME_URL || 'https://paypal.me';
-    await Linking.openURL(url);
   };
 
   return (
@@ -245,28 +238,6 @@ const SubscriptionScreen = ({ navigation }) => {
             >
               <Text style={styles.subscribeButtonText}>Manage Subscription</Text>
             </TouchableOpacity>
-          </>
-        ) : BETA_MODE ? (
-          <>
-            <View style={styles.betaBanner}>
-              <Text style={styles.betaTitle}>🚀 Beta Version</Text>
-              <Text style={styles.betaText}>
-                We're currently in beta and subscriptions are not yet active.
-                If you love the app and want to support its development, consider funding us!
-              </Text>
-            </View>
-
-            <TouchableOpacity
-              style={styles.fundButton}
-              onPress={handleFundUs}
-              activeOpacity={0.8}
-            >
-              <Text style={styles.fundButtonText}>❤️ Fund Us on PayPal</Text>
-            </TouchableOpacity>
-
-            <Text style={styles.termsText}>
-              You'll be notified when premium subscriptions launch. Thank you for being an early supporter!
-            </Text>
           </>
         ) : (
           <>
@@ -492,39 +463,6 @@ const styles = StyleSheet.create({
     marginHorizontal: 20,
     marginBottom: 16,
     lineHeight: 18,
-  },
-  betaBanner: {
-    backgroundColor: '#FFF8E7',
-    borderWidth: 1,
-    borderColor: '#FFD700',
-    borderRadius: 12,
-    padding: 16,
-    width: '100%',
-    marginBottom: 20,
-  },
-  betaTitle: {
-    fontSize: 16,
-    fontWeight: '700',
-    color: '#333',
-    marginBottom: 6,
-  },
-  betaText: {
-    fontSize: 13,
-    color: '#555',
-    lineHeight: 20,
-  },
-  fundButton: {
-    backgroundColor: '#009CDE',
-    borderRadius: 12,
-    paddingVertical: 16,
-    width: '100%',
-    alignItems: 'center',
-    marginBottom: 12,
-  },
-  fundButtonText: {
-    fontSize: 16,
-    fontWeight: 'bold',
-    color: COLORS.white,
   },
 });
 

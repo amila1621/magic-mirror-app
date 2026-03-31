@@ -10,7 +10,7 @@ import {
   SafeAreaView,
   Alert,
   ActivityIndicator,
-  Share,
+  Linking,
 } from 'react-native';
 import { useFocusEffect, useNavigation } from '@react-navigation/native';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
@@ -20,6 +20,7 @@ import { useTheme } from '../../utils/ThemeContext';
 import { useAuthStore } from '../../store/zustand';
 import useQuotaStore, { FEATURE_TYPES } from '../../store/zustand/quotaStore';
 import { authApi, userApi } from '../../api';
+import subscriptionApi from '../../api/subscriptionApi';
 import notificationService from '../../services/notificationService';
 import {
   BackIcon,
@@ -310,6 +311,16 @@ const ProfileScreen = () => {
     }
   };
   
+  // Handle subscription management
+  const handleManageSubscription = async () => {
+    try {
+      const { url } = await subscriptionApi.getPortalUrl();
+      await Linking.openURL(url);
+    } catch (err) {
+      Alert.alert('Error', 'Could not open subscription management portal.');
+    }
+  };
+
   // Handle logout
   const handleLogout = () => {
     Alert.alert(
@@ -346,17 +357,34 @@ const ProfileScreen = () => {
   };
 
   const handleExportData = async () => {
-    try {
-      const response = await userApi.exportData();
-      const exportData = response?.data || response;
-      await Share.share({
-        title: 'My Mirror Mirror Data',
-        message: JSON.stringify(exportData, null, 2),
-      });
-    } catch (error) {
-      console.error('Export data error:', error);
-      Alert.alert('Export Failed', 'Unable to export your data. Please try again later.');
-    }
+    Alert.alert(
+      'Export My Data',
+      'We will send a complete copy of your personal data as a JSON file to your registered email address. This may take a moment.',
+      [
+        { text: 'Cancel', style: 'cancel' },
+        {
+          text: 'Send to My Email',
+          onPress: async () => {
+            try {
+              await userApi.requestDataExport();
+              Alert.alert(
+                'Export Sent',
+                'Your data export has been sent to your registered email address.',
+              );
+            } catch (error) {
+              console.error('Export data error:', error);
+              const isRateLimited = error?.response?.status === 429;
+              Alert.alert(
+                'Export Failed',
+                isRateLimited
+                  ? 'You have requested too many exports. Please wait an hour before trying again.'
+                  : 'Unable to send your data export. Please try again later.',
+              );
+            }
+          },
+        },
+      ],
+    );
   };
 
   const handleDeleteAccount = () => {
@@ -555,7 +583,14 @@ const ProfileScreen = () => {
             </Text>
           </View>
           
-          {user.subscription !== 'premium' && (
+          {user.subscription === 'premium' ? (
+            <TouchableOpacity
+              style={dynamicStyles.upgradeButton}
+              onPress={handleManageSubscription}
+            >
+              <Text style={dynamicStyles.upgradeButtonText}>Manage Subscription</Text>
+            </TouchableOpacity>
+          ) : (
             <TouchableOpacity
               style={dynamicStyles.upgradeButton}
               onPress={() => navigation.navigate(SCREENS.SUBSCRIPTION)}
@@ -570,11 +605,11 @@ const ProfileScreen = () => {
         <View style={dynamicStyles.section}>
           <View style={styles.activityHeader}>
             <Text style={dynamicStyles.sectionTitle}>Your Fashion Activity</Text>
-            {user.analysisCountThisMonth > 0 && (
-              <View style={styles.monthBadge}>
-                <Text style={styles.monthBadgeText}>{user.analysisCountThisMonth} this month</Text>
-              </View>
-            )}
+            <View style={styles.monthBadge}>
+              <Text style={styles.monthBadgeText}>
+                {user.subscription === 'premium' ? '∞ Unlimited' : `${user.analysisCountThisMonth} this month`}
+              </Text>
+            </View>
           </View>
 
           <View style={styles.statsContainer}>
@@ -613,6 +648,7 @@ const ProfileScreen = () => {
               const featureIcon = FEATURE_ICONS[feature.id];
 
               const isComingSoon = feature.id === 'style_search' || feature.id === 'virtual_tryon';
+              const isUnlimited = total >= 999;
 
               return (
                 <View key={feature.id} style={[styles.quotaCard, (isLocked || isComingSoon) && styles.quotaCardLocked]}>
@@ -635,6 +671,11 @@ const ProfileScreen = () => {
                       <MaterialCommunityIcons name="lock-outline" size={12} color={LIGHT_THEME.text.secondary} />
                       <Text style={styles.quotaCardLockLabel}> Premium</Text>
                     </View>
+                  ) : isUnlimited ? (
+                    <>
+                      <Text style={[styles.quotaCardCount, { color: '#27ae60' }]}>∞</Text>
+                      <Text style={styles.quotaCardReset}>Unlimited</Text>
+                    </>
                   ) : (
                     <>
                       <Text style={[styles.quotaCardCount, remaining === 0 && styles.quotaCardCountEmpty]}>
