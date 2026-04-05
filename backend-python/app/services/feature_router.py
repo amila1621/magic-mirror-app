@@ -290,19 +290,19 @@ class FeatureRouterService:
         """Get quota limits for a feature based on the user's subscription tier."""
         free_limits = {
             FeatureType.QUICK_SCORE: {
-                'limit': 20,
+                'limit': 10,
                 'period': QuotaPeriod.DAILY,
                 'is_premium': False,
                 'cost_per_use': 0.01
             },
             FeatureType.DETAILED_ANALYSIS: {
-                'limit': 10,
+                'limit': 5,
                 'period': QuotaPeriod.MONTHLY,
                 'is_premium': True,
                 'cost_per_use': 0.05
             },
             FeatureType.STYLE_SEARCH: {
-                'limit': 20,
+                'limit': 5,
                 'period': QuotaPeriod.DAILY,
                 'is_premium': False,
                 'cost_per_use': 0.02

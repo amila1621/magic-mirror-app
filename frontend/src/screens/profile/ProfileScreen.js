@@ -761,17 +761,6 @@ const ProfileScreen = () => {
             />
           </View>
           
-          <View style={dynamicStyles.settingItem}>
-            <Text style={dynamicStyles.settingLabel}>Dark Mode</Text>
-            <Switch
-              trackColor={{ false: theme.lightGray, true: theme.primary }}
-              thumbColor={theme.white}
-              ios_backgroundColor={theme.lightGray}
-              onValueChange={() => toggleSwitch('darkMode')}
-              value={user.darkMode}
-            />
-          </View>
-          
           <TouchableOpacity 
             style={dynamicStyles.settingButton}
             onPress={() => navigation.getParent()?.navigate(SCREENS.CHANGE_PASSWORD)}

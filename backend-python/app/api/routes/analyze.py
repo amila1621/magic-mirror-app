@@ -797,6 +797,15 @@ async def get_quota_status(
         total_cost_today = sum(usage.cost or 0 for usage in today_usage)
         requests_today = len(today_usage)
         
+        # Sync quota limits against current tier for all feature types
+        is_premium = getattr(current_user, 'subscription_tier', 'free') == 'premium'
+        for feature_type in FeatureType:
+            await feature_router._get_or_create_quota(db, current_user.id, feature_type, is_premium)
+
+        # Re-fetch after sync
+        result = await db.execute(stmt)
+        quotas = result.scalars().all()
+
         quota_data = []
         for quota in quotas:
             quota_data.append({

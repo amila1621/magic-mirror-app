@@ -103,17 +103,6 @@ const useQuotaStore = create(
             };
           }
 
-          // Re-apply tier limits after fetch so DB stale values never override the correct tier limits
-          const isPremium = get().subscriptionTier === 'premium';
-          const tierLimits = isPremium
-            ? { quick_score: 999, detailed_analysis: 999, style_search: 999, virtual_tryon: 10 }
-            : { quick_score: 20, detailed_analysis: 10, style_search: 20, virtual_tryon: 0 };
-          for (const featureId of Object.keys(updatedQuotas)) {
-            if (tierLimits[featureId] !== undefined) {
-              updatedQuotas[featureId] = { ...updatedQuotas[featureId], limit: tierLimits[featureId] };
-            }
-          }
-
           set({
             quotas: updatedQuotas,
             isLoading: false,
@@ -352,12 +341,6 @@ const useQuotaStore = create(
       // Refresh quotas from server
       refreshQuotas: async () => {
         await get().initializeQuotas();
-        // Re-apply tier limits after fetch, in case DB values are stale
-        if (get().subscriptionTier === 'premium') {
-          get().upgradeQuotaLimits();
-        } else {
-          get().resetQuotaLimitsToFree();
-        }
       },
 
       // Clear error state
