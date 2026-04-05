@@ -11,6 +11,8 @@ import {
   Alert,
   ActivityIndicator,
   Linking,
+  Modal,
+  FlatList,
 } from 'react-native';
 import { useFocusEffect, useNavigation } from '@react-navigation/native';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
@@ -38,6 +40,13 @@ const FEATURE_ICONS = {
   virtual_tryon:      { name: 'hanger',                   color: '#C64B8C' },
 };
 
+const AVATAR_EMOJIS = [
+  '👗','👔','👠','👟','👒','🧥','👜','💍','🕶️','🧣',
+  '👘','🥻','🩱','🩲','🩳','👙','🧤','🧦','👝','🎩',
+  '🪭','💄','💅','🪮','✨','🌟','🔥','🌸','🦋','🐆',
+  '🎀','🪷','🌺','💎','🪩','🛍️','👑','🩰','🥿','🧢',
+];
+
 const STYLE_OPTIONS = [
   'casual', 'formal', 'minimalist', 'bohemian', 'streetwear',
   'athletic', 'preppy', 'vintage', 'business', 'romantic', 'edgy', 'classic',
@@ -60,6 +69,15 @@ const ProfileScreen = () => {
   const { theme, isDarkMode } = useTheme();
   const { quotas, getRemainingQuota, requiresUpgrade, getTimeUntilReset, refreshQuotas } = useQuotaStore();
   
+  const [showEmojiPicker, setShowEmojiPicker] = useState(false);
+  const [avatarEmoji, setAvatarEmoji] = useState(authUser?.avatarEmoji || null);
+
+  const handleSelectEmoji = (emoji) => {
+    setAvatarEmoji(emoji);
+    updateUser({ avatarEmoji: emoji });
+    setShowEmojiPicker(false);
+  };
+
   // Initialize local state with auth user data or fallback to default values
   const [user, setUser] = useState({
     name: authUser?.name || '',
@@ -554,7 +572,11 @@ const ProfileScreen = () => {
         {/* Profile Header */}
         <View style={dynamicStyles.profileHeader}>
           <View style={styles.profileImageContainer}>
-            {user.profileImage ? (
+            {avatarEmoji ? (
+              <View style={styles.profileImagePlaceholder}>
+                <Text style={styles.profileEmojiAvatar}>{avatarEmoji}</Text>
+              </View>
+            ) : user.profileImage ? (
               <Image source={{ uri: user.profileImage }} style={styles.profileImage} />
             ) : (
               <View style={styles.profileImagePlaceholder}>
@@ -563,8 +585,8 @@ const ProfileScreen = () => {
                 </Text>
               </View>
             )}
-            <TouchableOpacity style={styles.editImageButton}>
-              <Text style={styles.editImageButtonText}>Edit</Text>
+            <TouchableOpacity style={styles.editImageButton} onPress={() => setShowEmojiPicker(true)}>
+              <MaterialCommunityIcons name="pencil" size={14} color={LIGHT_THEME.text.primary} />
             </TouchableOpacity>
           </View>
           
@@ -806,6 +828,42 @@ const ProfileScreen = () => {
           <Text style={styles.logoutButtonText}>Log Out</Text>
         </TouchableOpacity>
       </ScrollView>
+
+      <Modal
+        visible={showEmojiPicker}
+        transparent
+        animationType="slide"
+        onRequestClose={() => setShowEmojiPicker(false)}
+      >
+        <TouchableOpacity
+          style={styles.emojiPickerBackdrop}
+          activeOpacity={1}
+          onPress={() => setShowEmojiPicker(false)}
+        />
+        <View style={styles.emojiPickerSheet}>
+          <View style={styles.emojiPickerHandle} />
+          <Text style={styles.emojiPickerTitle}>Choose your avatar</Text>
+          <FlatList
+            data={AVATAR_EMOJIS}
+            keyExtractor={(item) => item}
+            numColumns={8}
+            scrollEnabled={false}
+            renderItem={({ item }) => (
+              <TouchableOpacity
+                style={[styles.emojiItem, avatarEmoji === item && styles.emojiItemSelected]}
+                onPress={() => handleSelectEmoji(item)}
+              >
+                <Text style={styles.emojiText}>{item}</Text>
+              </TouchableOpacity>
+            )}
+          />
+          {avatarEmoji && (
+            <TouchableOpacity style={styles.emojiClearBtn} onPress={() => handleSelectEmoji(null)}>
+              <Text style={styles.emojiClearText}>Remove avatar</Text>
+            </TouchableOpacity>
+          )}
+        </View>
+      </Modal>
     </SafeAreaView>
   );
 };
@@ -857,7 +915,8 @@ const styles = StyleSheet.create({
     width: 100,
     height: 100,
     borderRadius: 50,
-    backgroundColor: LIGHT_THEME.primary,
+    borderWidth: 1,
+    borderColor: LIGHT_THEME.primary,
     justifyContent: 'center',
     alignItems: 'center',
   },
@@ -1156,6 +1215,57 @@ const styles = StyleSheet.create({
     fontSize: 16,
     fontWeight: '600',
     color: LIGHT_THEME.white,
+  },
+  profileEmojiAvatar: {
+    fontSize: 48,
+  },
+  emojiPickerBackdrop: {
+    flex: 1,
+    backgroundColor: 'rgba(0,0,0,0.4)',
+  },
+  emojiPickerSheet: {
+    backgroundColor: '#fff',
+    borderTopLeftRadius: 20,
+    borderTopRightRadius: 20,
+    padding: 20,
+    paddingBottom: 40,
+  },
+  emojiPickerHandle: {
+    width: 40,
+    height: 4,
+    borderRadius: 2,
+    backgroundColor: '#ddd',
+    alignSelf: 'center',
+    marginBottom: 16,
+  },
+  emojiPickerTitle: {
+    fontSize: 16,
+    fontWeight: '600',
+    color: LIGHT_THEME.text.primary,
+    marginBottom: 16,
+    textAlign: 'center',
+  },
+  emojiItem: {
+    flex: 1,
+    aspectRatio: 1,
+    alignItems: 'center',
+    justifyContent: 'center',
+    borderRadius: 8,
+    margin: 2,
+  },
+  emojiItemSelected: {
+    backgroundColor: LIGHT_THEME.primary + '30',
+  },
+  emojiText: {
+    fontSize: 28,
+  },
+  emojiClearBtn: {
+    marginTop: 16,
+    alignItems: 'center',
+  },
+  emojiClearText: {
+    color: LIGHT_THEME.text.secondary,
+    fontSize: 14,
   },
 });
 
