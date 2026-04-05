@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import {
   View,
   Text,
@@ -9,23 +9,43 @@ import {
   Image,
   ActivityIndicator,
   Linking,
+  Alert,
+  Platform,
 } from 'react-native';
-import { useStripe } from '@stripe/stripe-react-native';
+import Purchases from 'react-native-purchases';
 import { COLORS } from '../../constants/colors';
 import { CheckIcon } from '../../utils/Icons';
 import { AppHeader } from '../../components/common';
 import useAuthStore from '../../store/zustand/authStore';
-import subscriptionApi from '../../api/subscriptionApi';
+import Logger from '../../utils/logger';
 
 const SubscriptionScreen = ({ navigation }) => {
   const [selectedPlan, setSelectedPlan] = useState('yearly');
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState(null);
 
+  const [offerings, setOfferings] = useState(null);
+  const [offeringsLoading, setOfferingsLoading] = useState(true);
+
   const { user, updateSubscription } = useAuthStore();
-  const { initPaymentSheet, presentPaymentSheet } = useStripe();
 
   const isPremium = user?.is_premium === true;
+
+  useEffect(() => {
+    const loadOfferings = async () => {
+      try {
+        const result = await Purchases.getOfferings();
+        if (result.current) {
+          setOfferings(result.current);
+        }
+      } catch (e) {
+        Logger.error('Failed to load RevenueCat offerings:', e);
+      } finally {
+        setOfferingsLoading(false);
+      }
+    };
+    loadOfferings();
+  }, []);
 
   const plans = {
     monthly: {
@@ -66,40 +86,33 @@ const SubscriptionScreen = ({ navigation }) => {
   ];
 
   const handleSubscribe = async () => {
-    setLoading(true);
-    setError(null);
     try {
-      // 1. Get client_secret from backend
-      const { client_secret } = await subscriptionApi.createPaymentIntent(selectedPlan);
+      setLoading(true);
 
-      // 2. Initialize Payment Sheet
-      const { error: initError } = await initPaymentSheet({
-        paymentIntentClientSecret: client_secret,
-        merchantDisplayName: 'Fashion Insight',
-        style: 'alwaysLight',
-      });
-      if (initError) {
-        setError(initError.message);
-        setLoading(false);
+      // Pick the package matching the selected plan
+      const pkg = offerings?.availablePackages?.find(p =>
+        selectedPlan === 'monthly'
+          ? p.packageType === 'MONTHLY'
+          : p.packageType === 'ANNUAL'
+      );
+
+      if (!pkg) {
+        Alert.alert('Not Available', 'Subscription products are not available yet. Please try again later.');
         return;
       }
 
-      // 3. Present Payment Sheet — Stripe handles card input securely
-      const { error: payError } = await presentPaymentSheet();
-      if (payError) {
-        if (payError.code !== 'Canceled') {
-          setError(payError.message);
-        }
-        setLoading(false);
-        return;
-      }
+      const { customerInfo } = await Purchases.purchasePackage(pkg);
 
-      // 4. Payment confirmed by Stripe — update local state immediately.
-      // The webhook will sync is_premium on the backend asynchronously.
-      updateSubscription('premium');
-      navigation.goBack();
-    } catch (err) {
-      setError(err?.message || 'Payment failed. Please try again.');
+      if (customerInfo.entitlements.active['premium']) {
+        updateSubscription('premium');
+        Alert.alert('Success!', 'Welcome to Premium!');
+        navigation.goBack();
+      }
+    } catch (e) {
+      if (!e.userCancelled) {
+        Logger.error('Purchase failed:', e);
+        Alert.alert('Purchase Failed', e.message || 'Please try again.');
+      }
     } finally {
       setLoading(false);
     }
@@ -107,10 +120,13 @@ const SubscriptionScreen = ({ navigation }) => {
 
   const handleManageSubscription = async () => {
     try {
-      const { url } = await subscriptionApi.getPortalUrl();
-      await Linking.openURL(url);
-    } catch (err) {
-      setError('Could not open subscription management portal.');
+      if (Platform.OS === 'ios') {
+        await Linking.openURL('https://apps.apple.com/account/subscriptions');
+      } else {
+        await Linking.openURL('https://play.google.com/store/account/subscriptions');
+      }
+    } catch (e) {
+      Logger.error('Failed to open subscription management:', e);
     }
   };
 

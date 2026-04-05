@@ -17,7 +17,21 @@ const UpgradePromptBanner = ({
   onPressUpgrade,
   style,
 }) => {
-  if (isPremium) return null;
+  if (isPremium) {
+    return (
+      <View style={[styles.container, style]}>
+        <Text style={styles.title}>Want Detailed AI Insights?</Text>
+        <TouchableOpacity
+          style={[styles.button, { backgroundColor: COLORS.primary }]}
+          onPress={onPressDetailed}
+          activeOpacity={0.8}
+        >
+          <Text style={styles.buttonText}>Get Detailed Analysis</Text>
+        </TouchableOpacity>
+        <Text style={styles.unlimited}>Unlimited ✓</Text>
+      </View>
+    );
+  }
 
   const hasRemaining = remainingCount > 0;
 
@@ -40,17 +54,12 @@ const UpgradePromptBanner = ({
         </Text>
       </TouchableOpacity>
 
-     
-      
       <Text style={styles.subtitle}>
         {hasRemaining
           ? 'Get personalized recommendations, trend analysis, and styling tips.'
           : "You've used all your free analyses. Upgrade to Premium for unlimited access."}
       </Text>
 
-      
-
-     
     </View>
   );
 };
@@ -62,6 +71,7 @@ const styles = StyleSheet.create({
   subtitle:   { fontSize: 13, color: COLORS.text?.secondary || '#757575', textAlign: 'center', lineHeight: 18, marginBottom: 16, marginTop: 10 },
   button:     { paddingHorizontal: 24, paddingVertical: 13, borderRadius: 24, width: '100%', alignItems: 'center' },
   buttonText: { color: '#FFFFFF', fontWeight: '700', fontSize: 14 },
+  unlimited:  { fontSize: 12, color: '#4CAF50', fontWeight: '600', marginTop: 10 },
 });
 
 export default UpgradePromptBanner;

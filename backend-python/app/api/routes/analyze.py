@@ -78,6 +78,24 @@ class VirtualTryOnRequest(BaseAnalysisRequest):
     fit_preferences: Optional[Dict[str, Any]] = Field(None, description="Fit preferences")
 
 
+class CaptionRequest(BaseModel):
+    """Request body for AI social media caption generation"""
+    score: Optional[float] = Field(None, ge=0, le=10, description="Overall outfit score 0-10")
+    style_category: Optional[str] = Field(None, max_length=100, description="Primary style category")
+    occasion: Optional[str] = Field(None, max_length=100, description="Best-suited occasion")
+    impression_text: Optional[str] = Field(None, max_length=500, description="Overall impression sentence")
+    style_elements: Optional[List[str]] = Field(default_factory=list, max_length=10, description="Style elements")
+    tones: Optional[List[str]] = Field(default_factory=list, max_length=5, description="Mood/tone keywords")
+    aesthetic_keywords: Optional[List[str]] = Field(default_factory=list, max_length=10, description="Aesthetic keywords")
+
+
+class CaptionResponse(BaseModel):
+    """Response for AI caption generation"""
+    caption: str = Field(..., description="AI-generated social media caption")
+    model_used: str = Field(..., description="Model that generated the caption")
+    processing_time_ms: int = Field(..., description="Processing time in milliseconds")
+
+
 class AnalysisResponse(BaseModel):
     """Analysis response"""
     request_id: str = Field(..., description="Unique request ID")
@@ -808,4 +826,41 @@ async def get_quota_status(
         raise HTTPException(
             status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
             detail="Failed to retrieve quota status"
+        )
+
+
+@router.post(
+    "/caption",
+    response_model=CaptionResponse,
+    summary="Generate social media caption",
+    description="Generate an AI-written Instagram/TikTok caption from outfit analysis data. No image required."
+)
+@limiter.limit("20/minute")
+async def generate_caption(
+    request: Request,
+    caption_request: CaptionRequest,
+    current_user: User = Depends(get_current_user),
+):
+    """Generate AI social media caption from structured outfit data."""
+    request_id = str(uuid.uuid4())
+    logger.info(f"Caption generation request {request_id} for user {current_user.id}")
+
+    try:
+        ai_service = AIAnalysisService()
+        start_time = datetime.now(timezone.utc)
+        caption = await ai_service.generate_share_caption(caption_request.model_dump())
+        processing_time = int((datetime.now(timezone.utc) - start_time).total_seconds() * 1000)
+
+        return CaptionResponse(
+            caption=caption,
+            model_used="claude-haiku-4-5-20251001",
+            processing_time_ms=processing_time,
+        )
+    except HTTPException:
+        raise
+    except Exception as e:
+        logger.error(f"Caption generation failed for request {request_id}: {type(e).__name__}")
+        raise HTTPException(
+            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+            detail="Caption generation temporarily unavailable"
         )

@@ -18,7 +18,8 @@ module.exports = function(api) {
         'GOOGLE_WEB_CLIENT_ID',
         'GOOGLE_IOS_CLIENT_ID',
         'GOOGLE_ANDROID_CLIENT_ID',
-        'UNSPLASH_ACCESS_KEY'
+        'REVENUECAT_IOS_KEY',
+        'REVENUECAT_ANDROID_KEY'
       ],
       safe: false,
       allowUndefined: true

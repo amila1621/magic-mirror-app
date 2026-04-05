@@ -5,9 +5,10 @@ GET  /chat/starter/{id} — conversation opener for a saved outfit
 GET  /chat/suggestions/{id} — quick suggestion chips for a saved outfit
 """
 
+import json
 from fastapi import APIRouter, Depends, HTTPException, Request
 from sqlalchemy.ext.asyncio import AsyncSession
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, model_validator
 from typing import Optional, List
 
 from app.api.dependencies.auth import get_current_user
@@ -28,6 +29,14 @@ class ChatDiscussRequest(BaseModel):
     conversation_history: Optional[List[dict]] = Field(default=[], max_length=50)
     outfit_data: Optional[dict] = None
     image_base64: Optional[str] = None  # photo-preview mode: raw base64, no outfit_id needed
+
+    @model_validator(mode='after')
+    def check_history_size(self) -> 'ChatDiscussRequest':
+        if self.conversation_history:
+            size = len(json.dumps(self.conversation_history))
+            if size > 50_000:
+                raise ValueError('conversation_history payload too large (max 50,000 chars)')
+        return self
 
 
 @router.post("/discuss")

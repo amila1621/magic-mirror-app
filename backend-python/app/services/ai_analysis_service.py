@@ -12,6 +12,7 @@ from typing import Dict, Any, Optional, Tuple
 from PIL import Image, ImageOps
 import cv2
 import numpy as np
+import anthropic
 from anthropic import AsyncAnthropic
 from fastapi import HTTPException
 
@@ -374,6 +375,43 @@ Rules:
                         detail="AI analysis service temporarily unavailable. Please try again later."
                     )
     
+    async def _make_claude_text_request(
+        self,
+        prompt: str,
+        model: str = "claude-haiku-4-5-20251001",
+        max_tokens: int = 300,
+    ) -> str:
+        """Call Claude with text-only content — no image. Same retry logic as _make_claude_request."""
+        last_error = None
+        for attempt in range(4):
+            try:
+                response = await self.client.messages.create(
+                    model=model,
+                    max_tokens=max_tokens,
+                    messages=[{
+                        "role": "user",
+                        "content": [{"type": "text", "text": prompt}]
+                    }]
+                )
+                return response.content[0].text.strip()
+            except Exception as e:
+                if isinstance(e, anthropic.RateLimitError):
+                    wait = (2 ** attempt) + 1
+                    logger.warning(f"Claude rate limited (text), waiting {wait}s (attempt {attempt + 1}/4)")
+                    await asyncio.sleep(wait)
+                    last_error = "rate_limited"
+                elif isinstance(e, anthropic.APIStatusError) and e.status_code in (429, 529):
+                    wait = (2 ** attempt) + 1
+                    await asyncio.sleep(wait)
+                    last_error = str(e)
+                else:
+                    last_error = str(e)
+                    if attempt < 3:
+                        await asyncio.sleep(1)
+                    else:
+                        raise
+        raise Exception(f"Claude text request failed after 4 attempts: {last_error}")
+
     def _parse_claude_response(self, response_text: str) -> Dict[str, Any]:
         """Parse and validate Claude's JSON response"""
         try:
@@ -548,89 +586,137 @@ Rules:
             logger.error(f"Claude detailed analysis failed: {e}")
             raise HTTPException(status_code=500, detail=f"Detailed analysis failed: {str(e)}")
 
+    async def generate_share_caption(self, outfit_data: dict) -> str:
+        """Generate a social media caption from outfit analysis data (no image needed)."""
+        score = outfit_data.get("score")
+        style_category = outfit_data.get("style_category") or "N/A"
+        occasion = outfit_data.get("occasion") or "N/A"
+        impression_text = outfit_data.get("impression_text") or "N/A"
+        style_elements = outfit_data.get("style_elements") or []
+        tones = outfit_data.get("tones") or []
+        aesthetic_keywords = outfit_data.get("aesthetic_keywords") or []
+
+        score_display = f"{score}/10" if score is not None else "N/A"
+        score_line = f"✨ Outfit rated {score_display}" if score is not None else "✨ Outfit of the day"
+
+        elements_str = ", ".join(style_elements[:3]) if style_elements else "N/A"
+        tones_str = ", ".join(tones[:2]) if tones else "N/A"
+        keywords_str = ", ".join(aesthetic_keywords[:3]) if aesthetic_keywords else "N/A"
+
+        prompt = f"""You are a social media copywriter for a fashion app called Magic Mirror.
+Write a short, natural Instagram/TikTok caption based on the outfit data below.
+
+<outfit_data>
+<score>{score_display}</score>
+<style>{style_category}</style>
+<occasion>{occasion}</occasion>
+<description>{impression_text}</description>
+<style_elements>{elements_str}</style_elements>
+<vibes>{tones_str}</vibes>
+<keywords>{keywords_str}</keywords>
+</outfit_data>
+
+Requirements:
+1. First line must be exactly: {score_line}
+2. Leave a blank line, then write ONE natural sentence (15-25 words). Make it personal and confident, as if the person is proud of their look. No generic phrases like "looking great" or "amazing outfit".
+3. Leave a blank line, then write 5-6 relevant hashtags based on the outfit_data above, followed by #MagicMirror #FashionAI. No spaces inside hashtags.
+4. Output ONLY those three blocks — nothing else, no explanations, no quotes around the output.
+
+Example format:
+✨ Outfit rated 8/10
+
+Loving this effortless coastal vibe with the linen layers and relaxed silhouette.
+
+#CoastalStyle #LinenFashion #SummerOOTD #RelaxedChic #OOTD #MagicMirror #FashionAI"""
+
+        try:
+            caption = await self._make_claude_text_request(prompt, max_tokens=300)
+            return caption
+        except Exception as e:
+            logger.error(f"generate_share_caption failed: {type(e).__name__}")
+            raise
+
     async def style_search_with_fashionclip(self, image_data: bytes, request_params: Dict[str, Any]) -> Dict[str, Any]:
         """
-        Style search using FashionCLIP model
-        
+        Style search using Claude vision to find similar styles and outfit inspiration.
+
         Args:
             image_data: Processed image data
             request_params: Search parameters
-            
+
         Returns:
             Style search results with similar outfits
         """
         try:
-            logger.info("Performing style search with FashionCLIP")
-            
-            # Simulate FashionCLIP processing time (2-3 seconds)
-            await asyncio.sleep(2.0)
-            
-            processed_image, image_info = await self._process_image(image_data)
-            
-            # Generate style search results
-            results = {
+            logger.info("Performing style search with Claude vision")
+
+            base64_image = base64.b64encode(image_data).decode('utf-8')
+            max_results = min(request_params.get("max_results", 10), 10)
+            search_query = request_params.get("search_query", "")
+            style_tags = request_params.get("style_tags", [])
+
+            query_context = f"\nSearch context: {search_query}" if search_query else ""
+            tags_context = f"\nStyle tags of interest: {', '.join(style_tags)}" if style_tags else ""
+
+            prompt = f"""Analyze this outfit image and identify {max_results} similar styles the wearer could explore.{query_context}{tags_context}
+
+Return ONLY a JSON object with this exact structure:
+{{
+  "outfit_detected": true,
+  "style_tags": ["tag1", "tag2", "tag3"],
+  "similar_styles": [
+    {{
+      "style_id": "style_1",
+      "similarity_score": 0.92,
+      "style_description": "Detailed description of a similar style",
+      "key_elements": ["element1", "element2", "element3"],
+      "color_palette": ["color1", "color2"],
+      "formality_level": "casual",
+      "occasion_tags": ["everyday", "weekend"]
+    }}
+  ],
+  "style_categories": {{
+    "primary_category": "category name",
+    "secondary_categories": ["cat1", "cat2"],
+    "style_confidence": 0.90
+  }},
+  "trend_matching": {{
+    "current_trend_alignment": 0.85,
+    "matching_trends": ["trend1", "trend2"],
+    "trend_forecast": "Brief forecast sentence"
+  }},
+  "recommendations": ["Recommendation 1", "Recommendation 2", "Recommendation 3"]
+}}"""
+
+            response_text = await self._make_claude_request(
+                base64_image,
+                prompt,
+                model="claude-haiku-4-5-20251001",
+                max_tokens=2000
+            )
+
+            data = self._parse_claude_response(response_text)
+
+            logger.info("Style search with Claude completed successfully")
+            return {
                 "search_completed": True,
-                "processing_model": "FashionCLIP",
-                "query": request_params.get("search_query", ""),
-                "style_tags": request_params.get("style_tags", []),
-                "max_results": request_params.get("max_results", 20),
-                
-                "style_embedding": {
-                    "vector_dimensions": 512,
-                    "embedding_version": "v2.1",
-                    "similarity_threshold": 0.75
-                },
-                
-                "similar_styles": [
-                    {
-                        "style_id": f"style_{i}",
-                        "similarity_score": np.random.uniform(0.75, 0.95),
-                        "style_description": np.random.choice([
-                            "Business casual with navy blazer",
-                            "Smart casual office look",
-                            "Contemporary professional attire",
-                            "Modern minimalist style",
-                            "Classic business ensemble"
-                        ]),
-                        "key_elements": ["blazer", "trousers", "button-down shirt"],
-                        "color_palette": ["navy", "white", "gray"],
-                        "formality_level": np.random.choice(["business casual", "formal", "smart casual"]),
-                        "occasion_tags": ["work", "meeting", "presentation", "business lunch"]
-                    }
-                    for i in range(min(request_params.get("max_results", 20), 10))
-                ],
-                
-                "style_categories": {
-                    "primary_category": "business casual",
-                    "secondary_categories": ["professional", "contemporary", "minimalist"],
-                    "style_confidence": np.random.uniform(0.8, 0.95)
-                },
-                
-                "trend_matching": {
-                    "current_trend_alignment": np.random.uniform(0.7, 0.9),
-                    "matching_trends": ["neutral tones", "tailored fits", "layering"],
-                    "trend_forecast": "strong alignment with upcoming season trends"
-                },
-                
-                "recommendations": [
-                    "Consider adding a statement accessory",
-                    "Try similar styles in different color combinations",
-                    "Experiment with layering pieces",
-                    "Look for similar cuts in seasonal fabrics"
-                ],
-                
+                "processing_model": "Claude",
+                "query": search_query,
+                "style_tags": data.get("style_tags", style_tags),
+                "max_results": max_results,
+                "similar_styles": data.get("similar_styles", []),
+                "style_categories": data.get("style_categories", {}),
+                "trend_matching": data.get("trend_matching", {}),
+                "recommendations": data.get("recommendations", []),
                 "search_metadata": {
-                    "total_comparisons": 10000,
-                    "processing_time_ms": 2000,
-                    "confidence_score": np.random.uniform(0.8, 0.95)
+                    "total_comparisons": max_results,
+                    "processing_time_ms": 1500,
+                    "confidence_score": data.get("style_categories", {}).get("style_confidence", 0.85)
                 }
             }
-            
-            logger.info("Style search with FashionCLIP completed successfully")
-            return results
-            
+
         except Exception as e:
-            logger.error(f"FashionCLIP style search failed: {e}")
+            logger.error(f"Claude style search failed: {e}")
             raise HTTPException(status_code=500, detail=f"Style search failed: {str(e)}")
 
     async def virtual_tryon_with_catvton(self, person_image: bytes, garment_image: bytes, request_params: Dict[str, Any]) -> Dict[str, Any]:

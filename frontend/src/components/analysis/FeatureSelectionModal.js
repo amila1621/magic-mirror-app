@@ -115,19 +115,24 @@ const FeatureSelectionModal = ({
   };
 
   const isFeatureAvailable = (featureType) => {
+    // Gate virtual try-on as coming soon
+    if (featureType === 'virtual_tryon') {
+      return { available: false, reason: 'coming_soon' };
+    }
+
     const feature = FEATURE_TYPES[featureType.toUpperCase()];
     const quota = quotas[featureType.id] || { remaining: 0 };
-    
+
     // Check subscription requirement
     if (feature.tier === 'PREMIUM' && userSubscription === 'free') {
       return { available: false, reason: 'premium_required' };
     }
-    
+
     // Check quota
     if (quota.remaining <= 0) {
       return { available: false, reason: 'quota_exceeded' };
     }
-    
+
     return { available: true };
   };
 
@@ -135,7 +140,10 @@ const FeatureSelectionModal = ({
     const availability = isFeatureAvailable(featureId);
     
     if (!availability.available) {
-      if (availability.reason === 'premium_required') {
+      if (availability.reason === 'coming_soon') {
+        Logger.info('Coming soon feature tapped:', featureId);
+        return;
+      } else if (availability.reason === 'premium_required') {
         // Show premium upgrade prompt
         Logger.info('Premium feature selected by free user');
         return;
@@ -211,10 +219,12 @@ const FeatureSelectionModal = ({
               />
             </View>
             <Text style={styles.quotaText}>
-              {availability.available 
+              {availability.available
                 ? `${quota.remaining} of ${quota.limit} remaining`
-                : availability.reason === 'quota_exceeded' 
-                  ? 'Daily limit reached' 
+                : availability.reason === 'coming_soon'
+                  ? 'Coming soon'
+                  : availability.reason === 'quota_exceeded'
+                  ? 'Daily limit reached'
                   : 'Premium required'
               }
             </Text>
@@ -235,13 +245,17 @@ const FeatureSelectionModal = ({
           
           {isUnavailable && (
             <View style={styles.unavailableOverlay}>
-              <MaterialCommunityIcons 
-                name={availability.reason === 'premium_required' ? 'diamond' : 'time'} 
-                size={20} 
-                color="white" 
+              <MaterialCommunityIcons
+                name={
+                  availability.reason === 'coming_soon' ? 'clock-outline' :
+                  availability.reason === 'premium_required' ? 'diamond' : 'time'
+                }
+                size={20}
+                color="white"
               />
               <Text style={styles.unavailableText}>
-                {availability.reason === 'premium_required' ? 'Upgrade to Premium' : 'Quota Exceeded'}
+                {availability.reason === 'coming_soon' ? 'Coming Soon' :
+                 availability.reason === 'premium_required' ? 'Upgrade to Premium' : 'Quota Exceeded'}
               </Text>
             </View>
           )}

@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useRef } from 'react';
 import {
   View,
   Text,
@@ -9,7 +9,10 @@ import {
   TouchableOpacity,
   Alert,
 } from 'react-native';
+import { captureRef } from 'react-native-view-shot';
+import RNShare from 'react-native-share';
 import outfitApi from '../../api/outfitApi';
+import analyzeApi from '../../api/analyzeApi';
 import { COLORS } from '../../constants/colors';
 import { SCREENS } from '../../constants/routes';
 import { useAuthStore } from '../../store/zustand';
@@ -21,11 +24,14 @@ import ColorPaletteDisplay from '../../components/ColorPaletteDisplay';
 import OccasionScoreList from '../../components/OccasionScoreList';
 import ScoreProgressBar from '../../components/ScoreProgressBar';
 import QuotaExceededState from '../../components/QuotaExceededState';
+import ShareCard from '../../components/ShareCard';
 
 const DetailedAnalysisScreen = ({ navigation, route }) => {
   const { result, imageUri, error: routeError } = route.params || {};
   const { user } = useAuthStore();
   const [saving, setSaving] = useState(false);
+  const [sharing, setSharing] = useState(false);
+  const shareCardRef = useRef();
 
   const handleSaveToLookbook = async () => {
     setSaving(true);
@@ -59,6 +65,68 @@ const DetailedAnalysisScreen = ({ navigation, route }) => {
       Alert.alert('Error', 'Could not save to lookbook. Please try again.');
     } finally {
       setSaving(false);
+    }
+  };
+
+  const buildShareText = (a) => {
+    const score = a.overall_impression?.vibe_score != null
+      ? a.overall_impression.vibe_score
+      : null;
+
+    const quote = a.overall_impression?.text || '';
+
+    const styleCategory = a.style_breakdown?.primary_category;
+    const occasion = (a.occasions_suited || [])[0];
+    const tones = (a.overall_impression?.tone || []).slice(0, 2).filter(Boolean);
+
+    const hashtagSources = [
+      styleCategory,
+      occasion,
+      ...(a.style_breakdown?.style_elements || []).slice(0, 2),
+      ...tones,
+    ];
+    const hashtags = hashtagSources
+      .filter(Boolean)
+      .map(s => `#${String(s).replace(/\s+/g, '')}`)
+      .concat(['#OOTD', '#MagicMirror', '#FashionAI'])
+      .slice(0, 8)
+      .join(' ');
+
+    let text = score != null ? `✨ Outfit rated ${score}/10` : '✨ Outfit of the day';
+    if (quote) text += `\n\nToday's my outfit ${quote}`;
+    text += `\n\n${hashtags}`;
+    return text;
+  };
+
+  const buildCaptionPayload = (a) => ({
+    score: a?.overall_impression?.vibe_score ?? null,
+    style_category: a?.style_breakdown?.primary_category ?? null,
+    occasion: (() => {
+      const occ = (a?.occasions_suited || [])[0];
+      return typeof occ === 'string' ? occ : occ?.name ?? null;
+    })(),
+    impression_text: a?.overall_impression?.text ?? null,
+    style_elements: (a?.style_breakdown?.style_elements || []).slice(0, 3),
+    tones: (a?.overall_impression?.tone || []).slice(0, 2),
+    aesthetic_keywords: (a?.style_breakdown?.aesthetic_keywords || []).slice(0, 3),
+  });
+
+  const handleShare = async () => {
+    try {
+      setSharing(true);
+      const uri = await captureRef(shareCardRef, { format: 'png', quality: 0.9 });
+      let text;
+      try {
+        const result = await analyzeApi.generateCaption(buildCaptionPayload(analysis));
+        text = result.caption;
+      } catch {
+        text = buildShareText(analysis);
+      }
+      await RNShare.open({ url: uri, message: text, type: 'image/png' });
+    } catch (e) {
+      // user dismissed or share failed — non-critical
+    } finally {
+      setSharing(false);
     }
   };
 
@@ -99,6 +167,27 @@ const DetailedAnalysisScreen = ({ navigation, route }) => {
   }
 
   const analysis = result?.analysis || result?.results?.analysis || result?.results || {};
+
+  // Create outfit object for ShareCard from detailed analysis
+  const outfitForShare = {
+    image_url: imageUri,
+    title: analysis.style_breakdown?.primary_category || 'Detailed Analysis',
+    style: analysis.style_breakdown,
+    colors: {
+      primary: analysis.color_analysis?.palette?.colors?.[0]?.name || 'Unknown',
+      primaryHex: analysis.color_analysis?.palette?.colors?.[0]?.hex,
+      secondary: (analysis.color_analysis?.palette?.colors || []).slice(1).map(c => c.name),
+      secondaryHex: (analysis.color_analysis?.palette?.colors || []).slice(1).map(c => c.hex),
+    },
+    quick_score_results: {
+      quick_insights: [
+        analysis.overall_impression?.text,
+        ...(analysis.fit_proportion?.analysis ? [analysis.fit_proportion.analysis] : []),
+      ].filter(Boolean),
+    },
+    occasion: analysis.occasions_suited?.[0],
+    overall_score: analysis.overall_impression?.vibe_score ? (analysis.overall_impression.vibe_score * 10) : null,
+  };
 
   // If analysis has no useful data (Claude call failed silently), treat as error
   const hasAnalysisData = !!(analysis.overall_impression || analysis.style_breakdown || analysis.suggestions);
@@ -148,19 +237,30 @@ const DetailedAnalysisScreen = ({ navigation, route }) => {
             </View>
           )}
 
-          {/* ── Photo thumbnail + save ── */}
+          {/* ── Photo thumbnail + save/share ── */}
           {imageUri && (
             <View style={styles.thumbnailCard}>
               <Image source={{ uri: imageUri }} style={styles.thumbnail} resizeMode="cover" />
-              <TouchableOpacity
-                style={[styles.saveBtn, saving && styles.saveBtnDisabled]}
-                onPress={handleSaveToLookbook}
-                disabled={saving}
-              >
-                <Text style={styles.saveBtnText}>
-                  {saving ? 'Saving…' : 'Save to Lookbook'}
-                </Text>
-              </TouchableOpacity>
+              <View style={styles.buttonRow}>
+                <TouchableOpacity
+                  style={[styles.btn, styles.saveBtnStyle, (saving || sharing) && styles.btnDisabled]}
+                  onPress={handleSaveToLookbook}
+                  disabled={saving || sharing}
+                >
+                  <Text style={styles.btnText}>
+                    {saving ? 'Saving…' : 'Save'}
+                  </Text>
+                </TouchableOpacity>
+                <TouchableOpacity
+                  style={[styles.btn, styles.shareBtnStyle, (saving || sharing) && styles.btnDisabled]}
+                  onPress={handleShare}
+                  disabled={saving || sharing}
+                >
+                  <Text style={styles.btnText}>
+                    {sharing ? 'Sharing…' : 'Share'}
+                  </Text>
+                </TouchableOpacity>
+              </View>
             </View>
           )}
 
@@ -259,6 +359,13 @@ const DetailedAnalysisScreen = ({ navigation, route }) => {
           )}
 
         </ScrollView>
+
+        {/* Off-screen share card — captured by view-shot on share tap */}
+        {imageUri && (
+          <View style={{ position: 'absolute', opacity: 0, pointerEvents: 'none' }}>
+            <ShareCard ref={shareCardRef} outfit={outfitForShare} />
+          </View>
+        )}
       </SafeAreaView>
     </ErrorBoundary>
   );
@@ -287,9 +394,12 @@ const styles = StyleSheet.create({
   errorSubtext: { fontSize: 14, color: COLORS.text?.secondary || '#757575', textAlign: 'center' },
   thumbnailCard:   { backgroundColor: '#FFFFFF', borderRadius: 16, overflow: 'hidden', marginBottom: 12, shadowColor: '#000', shadowOpacity: 0.06, shadowRadius: 8, shadowOffset: { width: 0, height: 2 }, elevation: 2 },
   thumbnail:       { width: '100%', height: 260 },
-  saveBtn:         { margin: 12, backgroundColor: COLORS.deepTeal || '#006D77', borderRadius: 10, paddingVertical: 12, alignItems: 'center' },
-  saveBtnDisabled: { opacity: 0.6 },
-  saveBtnText:     { color: '#FFFFFF', fontWeight: '600', fontSize: 15 },
+  buttonRow:       { flexDirection: 'row', gap: 10, padding: 12 },
+  btn:             { flex: 1, borderRadius: 10, paddingVertical: 12, alignItems: 'center', justifyContent: 'center' },
+  saveBtnStyle:    { backgroundColor: COLORS.deepTeal || '#006D77' },
+  shareBtnStyle:   { backgroundColor: COLORS.primary || '#FF8370', borderWidth: 1.5, borderColor: (COLORS.primary || '#FF8370') + '40' },
+  btnDisabled:     { opacity: 0.6 },
+  btnText:         { color: '#FFFFFF', fontWeight: '600', fontSize: 15 },
 });
 
 export default DetailedAnalysisScreen;

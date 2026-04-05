@@ -11,7 +11,7 @@ from typing import Dict, Any, Optional, List
 from datetime import datetime, timezone
 import json
 import base64
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
 
 from app.core.database import get_db
 from app.core.limiter import limiter
@@ -349,7 +349,7 @@ async def get_outfits(
 
 
 class SaveToLookbookRequest(BaseModel):
-    image_url: Optional[str] = None
+    image_url: Optional[str] = Field(None, max_length=2048)
     style: Optional[str] = None
     style_elements: Optional[List[str]] = []
     colors: Optional[List[Any]] = []  # accepts both strings and {name, hex} objects

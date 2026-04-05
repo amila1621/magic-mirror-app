@@ -12,13 +12,7 @@ import { COLORS } from '../constants/colors';
  * @param {object} style - Optional style override
  */
 const QuotaStatusBar = ({ featureType, used, limit, resetPeriod, isPremium, style }) => {
-  if (isPremium) {
-    return (
-      <View style={[styles.container, style]}>
-        <Text style={styles.premium}>Unlimited ✓</Text>
-      </View>
-    );
-  }
+  if (isPremium) return null;
 
   const remaining = Math.max(0, limit - used);
   const label = featureType ? featureType.replace(/_/g, ' ') : 'analyses';

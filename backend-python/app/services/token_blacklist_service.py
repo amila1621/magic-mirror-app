@@ -110,8 +110,8 @@ class TokenBlacklistService:
             if token_keys:
                 # Blacklist all tokens
                 for token_key in token_keys:
-                    await self.cache_service.set(token_key, "1", 3600)
-                
+                    await self.cache_service.set(token_key, "1", 7 * 24 * 3600)  # 7 days = max refresh token lifetime
+
                 # Clear the user tokens set
                 await self.cache_service.delete(user_tokens_key)
                 

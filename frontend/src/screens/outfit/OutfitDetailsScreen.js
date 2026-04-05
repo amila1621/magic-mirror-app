@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import {
   View,
   Text,
@@ -11,12 +11,16 @@ import {
   Modal,
 } from 'react-native';
 import { COLORS } from '../../constants/colors';
-import { BackIcon, HeartIcon, ShareIcon, ColorLensIcon, TrendingUpIcon, ChatIcon, FullBodyIcon } from '../../utils/MaterialIcons';
+import { BackIcon, HeartIcon, ShareIcon, TrendingUpIcon, ChatIcon, FullBodyIcon } from '../../utils/MaterialIcons';
 import outfitApi from '../../api/outfitApi';
+import analyzeApi from '../../api/analyzeApi';
 import { getCurrentBaseUrl } from '../../api/apiClient';
 import { AppHeader } from '../../components';
 import { AIChatModal } from '../../components/chat';
 import { transformOutfitData } from '../../utils/outfitDataTransformer';
+import { captureRef } from 'react-native-view-shot';
+import RNShare from 'react-native-share';
+import ShareCard from '../../components/ShareCard';
 
 const OutfitDetailsScreen = ({ route, navigation }) => {
   // Extract the outfitId from navigation params - support both 'id' and 'outfitId' for compatibility
@@ -29,6 +33,77 @@ const OutfitDetailsScreen = ({ route, navigation }) => {
   const [isFavorite, setIsFavorite] = useState(false);
   const [showTrendsModal, setShowTrendsModal] = useState(false);
   const [showChatModal, setShowChatModal] = useState(false);
+  const [sharing, setSharing] = useState(false);
+  const shareCardRef = useRef();
+
+  const buildShareText = (o) => {
+    const score =
+      o?.overall_score != null ? Math.round(o.overall_score) :
+      o?.quick_score_results?.scores?.overall?.value != null ? Math.round(o.quick_score_results.scores.overall.value) :
+      null;
+
+    const quote =
+      o?.overall_appeal?.flattering_assessment ||
+      o?.quick_score_results?.quick_insights?.[0] ||
+      o?.body_flattering?.proportions_assessment || '';
+
+    const styleCategory = o?.style?.category;
+    const occasion = o?.occasion || o?.style?.occasion;
+
+    // Build hashtags from available data
+    const hashtagSources = [
+      styleCategory,
+      occasion,
+      ...(o?.style?.elements || []).slice(0, 2),
+      ...(o?.tags || []).slice(0, 2).map(t => t?.name || t),
+    ];
+    const hashtags = hashtagSources
+      .filter(Boolean)
+      .map(s => `#${String(s).replace(/\s+/g, '')}`)
+      .concat(['#OOTD', '#MagicMirror', '#FashionAI'])
+      .slice(0, 8)
+      .join(' ');
+
+    let text = score != null ? `✨ Outfit rated ${score}/10` : '✨ Outfit of the day';
+    if (quote) text += `\n\nToday's my outfit ${quote}`;
+    text += `\n\n${hashtags}`;
+    return text;
+  };
+
+  const buildCaptionPayload = (o) => ({
+    score: o?.overall_score != null
+      ? Math.round(o.overall_score * 10) / 10
+      : o?.quick_score_results?.scores?.overall?.value ?? null,
+    style_category: o?.style?.category ?? null,
+    occasion: o?.occasion ?? o?.style?.occasion ?? null,
+    impression_text:
+      o?.overall_appeal?.flattering_assessment ||
+      o?.quick_score_results?.quick_insights?.[0] ||
+      o?.body_flattering?.proportions_assessment ||
+      null,
+    style_elements: (o?.style?.elements || []).slice(0, 3),
+    tones: [],
+    aesthetic_keywords: (o?.tags || []).slice(0, 3).map(t => t?.name || t).filter(Boolean),
+  });
+
+  const handleShare = async () => {
+    try {
+      setSharing(true);
+      const uri = await captureRef(shareCardRef, { format: 'png', quality: 0.9 });
+      let text;
+      try {
+        const result = await analyzeApi.generateCaption(buildCaptionPayload(outfit));
+        text = result.caption;
+      } catch {
+        text = buildShareText(outfit);
+      }
+      await RNShare.open({ url: uri, message: text, type: 'image/png' });
+    } catch (e) {
+      // user dismissed or captureRef failed — non-critical
+    } finally {
+      setSharing(false);
+    }
+  };
 
 
   useEffect(() => {
@@ -189,7 +264,7 @@ const OutfitDetailsScreen = ({ route, navigation }) => {
               <ChatIcon size={24} color={COLORS.white} />
             </TouchableOpacity>
             
-            <TouchableOpacity style={styles.actionButton}>
+            <TouchableOpacity style={styles.actionButton} onPress={handleShare} disabled={sharing}>
               <ShareIcon size={24} color={COLORS.white} />
             </TouchableOpacity>
           </View>
@@ -279,113 +354,74 @@ const OutfitDetailsScreen = ({ route, navigation }) => {
 
                 return (
                   <>
-                    {/* Overall Score (for saved outfits from quick/detailed analysis) */}
-                    {overallScore != null && (
-                      <View style={styles.insightItem}>
-                        <Text style={styles.insightSubtitle}>Overall Score</Text>
-                        <View style={styles.overallAssessmentContainer}>
-                          <Text style={[styles.overallAssessmentTitle, { fontSize: 32, color: COLORS.primary }]}>
-                            {typeof overallScore === 'number'
-                              ? (overallScore <= 1.0 ? (overallScore * 10).toFixed(1) : overallScore.toFixed(1))
-                              : overallScore}
-                            <Text style={{ fontSize: 16, color: COLORS.primary }}>/10</Text>
-                          </Text>
-                        </View>
-                      </View>
-                    )}
-
-                    {/* Color swatches from insights */}
-                    {insightColors.length > 0 && (
-                      <View style={styles.insightItem}>
-                        <Text style={styles.insightSubtitle}>Colors</Text>
-                        <View style={{ flexDirection: 'row', flexWrap: 'wrap', marginTop: 6 }}>
-                          {insightColors.map((color, idx) => (
-                            <View key={idx} style={{ flexDirection: 'row', alignItems: 'center', marginRight: 12, marginBottom: 6 }}>
-                              {/^#[0-9A-Fa-f]{6}$/.test(color?.hex || '') && (
-                                <View style={{ width: 14, height: 14, borderRadius: 7, backgroundColor: color.hex, marginRight: 4, borderWidth: 1, borderColor: 'rgba(0,0,0,0.1)' }} />
-                              )}
-                              <Text style={styles.insightText}>{color?.name || color}</Text>
-                            </View>
-                          ))}
-                        </View>
-                      </View>
-                    )}
-
-                    {/* Style Information */}
-                    {insightsData.style && (
-                      <View style={styles.insightItem}>
-                        <Text style={styles.insightSubtitle}>Style Details</Text>
-                        <View style={styles.insightContent}>
-                          {/* Overall Assessment from fit data */}
-                          {insightsData.fit?.overall_assessment && (
-                            <View style={styles.overallAssessmentContainer}>
-                              <Text style={styles.overallAssessmentTitle}>
-                                Overall Assessment
+                    {/* Vibe + Color swatches — single row */}
+                    {(overallScore != null || insightColors.length > 0) && (
+                      <View style={styles.scoreColorRow}>
+                        {/* Vibe */}
+                        {overallScore != null && (
+                          <View style={[styles.scoreCard, insightColors.length === 0 && { flex: 1 }]}>
+                            <Text style={styles.insightSubtitle}>Vibe</Text>
+                            <View style={styles.scoreValueContainer}>
+                              <Text style={styles.scoreValue}>
+                                {typeof overallScore === 'number'
+                                  ? (overallScore <= 1.0 ? (overallScore * 10).toFixed(1) : overallScore.toFixed(1))
+                                  : overallScore}
                               </Text>
-                              <Text style={styles.overallAssessmentText}>
-                                {insightsData.fit.overall_assessment}
-                              </Text>
+                              <Text style={styles.scoreUnit}>/10</Text>
                             </View>
-                          )}
+                          </View>
+                        )}
 
-                          {/* Fit Details */}
-                          {insightsData.fit && insightsData.fit.details && insightsData.fit.details.length > 0 && (
-                            <View style={styles.fitDetailsContainer}>
-                              <Text style={styles.insightLabel}>Fit Details</Text>
-                              {insightsData.fit.details.map((detail, idx) => (
-                                <Text key={idx} style={styles.fitDetailItem}>
-                                  • {detail}
-                                </Text>
+                        {/* Color swatches */}
+                        {insightColors.length > 0 && (
+                          <View style={[styles.colorsCard, overallScore == null && { flex: 1 }]}>
+                            <Text style={styles.insightSubtitle}>Colors</Text>
+                            <View style={{ flexDirection: 'row', flexWrap: 'wrap', marginTop: 4 }}>
+                              {insightColors.map((color, idx) => (
+                                <View key={idx} style={styles.colorSwatchRow}>
+                                  {/^#[0-9A-Fa-f]{6}$/.test(color?.hex || '') && (
+                                    <View style={[styles.colorDot, { backgroundColor: color.hex }]} />
+                                  )}
+                                  <Text style={styles.insightText}>{color?.name || color}</Text>
+                                </View>
                               ))}
                             </View>
-                          )}
-
-                          {/* Style Category */}
-                          {insightsData.style.category && (
-                            <Text style={styles.insightText}>
-                              <Text style={styles.insightLabel}>Category:</Text> {insightsData.style.category.replace(/_/g, ' ')}
-                            </Text>
-                          )}
-
-                          {/* Style Elements */}
-                          {insightsData.style.elements && insightsData.style.elements.length > 0 && (
-                            <View style={styles.styleElementsContainer}>
-                              <Text style={styles.insightLabel}>Elements:</Text>
-                              <View style={styles.styleElementsWrapper}>
-                                {insightsData.style.elements.map((element, idx) => (
-                                  <View key={idx} style={styles.styleElementBadge}>
-                                    <Text style={styles.styleElementText}>
-                                      {element.replace(/_/g, ' ')}
-                                    </Text>
-                                  </View>
-                                ))}
-                              </View>
-                            </View>
-                          )}
-
-                          {/* Occasion */}
-                          {insightsData.style.occasion && (
-                            <Text style={styles.insightText}>
-                              <Text style={styles.insightLabel}>Occasion:</Text> {insightsData.style.occasion.replace(/_/g, ' ')}
-                            </Text>
-                          )}
-
-                          {/* Formality */}
-                          {insightsData.style.formality && (
-                            <Text style={styles.insightText}>
-                              <Text style={styles.insightLabel}>Formality:</Text> {insightsData.style.formality}
-                            </Text>
-                          )}
-
-                          {/* Legacy fields for backward compatibility */}
-                          {insightsData.style.vibe && !insightsData.style.elements && (
-                            <Text style={styles.insightText}>
-                              <Text style={styles.insightLabel}>Vibe:</Text> {insightsData.style.vibe}
-                            </Text>
-                          )}
-                        </View>
+                          </View>
+                        )}
                       </View>
                     )}
+
+                    {/* Style Elements + Perfect For */}
+                    {(insightsData.style?.elements?.length > 0 || insightsData.occasion_analysis?.suitable_occasions?.length > 0) && (
+                      <View style={styles.elementsCard}>
+                        {insightsData.style?.elements?.length > 0 && (
+                          <>
+                            <Text style={styles.insightSubtitle}>Elements</Text>
+                            <View style={{ marginTop: 4 }}>
+                              {insightsData.style.elements.map((element, idx) => (
+                                <View key={idx} style={{ flexDirection: 'row', alignItems: 'center', marginBottom: 4 }}>
+                                  <Text style={[styles.insightText, { color: COLORS.primary, marginRight: 6 }]}>•</Text>
+                                  <Text style={styles.insightText}>{element.replace(/_/g, ' ')}</Text>
+                                </View>
+                              ))}
+                            </View>
+                          </>
+                        )}
+                        {insightsData.occasion_analysis?.suitable_occasions?.length > 0 && (
+                          <>
+                            <Text style={[styles.insightSubtitle, { marginTop: insightsData.style?.elements?.length > 0 ? 12 : 0 }]}>Perfect For</Text>
+                            <View style={{ flexDirection: 'row', flexWrap: 'wrap', marginTop: 4, gap: 6 }}>
+                              {insightsData.occasion_analysis.suitable_occasions.map((occ, i) => (
+                                <View key={i} style={{ backgroundColor: COLORS.primary + '15', paddingHorizontal: 10, paddingVertical: 5, borderRadius: 12, borderWidth: 1, borderColor: COLORS.primary + '30' }}>
+                                  <Text style={{ fontSize: 12, color: COLORS.primary }}>{occ}</Text>
+                                </View>
+                              ))}
+                            </View>
+                          </>
+                        )}
+                      </View>
+                    )}
+
                     
 
                     {/* Overall Impression (from Detailed Analysis / Claude) */}
@@ -417,36 +453,29 @@ const OutfitDetailsScreen = ({ route, navigation }) => {
                       </View>
                     )}
 
-                    {/* Occasions Suited (from Detailed Analysis) */}
-                    {insightsData.occasions_suited && insightsData.occasions_suited.length > 0 && (
-                      <View style={styles.insightItem}>
-                        <Text style={styles.insightSubtitle}>Perfect For</Text>
-                        <View style={{ flexDirection: 'row', flexWrap: 'wrap', marginTop: 6, gap: 6 }}>
-                          {insightsData.occasions_suited.map((occ, i) => (
-                            <View key={i} style={{ backgroundColor: COLORS.primary + '15', paddingHorizontal: 10, paddingVertical: 5, borderRadius: 12, borderWidth: 1, borderColor: COLORS.primary + '30' }}>
-                              <Text style={{ fontSize: 12, color: COLORS.primary }}>{occ}</Text>
-                            </View>
-                          ))}
-                        </View>
-                      </View>
-                    )}
 
                     {/* Style Assessment (from _build_outfit_insights backend format) */}
                     {insightsData.style_assessment && (
-                      <View style={styles.insightItem}>
+                      <View style={styles.elementsCard}>
                         <Text style={styles.insightSubtitle}>Style Assessment</Text>
-                        <View style={styles.insightContent}>
+                        <View style={{ marginTop: 4 }}>
                           {insightsData.style_assessment.primary_style && (
-                            <Text style={styles.insightText}>
-                              <Text style={styles.insightLabel}>Style: </Text>
-                              {insightsData.style_assessment.primary_style.replace(/_/g, ' ')}
-                            </Text>
+                            <View style={{ flexDirection: 'row', alignItems: 'center', marginBottom: 4 }}>
+                              <Text style={[styles.insightText, { color: COLORS.primary, marginRight: 6 }]}>•</Text>
+                              <Text style={styles.insightText}>
+                                <Text style={styles.insightLabel}>Style: </Text>
+                                {insightsData.style_assessment.primary_style.replace(/_/g, ' ')}
+                              </Text>
+                            </View>
                           )}
                           {insightsData.style_assessment.style_notes && (
-                            <Text style={styles.insightText}>
-                              <Text style={styles.insightLabel}>Notes: </Text>
-                              {insightsData.style_assessment.style_notes}
-                            </Text>
+                            <View style={{ flexDirection: 'row', alignItems: 'flex-start', marginBottom: 4 }}>
+                              <Text style={[styles.insightText, { color: COLORS.primary, marginRight: 6 }]}>•</Text>
+                              <Text style={[styles.insightText, { flex: 1 }]}>
+                                <Text style={styles.insightLabel}>Notes: </Text>
+                                {insightsData.style_assessment.style_notes}
+                              </Text>
+                            </View>
                           )}
                           {insightsData.style_assessment.style_confidence != null && (
                             <View style={styles.harmonyContainer}>
@@ -816,16 +845,13 @@ const OutfitDetailsScreen = ({ route, navigation }) => {
             if (combined.length === 0) return null;
 
             return (
-              <View style={styles.overallAppealCard}>
-                <View style={styles.cardHeader}>
-                  <Text style={styles.cardTitle}>Style Suggestions</Text>
-                </View>
-                <View style={styles.cardPositives}>
+              <View style={[styles.elementsCard, { alignSelf: 'stretch' }]}>
+                <Text style={styles.insightSubtitle}>Style Suggestions</Text>
+                <View style={{ marginTop: 4 }}>
                   {combined.map((tip, index) => (
-                    <View key={index} style={[styles.cardPositiveItem, { paddingBottom: 8 }]}>
-                      <Text style={[styles.cardPositiveText, { color: COLORS.text.primary }]}>
-                        {tip}
-                      </Text>
+                    <View key={index} style={{ flexDirection: 'row', alignItems: 'flex-start', marginBottom: 8 }}>
+                      <Text style={[styles.insightText, { color: COLORS.primary, marginRight: 6 }]}>•</Text>
+                      <Text style={[styles.insightText, { flex: 1 }]}>{tip}</Text>
                     </View>
                   ))}
                 </View>
@@ -905,153 +931,6 @@ const OutfitDetailsScreen = ({ route, navigation }) => {
           )}
         </View>
       </ScrollView>
-
-      {/* Color Analysis Modal */}
-      <Modal
-        visible={false}
-        animationType="slide"
-        presentationStyle="pageSheet"
-        onRequestClose={() => {}}
-      >
-        <SafeAreaView style={styles.modalContainer}>
-          <View style={[styles.modalHeader, styles.colorModalHeader]}>
-            <TouchableOpacity 
-              style={styles.modalBackButton}
-              onPress={() => {}}
-            >
-              <BackIcon size={24} color={COLORS.white} />
-            </TouchableOpacity>
-            
-            <View style={styles.modalHeaderCenter}>
-              <View style={styles.modalIconContainer}>
-                <ColorLensIcon size={24} color={COLORS.white} />
-              </View>
-              <Text style={styles.modalTitle}>Color Analysis</Text>
-            </View>
-            
-            <TouchableOpacity 
-              style={styles.modalCloseButton}
-              onPress={() => {}}
-            >
-              <Text style={styles.modalCloseText}>✕</Text>
-            </TouchableOpacity>
-          </View>
-          
-          <ScrollView contentContainerStyle={styles.modalContent}>
-            {(() => {
-              let insightsData = outfit.insights;
-              if (typeof insightsData === 'string') {
-                try {
-                  insightsData = JSON.parse(insightsData);
-                } catch (e) {
-                  console.log('Error parsing insights JSON:', e);
-                }
-              }
-              
-              return insightsData.colors ? (
-                <View style={styles.enhancedModalContent}>
-                  {/* Color Harmony Section */}
-                  {(insightsData.colors.harmony_rating || insightsData.colors.harmony) && (
-                    <View style={styles.harmonySection}>
-                      <View style={styles.harmonySectionHeader}>
-                        <Text style={styles.harmonySectionTitle}>Color Harmony Score</Text>
-                        <View style={styles.harmonyScoreContainer}>
-                          <Text style={styles.harmonyScoreText}>
-                            {Math.round((insightsData.colors.harmony_rating || insightsData.colors.harmony) * 100)}%
-                          </Text>
-                        </View>
-                      </View>
-                      <View style={styles.harmonyProgressContainer}>
-                        <View style={styles.harmonyProgressTrack}>
-                          <View 
-                            style={[
-                              styles.harmonyProgressBar, 
-                              { width: `${(insightsData.colors.harmony_rating || insightsData.colors.harmony) * 100}%` }
-                            ]} 
-                          />
-                        </View>
-                      </View>
-                      {insightsData.colors.harmony_assessment && (
-                        <View style={styles.harmonyAssessmentCard}>
-                          <Text style={styles.harmonyAssessmentTitle}>Assessment</Text>
-                          <Text style={styles.harmonyAssessmentText}>
-                            {insightsData.colors.harmony_assessment}
-                          </Text>
-                        </View>
-                      )}
-                    </View>
-                  )}
-                  
-                  {/* Color Palette Section */}
-                  <View style={styles.colorPaletteSection}>
-                    <Text style={styles.sectionTitle}>Color Palette</Text>
-                    
-                    {/* Primary Color */}
-                    {insightsData.colors.primary && (
-                      <View style={styles.colorCard}>
-                        <View style={styles.colorCardHeader}>
-                          <Text style={styles.colorCardTitle}>Primary Color</Text>
-                        </View>
-                        <View style={styles.colorCardContent}>
-                          <View 
-                            style={[
-                              styles.colorPreviewLarge, 
-                              {backgroundColor: insightsData.colors.primary}
-                            ]} 
-                          />
-                          <View style={styles.colorInfo}>
-                            <Text style={styles.colorName}>{insightsData.colors.primary}</Text>
-                            <Text style={styles.colorDescription}>Main color of the outfit</Text>
-                          </View>
-                        </View>
-                      </View>
-                    )}
-                    
-                    {/* Secondary Colors */}
-                    {insightsData.colors.secondary && insightsData.colors.secondary.length > 0 && (
-                      <View style={styles.colorCard}>
-                        <View style={styles.colorCardHeader}>
-                          <Text style={styles.colorCardTitle}>Secondary Colors</Text>
-                          <Text style={styles.colorCount}>
-                            {insightsData.colors.secondary.length} color{insightsData.colors.secondary.length !== 1 ? 's' : ''}
-                          </Text>
-                        </View>
-                        <View style={styles.secondaryColorsGrid}>
-                          {insightsData.colors.secondary.map((color, idx) => (
-                            <View key={idx} style={styles.secondaryColorCard}>
-                              <View 
-                                style={[
-                                  styles.colorPreviewMedium, 
-                                  {backgroundColor: color}
-                                ]} 
-                              />
-                              <Text style={styles.secondaryColorName}>{color}</Text>
-                            </View>
-                          ))}
-                        </View>
-                      </View>
-                    )}
-                    
-                    {/* Color Palette Info */}
-                    {insightsData.colors.palette && (
-                      <View style={styles.paletteInfoCard}>
-                        <Text style={styles.paletteInfoTitle}>Palette Type</Text>
-                        <Text style={styles.paletteInfoText}>{insightsData.colors.palette}</Text>
-                      </View>
-                    )}
-                  </View>
-                </View>
-              ) : (
-                <View style={styles.noDataContainer}>
-                  <ColorLensIcon size={48} color={COLORS.lightGray} />
-                  <Text style={styles.noDataText}>No color analysis data available</Text>
-                  <Text style={styles.noDataSubtext}>Color analysis will appear here once available</Text>
-                </View>
-              );
-            })()}
-          </ScrollView>
-        </SafeAreaView>
-      </Modal>
 
       {/* Trends Analysis Modal */}
       <Modal
@@ -1187,6 +1066,13 @@ const OutfitDetailsScreen = ({ route, navigation }) => {
         outfitId={outfitIdentifier}
         outfitData={outfit}
       />
+
+      {/* Off-screen share card — captured by view-shot on share tap */}
+      {outfit && (
+        <View style={{ position: 'absolute', opacity: 0, pointerEvents: 'none' }}>
+          <ShareCard ref={shareCardRef} outfit={outfit} />
+        </View>
+      )}
     </SafeAreaView>
   );
 };
@@ -1356,6 +1242,66 @@ const styles = StyleSheet.create({
   },
   insightItem: {
     marginBottom: 16,
+  },
+  scoreColorRow: {
+    flexDirection: 'row',
+    gap: 10,
+    marginBottom: 16,
+    alignItems: 'stretch',
+  },
+  scoreCard: {
+    backgroundColor: COLORS.primary + '10',
+    borderRadius: 10,
+    padding: 12,
+    alignItems: 'center',
+    justifyContent: 'center',
+    minWidth: 110,
+  },
+  scoreValueContainer: {
+    flexDirection: 'row',
+    alignItems: 'flex-end',
+    marginTop: 4,
+  },
+  scoreValue: {
+    fontSize: 36,
+    fontWeight: '700',
+    color: COLORS.primary,
+    lineHeight: 40,
+  },
+  scoreUnit: {
+    fontSize: 15,
+    color: COLORS.primary,
+    fontWeight: '500',
+    marginBottom: 4,
+    marginLeft: 2,
+  },
+  colorsCard: {
+    flex: 1,
+    backgroundColor: COLORS.primary + '08',
+    borderRadius: 10,
+    padding: 12,
+  },
+  elementsCard: {
+    alignSelf: 'flex-start',
+    minWidth: 110,
+    backgroundColor: COLORS.primary + '08',
+    borderRadius: 10,
+    padding: 12,
+    marginBottom: 10,
+  },
+  colorSwatchRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    marginRight: 10,
+    marginBottom: 6,
+  },
+  colorDot: {
+    width: 14,
+    height: 14,
+    borderRadius: 7,
+    marginRight: 5,
+    borderWidth: 1,
+    borderColor: 'rgba(0,0,0,0.1)',
   },
   insightSubtitle: {
     fontSize: 16,

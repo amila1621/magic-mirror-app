@@ -3,6 +3,7 @@ import { persist } from 'zustand/middleware';
 import secureZustandStorage from '../../utils/secureZustandStorage';
 import Logger from '../../utils/logger';
 import useQuotaStore from './quotaStore';
+import Purchases from 'react-native-purchases';
 
 // Create auth store with persistence
 const useAuthStore = create(
@@ -51,8 +52,12 @@ const useAuthStore = create(
         // Sync subscription tier to quota store
         const tier = user?.is_premium ? 'premium' : 'free';
         useQuotaStore.getState().updateSubscriptionTier(tier);
+
+        if (mappedUser?.id) {
+          Purchases.logIn(String(mappedUser.id)).catch(() => {});
+        }
       },
-      
+
       loginFailure: (error) => set({ 
         isLoading: false, 
         error 
@@ -76,6 +81,8 @@ const useAuthStore = create(
           token: null,
           refreshToken: null,
         });
+
+        Purchases.logOut().catch(() => {});
       },
       
       registerStart: () => set({ 

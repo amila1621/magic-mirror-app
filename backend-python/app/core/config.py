@@ -81,6 +81,12 @@ class Settings(BaseSettings):
     STRIPE_PRICE_MONTHLY: Optional[str] = None
     STRIPE_PRICE_ANNUAL: Optional[str] = None
 
+    # RevenueCat
+    REVENUECAT_WEBHOOK_SECRET: str = ""
+
+    # Unsplash
+    UNSPLASH_ACCESS_KEY: str = Field(default="", description="Unsplash API access key")
+
     # Google OAuth Client IDs
     GOOGLE_CLIENT_ID_IOS: str = Field(default="", description="Google OAuth client ID for iOS")
     GOOGLE_CLIENT_ID_ANDROID: str = Field(default="", description="Google OAuth client ID for Android")

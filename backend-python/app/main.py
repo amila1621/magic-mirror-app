@@ -17,7 +17,7 @@ from jinja2 import Environment, FileSystemLoader, select_autoescape
 from app.core.config import get_settings
 from app.core.database import engine, create_db_and_tables
 from app.core.cache_middleware import cache_lifespan, setup_cache_middleware
-from app.api.routes import auth, users, outfits, wardrobe, health, system, analyze, insights, subscriptions, chat
+from app.api.routes import auth, users, outfits, wardrobe, health, system, analyze, insights, subscriptions, chat, proxy
 from app.api.dependencies.auth import get_current_user
 from slowapi import _rate_limit_exceeded_handler
 from slowapi.errors import RateLimitExceeded
@@ -150,6 +150,13 @@ app.include_router(
     chat.router,
     prefix=f"{settings.API_V1_STR}/chat",
     tags=["Chat"]
+)
+
+# Add Unsplash proxy routes (keeps API key server-side, off the mobile bundle)
+app.include_router(
+    proxy.router,
+    prefix=f"{settings.API_V1_STR}/proxy/unsplash",
+    tags=["Proxy"]
 )
 
 # Add single user route for compatibility with frontend

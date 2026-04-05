@@ -26,6 +26,22 @@
       },
       "ios": {
         "resourceClass": "m1-medium"
+      },
+      "prebuildCommand": "printf 'API_BASE_URL=%s\\nFALLBACK_API_URL_1=%s\\nFALLBACK_API_URL_2=%s\\nLOCAL_NETWORK_URL_1=%s\\nLOCAL_NETWORK_URL_2=%s\\nAWS_PRIMARY_URL=%s\\nAWS_SECONDARY_URL=%s\\nNODE_ENV=%s\\nGOOGLE_WEB_CLIENT_ID=%s\\nGOOGLE_IOS_CLIENT_ID=%s\\nGOOGLE_ANDROID_CLIENT_ID=%s\\nREVENUECAT_IOS_KEY=%s\\nREVENUECAT_ANDROID_KEY=%s\\n' \"$API_BASE_URL\" \"$FALLBACK_API_URL_1\" \"$FALLBACK_API_URL_2\" \"$LOCAL_NETWORK_URL_1\" \"$LOCAL_NETWORK_URL_2\" \"$AWS_PRIMARY_URL\" \"$AWS_SECONDARY_URL\" \"$NODE_ENV\" \"$GOOGLE_WEB_CLIENT_ID\" \"$GOOGLE_IOS_CLIENT_ID\" \"$GOOGLE_ANDROID_CLIENT_ID\" \"$REVENUECAT_IOS_KEY\" \"$REVENUECAT_ANDROID_KEY\" > .env",
+      "env": {
+        "API_BASE_URL": "https://api.magicmirror.live/api/v1",
+        "FALLBACK_API_URL_1": "https://api.magicmirror.live/api/v1",
+        "FALLBACK_API_URL_2": "https://api.magicmirror.live/api/v1",
+        "LOCAL_NETWORK_URL_1": "https://api.magicmirror.live/api/v1",
+        "LOCAL_NETWORK_URL_2": "https://api.magicmirror.live/api/v1",
+        "AWS_PRIMARY_URL": "https://api.magicmirror.live/api/v1",
+        "AWS_SECONDARY_URL": "https://api.magicmirror.live/api/v1",
+        "NODE_ENV": "production",
+        "GOOGLE_WEB_CLIENT_ID": "409596592529-qsho3b4thhckvjkcirdge428gtb00307.apps.googleusercontent.com",
+        "GOOGLE_IOS_CLIENT_ID": "409596592529-uu0u0s9ja5nl0hp0mvee9upocpb38fhu.apps.googleusercontent.com",
+        "GOOGLE_ANDROID_CLIENT_ID": "409596592529-03g39tl4asbdg8439k4r9vf5d4efaftp.apps.googleusercontent.com",
+        "REVENUECAT_IOS_KEY": "test_ApMubDtyeDbDpBrRPlaYCymKpIe",
+        "REVENUECAT_ANDROID_KEY": "goog_nULegybJXGoIDWVlpMBqAyszLbd"
       }
     }
   },

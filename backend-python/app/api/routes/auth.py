@@ -210,6 +210,7 @@ async def refresh_token(
     summary="User logout",
     description="Logout current user (invalidate tokens)"
 )
+@limiter.limit("10/minute")
 async def logout(
     request: Request,
     logout_data: LogoutRequest = LogoutRequest(),

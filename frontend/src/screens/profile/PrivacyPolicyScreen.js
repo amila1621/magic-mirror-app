@@ -7,40 +7,51 @@ import {
   TouchableOpacity,
   ScrollView
 } from 'react-native';
+import { MaterialCommunityIcons } from '@expo/vector-icons';
 import { COLORS } from '../../constants/colors';
 import { BackIcon } from '../../utils/MaterialIcons';
 import { AppHeader } from '../../components/common';
 
+const SectionTitle = ({ icon, children }) => (
+  <View style={styles.sectionHeader}>
+    <MaterialCommunityIcons name={icon} size={20} color={COLORS.primary} style={styles.sectionIcon} />
+    <Text style={styles.sectionTitle}>{children}</Text>
+  </View>
+);
+
 const PrivacyPolicyScreen = ({ navigation }) => {
   return (
     <SafeAreaView style={styles.container}>
-      
+
       <AppHeader
         title="Privacy Policy"
         onBackPress={() => navigation.goBack()}
         backgroundColor={COLORS.primary}
       />
-    
+
 
       <ScrollView contentContainerStyle={styles.content}>
         <Text style={styles.lastUpdated}>Last updated: March 2026</Text>
-        
+
         <View style={styles.highlightBox}>
-          <Text style={styles.highlightTitle}>🔒 Privacy-First Design</Text>
+          <View style={styles.sectionHeader}>
+            <MaterialCommunityIcons name="shield-check-outline" size={20} color={COLORS.primary} style={styles.sectionIcon} />
+            <Text style={styles.highlightTitle}>Privacy-First Design</Text>
+          </View>
           <Text style={styles.highlightText}>
-            Your photos stay on your device. We built Fashion Insight App with privacy as our foundation - your images are stored locally and only analysis data is processed on our servers.
+            Your photos stay on your device. We built Magic Mirror with privacy as our foundation - your images are stored locally and only analysis data is processed on our servers.
           </Text>
         </View>
 
         <View style={styles.section}>
-          <Text style={styles.sectionTitle}>Our Privacy Promise</Text>
+          <SectionTitle icon="hand-heart-outline">Our Privacy Promise</SectionTitle>
           <Text style={styles.sectionText}>
-            Fashion Insight App is built with a privacy-first architecture. We respect your privacy and are committed to protecting your personal data through innovative local-first technology that keeps your photos secure on your device while still providing powerful AI analysis.
+            Magic Mirror is built with a privacy-first architecture. We respect your privacy and are committed to protecting your personal data through innovative local-first technology that keeps your photos secure on your device while still providing powerful AI analysis.
           </Text>
         </View>
 
         <View style={styles.section}>
-          <Text style={styles.sectionTitle}>Information We Collect</Text>
+          <SectionTitle icon="clipboard-list-outline">Information We Collect</SectionTitle>
           <Text style={styles.sectionText}>
             We may collect, use, store and transfer different kinds of personal data about you which we have grouped together as follows:
           </Text>
@@ -62,7 +73,7 @@ const PrivacyPolicyScreen = ({ navigation }) => {
         </View>
 
         <View style={styles.section}>
-          <Text style={styles.sectionTitle}>How We Use Your Information</Text>
+          <SectionTitle icon="cog-outline">How We Use Your Information</SectionTitle>
           <Text style={styles.sectionText}>
             We will only use your personal data when the law allows us to. Most commonly, we will use your personal data in the following circumstances:
           </Text>
@@ -84,11 +95,11 @@ const PrivacyPolicyScreen = ({ navigation }) => {
         </View>
 
         <View style={styles.section}>
-          <Text style={styles.sectionTitle}>📱 How We Handle Your Photos (Local-First)</Text>
+          <SectionTitle icon="image-outline">How We Handle Your Photos (Local-First)</SectionTitle>
           <Text style={styles.sectionText}>
             Your photos are your property and stay on your device. Here's exactly how our privacy-first system works:
           </Text>
-          
+
           <Text style={styles.subSectionTitle}>Photo Storage:</Text>
           <View style={styles.bulletPoint}>
             <Text style={styles.bulletText}>• Photos are stored exclusively on your device in a private, encrypted directory</Text>
@@ -97,7 +108,7 @@ const PrivacyPolicyScreen = ({ navigation }) => {
             <Text style={styles.bulletText}>• Maximum 500MB local storage with automatic cleanup of oldest photos</Text>
           </View>
           <View style={styles.bulletPoint}>
-            <Text style={styles.bulletText}>• Other apps cannot access your Fashion Insight photos</Text>
+            <Text style={styles.bulletText}>• Other apps cannot access your Magic Mirror photos</Text>
           </View>
           <View style={styles.bulletPoint}>
             <Text style={styles.bulletText}>• You can delete photos anytime from your device</Text>
@@ -125,7 +136,7 @@ const PrivacyPolicyScreen = ({ navigation }) => {
         </View>
 
         <View style={styles.section}>
-          <Text style={styles.sectionTitle}>🛡️ Technical Privacy Safeguards</Text>
+          <SectionTitle icon="lock-outline">Technical Privacy Safeguards</SectionTitle>
           <Text style={styles.sectionText}>
             We've implemented multiple layers of protection:
           </Text>
@@ -147,16 +158,16 @@ const PrivacyPolicyScreen = ({ navigation }) => {
         </View>
 
         <View style={styles.section}>
-          <Text style={styles.sectionTitle}>Data Security</Text>
+          <SectionTitle icon="shield-lock-outline">Data Security</SectionTitle>
           <Text style={styles.sectionText}>
-            We have put in place appropriate security measures to prevent your personal data from being accidentally lost, 
-            used or accessed in an unauthorised way, altered or disclosed. We limit access to your personal data to those 
+            We have put in place appropriate security measures to prevent your personal data from being accidentally lost,
+            used or accessed in an unauthorised way, altered or disclosed. We limit access to your personal data to those
             employees, agents, contractors and other third parties who have a business need to know.
           </Text>
         </View>
 
         <View style={styles.section}>
-          <Text style={styles.sectionTitle}>📊 Data Retention & Storage</Text>
+          <SectionTitle icon="database-clock-outline">Data Retention & Storage</SectionTitle>
           <Text style={styles.sectionText}>
             We believe in data minimization and user control:
           </Text>
@@ -175,11 +186,11 @@ const PrivacyPolicyScreen = ({ navigation }) => {
         </View>
 
         <View style={styles.section}>
-          <Text style={styles.sectionTitle}>🎛️ Your Privacy Rights & Controls</Text>
+          <SectionTitle icon="account-check-outline">Your Privacy Rights & Controls</SectionTitle>
           <Text style={styles.sectionText}>
             You have complete control over your data. Under data protection laws, you have the right to:
           </Text>
-          
+
           <Text style={styles.subSectionTitle}>Immediate Controls (No Request Needed):</Text>
           <View style={styles.bulletPoint}>
             <Text style={styles.bulletText}>• Delete photos from your device anytime</Text>
@@ -210,7 +221,7 @@ const PrivacyPolicyScreen = ({ navigation }) => {
         </View>
 
         <View style={styles.section}>
-          <Text style={styles.sectionTitle}>🔗 Third-Party Services</Text>
+          <SectionTitle icon="link-variant">Third-Party Services</SectionTitle>
           <Text style={styles.sectionText}>
             We use select third-party services to provide AI analysis while maintaining privacy:
           </Text>
@@ -229,15 +240,15 @@ const PrivacyPolicyScreen = ({ navigation }) => {
         </View>
 
         <View style={styles.section}>
-          <Text style={styles.sectionTitle}>Changes to Privacy Policy</Text>
+          <SectionTitle icon="file-document-edit-outline">Changes to Privacy Policy</SectionTitle>
           <Text style={styles.sectionText}>
-            We may update our Privacy Policy from time to time. We will notify you of any changes by posting the new 
+            We may update our Privacy Policy from time to time. We will notify you of any changes by posting the new
             Privacy Policy on this page and updating the "Last updated" date.
           </Text>
         </View>
 
         <View style={styles.section}>
-          <Text style={styles.sectionTitle}>Contact Us</Text>
+          <SectionTitle icon="email-outline">Contact Us</SectionTitle>
           <Text style={styles.sectionText}>
             If you have any questions about this Privacy Policy, please contact us at:
           </Text>
@@ -285,11 +296,19 @@ const styles = StyleSheet.create({
   section: {
     marginBottom: 24,
   },
+  sectionHeader: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    marginBottom: 12,
+  },
+  sectionIcon: {
+    marginRight: 8,
+  },
   sectionTitle: {
     fontSize: 18,
     fontWeight: '600',
     color: COLORS.text.primary,
-    marginBottom: 12,
+    flex: 1,
   },
   sectionText: {
     fontSize: 14,
@@ -314,8 +333,8 @@ const styles = StyleSheet.create({
   },
   highlightBox: {
     backgroundColor: COLORS.primary + '15',
-    borderLeftWidth: 4,
-    borderLeftColor: COLORS.primary,
+    borderWidth: 1,
+    borderColor: COLORS.primary,
     padding: 16,
     marginBottom: 20,
     borderRadius: 8,
@@ -324,7 +343,7 @@ const styles = StyleSheet.create({
     fontSize: 16,
     fontWeight: '700',
     color: COLORS.primary,
-    marginBottom: 8,
+    flex: 1,
   },
   highlightText: {
     fontSize: 14,

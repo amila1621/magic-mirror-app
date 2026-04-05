@@ -183,21 +183,26 @@ async def _send_with_attachment(
     attachment_content_type: str,
 ) -> None:
     """Low-level send helper that attaches a single file."""
+    import tempfile
+    import os
     from fastapi_mail import FastMail, MessageSchema
-    message = MessageSchema(
-        subject=subject,
-        recipients=recipients,
-        body=html,
-        subtype="html",
-        attachments=[
-            {
-                "file": attachment_bytes,
-                "filename": attachment_filename,
-                "content-type": attachment_content_type,
-            }
-        ],
-    )
-    await FastMail(_conf()).send_message(message)
+
+    # fastapi_mail requires a file path, not raw bytes
+    with tempfile.NamedTemporaryFile(delete=False, suffix=os.path.splitext(attachment_filename)[1]) as tmp:
+        tmp.write(attachment_bytes)
+        tmp_path = tmp.name
+
+    try:
+        message = MessageSchema(
+            subject=subject,
+            recipients=recipients,
+            body=html,
+            subtype="html",
+            attachments=[tmp_path],
+        )
+        await FastMail(_conf()).send_message(message)
+    finally:
+        os.unlink(tmp_path)
 
 
 async def send_data_export_email(email: str, name: str, export_data: dict) -> bool:

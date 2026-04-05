@@ -478,7 +478,7 @@ const HomeScreen = ({ navigation }) => {
               description: descriptionText || outfit.analysis_summary || 'Saved for inspiration',
               thumbnail_url: outfit.thumbnail_url || null,
               matchScore: insights.overall_score
-                ? Math.round(insights.overall_score * 100)
+                ? Math.round(insights.overall_score * 10)
                 : (outfit.match_score || Math.floor(Math.random() * 30) + 70),
               created_at: outfit.created_at || new Date().toISOString(),
               isSaved: true
