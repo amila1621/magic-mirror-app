@@ -15,6 +15,7 @@ class UserRegister(BaseModel):
     phone_number: Optional[str] = Field(None, max_length=20, description="Phone number")
     preferred_language: str = Field(default="en", max_length=10, description="Preferred language")
     preferred_currency: str = Field(default="USD", max_length=10, description="Preferred currency")
+    gender: Optional[str] = Field(None, max_length=50, description="Gender")
 
     model_config = ConfigDict(
         json_schema_extra={

@@ -752,14 +752,26 @@ const HomeScreen = ({ navigation }) => {
       height: 44,
       width: 44,
       borderRadius: 22,
-      backgroundColor: theme.mint,
+      backgroundColor: theme.white,
+      borderColor: theme.primary,
+      borderWidth: 1,
       justifyContent: 'center',
       alignItems: 'center',
+      shadowColor: '#000',
+      shadowOffset: { width: 0, height: 4 },
+      shadowOpacity: 0.15,
+      shadowRadius: 8,
+      elevation: 6,
+    },
+    avatarImage: {
+      height: 44,
+      width: 44,
+      borderRadius: 22,
     },
     avatarText: {
       fontSize: 18,
       fontWeight: 'bold',
-      color: theme.deepTeal,
+      color: theme.white,
     },
     quickActionsTitle: {
       fontSize: 20,
@@ -910,13 +922,29 @@ const HomeScreen = ({ navigation }) => {
               }]}>Hello, {profile?.name || 'Fashion Lover'}!</Text>
               <Text style={dynamicStyles.subGreeting}>Let's explore your style today</Text>
             </View>
-            <TouchableOpacity 
+            <TouchableOpacity
               style={styles.profileButton}
               onPress={() => navigation.navigate(SCREENS.PROFILE)}
             >
-              <View style={dynamicStyles.avatar}>
-                <Text style={dynamicStyles.avatarText}>{profile?.name?.charAt(0) || 'U'}</Text>
-              </View>
+              {profile?.avatarEmoji ? (
+                <View style={dynamicStyles.avatar}>
+                  <Text style={styles.avatarEmoji}>{profile.avatarEmoji}</Text>
+                </View>
+              ) : profile?.profileImage ? (
+                <Image source={{ uri: profile.profileImage }} style={dynamicStyles.avatarImage} />
+              ) : (
+                <View style={dynamicStyles.avatar}>
+                  {profile?.gender === 'male' ? (
+                    <Text style={styles.avatarEmoji}>🔥</Text>
+                  ) : profile?.gender === 'female' ? (
+                    <Text style={styles.avatarEmoji}>❤️</Text>
+                  ) : profile?.gender === 'other' ? (
+                    <Text style={styles.avatarEmoji}>⭐</Text>
+                  ) : (
+                    <Text style={dynamicStyles.avatarText}>{profile?.name?.charAt(0) || 'U'}</Text>
+                  )}
+                </View>
+              )}
             </TouchableOpacity>
           </View>
           
@@ -1210,14 +1238,22 @@ const styles = StyleSheet.create({
     height: 44,
     width: 44,
     borderRadius: 22,
-    backgroundColor: LIGHT_THEME.mint,
+    backgroundColor: LIGHT_THEME.primary,
     justifyContent: 'center',
     alignItems: 'center',
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 4 },
+    shadowOpacity: 0.15,
+    shadowRadius: 8,
+    elevation: 6,
   },
   avatarText: {
     fontSize: 18,
     fontWeight: 'bold',
-    color: LIGHT_THEME.deepTeal,
+    color: LIGHT_THEME.white,
+  },
+  avatarEmoji: {
+    fontSize: 26,
   },
   premiumBanner: {
     flexDirection: 'row',

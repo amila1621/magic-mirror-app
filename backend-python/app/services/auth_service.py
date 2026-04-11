@@ -56,6 +56,7 @@ class AuthService:
             phone_number=user_data.phone_number,
             preferred_language=user_data.preferred_language,
             preferred_currency=user_data.preferred_currency,
+            gender=user_data.gender,
             provider="email",
             is_active=True,
             privacy_settings={

@@ -162,6 +162,38 @@ services:
     networks:
       - fashion_network
 
+  # Admin API (loopback only — accessed via SSH tunnel)
+  admin_api:
+    build:
+      context: .
+      dockerfile: Dockerfile.admin
+    container_name: fashion_insight_admin
+    restart: unless-stopped
+    environment:
+      - DATABASE_URL=postgresql+asyncpg://${POSTGRES_USER:-postgres}:${POSTGRES_PASSWORD}@postgres:5432/fashion_insight
+      - SECRET_KEY=${SECRET_KEY}
+      - CLAUDE_API_KEY=${CLAUDE_API_KEY}
+      - ADMIN_SECRET_KEY=${ADMIN_SECRET_KEY}
+      - ADMIN_ALLOWED_IPS=127.0.0.1
+      - ADMIN_AUDIT_LOG=/app/logs/admin_audit.log
+      - DEBUG=false
+      - ENVIRONMENT=production
+    ports:
+      - "127.0.0.1:8001:8001"    # loopback only — never exposed publicly
+    volumes:
+      - ./logs:/app/logs
+    depends_on:
+      postgres:
+        condition: service_healthy
+    networks:
+      - fashion_network
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://127.0.0.1:8001/health"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 30s
+
   # Nginx Reverse Proxy
   nginx:
     image: nginx:alpine

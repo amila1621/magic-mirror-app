@@ -7,6 +7,7 @@ vendor/
 # Build outputs
 build/
 dist/
+designs/
 *.tgz
 *.tar.gz
 
@@ -67,6 +68,7 @@ jspm_packages/
 
 # dotenv environment variables file
 .env.test
+
 
 # Next.js build output
 .next

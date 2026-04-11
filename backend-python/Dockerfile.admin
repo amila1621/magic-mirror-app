@@ -1,0 +1,45 @@
+# Admin API — separate image, same base as main API.
+# Imports app.core.database and app.models directly, so needs same deps.
+FROM python:3.11-slim
+
+ENV PYTHONDONTWRITEBYTECODE=1 \
+    PYTHONUNBUFFERED=1 \
+    PYTHONPATH=/app \
+    DEBIAN_FRONTEND=noninteractive \
+    PATH="/home/appuser/.local/bin:$PATH"
+
+WORKDIR /app
+
+RUN apt-get update && apt-get install -y \
+    gcc \
+    libpq-dev \
+    curl \
+    && rm -rf /var/lib/apt/lists/*
+
+RUN groupadd -r appuser && useradd -r -g appuser appuser && \
+    mkdir -p /home/appuser/.local/bin && \
+    chown -R appuser:appuser /home/appuser
+
+COPY requirements.txt .
+RUN chown appuser:appuser requirements.txt
+
+USER appuser
+RUN pip install --user --no-cache-dir --upgrade pip && \
+    pip install --user --no-cache-dir -r requirements.txt
+
+USER root
+RUN mkdir -p /app/logs && chown -R appuser:appuser /app/logs
+
+COPY --chown=appuser:appuser . .
+
+USER appuser
+
+HEALTHCHECK --interval=30s --timeout=10s --start-period=30s --retries=3 \
+    CMD curl -f http://127.0.0.1:8001/health || exit 1
+
+EXPOSE 8001
+
+# CRITICAL: host is 127.0.0.1 (loopback only) — never 0.0.0.0
+# host 0.0.0.0 inside the container so Docker's port forwarding can reach it.
+# Exposure is locked down at the compose level: 127.0.0.1:8001:8001 (host loopback only).
+CMD ["python", "-m", "uvicorn", "admin_api.main:app", "--host", "0.0.0.0", "--port", "8001", "--log-level", "info"]

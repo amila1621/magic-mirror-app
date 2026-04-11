@@ -580,9 +580,17 @@ const ProfileScreen = () => {
               <Image source={{ uri: user.profileImage }} style={styles.profileImage} />
             ) : (
               <View style={styles.profileImagePlaceholder}>
-                <Text style={styles.profileInitials}>
-                  {user.name.split(' ').map(n => n[0]).join('')}
-                </Text>
+                {authUser?.gender === 'male' ? (
+                  <Text style={styles.profileEmojiAvatar}>🔥</Text>
+                ) : authUser?.gender === 'female' ? (
+                  <Text style={styles.profileEmojiAvatar}>❤️</Text>
+                ) : authUser?.gender === 'other' ? (
+                  <Text style={styles.profileEmojiAvatar}>⭐</Text>
+                ) : (
+                  <Text style={styles.profileInitials}>
+                    {user.name.split(' ').map(n => n[0]).join('')}
+                  </Text>
+                )}
               </View>
             )}
             <TouchableOpacity style={styles.editImageButton} onPress={() => setShowEmojiPicker(true)}>
@@ -916,9 +924,16 @@ const styles = StyleSheet.create({
     height: 100,
     borderRadius: 50,
     borderWidth: 1,
-    borderColor: LIGHT_THEME.primary,
+    borderColor: LIGHT_THEME.white,
     justifyContent: 'center',
     alignItems: 'center',
+    backgroundColor: LIGHT_THEME.white,
+      shadowColor: LIGHT_THEME.black,
+      shadowOffset: { width: 0, height: 2 },
+      shadowOpacity: 0.15,
+      shadowRadius: 4,
+      elevation: 3,
+    
   },
   profileInitials: {
     fontSize: 36,

@@ -71,6 +71,7 @@ services:
       - MAIL_SERVER=${MAIL_SERVER:-smtp.zoho.com}
       - MAIL_PORT=${MAIL_PORT:-587}
       - MAIL_TLS=${MAIL_TLS:-True}
+      - UNSPLASH_ACCESS_KEY=${UNSPLASH_ACCESS_KEY}
     volumes:
       - ./uploads:/app/uploads
       - ./logs:/app/logs
@@ -88,6 +89,37 @@ services:
       retries: 3
       start_period: 40s
 
+  admin_api:
+    build:
+      context: .
+      dockerfile: Dockerfile.admin
+    container_name: fashion_insight_admin
+    restart: always
+    environment:
+      - DATABASE_URL=postgresql+asyncpg://${DB_USER}:${DB_PASSWORD}@postgres:5432/fashion_insight
+      - SECRET_KEY=${SECRET_KEY}
+      - CLAUDE_API_KEY=${CLAUDE_API_KEY}
+      - ADMIN_SECRET_KEY=${ADMIN_SECRET_KEY}
+      - ADMIN_ALLOWED_IPS=127.0.0.1
+      - ADMIN_AUDIT_LOG=/app/logs/admin_audit.log
+      - DEBUG=false
+      - ENVIRONMENT=production
+    ports:
+      - "127.0.0.1:8001:8001"    # loopback only — never exposed publicly
+    volumes:
+      - ./logs:/app/logs
+    depends_on:
+      postgres:
+        condition: service_healthy
+    networks:
+      - fashion_network
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://127.0.0.1:8001/health"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 30s
+
   nginx:
     image: nginx:alpine
     container_name: fashion_insight_nginx
@@ -98,6 +130,8 @@ services:
     volumes:
       - ./nginx.conf:/etc/nginx/nginx.conf:ro
       - ./uploads:/usr/share/nginx/html/static/uploads:ro
+      - ./static:/usr/share/nginx/html/pages:ro
+      - ./website:/usr/share/nginx/html/website:ro
       - /etc/letsencrypt:/etc/letsencrypt:ro
       - /var/www/certbot:/var/www/certbot:ro
     depends_on:
