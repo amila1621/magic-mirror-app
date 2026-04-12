@@ -25,6 +25,13 @@ from app.core.limiter import limiter
 
 settings = get_settings()
 
+# Safety guard: wildcard CORS origin + credentials is a browser security hole.
+# This fires at startup so a misconfigured env var fails loudly instead of silently.
+assert "*" not in settings.CORS_ORIGINS, (
+    "CORS_ORIGINS must not contain '*' when allow_credentials=True. "
+    "Set explicit origins in CORS_ORIGINS."
+)
+
 # Jinja2 env for web (non-email) templates
 _WEB_TEMPLATES_DIR = Path(__file__).parent / "templates" / "web"
 _web_jinja = Environment(

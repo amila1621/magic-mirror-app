@@ -350,15 +350,15 @@ async def get_outfits(
 
 class SaveToLookbookRequest(BaseModel):
     image_url: Optional[str] = Field(None, max_length=2048)
-    style: Optional[str] = None
-    style_elements: Optional[List[str]] = []
+    style: Optional[str] = Field(None, max_length=100)
+    style_elements: Optional[List[str]] = Field(default_factory=list)
     colors: Optional[List[Any]] = []  # accepts both strings and {name, hex} objects
-    suggestions: Optional[List[str]] = []
-    overall_score: Optional[float] = None
-    overall_impression: Optional[str] = None   # narrative text from Claude
-    overall_tone: Optional[List[str]] = []
-    occasions_suited: Optional[List[str]] = []
-    feature_type: Optional[str] = None  # 'quick_score' or 'detailed_analysis'
+    suggestions: Optional[List[str]] = Field(default_factory=list)
+    overall_score: Optional[float] = Field(None, ge=0, le=10)
+    overall_impression: Optional[str] = Field(None, max_length=2000)  # narrative text from Claude
+    overall_tone: Optional[List[str]] = Field(default_factory=list)
+    occasions_suited: Optional[List[str]] = Field(default_factory=list)
+    feature_type: Optional[str] = Field(None, max_length=50)  # 'quick_score' or 'detailed_analysis'
 
 
 @router.post(
@@ -674,8 +674,8 @@ async def upload_image(
 
 
 class Base64AnalysisRequest(BaseModel):
-    image_data: str
-    occasion: Optional[str] = None
+    image_data: str = Field(..., max_length=10_000_000)  # ~7.5 MB raw image
+    occasion: Optional[str] = Field(None, max_length=100)
     use_preferences: bool = True
 
 

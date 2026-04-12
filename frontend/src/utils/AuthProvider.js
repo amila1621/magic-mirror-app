@@ -4,6 +4,7 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import Purchases from 'react-native-purchases';
 import { REVENUECAT_IOS_KEY, REVENUECAT_ANDROID_KEY } from '@env';
 import useAuthStore from '../store/zustand/authStore';
+import subscriptionApi from '../api/subscriptionApi';
 import { COLORS } from '../constants/colors';
 
 const styles = StyleSheet.create({
@@ -79,6 +80,12 @@ const AuthProvider = ({ children }) => {
           if (userData?.id) {
             Purchases.logIn(String(userData.id)).catch(() => {});
           }
+
+          // Refresh subscription status from backend on every app startup
+          try {
+            const status = await subscriptionApi.getStatus();
+            useAuthStore.getState().updateSubscription(status.is_premium ? 'premium' : 'free');
+          } catch (_) {}
         }
       } catch (error) {
         console.error('Error restoring authentication state:', error);

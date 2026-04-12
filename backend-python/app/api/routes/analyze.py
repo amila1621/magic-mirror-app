@@ -43,13 +43,13 @@ from app.core.limiter import limiter
 # Pydantic models for requests and responses
 class BaseAnalysisRequest(BaseModel):
     """Base analysis request"""
-    occasion: Optional[str] = Field(None, description="Occasion for the outfit")
+    occasion: Optional[str] = Field(None, max_length=100, description="Occasion for the outfit")
     style_preferences: Optional[Dict[str, Any]] = Field(None, description="User style preferences")
     routing_strategy: RoutingStrategy = Field(RoutingStrategy.LOAD_BALANCED, description="Routing strategy")
-    max_cost: Optional[float] = Field(None, description="Maximum cost per analysis")
-    max_processing_time_ms: Optional[int] = Field(None, description="Maximum processing time in ms")
-    session_id: Optional[str] = Field(None, description="Session ID for tracking")
-    priority: int = Field(5, description="Request priority 1-10")
+    max_cost: Optional[float] = Field(None, ge=0, description="Maximum cost per analysis")
+    max_processing_time_ms: Optional[int] = Field(None, ge=0, description="Maximum processing time in ms")
+    session_id: Optional[str] = Field(None, max_length=128, description="Session ID for tracking")
+    priority: int = Field(5, ge=1, le=10, description="Request priority 1-10")
 
 
 class QuickScoreRequest(BaseAnalysisRequest):
@@ -62,19 +62,19 @@ class DetailedAnalysisRequest(BaseAnalysisRequest):
     """Detailed analysis request"""
     include_suggestions: bool = Field(True, description="Include styling suggestions")
     include_fabric_analysis: bool = Field(False, description="Include fabric detection")
-    analysis_depth: str = Field("standard", description="Analysis depth: basic, standard, comprehensive")
+    analysis_depth: str = Field("standard", max_length=50, description="Analysis depth: basic, standard, comprehensive")
 
 
 class StyleSearchRequest(BaseAnalysisRequest):
     """Style search request"""
-    search_query: Optional[str] = Field(None, description="Text search query")
+    search_query: Optional[str] = Field(None, max_length=500, description="Text search query")
     style_tags: Optional[List[str]] = Field(None, description="Style tags to search for")
-    max_results: int = Field(20, description="Maximum number of results")
+    max_results: int = Field(20, ge=1, le=100, description="Maximum number of results")
 
 
 class VirtualTryOnRequest(BaseAnalysisRequest):
     """Virtual try-on request"""
-    garment_type: str = Field(..., description="Type of garment to try on")
+    garment_type: str = Field(..., max_length=100, description="Type of garment to try on")
     fit_preferences: Optional[Dict[str, Any]] = Field(None, description="Fit preferences")
 
 

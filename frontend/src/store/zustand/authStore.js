@@ -119,6 +119,10 @@ const useAuthStore = create(
 
         // Sync subscription tier to quota store (new users start on free tier)
         useQuotaStore.getState().updateSubscriptionTier('free');
+
+        if (mappedUser?.id) {
+          Purchases.logIn(String(mappedUser.id)).catch(() => {});
+        }
       },
       
       registerFailure: (error) => set({ 

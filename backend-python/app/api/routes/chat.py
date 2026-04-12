@@ -24,11 +24,11 @@ chat_service = ChatService()
 
 
 class ChatDiscussRequest(BaseModel):
-    outfit_id: Optional[str] = None
+    outfit_id: Optional[str] = Field(None, max_length=100)
     message: str = Field(..., max_length=2000)
     conversation_history: Optional[List[dict]] = Field(default=[], max_length=50)
     outfit_data: Optional[dict] = None
-    image_base64: Optional[str] = None  # photo-preview mode: raw base64, no outfit_id needed
+    image_base64: Optional[str] = Field(None, max_length=10_000_000)  # ~7.5 MB raw image
 
     @model_validator(mode='after')
     def check_history_size(self) -> 'ChatDiscussRequest':

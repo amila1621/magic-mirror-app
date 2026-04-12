@@ -255,10 +255,15 @@ async def revenuecat_webhook(
     product_id = event.get("product_id", "")
     expiration_at_ms = event.get("expiration_at_ms")
 
+    if event_type == "TEST":
+        logger.info("RevenueCat TEST event received — no action taken")
+        return {"received": True}
+
     try:
         user_id = int(app_user_id)
     except (TypeError, ValueError):
-        raise HTTPException(status_code=400, detail="Invalid app_user_id")
+        logger.warning("RevenueCat webhook: non-integer app_user_id %r, skipping", app_user_id)
+        return {"received": True}
 
     result = await db.execute(select(User).where(User.id == user_id))
     user = result.scalar_one_or_none()

@@ -3,7 +3,7 @@ User management schemas
 """
 
 from pydantic import BaseModel, EmailStr, Field, ConfigDict
-from typing import Optional, List, Dict, Any
+from typing import Annotated, Optional, List, Dict, Any
 from datetime import datetime, date
 
 
@@ -107,27 +107,30 @@ class UserProfile(BaseModel):
     )
 
 
+_BoundedStr = Annotated[str, Field(max_length=200)]
+
+
 class StylePreferenceCreate(BaseModel):
     """Schema for creating style preferences"""
-    preferred_styles: Optional[List[str]] = Field(None, description="Preferred fashion styles")
-    favorite_colors: Optional[List[str]] = Field(None, description="Favorite colors")
-    least_favorite_colors: Optional[List[str]] = Field(None, description="Least favorite colors")
+    preferred_styles: Optional[List[_BoundedStr]] = Field(None, description="Preferred fashion styles")
+    favorite_colors: Optional[List[_BoundedStr]] = Field(None, description="Favorite colors")
+    least_favorite_colors: Optional[List[_BoundedStr]] = Field(None, description="Least favorite colors")
     body_type: Optional[str] = Field(None, max_length=50, description="Body type")
     preferred_fit: Optional[str] = Field(None, max_length=50, description="Preferred clothing fit")
     clothing_size: Optional[str] = Field(None, max_length=20, description="Clothing size")
     lifestyle: Optional[str] = Field(None, max_length=100, description="Lifestyle")
-    common_occasions: Optional[List[str]] = Field(None, description="Common occasions for outfits")
+    common_occasions: Optional[List[_BoundedStr]] = Field(None, description="Common occasions for outfits")
     budget_range: Optional[str] = Field(None, max_length=50, description="Budget range")
-    pattern_preferences: Optional[List[str]] = Field(None, description="Pattern preferences")
-    material_preferences: Optional[List[str]] = Field(None, description="Material preferences")
-    brand_preferences: Optional[List[str]] = Field(None, description="Brand preferences")
-    style_goals: Optional[List[str]] = Field(None, description="Style goals")
-    style_inspirations: Optional[List[str]] = Field(None, description="Style inspirations")
-    fashion_priorities: Optional[List[str]] = Field(None, description="Fashion priorities")
+    pattern_preferences: Optional[List[_BoundedStr]] = Field(None, description="Pattern preferences")
+    material_preferences: Optional[List[_BoundedStr]] = Field(None, description="Material preferences")
+    brand_preferences: Optional[List[_BoundedStr]] = Field(None, description="Brand preferences")
+    style_goals: Optional[List[_BoundedStr]] = Field(None, description="Style goals")
+    style_inspirations: Optional[List[_BoundedStr]] = Field(None, description="Style inspirations")
+    fashion_priorities: Optional[List[_BoundedStr]] = Field(None, description="Fashion priorities")
     shopping_frequency: Optional[str] = Field(None, max_length=50, description="Shopping frequency")
     wardrobe_size: Optional[str] = Field(None, max_length=50, description="Wardrobe size")
     sustainability_preference: Optional[str] = Field(None, max_length=50, description="Sustainability preference")
-    style_notes: Optional[str] = Field(None, description="Personal style notes")
+    style_notes: Optional[str] = Field(None, max_length=2000, description="Personal style notes")
 
     model_config = ConfigDict(
         json_schema_extra={
