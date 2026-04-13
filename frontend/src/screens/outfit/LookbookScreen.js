@@ -11,11 +11,13 @@ import {
   Alert
 } from 'react-native';
 import { useNavigation, useFocusEffect } from '@react-navigation/native';
+import * as ImagePicker from 'expo-image-picker';
 import { COLORS } from '../../constants/colors';
 import { SCREENS } from '../../constants/routes';
 import outfitApi from '../../api/outfitApi';
 import { getCurrentBaseUrl } from '../../api/apiClient';
 import { useAuthStore } from '../../store/zustand';
+import imageCacheService from '../../services/imageCacheService';
 
 import { AddIcon, LookbookIcon, DeleteIcon } from '../../utils/Icons';
 import { AppHeader } from '../../components';
@@ -111,6 +113,36 @@ const LookbookScreen = () => {
     );
   };
 
+  const handleRelinkPhoto = async (item, index) => {
+    try {
+      const { status } = await ImagePicker.requestMediaLibraryPermissionsAsync();
+      if (status !== 'granted') {
+        Alert.alert('Permission Required', 'Please allow access to your photo library to re-link this outfit photo.');
+        return;
+      }
+
+      const result = await ImagePicker.launchImageLibraryAsync({
+        mediaTypes: 'images',
+        allowsEditing: false,
+        quality: 0.8,
+      });
+
+      if (!result.canceled && result.assets?.[0]?.uri) {
+        const newUri = result.assets[0].uri;
+        await imageCacheService.storeOutfitImageRef(item.id, newUri);
+
+        // Update state immediately so the image shows without a full reload
+        setOutfits(prev =>
+          prev.map((o, i) =>
+            i === index ? { ...o, thumbnail_url: newUri, has_local_image: true } : o
+          )
+        );
+      }
+    } catch (err) {
+      Alert.alert('Error', 'Could not re-link the photo. Please try again.');
+    }
+  };
+
   const renderOutfitItem = ({ item, index }) => {
     // Get the date from various possible fields
     const date = item.created_at || item.updated_at || item.date || 'Recently';
@@ -154,9 +186,15 @@ const LookbookScreen = () => {
                 resizeMode="cover"
               />
             ) : (
-              <View style={styles.imagePlaceholder}>
-                <Text style={styles.placeholderText}>Outfit Image</Text>
-              </View>
+              <TouchableOpacity
+                style={styles.imagePlaceholder}
+                onPress={() => handleRelinkPhoto(item, index)}
+                activeOpacity={0.7}
+              >
+                <Text style={styles.placeholderIcon}>📷</Text>
+                <Text style={styles.placeholderText}>Photo unavailable</Text>
+                <Text style={styles.relinkText}>Tap to re-link</Text>
+              </TouchableOpacity>
             )}
           </View>
           <View style={styles.outfitInfo}>
@@ -278,10 +316,22 @@ const styles = StyleSheet.create({
     backgroundColor: COLORS.lightGray,
     justifyContent: 'center',
     alignItems: 'center',
+    padding: 4,
+  },
+  placeholderIcon: {
+    fontSize: 22,
+    marginBottom: 3,
   },
   placeholderText: {
-    fontSize: 14,
+    fontSize: 11,
     color: COLORS.text.secondary,
+    textAlign: 'center',
+  },
+  relinkText: {
+    fontSize: 10,
+    color: COLORS.primary,
+    marginTop: 2,
+    textAlign: 'center',
   },
   outfitInfo: {
     flex: 1,

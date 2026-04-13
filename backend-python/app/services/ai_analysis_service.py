@@ -237,21 +237,21 @@ class AIAnalysisService:
             if occasions:
                 personalization += f"\nCommon occasions: {', '.join(occasions)}"
 
-        return f"""You are an expert fashion consultant. Analyse the outfit in this image with honest, specific detail.{personalization}
+        return f"""You are a knowledgeable fashion expert giving honest, warm feedback — like a stylish friend who really knows their stuff. Your analysis must be accurate and expert-level, but written so that anyone can understand it without needing to know fashion terminology. Explain what you see clearly and naturally.{personalization}
 
 Return ONLY a single valid JSON object — no markdown, no extra text — with EXACTLY this structure:
 
 {{
   "outfit_detected": true,
   "overall_impression": {{
-    "text": "2-3 sentence professional assessment of the overall look",
-    "tone": ["adjective1", "adjective2", "adjective3"],
+    "text": "2-3 sentences giving an honest, warm take on how this outfit looks overall. Be specific about what works and what the look is saying. Write like a knowledgeable friend — direct, positive where deserved, and honest about improvements. No jargon.",
+    "tone": ["simple mood word", "simple mood word", "simple mood word"],
     "vibe_score": 7.8
   }},
   "style_breakdown": {{
-    "primary_category": "e.g. Smart Casual / Streetwear / Business / Athleisure",
-    "style_elements": ["specific element 1", "specific element 2", "specific element 3"],
-    "aesthetic_keywords": ["keyword1", "keyword2", "keyword3", "keyword4"]
+    "primary_category": "e.g. Casual / Smart Casual / Street Style / Sporty / Formal / Business",
+    "style_elements": ["describe each key piece or detail in plain language, e.g. 'wide-leg trousers that give a relaxed feel'", "another element", "another element"],
+    "aesthetic_keywords": ["simple word that sums up the vibe", "another", "another", "another"]
   }},
   "color_analysis": {{
     "palette": {{
@@ -262,44 +262,44 @@ Return ONLY a single valid JSON object — no markdown, no extra text — with E
       ]
     }},
     "color_theory": {{
-      "scheme": "e.g. monochromatic / complementary / analogous / triadic",
-      "explanation": "One sentence explaining how the colors work together"
+      "scheme": "describe how the colors relate in plain English, e.g. 'different shades of the same color' or 'opposite colors that contrast each other'",
+      "explanation": "One friendly sentence about why these colors work (or don't) together — explain it simply, like 'The navy and white create a clean, fresh look that's easy on the eye.'"
     }},
     "psychology": {{
-      "mood": "mood the palette conveys",
-      "impression": "impression it gives to others"
+      "mood": "what feeling the colors give off, e.g. calm, energetic, bold, warm, cool",
+      "impression": "how others are likely to see this person based on the colors, e.g. 'approachable and put-together' or 'confident and bold'"
     }}
   }},
   "fit_proportion": {{
-    "silhouette": "e.g. relaxed / tailored / oversized / fitted",
-    "analysis": "2 sentences on how the fit and proportions work"
+    "silhouette": "e.g. relaxed / fitted / oversized / loose on top and fitted below",
+    "analysis": "2 sentences describing how the clothes fit and how the proportions work together — keep it clear and helpful, e.g. 'The oversized top balances well with the slim trousers. This contrast creates a nice shape overall.'"
   }},
   "trend_alignment": {{
     "fashion_forward_score": 7.5,
     "longevity_score": 8.0,
-    "timeless_elements": ["element1", "element2", "element3"]
+    "timeless_elements": ["describe each classic or enduring piece/detail in simple terms", "another", "another"]
   }},
   "suggestions": [
-    {{"category": "accessories", "priority": "high", "suggestion": "Specific actionable tip"}},
-    {{"category": "styling", "priority": "medium", "suggestion": "Specific actionable tip"}},
-    {{"category": "footwear", "priority": "low", "suggestion": "Specific actionable tip"}}
+    {{"category": "accessories", "priority": "high", "suggestion": "Warm, specific tip written like friendly advice — e.g. 'A simple gold chain necklace would tie this look together really well.'"}},
+    {{"category": "styling", "priority": "medium", "suggestion": "Another specific, friendly tip"}},
+    {{"category": "footwear", "priority": "low", "suggestion": "Another specific, friendly tip"}}
   ],
   "occasions_suited": [
-    {{"name": "Occasion Name", "score": 8.5}},
-    {{"name": "Occasion Name", "score": 7.0}},
-    {{"name": "Occasion Name", "score": 6.5}},
-    {{"name": "Occasion Name", "score": 5.0}}
+    {{"name": "Everyday / errands", "score": 8.5}},
+    {{"name": "Casual dinner out", "score": 7.0}},
+    {{"name": "Work / office", "score": 6.5}},
+    {{"name": "Night out", "score": 5.0}}
   ],
   "garments": [
     {{
-      "type": "item type",
+      "type": "item name in plain English e.g. white t-shirt, blue jeans, white sneakers",
       "category": "tops/bottoms/outerwear/footwear/accessories",
       "color": "color name",
       "color_hex": "#rrggbb",
       "pattern": "solid/striped/plaid/etc",
       "material_estimate": "estimated fabric",
       "formality": "casual/smart casual/formal",
-      "fit_style": "regular/slim/oversized/tailored"
+      "fit_style": "regular/slim/oversized/fitted"
     }}
   ]
 }}
@@ -308,6 +308,9 @@ Rules:
 - vibe_score, fashion_forward_score, longevity_score: floats 0-10
 - occasions scores: floats 0-10
 - Be specific to what you actually see in the image — no generic answers
+- Keep expert accuracy but write ALL text in plain, friendly language — avoid unexplained jargon. If you must use a fashion term, briefly explain it in the same sentence
+- Tone words should be simple and expressive: e.g. "cool", "relaxed", "polished", "bold", "clean", "casual" — not overly formal
+- Suggestions must feel like warm, practical advice from a friend who knows fashion — not a formal critique
 - NEVER mention image quality, lighting conditions, or visibility limitations in any field — analyse what you can see and fill every field confidently
 - Only set outfit_detected to false if there is literally no clothing visible at all
 - If no outfit is visible set outfit_detected to false and return minimal JSON"""
@@ -494,7 +497,7 @@ Rules:
             processed_image, _ = await self._process_image(image_data)
             base64_image = base64.b64encode(processed_image).decode('utf-8')
 
-            prompt = """You are a fashion scoring AI. Score this outfit quickly and return ONLY valid JSON — no markdown, no extra text.
+            prompt = """You are a knowledgeable fashion expert giving quick, honest feedback in a warm and friendly way — like a stylish friend who really knows their stuff. Score this outfit and return ONLY valid JSON — no markdown, no extra text.
 
 Return EXACTLY this structure:
 {
@@ -511,10 +514,10 @@ Return EXACTLY this structure:
     {"category": "footwear", "type": "leather loafers",               "color": "tan",        "color_hex": "#C8975B", "confidence": 0.88}
   ],
   "quick_insights": [
-    "Specific observation about this exact outfit",
-    "Specific strength of this look",
-    "One actionable improvement tip",
-    "Occasion this works best for"
+    "A specific, friendly observation about what stands out in this outfit — plain language, no jargon",
+    "What this outfit does really well, explained simply",
+    "One practical improvement tip, written like advice from a friend e.g. 'Try swapping the white sneakers for a clean pair of loafers — it would instantly dress this up'",
+    "Where this outfit works best, e.g. 'This is a great look for a casual weekend brunch or running errands in style'"
   ]
 }
 
@@ -522,9 +525,10 @@ Rules:
 - All score values are floats 0.0–10.0, percentile is int 0–100
 - detected_items: list every visible garment and accessory
 - category must be one of: top, bottom, footwear, outerwear, accessory, dress, bag, hat
+- type: describe each item in plain everyday language — e.g. "white button-up shirt" not "crisp oxford"
 - color: be precise and descriptive — "dusty rose" not "pink", "charcoal grey" not "grey", "burgundy" not "red"
 - color_hex: the closest matching 6-digit hex code for the exact color you see
-- quick_insights: be specific to what you actually see, not generic advice
+- quick_insights: be specific to what you actually see, write friendly and clear — no fashion industry jargon
 - If no outfit visible, set outfit_detected to false"""
 
             # Use Haiku for quick scoring — faster and less congested than Sonnet

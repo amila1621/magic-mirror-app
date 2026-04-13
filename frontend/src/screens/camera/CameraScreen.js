@@ -123,6 +123,7 @@ const CameraScreen = ({ navigation }) => {
       navigation.navigate(SCREENS.PHOTO_PREVIEW, {
         photoUri: photo.uri,
         timestamp: new Date().toISOString(),
+        source: 'camera',
       });
     } catch (error) {
       console.log('Error taking picture:', error);
@@ -148,6 +149,7 @@ const CameraScreen = ({ navigation }) => {
         navigation.navigate(SCREENS.PHOTO_PREVIEW, {
           photoUri: result.assets[0].uri,
           timestamp: new Date().toISOString(),
+          source: 'gallery',
         });
       }
     } catch (error) {

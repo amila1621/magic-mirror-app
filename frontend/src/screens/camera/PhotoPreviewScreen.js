@@ -1,6 +1,8 @@
 import React, { useState } from 'react';
 import { View, Text, StyleSheet, TouchableOpacity, Image, ActivityIndicator, ScrollView, Alert } from 'react-native';
 import * as FileSystem from 'expo-file-system';
+import * as MediaLibrary from 'expo-media-library';
+import AsyncStorage from '@react-native-async-storage/async-storage';
 import { COLORS } from '../../constants/colors';
 import { SCREENS } from '../../constants/routes';
 import { CheckIcon, SparkleIcon, MessageCircleIcon } from '../../utils/Icons';
@@ -13,8 +15,58 @@ import ErrorHandler from '../../utils/errorHandler';
 import { showErrorAlert } from '../../utils/errorUtils';
 import AIChatModal from '../../components/chat/AIChatModal';
 
+const CAMERA_ROLL_PREF_KEY = 'camera_roll_save_preference'; // 'enabled' | 'declined'
+
+const maybeSaveToCameraRoll = async (photoUri) => {
+  try {
+    const pref = await AsyncStorage.getItem(CAMERA_ROLL_PREF_KEY);
+
+    if (pref === 'declined') return;
+
+    if (pref === 'enabled') {
+      const { status } = await MediaLibrary.requestPermissionsAsync();
+      if (status === 'granted') {
+        await MediaLibrary.saveToLibraryAsync(photoUri);
+      }
+      return;
+    }
+
+    // First time — ask the user
+    return new Promise((resolve) => {
+      Alert.alert(
+        'Save to Camera Roll?',
+        'Mirror Mirror can save your outfit photos to your camera roll. This keeps them visible even if you reinstall the app.',
+        [
+          {
+            text: 'No thanks',
+            style: 'cancel',
+            onPress: async () => {
+              await AsyncStorage.setItem(CAMERA_ROLL_PREF_KEY, 'declined');
+              resolve();
+            },
+          },
+          {
+            text: 'Yes, save photos',
+            onPress: async () => {
+              await AsyncStorage.setItem(CAMERA_ROLL_PREF_KEY, 'enabled');
+              const { status } = await MediaLibrary.requestPermissionsAsync();
+              if (status === 'granted') {
+                await MediaLibrary.saveToLibraryAsync(photoUri);
+              }
+              resolve();
+            },
+          },
+        ],
+      );
+    });
+  } catch (err) {
+    // Non-critical — never block analysis flow
+    console.warn('Camera roll save failed:', err);
+  }
+};
+
 const PhotoPreviewScreen = ({ route, navigation }) => {
-  const { photoUri, timestamp } = route.params || {};
+  const { photoUri, timestamp, source = 'camera' } = route.params || {};
   const [isAnalyzing, setIsAnalyzing] = useState(false);
   const [occasion, setOccasion] = useState('casual');
   const [analysisProgress, setAnalysisProgress] = useState(0);
@@ -92,8 +144,13 @@ const PhotoPreviewScreen = ({ route, navigation }) => {
       if (!saveResult.success) {
         throw new Error('Failed to save photo locally: ' + saveResult.error);
       }
-      
+
       setSavedPhotoId(saveResult.photoId);
+
+      // Offer to save to camera roll (camera source only — gallery photos are already there)
+      if (source === 'camera') {
+        await maybeSaveToCameraRoll(photoUri);
+      }
       
       // Convert photo to base64 for analysis (privacy: only analysis data sent)
       const base64Result = await localPhotoStorage.convertToBase64(saveResult.photoId);
