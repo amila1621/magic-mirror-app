@@ -25,16 +25,12 @@ class Settings(BaseSettings):
     CLAUDE_MODEL: str = Field(default="claude-sonnet-4-6", description="Claude model")
     
     # AI Model Configuration
-    MMFASHION_ENDPOINT: str = Field(default="http://localhost:8001", description="MMFashion model endpoint")
     FASHIONCLIP_ENDPOINT: str = Field(default="http://localhost:8002", description="FashionCLIP model endpoint")
     CATVTON_ENDPOINT: str = Field(default="http://localhost:8003", description="CatVTON model endpoint")
-    
+
     # Model Availability
-    ENABLE_MMFASHION: bool = Field(default=True, description="Enable MMFashion model")
     ENABLE_FASHIONCLIP: bool = Field(default=True, description="Enable FashionCLIP model")
     ENABLE_CATVTON: bool = Field(default=True, description="Enable CatVTON model")
-    ENABLE_CLAUDE_FALLBACK: bool = Field(default=True, description="Enable Claude as fallback")
-    MMFASHION_USE_STUB: bool = Field(default=True, description="Use deterministic stub instead of real MMFashion model (flip to False when real service is running)")
     
     # Default Quota Limits
     DEFAULT_QUICK_SCORE_QUOTA: int = Field(default=100, description="Daily quota for quick score")
@@ -43,7 +39,6 @@ class Settings(BaseSettings):
     DEFAULT_VIRTUAL_TRYON_QUOTA: int = Field(default=5, description="Daily quota for virtual try-on")
     
     # Cost Configuration
-    MMFASHION_COST_PER_USE: float = Field(default=0.01, description="MMFashion cost per use")
     CLAUDE_COST_PER_USE: float = Field(default=0.05, description="Claude cost per use")
     FASHIONCLIP_COST_PER_USE: float = Field(default=0.02, description="FashionCLIP cost per use")
     CATVTON_COST_PER_USE: float = Field(default=0.10, description="CatVTON cost per use")
@@ -85,6 +80,12 @@ class Settings(BaseSettings):
     STRIPE_PUBLISHABLE_KEY: Optional[str] = None
     STRIPE_PRICE_MONTHLY: Optional[str] = None
     STRIPE_PRICE_ANNUAL: Optional[str] = None
+
+    # RevenueCat
+    REVENUECAT_WEBHOOK_SECRET: str = ""
+
+    # Unsplash
+    UNSPLASH_ACCESS_KEY: str = Field(default="", description="Unsplash API access key")
 
     # Google OAuth Client IDs
     GOOGLE_CLIENT_ID_IOS: str = Field(default="", description="Google OAuth client ID for iOS")

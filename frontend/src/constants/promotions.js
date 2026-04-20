@@ -1,59 +1,38 @@
 /**
  * Premium promotion banner configurations
  * Each banner has a unique ID and content properties
+ * Strings are resolved via i18n at call time (not import time).
  */
 import { COLORS } from './colors';
+import i18n from '../i18n';
+
+// Internal activation state (not translated)
+const _bannerActive = {
+  default: false,
+  welcome: false,
+  summerSale: false,
+  newFeatures: false,
+  holidayOffer: false,
+};
+
+/**
+ * Return the full banner config for a given key, with i18n strings evaluated at call time.
+ */
+const _makeBanner = (key, backgroundColor, active) => ({
+  id: key,
+  get title() { return i18n.t(`promotions.${key}.title`); },
+  get description() { return i18n.t(`promotions.${key}.description`); },
+  get buttonText() { return i18n.t(`promotions.${key}.buttonText`); },
+  backgroundColor,
+  active,
+});
 
 export const PREMIUM_BANNERS = {
-    // Standard premium promotion
-    default: {
-        id: 'default',
-        title: 'Upgrade to Premium',
-        description: 'Get unlimited outfit analyses and personalized style tips',
-        backgroundColor: COLORS.deepTeal,
-        buttonText: 'Upgrade',
-        active: false,
-    },
-    
-    // Welcome message for new users (beta)
-    welcome: {
-        id: 'welcome',
-        title: 'Welcome!',
-        description: 'We\'re in beta — try all features free! Love it? Fund us and help us grow ❤️',
-        backgroundColor: COLORS.deepTeal,
-        buttonText: 'Fund Us on PayPal',
-        active: true,
-    },
-    
-    // Summer promotion
-    summerSale: {
-        id: 'summerSale',
-        title: 'Summer Sale: 30% Off Premium',
-        description: 'Limited time offer until August 31',
-        backgroundColor: '#FF9500',
-        buttonText: 'Get Offer',
-        active: false,
-    },
-    
-    // New features promotion
-    newFeatures: {
-        id: 'newFeatures',
-        title: 'New Premium Features',
-        description: 'Try our advanced color matching technology',
-        backgroundColor: '#5856D6',
-        buttonText: 'Learn More',
-        active: false,
-    },
-    
-    // Holiday promotion
-    holidayOffer: {
-        id: 'holidayOffer',
-        title: 'Holiday Special: 40% Off',
-        description: 'Gift yourself premium style insights',
-        backgroundColor: '#E91E63',
-        buttonText: 'Claim Now',
-        active: false,
-    }
+    get default()     { return _makeBanner('default',     COLORS.deepTeal, _bannerActive.default); },
+    get welcome()     { return _makeBanner('welcome',     COLORS.deepTeal, _bannerActive.welcome); },
+    get summerSale()  { return _makeBanner('summerSale',  '#FF9500',       _bannerActive.summerSale); },
+    get newFeatures() { return _makeBanner('newFeatures', '#5856D6',       _bannerActive.newFeatures); },
+    get holidayOffer(){ return _makeBanner('holidayOffer','#E91E63',       _bannerActive.holidayOffer); },
 };
 
 /**
@@ -61,8 +40,8 @@ export const PREMIUM_BANNERS = {
  * @returns {Object} The active banner configuration
  */
 export const getActiveBanner = () => {
-  const activeBanner = Object.values(PREMIUM_BANNERS).find(banner => banner.active);
-  return activeBanner || PREMIUM_BANNERS.default;
+  const activeKey = Object.keys(_bannerActive).find(key => _bannerActive[key]);
+  return activeKey ? PREMIUM_BANNERS[activeKey] : PREMIUM_BANNERS.default;
 };
 
 /**
@@ -72,17 +51,17 @@ export const getActiveBanner = () => {
  */
 export const activateBanner = (bannerId) => {
   // Set all banners to inactive
-  Object.keys(PREMIUM_BANNERS).forEach(key => {
-    PREMIUM_BANNERS[key].active = false;
+  Object.keys(_bannerActive).forEach(key => {
+    _bannerActive[key] = false;
   });
-  
+
   // Set selected banner to active
-  if (PREMIUM_BANNERS[bannerId]) {
-    PREMIUM_BANNERS[bannerId].active = true;
+  if (_bannerActive.hasOwnProperty(bannerId)) {
+    _bannerActive[bannerId] = true;
     return true;
   }
-  
+
   // If banner not found, activate default
-  PREMIUM_BANNERS.default.active = true;
+  _bannerActive.default = true;
   return false;
 };

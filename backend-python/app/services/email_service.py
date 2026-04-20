@@ -8,6 +8,7 @@ All functions return True on success, False on failure (never raise).
 Silently skips if MAIL_USERNAME is not configured (dev/test environments).
 """
 
+import json
 import logging
 from pathlib import Path
 from typing import Any, Dict, List
@@ -170,4 +171,128 @@ async def send_weekly_insights_email(
         return True
     except Exception as e:
         logger.error("Failed to send weekly insights email to %s: %s", email, e)
+        return False
+
+
+async def _send_with_attachment(
+    subject: str,
+    recipients: List[str],
+    html: str,
+    attachment_bytes: bytes,
+    attachment_filename: str,
+    attachment_content_type: str,
+) -> None:
+    """Low-level send helper that attaches a single file."""
+    import tempfile
+    import os
+    from fastapi_mail import FastMail, MessageSchema
+
+    # fastapi_mail requires a file path, not raw bytes
+    with tempfile.NamedTemporaryFile(delete=False, suffix=os.path.splitext(attachment_filename)[1]) as tmp:
+        tmp.write(attachment_bytes)
+        tmp_path = tmp.name
+
+    try:
+        message = MessageSchema(
+            subject=subject,
+            recipients=recipients,
+            body=html,
+            subtype="html",
+            attachments=[tmp_path],
+        )
+        await FastMail(_conf()).send_message(message)
+    finally:
+        os.unlink(tmp_path)
+
+
+async def send_contact_form_email(
+    name: str,
+    sender_email: str,
+    subject: str,
+    message: str,
+) -> bool:
+    """Forward a contact form submission to the support inbox with reply-to set to the sender."""
+    if not _configured():
+        logger.warning("Email not configured — skipping contact form email from %s", sender_email)
+        return False
+    try:
+        import html as html_module
+        from fastapi_mail import FastMail, MessageSchema
+
+        safe_name    = html_module.escape(name)
+        safe_subject = html_module.escape(subject)
+        safe_message = html_module.escape(message).replace("\n", "<br>")
+        safe_email   = html_module.escape(sender_email)
+
+        html_body = f"""
+        <div style="font-family: -apple-system, sans-serif; max-width: 600px; margin: 0 auto; color: #1A1A2E;">
+          <div style="background: linear-gradient(135deg, #FF8370, #C64B8C); padding: 24px 32px; border-radius: 12px 12px 0 0;">
+            <h2 style="color: white; margin: 0; font-size: 20px;">New Contact Form Message</h2>
+            <p style="color: rgba(255,255,255,0.8); margin: 4px 0 0; font-size: 14px;">via magicmirror.live/contact</p>
+          </div>
+          <div style="border: 1px solid #eee; border-top: none; border-radius: 0 0 12px 12px; padding: 24px 32px;">
+            <table style="width:100%; border-collapse:collapse; margin-bottom:20px;">
+              <tr>
+                <td style="padding:8px 12px 8px 0; font-weight:600; color:#666; font-size:13px; white-space:nowrap;">From</td>
+                <td style="padding:8px 0;">{safe_name} &lt;{safe_email}&gt;</td>
+              </tr>
+              <tr>
+                <td style="padding:8px 12px 8px 0; font-weight:600; color:#666; font-size:13px; white-space:nowrap;">Subject</td>
+                <td style="padding:8px 0;">{safe_subject}</td>
+              </tr>
+            </table>
+            <hr style="border:none; border-top:1px solid #eee; margin:0 0 20px;">
+            <div style="background:#f9f9fb; border-radius:8px; padding:20px; line-height:1.7; font-size:15px;">
+              {safe_message}
+            </div>
+            <p style="color:#aaa; font-size:12px; margin-top:24px; margin-bottom:0;">
+              Reply directly to this email to respond to {safe_name}.
+            </p>
+          </div>
+        </div>
+        """
+
+        msg = MessageSchema(
+            subject=f"[Magic Mirror] {subject} — from {name}",
+            recipients=["contact@magicmirror.live"],
+            body=html_body,
+            subtype="html",
+            reply_to=[sender_email],
+        )
+        await FastMail(_conf()).send_message(msg)
+        logger.info("Contact form email sent from %s (%s)", sender_email, subject)
+        return True
+    except Exception as e:
+        logger.error("Failed to send contact form email from %s: %s", sender_email, e)
+        return False
+
+
+async def send_data_export_email(email: str, name: str, export_data: dict) -> bool:
+    """Send GDPR data export as JSON attachment."""
+    if not _configured():
+        logger.warning("Email not configured — skipping data export email to %s", email)
+        return False
+    try:
+        display_name = name or "there"
+        html = (
+            f"<p>Hi {display_name},</p>"
+            "<p>Your Mirror Mirror data export is attached to this email as a JSON file.</p>"
+            "<p>The export contains all personal data associated with your account, including your profile, "
+            "style preferences, outfits, wardrobe items, outfit combinations, feedback, and feature quota information.</p>"
+            "<p>If you have any questions about your data, please contact our support team.</p>"
+            "<p>— The Mirror Mirror Team</p>"
+        )
+        attachment_bytes = json.dumps(export_data, indent=2, ensure_ascii=False).encode("utf-8")
+        await _send_with_attachment(
+            subject="Mirror Mirror — Your Data Export",
+            recipients=[email],
+            html=html,
+            attachment_bytes=attachment_bytes,
+            attachment_filename="magic_mirror_data_export.json",
+            attachment_content_type="application/json",
+        )
+        logger.info("Data export email sent to %s", email)
+        return True
+    except Exception as e:
+        logger.error("Failed to send data export email to %s: %s", email, e)
         return False

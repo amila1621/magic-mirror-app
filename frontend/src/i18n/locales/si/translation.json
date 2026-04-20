@@ -1,0 +1,458 @@
+{
+  "common": {
+    "error": "Error",
+    "loading": "Load වෙනවා...",
+    "cancel": "Cancel",
+    "save": "Save කරන්න",
+    "ok": "OK",
+    "retry": "නැවත try කරන්න",
+    "back": "ආපසු",
+    "close": "Close",
+    "done": "හරි, ඉවරයි",
+    "upgrade": "Upgrade කරන්න",
+    "learnMore": "තව දැනගන්න",
+    "saving": "Save කරනවා…",
+    "sharing": "Share කරනවා…",
+    "or": "හෝ",
+    "yes": "ඔව්",
+    "no": "නැහැ"
+  },
+  "auth": {
+    "appName": "Magic Mirror",
+    "tagline": "ඔවුන් අතර ලස්සනම කවුද?",
+    "slogan": "ඔබේ AI Style Advisor",
+    "splashSubtitle": "ඔබේ Personal Fashion Assistant",
+    "welcomeBack": "ආයෙත් ආවා, හොඳයි!",
+    "signInToContinue": "Continue කරන්න Login වෙන්න",
+    "emailLabel": "Email",
+    "emailPlaceholder": "ඔබේ Email ඇතුළු කරන්න",
+    "passwordLabel": "Password",
+    "passwordPlaceholder": "ඔබේ Password ඇතුළු කරන්න",
+    "showPassword": "Password පෙන්වන්න",
+    "hidePassword": "Password සඟවන්න",
+    "forgotPasswordLink": "Password අමතකද?",
+    "loginButton": "Login වෙන්න",
+    "googleSignIn": "Google එකෙන් Continue කරන්න",
+    "googleSignInLoading": "Google Login load වෙනවා",
+    "noAccount": "Account නැද්ද?",
+    "signUp": "Sign Up කරන්න",
+    "errors": {
+      "emptyFields": "Email සහ Password දෙකම ඇතුළු කරන්න",
+      "invalidEmail": "Valid Email address එකක් ඇතුළු කරන්න",
+      "loginFailed": "Login වෙන්න බෑ",
+      "googleFailed": "Google Login අසාර්ථකයි",
+      "googleNoToken": "Auth token එකක් ලැබුණේ නෑ. නැවත try කරන්න.",
+      "genericError": "Error එකක් වෙලා. නැවත try කරන්න."
+    },
+    "register": {
+      "title": "Account හදාගන්න",
+      "subtitle": "Personalised outfit recommendations ලබාගන්න — Magic Mirror Join කරන්න",
+      "nameLabel": "සම්පූර්ණ නම",
+      "namePlaceholder": "ඔබේ සම්පූර්ණ නම ඇතුළු කරන්න",
+      "emailLabel": "Email",
+      "emailPlaceholder": "ඔබේ Email ඇතුළු කරන්න",
+      "passwordLabel": "Password",
+      "passwordPlaceholder": "Password එකක් හදාගන්න",
+      "confirmPasswordLabel": "Password Confirm කරන්න",
+      "confirmPasswordPlaceholder": "Password නැවත ඇතුළු කරන්න",
+      "showConfirmPassword": "Confirm Password පෙන්වන්න",
+      "hideConfirmPassword": "Confirm Password සඟවන්න",
+      "genderLabel": "Gender",
+      "genderMale": "පිරිමි",
+      "genderFemale": "ගෑනු",
+      "genderOther": "වෙනත්",
+      "genderPreferNot": "නොකියන්නම හොඳයි",
+      "registerButton": "Account හදාගන්න",
+      "haveAccount": "දැනටමත් Account තිබේද?",
+      "signIn": "Sign In වෙන්න",
+      "termsPrefix": "Account හදාගැනීමෙන් ඔබ අපේ ",
+      "termsLink": "Terms of Service",
+      "termsAnd": " සහ ",
+      "privacyLink": "Privacy Policy",
+      "passwordStrengthWeak": "Weak",
+      "passwordStrengthMedium": "Medium",
+      "passwordStrengthStrong": "Strong",
+      "passwordStrengthLabel": "Password Strength: ",
+      "errors": {
+        "fillAllFields": "Required fields සියල්ල fill කරන්න",
+        "networkError": "Network error. Internet connection check කර නැවත try කරන්න.",
+        "registrationFailed": "Register වෙන්න බෑ",
+        "validationError": "Validation error",
+        "fixErrors": "පහත errors fix කර නැවත try කරන්න"
+      }
+    },
+    "forgotPassword": {
+      "title": "Password අමතකයි",
+      "instructions": "ඔබේ Email address ඇතුළු කරන්න, Password reset link එකක් යවන්නම්.",
+      "sendButton": "Reset Link යවන්න",
+      "backToLogin": "Login Page එකට යන්න"
+    },
+    "resetPassword": {
+      "title": "Password Reset කරන්න",
+      "newPasswordLabel": "නව Password",
+      "confirmPasswordLabel": "Password Confirm කරන්න",
+      "resetButton": "Password Reset කරන්න"
+    },
+    "emailVerification": {
+      "title": "Email Verify කරන්න",
+      "instructions": "ඔබේ Email ට verification link එකක් යැව්වා. Inbox check කරන්න.",
+      "resendButton": "Email නැවත යවන්න",
+      "backToLogin": "Login Page එකට යන්න"
+    }
+  },
+  "validation": {
+    "nameRequired": "නම අවශ්‍යයි",
+    "nameTooShort": "නම අවම characters 2ක් විය යුතුයි",
+    "nameTooLong": "නම characters 50ට අඩු විය යුතුයි",
+    "nameInvalidChars": "නමෙහි letters, spaces, hyphens සහ apostrophes පමණයි",
+    "emailRequired": "Email අවශ්‍යයි",
+    "emailTooLong": "Email දිගයි",
+    "emailInvalid": "Valid Email address එකක් ඇතුළු කරන්න",
+    "passwordRequired": "Password අවශ්‍යයි",
+    "passwordTooShort": "Password අවම characters 8ක් විය යුතුයි",
+    "passwordTooLong": "Password characters 100ට අඩු විය යුතුයි",
+    "passwordNoLower": "Password ට lowercase letter එකක් අවශ්‍යයි",
+    "passwordNoUpper": "Password ට uppercase letter එකක් අවශ්‍යයි",
+    "passwordNoNumber": "Password ට number එකක් අවශ්‍යයි",
+    "confirmPasswordRequired": "Password confirm කරන්න",
+    "passwordsMismatch": "Passwords match වෙන්නෑ",
+    "genderRequired": "Gender select කරන්න",
+    "genderInvalid": "Valid gender එකක් select කරන්න"
+  },
+  "camera": {
+    "permissions": {
+      "initializingTitle": "Camera Start කරනවා",
+      "initializingText": "Camera ready වෙනකං ඉන්න...",
+      "accessRequiredTitle": "Camera Access අවශ්‍යයි",
+      "accessRequiredText": "ඔබේ outfit analyse කර style tips දෙන්න Magic Mirror ට camera access ඕනෑ.",
+      "privacyNote": "ඔබේ photos private. Outfit analysis සඳහා පමණයි use කරන්නේ.",
+      "allowButton": "Camera Access දෙන්න",
+      "galleryPermissionDenied": "Photos select කරන්න gallery access දෙන්න",
+      "takePictureFailed": "Photo ගන්න බෑ",
+      "galleryPickFailed": "Gallery එකෙන් photo select කරන්න බෑ"
+    },
+    "saveToCameraRollTitle": "Camera Roll එකේ Save කරනවාද?",
+    "saveToCameraRollBody": "Magic Mirror ට ඔබේ outfit photos Camera Roll එකේ save කරන්න පුළුවන්. App reinstall කළත් photos තියෙනවා.",
+    "noThanks": "එපා, ස්තූතියි",
+    "yesSavePhotos": "ඔව්, Photos Save කරන්න",
+    "preview": {
+      "title": "Preview",
+      "noPhotoAvailable": "Photo නෑ",
+      "occasionTitle": "Occasion",
+      "occasionSubtitle": "Better analysis සඳහා occasion select කරන්න",
+      "casual": "Casual",
+      "business": "Business",
+      "formal": "Formal",
+      "athletic": "Athletic",
+      "analyzeButton": "Outfit Analyse කරන්න",
+      "quickScoreButton": "Quick Score",
+      "talkToMirrorButton": "Mirror එකෙන් අහන්න",
+      "retakeButton": "නැවත Photo ගන්න",
+      "analyzing": "ඔබේ Outfit Analyse කරනවා...",
+      "analyzingSubtext": "AI style, colors සහ patterns හඳුනාගනිමින්",
+      "progressComplete": "% ඉවරයි"
+    },
+    "errors": {
+      "noPhoto": "Analyse කරන්න photo නෑ",
+      "authRequired": "Login වෙන්න ඕනෑ",
+      "loginToAnalyze": "Outfit analyse කරන්න login වෙන්න.",
+      "loginToQuickScore": "Quick Score use කරන්න login වෙන්න.",
+      "loginToChat": "Maya සමඟ chat කරන්න login වෙන්න.",
+      "analysisFailed": "Analysis fail වෙලා",
+      "analysisFailedBody": "Outfit analyse කරන්න බෑ. Photo එකේ outfit visible ද කියා check කර නැවත try කරන්න.",
+      "chatLoadFailed": "Chat සඳහා photo load කරන්න බෑ. නැවත try කරන්න.",
+      "logIn": "Login වෙන්න"
+    }
+  },
+  "analysis": {
+    "quickScore": {
+      "title": "Quick Score",
+      "featureName": "Quick Score",
+      "scoring": "ඔබේ Outfit Score කරනවා...",
+      "overallScore": "Overall Score",
+      "outOf10": "/ 10",
+      "betterThan": "Outfits {{percentile}}% ට වඩා හොඳයි",
+      "breakdown": "Breakdown",
+      "colorHarmony": "Color Harmony",
+      "styleMatch": "Style Match",
+      "fitProportion": "Fit & Proportion",
+      "detectedItems": "Detected Items ({{count}})",
+      "quickTips": "Quick Tips",
+      "saveToLookbook": "Lookbook ට Save කරන්න",
+      "saved": "Save වෙලා!",
+      "savedBody": "Outfit ඔබේ Lookbook ට add කරා.",
+      "viewLookbook": "Lookbook බලන්න",
+      "errors": {
+        "analysisFailed": "Analysis fail වෙලා. Connection check කර නැවත try කරන්න.",
+        "saveFailed": "Lookbook ට save කරන්න බෑ. නැවත try කරන්න."
+      }
+    },
+    "detailed": {
+      "title": "Detailed Analysis",
+      "featureName": "Detailed Analysis",
+      "loading": "ඔබේ Outfit Detailed Analysis කරනවා...",
+      "save": "Save කරන්න",
+      "share": "Share කරන්න",
+      "styleBreakdown": "Style Breakdown",
+      "fitProportion": "Fit & Proportion",
+      "trendAlignment": "Trend Alignment",
+      "fashionForward": "Fashion Forward",
+      "timelessness": "Timelessness",
+      "saved": "Save වෙලා!",
+      "savedBody": "Outfit ඔබේ Lookbook ට add කරා.",
+      "viewLookbook": "Lookbook බලන්න",
+      "errors": {
+        "analysisFailed": "Analysis fail වෙලා",
+        "somethingWrong": "මොකක් හරි wrong වෙලා. නැවත try කරන්න.",
+        "unavailable": "Analysis ලබාගන්න බෑ",
+        "aiUnavailable": "AI service ට මේ outfit analyse කරන්න බෑ. නැවත try කරන්න.",
+        "saveFailed": "Lookbook ට save කරන්න බෑ. නැවත try කරන්න."
+      }
+    },
+    "errors": {
+      "noOutfitDetected": "මේ photo එකේ outfit හොයාගන්න බෑ",
+      "analysisFailed": "Analysis fail වෙලා. නැවත try කරන්න.",
+      "networkError": "Network error. Connection check කරන්න."
+    }
+  },
+  "chat": {
+    "title": "Mirror එකෙන් කතා කරන්න",
+    "placeholder": "Outfit ගැන Mirror එකෙන් ඕනෑ දෙයක් අහන්න...",
+    "send": "Send",
+    "typing": "Mirror සිතනවා...",
+    "suggestions": {
+      "colorChoices": "ඔබ මගේ color choices ගැන මොකද හිතන්නේ?",
+      "styleDifferently": "ඔබ නම් මේක differently style කරන්නේ කොහොමද?",
+      "accessories": "මේ look complete කරන්න accessories add කරන්නද?",
+      "occasions": "මේ outfit best suit වෙන occasions මොනවාද?"
+    },
+    "errors": {
+      "unavailable": "Mirror දැන් available නෑ. නැවත try කරන්න.",
+      "quotaExceeded": "දෛනික chat limit ඉවරයි. Unlimited chat සඳහා premium upgrade කරන්න."
+    }
+  },
+  "home": {
+    "greeting": "හෙලෝ, {{name}}",
+    "recentOutfits": "Recent Outfits",
+    "styleInspiration": "Style Inspiration",
+    "dailyTips": [
+      "ලබාගන්නට කැමති දවස සඳහා dress කරන්න.",
+      "Confidence ඔබේ best accessory.",
+      "One special piece ඕනෑම outfit change කරනවා.",
+      "Brand label ට වඩා fit වැදගත්.",
+      "Neutral colors base කර, color accent add කරන්න.",
+      "Good shoes ඕනෑම outfit intentional කරනවා.",
+      "Less is more — ගිහිල්ල ඉස්සෙල්ලා ඉවත් කරන්න.",
+      "Basics ට invest කරන්න, trends සමඟ play කරන්න.",
+      "ඔබව confident feel කරවන දේ wear කරන්න.",
+      "Color neutral වෙද්දී texture depth add කරනවා.",
+      "Well-fitted classic always trendy mess beat කරනවා.",
+      "ඔබේ outfit ඔබ කතා කරන්ටකලින් tone set කරනවා.",
+      "Expensive සහ budget items mix කරන්න — කිසිවෙකුට කිව නොහැකිවෙනවා.",
+      "ඔබේ color palette දැනගෙන ඒ ගැනම dress කරන්න.",
+      "Ease ලස්සන style රහස් weapon."
+    ],
+    "privacyBanner": {
+      "title": "ඔබේ Privacy ගරු කර හා ආරක්ෂා කරනවා",
+      "line1": "ඔබේ photos device එකේම තියෙනවා. Remote servers වල photos store කරන්නෑ."
+    },
+    "quickActions": "Quick Actions",
+    "analyzeOutfit": "Outfit Analyse කරන්න",
+    "viewLookbook": "Lookbook බලන්න",
+    "exploreStyles": "Styles Explore කරන්න",
+    "noOutfitsYet": "Outfits නෑ",
+    "startAnalyzing": "Start කරන්න photo එකක් ගන්න",
+    "colorTrends": "Color Trends",
+    "styleCategories": {
+      "minimalist": "Minimalist",
+      "bohemian": "Bohemian",
+      "streetwear": "Streetwear",
+      "classic": "Classic",
+      "preppy": "Preppy",
+      "vintage": "Vintage",
+      "athleisure": "Athleisure",
+      "casualChic": "Casual Chic",
+      "glam": "Glam",
+      "edgy": "Edgy"
+    }
+  },
+  "profile": {
+    "title": "Profile",
+    "accountSection": "Account",
+    "nameLabel": "නම",
+    "emailLabel": "Email",
+    "subscriptionLabel": "Subscription",
+    "stylePreferences": "Style Preferences",
+    "notifications": "Notifications",
+    "darkMode": "Dark Mode",
+    "language": "භාෂාව",
+    "logout": "Logout වෙන්න",
+    "logoutConfirm": "Logout වෙනවාද?",
+    "changePassword": "Password Change කරන්න",
+    "stats": {
+      "outfitsAnalyzed": "Analyse කළ Outfits",
+      "savedOutfits": "Save කළ Outfits",
+      "thisMonth": "මේ මාසෙ"
+    },
+    "styleOptions": {
+      "casual": "Casual",
+      "formal": "Formal",
+      "minimalist": "Minimalist",
+      "bohemian": "Bohemian",
+      "streetwear": "Streetwear",
+      "athletic": "Athletic",
+      "preppy": "Preppy",
+      "vintage": "Vintage",
+      "business": "Business",
+      "romantic": "Romantic",
+      "edgy": "Edgy",
+      "classic": "Classic"
+    }
+  },
+  "subscription": {
+    "title": "Premium",
+    "upgradeToPremium": "Premium Upgrade කරන්න",
+    "alreadyPremium": "ඔබ දැනටමත් Premium!",
+    "monthly": "Monthly",
+    "yearly": "Yearly",
+    "perMonth": "/ මාසෙට",
+    "perYear": "/ අවුරුද්දට",
+    "discount": "{{percent}} ඉතිරි කරන්න",
+    "subscribeButton": "දැන් Subscribe කරන්න",
+    "manageSubscription": "Subscription Manage කරන්න",
+    "free": "Free",
+    "premium": "Premium",
+    "features": {
+      "unlimitedQuickScore": "Unlimited Quick Score",
+      "unlimitedQuickScoreDesc": "Daily limit නැතිව instant outfit ratings ගන්න",
+      "unlimitedDetailed": "Unlimited Detailed Analysis",
+      "unlimitedDetailedDesc": "Full AI stylist breakdown — color, fit, occasion — ඕනෑ තරම්",
+      "talkToMirror": "Mirror එකෙන් කතා කරන්න",
+      "talkToMirrorDesc": "ඕනෑ outfit ගැන, ඕනෑ වෙලාවක AI stylist සමඟ chat කරන්න",
+      "personalized": "Personalised Style Recommendations",
+      "personalizedDesc": "ඔබේ style preferences ට match recommendations ගන්න",
+      "adFree": "Ad-Free Experience",
+      "adFreeDesc": "Ads නැතිව app use කරන්න"
+    },
+    "errors": {
+      "notAvailable": "Subscription products දැන් available නෑ. පස්සෙ try කරන්න.",
+      "purchaseFailed": "Purchase fail වෙලා"
+    }
+  },
+  "wardrobe": {
+    "title": "Wardrobe",
+    "empty": "ඔබේ Wardrobe හිස්",
+    "addItems": "Analyse කළ outfits එකෙන් items add කරන්න",
+    "filters": {
+      "all": "සියල්ල",
+      "tops": "Tops",
+      "bottoms": "Bottoms",
+      "outerwear": "Outerwear",
+      "footwear": "Footwear",
+      "accessories": "Accessories"
+    }
+  },
+  "outfit": {
+    "title": "Outfits",
+    "lookbook": "Lookbook",
+    "noOutfits": "Save කළ outfits නෑ",
+    "deleteConfirm": "මේ outfit delete කරනවාද?",
+    "details": {
+      "title": "Outfit Details",
+      "score": "Score",
+      "occasion": "Occasion",
+      "share": "Share කරන්න",
+      "analysis": "Analysis",
+      "garments": "Garments",
+      "suggestions": "Suggestions",
+      "occasions": "Occasions"
+    }
+  },
+  "search": {
+    "title": "Style Search",
+    "placeholder": "Styles, occasions search කරන්න...",
+    "outfitsPlaceholder": "Outfits search කරන්න...",
+    "noResults": "Results හොයාගන්න බෑ",
+    "trending": "Trending",
+    "clearSearch": "Search clear කරන්න",
+    "openFilters": "Filters විවෘත කරන්න",
+    "clearAllFilters": "Filters සියල්ල clear කරන්න",
+    "retrySearch": "නැවත Search කරන්න",
+    "loadMore": "තවත් results load කරන්න",
+    "loadMoreButton": "තවත් Load කරන්න",
+    "searching": "Outfits search කරනවා...",
+    "noRecommendations": "Recommendations නෑ",
+    "noRecommendationsMessage": "Personalised recommendations ගන්න outfits explore කරන්න!",
+    "exploreTrending": "Trending Explore කරන්න",
+    "retryRecommendations": "Recommendations නැවත load කරන්න",
+    "exploreTrendingLabel": "Trending outfits explore කරන්න"
+  },
+  "history": {
+    "title": "History",
+    "empty": "Analysis history නෑ"
+  },
+  "promotions": {
+    "default": {
+      "title": "Premium Upgrade කරන්න",
+      "description": "Unlimited outfit analyses සහ personalised style tips ලබාගන්න",
+      "buttonText": "Upgrade කරන්න"
+    },
+    "welcome": {
+      "title": "සාදරයෙන් පිළිගනිමු!",
+      "description": "Unlimited analyses සහ personalised style tips unlock කරන්න — Premium Upgrade කරන්න.",
+      "buttonText": "Upgrade කරන්න"
+    },
+    "summerSale": {
+      "title": "Summer Sale: Premium 30% Off",
+      "description": "August 31 දක්වා limited time offer",
+      "buttonText": "Offer ගන්න"
+    },
+    "newFeatures": {
+      "title": "නව Premium Features",
+      "description": "අපේ advanced color matching technology try කරන්න",
+      "buttonText": "තව දැනගන්න"
+    },
+    "holidayOffer": {
+      "title": "Holiday Special: 40% Off",
+      "description": "Premium style ideas ඔබටම ගන්න",
+      "buttonText": "දැන් ගන්න"
+    }
+  },
+  "languagePicker": {
+    "title": "භාෂාව",
+    "languages": {
+      "en": "English",
+      "zh": "中文",
+      "fi": "Suomi",
+      "fr": "Français",
+      "es": "Español",
+      "si": "සිංහල",
+      "ja": "日本語",
+      "ko": "한국어"
+    }
+  },
+  "quota": {
+    "dailyLimitReached": "Daily limit ඉවරයි",
+    "monthlyLimitReached": "Monthly limit ඉවරයි",
+    "upgradeForMore": "Unlimited access සඳහා upgrade කරන්න",
+    "usagesLeft": "අද {{count}} uses ඉතිරියි",
+    "unlimited": "Unlimited"
+  },
+  "legal": {
+    "termsOfService": "Terms of Service",
+    "privacyPolicy": "Privacy Policy"
+  },
+  "changePassword": {
+    "title": "Password Change කරන්න",
+    "currentPassword": "Current Password",
+    "newPassword": "නව Password",
+    "confirmPassword": "නව Password Confirm කරන්න",
+    "saveButton": "Password Save කරන්න",
+    "success": "Password successfully change වෙලා",
+    "errors": {
+      "incorrectCurrent": "Current password වැරදියි",
+      "mismatch": "නව passwords match වෙන්නෑ",
+      "tooShort": "Password අවම characters 8ක් විය යුතුයි"
+    }
+  }
+}

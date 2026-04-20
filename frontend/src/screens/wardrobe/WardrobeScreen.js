@@ -9,6 +9,7 @@ import {
   RefreshControl,
   ActivityIndicator
 } from 'react-native';
+import { useTranslation } from 'react-i18next';
 import { COLORS } from '../../constants/colors';
 import { FilterIcon, GridIcon, ListIcon } from '../../utils/MaterialIcons';
 import wardrobeApi from '../../api/wardrobeApi';
@@ -18,6 +19,7 @@ import WardrobeStats from '../../components/wardrobe/WardrobeStats';
 import AppHeader from '../../components/common/AppHeader';
 
 const WardrobeScreen = ({ navigation }) => {
+  const { t } = useTranslation();
   const [wardrobeItems, setWardrobeItems] = useState([]);
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
@@ -143,17 +145,17 @@ const WardrobeScreen = ({ navigation }) => {
   const EmptyState = () => (
     <View style={styles.emptyState}>
       <Text style={styles.emptyTitle}>
-        {hasActiveFilters ? 'No items match your filters' : 'Your wardrobe is empty'}
+        {hasActiveFilters ? t('wardrobe.empty') : t('wardrobe.empty')}
       </Text>
       <Text style={styles.emptySubtitle}>
-        {hasActiveFilters 
-          ? 'Try adjusting your filters or add more items to your wardrobe'
-          : 'Start analyzing outfits to build your digital wardrobe automatically!'
+        {hasActiveFilters
+          ? t('wardrobe.addItems')
+          : t('wardrobe.addItems')
         }
       </Text>
       {hasActiveFilters && (
         <TouchableOpacity style={styles.clearFiltersButton} onPress={clearFilters}>
-          <Text style={styles.clearFiltersText}>Clear Filters</Text>
+          <Text style={styles.clearFiltersText}>{t('common.back')}</Text>
         </TouchableOpacity>
       )}
     </View>
@@ -163,7 +165,7 @@ const WardrobeScreen = ({ navigation }) => {
     return (
       <View style={styles.loadingContainer}>
         <ActivityIndicator size="large" color={COLORS.primary} />
-        <Text style={styles.loadingText}>Loading your wardrobe...</Text>
+        <Text style={styles.loadingText}>{t('common.loading')}</Text>
       </View>
     );
   }
@@ -194,7 +196,7 @@ const WardrobeScreen = ({ navigation }) => {
     <>
       {/* App Header */}
       <AppHeader
-        title="My Wardrobe"
+        title={t('wardrobe.title')}
         showBackButton={true}
         onBackPress={() => navigation.goBack()}
         rightComponent={<HeaderRightComponent />}
@@ -218,7 +220,7 @@ const WardrobeScreen = ({ navigation }) => {
         <View style={styles.errorContainer}>
           <Text style={styles.errorText}>{error}</Text>
           <TouchableOpacity style={styles.retryButton} onPress={loadWardrobe}>
-            <Text style={styles.retryText}>Retry</Text>
+            <Text style={styles.retryText}>{t('common.retry')}</Text>
           </TouchableOpacity>
         </View>
       )}

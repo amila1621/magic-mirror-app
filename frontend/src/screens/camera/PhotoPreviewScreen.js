@@ -1,6 +1,9 @@
 import React, { useState } from 'react';
 import { View, Text, StyleSheet, TouchableOpacity, Image, ActivityIndicator, ScrollView, Alert } from 'react-native';
 import * as FileSystem from 'expo-file-system';
+import * as MediaLibrary from 'expo-media-library';
+import AsyncStorage from '@react-native-async-storage/async-storage';
+import { useTranslation } from 'react-i18next';
 import { COLORS } from '../../constants/colors';
 import { SCREENS } from '../../constants/routes';
 import { CheckIcon, SparkleIcon, MessageCircleIcon } from '../../utils/Icons';
@@ -13,8 +16,59 @@ import ErrorHandler from '../../utils/errorHandler';
 import { showErrorAlert } from '../../utils/errorUtils';
 import AIChatModal from '../../components/chat/AIChatModal';
 
+const CAMERA_ROLL_PREF_KEY = 'camera_roll_save_preference'; // 'enabled' | 'declined'
+
+const maybeSaveToCameraRoll = async (photoUri, t) => {
+  try {
+    const pref = await AsyncStorage.getItem(CAMERA_ROLL_PREF_KEY);
+
+    if (pref === 'declined') return;
+
+    if (pref === 'enabled') {
+      const { status } = await MediaLibrary.requestPermissionsAsync();
+      if (status === 'granted') {
+        await MediaLibrary.saveToLibraryAsync(photoUri);
+      }
+      return;
+    }
+
+    // First time — ask the user
+    return new Promise((resolve) => {
+      Alert.alert(
+        t('camera.saveToCameraRollTitle'),
+        t('camera.saveToCameraRollBody'),
+        [
+          {
+            text: t('camera.noThanks'),
+            style: 'cancel',
+            onPress: async () => {
+              await AsyncStorage.setItem(CAMERA_ROLL_PREF_KEY, 'declined');
+              resolve();
+            },
+          },
+          {
+            text: t('camera.yesSavePhotos'),
+            onPress: async () => {
+              await AsyncStorage.setItem(CAMERA_ROLL_PREF_KEY, 'enabled');
+              const { status } = await MediaLibrary.requestPermissionsAsync();
+              if (status === 'granted') {
+                await MediaLibrary.saveToLibraryAsync(photoUri);
+              }
+              resolve();
+            },
+          },
+        ],
+      );
+    });
+  } catch (err) {
+    // Non-critical — never block analysis flow
+    console.warn('Camera roll save failed:', err);
+  }
+};
+
 const PhotoPreviewScreen = ({ route, navigation }) => {
-  const { photoUri, timestamp } = route.params || {};
+  const { t } = useTranslation();
+  const { photoUri, timestamp, source = 'camera' } = route.params || {};
   const [isAnalyzing, setIsAnalyzing] = useState(false);
   const [occasion, setOccasion] = useState('casual');
   const [analysisProgress, setAnalysisProgress] = useState(0);
@@ -59,19 +113,19 @@ const PhotoPreviewScreen = ({ route, navigation }) => {
 
   const handleAnalyzeOutfit = async () => {
     if (!photoUri) {
-      Alert.alert('Error', 'No photo available to analyze');
+      Alert.alert(t('common.error'), t('camera.errors.noPhoto'));
       return;
     }
-    
+
     // Check if user is authenticated
     const token = useAuthStore.getState().token;
     if (!token) {
       Alert.alert(
-        'Authentication Required', 
-        'Please log in to analyze outfits.',
+        t('camera.errors.authRequired'),
+        t('camera.errors.loginToAnalyze'),
         [
-          { text: 'Cancel', style: 'cancel' },
-          { text: 'Log In', onPress: () => navigation.navigate(SCREENS.LOGIN) }
+          { text: t('common.cancel'), style: 'cancel' },
+          { text: t('camera.errors.logIn'), onPress: () => navigation.navigate(SCREENS.LOGIN) }
         ]
       );
       return;
@@ -92,8 +146,13 @@ const PhotoPreviewScreen = ({ route, navigation }) => {
       if (!saveResult.success) {
         throw new Error('Failed to save photo locally: ' + saveResult.error);
       }
-      
+
       setSavedPhotoId(saveResult.photoId);
+
+      // Offer to save to camera roll (camera source only — gallery photos are already there)
+      if (source === 'camera') {
+        await maybeSaveToCameraRoll(photoUri, t);
+      }
       
       // Convert photo to base64 for analysis (privacy: only analysis data sent)
       const base64Result = await localPhotoStorage.convertToBase64(saveResult.photoId);
@@ -186,17 +245,17 @@ const PhotoPreviewScreen = ({ route, navigation }) => {
       } else {
         // Handle analysis failure
         Alert.alert(
-          'Analysis Failed', 
-          response?.message || 'Could not analyze the outfit. Please make sure your image contains visible clothing items and try again.'
+          t('camera.errors.analysisFailed'),
+          response?.message || t('camera.errors.analysisFailedBody')
         );
       }
     } catch (error) {
       console.error('Error analyzing outfit:', error);
-      
+
       // Use the enhanced error handler with retry functionality
       showErrorAlert(error, {
-        title: 'Analysis Failed',
-        defaultMessage: 'Could not analyze the outfit. Please try again.',
+        title: t('camera.errors.analysisFailed'),
+        defaultMessage: t('camera.errors.analysisFailedBody'),
         onRetry: () => {
           // Retry callback - re-run the analysis
           handleAnalyzeOutfit();
@@ -211,9 +270,9 @@ const PhotoPreviewScreen = ({ route, navigation }) => {
     if (!photoUri) return;
     const token = useAuthStore.getState().token;
     if (!token) {
-      Alert.alert('Authentication Required', 'Please log in to use Quick Score.', [
-        { text: 'Cancel', style: 'cancel' },
-        { text: 'Log In', onPress: () => navigation.navigate(SCREENS.LOGIN) }
+      Alert.alert(t('camera.errors.authRequired'), t('camera.errors.loginToQuickScore'), [
+        { text: t('common.cancel'), style: 'cancel' },
+        { text: t('camera.errors.logIn'), onPress: () => navigation.navigate(SCREENS.LOGIN) }
       ]);
       return;
     }
@@ -224,16 +283,16 @@ const PhotoPreviewScreen = ({ route, navigation }) => {
   };
 
   const occasionOptions = [
-    { id: 'casual', label: 'Casual' },
-    { id: 'business', label: 'Business' },
-    { id: 'formal', label: 'Formal' },
-    { id: 'athletic', label: 'Athletic' }
+    { id: 'casual', label: t('camera.preview.casual') },
+    { id: 'business', label: t('camera.preview.business') },
+    { id: 'formal', label: t('camera.preview.formal') },
+    { id: 'athletic', label: t('camera.preview.athletic') },
   ];
 
   return (
     <View style={styles.container}>
       <AppHeader
-        title="Preview"
+        title={t('camera.preview.title')}
         onBackPress={handleRetakePhoto}
       />
       
@@ -247,7 +306,7 @@ const PhotoPreviewScreen = ({ route, navigation }) => {
             />
           ) : (
             <View style={styles.imagePlaceholder}>
-              <Text style={styles.imagePlaceholderText}>No Photo Available</Text>
+              <Text style={styles.imagePlaceholderText}>{t('camera.preview.noPhotoAvailable')}</Text>
             </View>
           )}
           {/* <Text style={styles.timestampText}>
@@ -256,9 +315,9 @@ const PhotoPreviewScreen = ({ route, navigation }) => {
         </View>
         
         <View style={styles.occasionSection}>
-          <Text style={styles.sectionTitle}>Occasion</Text>
+          <Text style={styles.sectionTitle}>{t('camera.preview.occasionTitle')}</Text>
           <Text style={styles.sectionSubtitle}>
-            Select the occasion for more accurate analysis
+            {t('camera.preview.occasionSubtitle')}
           </Text>
           
           <View style={styles.occasionOptions}>
@@ -288,7 +347,7 @@ const PhotoPreviewScreen = ({ route, navigation }) => {
           disabled={isAnalyzing}
         >
           <SparkleIcon size={20} color={COLORS.white} style={{ marginRight: 8 }} />
-          <Text style={styles.quickScoreButtonText}>Quick Score</Text>
+          <Text style={styles.quickScoreButtonText}>{t('camera.preview.quickScoreButton')}</Text>
         </TouchableOpacity>
 
         <TouchableOpacity
@@ -296,9 +355,9 @@ const PhotoPreviewScreen = ({ route, navigation }) => {
           onPress={async () => {
             const token = useAuthStore.getState().token;
             if (!token) {
-              Alert.alert('Authentication Required', 'Please log in to chat with Maya.', [
-                { text: 'Cancel', style: 'cancel' },
-                { text: 'Log In', onPress: () => navigation.navigate(SCREENS.LOGIN) }
+              Alert.alert(t('camera.errors.authRequired'), t('camera.errors.loginToChat'), [
+                { text: t('common.cancel'), style: 'cancel' },
+                { text: t('camera.errors.logIn'), onPress: () => navigation.navigate(SCREENS.LOGIN) }
               ]);
               return;
             }
@@ -309,20 +368,20 @@ const PhotoPreviewScreen = ({ route, navigation }) => {
               setPhotoBase64(base64);
               setChatModalVisible(true);
             } catch (e) {
-              Alert.alert('Error', 'Could not load photo for chat. Please try again.');
+              Alert.alert(t('common.error'), t('camera.errors.chatLoadFailed'));
             }
           }}
           disabled={isAnalyzing}
         >
           <MessageCircleIcon size={20} color={COLORS.white} style={{ marginRight: 8 }} />
-          <Text style={styles.talkToMirrorButtonText}>Ask the Mirror</Text>
+          <Text style={styles.talkToMirrorButtonText}>{t('camera.preview.talkToMirrorButton')}</Text>
         </TouchableOpacity>
 
         <TouchableOpacity
           style={styles.retakeButton}
           onPress={handleRetakePhoto}
         >
-          <Text style={styles.retakeButtonText}>Retake Photo</Text>
+          <Text style={styles.retakeButtonText}>{t('camera.preview.retakeButton')}</Text>
         </TouchableOpacity>
       </ScrollView>
       
@@ -331,14 +390,14 @@ const PhotoPreviewScreen = ({ route, navigation }) => {
         <View style={styles.loadingOverlay}>
           <View style={styles.loadingCard}>
             <ActivityIndicator size="large" color={COLORS.primary} />
-            <Text style={styles.loadingText}>Analyzing your outfit...</Text>
-            <Text style={styles.loadingSubText}>Using AI to identify style, colors, and patterns</Text>
+            <Text style={styles.loadingText}>{t('camera.preview.analyzing')}</Text>
+            <Text style={styles.loadingSubText}>{t('camera.preview.analyzingSubtext')}</Text>
 
             {/* Progress bar */}
             <View style={styles.progressBarContainer}>
               <View style={[styles.progressBar, { width: `${analysisProgress}%` }]} />
             </View>
-            <Text style={styles.progressText}>{Math.round(analysisProgress)}% complete</Text>
+            <Text style={styles.progressText}>{Math.round(analysisProgress)}{t('camera.preview.progressComplete')}</Text>
           </View>
         </View>
       )}

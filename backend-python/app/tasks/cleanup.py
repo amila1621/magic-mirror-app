@@ -20,29 +20,27 @@ logger = logging.getLogger(__name__)
 @celery_app.task(name="cleanup.cleanup_expired_sessions")
 def cleanup_expired_sessions():
     """
-    Clean up expired user sessions and temporary data
+    Report stats on active (non-expired) blacklisted JWT tokens in Redis.
+
+    No sessions table exists — auth uses JWT + Redis token blacklisting.
+    Every blacklisted token is stored with a TTL equal to its remaining
+    validity window, so Redis expires them automatically. This task counts
+    live blacklist keys for monitoring only.
     """
-    async def _cleanup():
-        async with async_session_factory() as db:
-            # Calculate expiry time (24 hours ago)
-            expiry_time = datetime.utcnow() - timedelta(hours=24)
-            
-            # This is a placeholder - in a real app you'd have a sessions table
-            # For now, we'll just log that we're cleaning up
-            logger.info(f"Cleaning up sessions older than {expiry_time}")
-            
-            # TODO: Implement actual session cleanup when sessions table is added
-            # stmt = delete(UserSession).where(UserSession.expires_at < expiry_time)
-            # result = await db.execute(stmt)
-            # await db.commit()
-            
-            return {
-                "status": "completed",
-                "cleaned_sessions": 0,  # Placeholder
-                "expiry_time": expiry_time.isoformat()
-            }
-    
-    return asyncio.run(_cleanup())
+    async def _report_stats():
+        from app.services.token_blacklist_service import token_blacklist_service
+
+        active_count = await token_blacklist_service.cleanup_expired_tokens()
+        logger.info(
+            "Token blacklist stats: %d active blacklisted token(s) in Redis",
+            active_count,
+        )
+        return {
+            "status": "completed",
+            "active_blacklisted_tokens": active_count,
+        }
+
+    return asyncio.run(_report_stats())
 
 
 @celery_app.task(name="cleanup.cleanup_old_images")

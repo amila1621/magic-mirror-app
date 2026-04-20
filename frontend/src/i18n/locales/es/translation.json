@@ -1,0 +1,460 @@
+{
+  "common": {
+    "error": "Error",
+    "loading": "Cargando...",
+    "cancel": "Cancelar",
+    "save": "Guardar",
+    "ok": "OK",
+    "retry": "Intentar de nuevo",
+    "back": "Atrás",
+    "close": "Cerrar",
+    "done": "Listo",
+    "upgrade": "Mejorar",
+    "learnMore": "Más información",
+    "saving": "Guardando…",
+    "sharing": "Compartiendo…",
+    "or": "O",
+    "yes": "Sí",
+    "no": "No"
+  },
+  "auth": {
+    "appName": "Espejo Mágico",
+    "tagline": "¿Quién es la más bella de todas?",
+    "slogan": "Tu análisis de moda con IA",
+    "splashSubtitle": "Tu diseñador de moda personal",
+    "welcomeBack": "¡Bienvenido de vuelta!",
+    "signInToContinue": "Inicia sesión para continuar",
+    "emailLabel": "Correo electrónico",
+    "emailPlaceholder": "Ingresa tu correo electrónico",
+    "passwordLabel": "Contraseña",
+    "passwordPlaceholder": "Ingresa tu contraseña",
+    "showPassword": "Mostrar contraseña",
+    "hidePassword": "Ocultar contraseña",
+    "forgotPasswordLink": "¿Olvidaste tu contraseña?",
+    "loginButton": "Iniciar sesión",
+    "googleSignIn": "Continuar con Google",
+    "googleSignInLoading": "Cargando inicio de sesión con Google",
+    "noAccount": "¿No tienes una cuenta?",
+    "signUp": "Registrarse",
+    "errors": {
+      "emptyFields": "Por favor ingresa el correo y la contraseña",
+      "invalidEmail": "Por favor ingresa una dirección de correo válida",
+      "loginFailed": "Error al iniciar sesión",
+      "googleFailed": "Error al iniciar sesión con Google",
+      "googleNoToken": "No se recibió el token de autenticación. Por favor inténtalo de nuevo.",
+      "genericError": "Ocurrió un error. Por favor inténtalo de nuevo."
+    },
+    "register": {
+      "title": "Crear cuenta",
+      "subtitle": "Únete a Magic Mirror para obtener recomendaciones de outfits personalizadas",
+      "nameLabel": "Nombre completo",
+      "namePlaceholder": "Ingresa tu nombre completo",
+      "emailLabel": "Correo electrónico",
+      "emailPlaceholder": "Ingresa tu correo electrónico",
+      "passwordLabel": "Contraseña",
+      "passwordPlaceholder": "Crea una contraseña",
+      "confirmPasswordLabel": "Confirmar contraseña",
+      "confirmPasswordPlaceholder": "Confirma tu contraseña",
+      "showConfirmPassword": "Mostrar contraseña de confirmación",
+      "hideConfirmPassword": "Ocultar contraseña de confirmación",
+      "genderLabel": "Género",
+      "genderMale": "Masculino",
+      "genderFemale": "Femenino",
+      "genderOther": "Otro",
+      "genderPreferNot": "Prefiero no decirlo",
+      "registerButton": "Crear cuenta",
+      "haveAccount": "¿Ya tienes una cuenta?",
+      "signIn": "Iniciar sesión",
+      "termsPrefix": "Al crear una cuenta, aceptas nuestros ",
+      "termsLink": "Términos de servicio",
+      "termsAnd": " y nuestra ",
+      "privacyLink": "Política de privacidad",
+      "passwordStrengthWeak": "Débil",
+      "passwordStrengthMedium": "Media",
+      "passwordStrengthStrong": "Fuerte",
+      "passwordStrengthLabel": "Fortaleza de la contraseña: ",
+      "errors": {
+        "fillAllFields": "Por favor completa todos los campos obligatorios",
+        "networkError": "Error de red. Por favor verifica tu conexión a internet e inténtalo de nuevo.",
+        "registrationFailed": "Error en el registro",
+        "validationError": "Error de validación",
+        "fixErrors": "Por favor corrige los errores a continuación e inténtalo de nuevo"
+      }
+    },
+    "forgotPassword": {
+      "title": "Olvidé mi contraseña",
+      "instructions": "Ingresa tu dirección de correo electrónico y te enviaremos un enlace para restablecer tu contraseña.",
+      "sendButton": "Enviar enlace de restablecimiento",
+      "backToLogin": "Volver al inicio de sesión"
+    },
+    "resetPassword": {
+      "title": "Restablecer contraseña",
+      "newPasswordLabel": "Nueva contraseña",
+      "confirmPasswordLabel": "Confirmar contraseña",
+      "resetButton": "Restablecer contraseña"
+    },
+    "emailVerification": {
+      "title": "Verifica tu correo electrónico",
+      "instructions": "Enviamos un enlace de verificación a tu correo. Por favor revisa tu bandeja de entrada.",
+      "resendButton": "Reenviar correo",
+      "backToLogin": "Volver al inicio de sesión"
+    }
+  },
+  "validation": {
+    "nameRequired": "El nombre es obligatorio",
+    "nameTooShort": "El nombre debe tener al menos 2 caracteres",
+    "nameTooLong": "El nombre no debe superar los 50 caracteres",
+    "nameInvalidChars": "El nombre solo puede contener letras, espacios, guiones y apóstrofes",
+    "emailRequired": "El correo electrónico es obligatorio",
+    "emailTooLong": "El correo electrónico es demasiado largo",
+    "emailInvalid": "Por favor ingresa una dirección de correo electrónico válida",
+    "passwordRequired": "La contraseña es obligatoria",
+    "passwordTooShort": "La contraseña debe tener al menos 8 caracteres",
+    "passwordTooLong": "La contraseña no debe superar los 100 caracteres",
+    "passwordNoLower": "La contraseña debe contener al menos una letra minúscula",
+    "passwordNoUpper": "La contraseña debe contener al menos una letra mayúscula",
+    "passwordNoNumber": "La contraseña debe contener al menos un número",
+    "confirmPasswordRequired": "Por favor confirma tu contraseña",
+    "passwordsMismatch": "Las contraseñas no coinciden",
+    "genderRequired": "Por favor selecciona una opción de género",
+    "genderInvalid": "Por favor selecciona una opción de género válida"
+  },
+  "camera": {
+    "permissions": {
+      "initializingTitle": "Iniciando cámara",
+      "initializingText": "Por favor espera mientras preparamos la cámara...",
+      "accessRequiredTitle": "Acceso a la cámara requerido",
+      "accessRequiredText": "Magic Mirror necesita acceso a tu cámara para analizar tus outfits y darte recomendaciones de estilo.",
+      "privacyNote": "Tus fotos son privadas y solo se usarán para el análisis de outfits.",
+      "allowButton": "Permitir acceso a la cámara",
+      "galleryPermissionDenied": "Por favor permite el acceso a tu biblioteca de fotos para seleccionar imágenes",
+      "takePictureFailed": "Error al tomar la foto",
+      "galleryPickFailed": "Error al seleccionar imagen de la galería"
+    },
+    "saveToCameraRollTitle": "¿Guardar en el carrete?",
+    "saveToCameraRollBody": "Espejo Mágico puede guardar tus fotos de outfits en tu carrete. Se mantendrán visibles incluso si reinstalaras la app.",
+    "noThanks": "No, gracias",
+    "yesSavePhotos": "Sí, guardar fotos",
+    "preview": {
+      "title": "Vista previa",
+      "noPhotoAvailable": "No hay foto disponible",
+      "occasionTitle": "Ocasión",
+      "occasionSubtitle": "Selecciona la ocasión para un análisis más preciso",
+      "casual": "Casual",
+      "business": "Negocios",
+      "formal": "Formal",
+      "athletic": "Deportivo",
+      "analyzeButton": "Analizar outfit",
+      "quickScoreButton": "Puntuación rápida",
+      "talkToMirrorButton": "Preguntar al espejo",
+      "retakeButton": "Tomar otra foto",
+      "analyzing": "Analizando tu outfit...",
+      "analyzingSubtext": "La IA identifica el estilo, colores y patrones",
+      "progressComplete": "% completado"
+    },
+    "errors": {
+      "noPhoto": "No hay foto disponible para analizar",
+      "authRequired": "Autenticación requerida",
+      "loginToAnalyze": "Por favor inicia sesión para analizar outfits.",
+      "loginToQuickScore": "Por favor inicia sesión para usar la puntuación rápida.",
+      "loginToChat": "Por favor inicia sesión para chatear con Maya.",
+      "analysisFailed": "Error en el análisis",
+      "analysisFailedBody": "No se pudo analizar el outfit. Asegúrate de que la imagen contenga prendas visibles e inténtalo de nuevo.",
+      "chatLoadFailed": "No se pudo cargar la foto para el chat. Por favor inténtalo de nuevo.",
+      "logIn": "Iniciar sesión"
+    }
+  },
+  "analysis": {
+    "quickScore": {
+      "title": "Puntuación rápida",
+      "featureName": "puntuación rápida",
+      "scoring": "Puntuando tu outfit...",
+      "overallScore": "Puntuación general",
+      "outOf10": "/ 10",
+      "betterThan": "Mejor que el {{percentile}}% de los outfits",
+      "breakdown": "Desglose",
+      "colorHarmony": "Armonía de colores",
+      "styleMatch": "Coherencia de estilo",
+      "fitProportion": "Ajuste y proporciones",
+      "detectedItems": "Prendas detectadas ({{count}})",
+      "quickTips": "Consejos rápidos",
+      "saveToLookbook": "Guardar en el lookbook",
+      "saved": "¡Guardado!",
+      "savedBody": "Outfit añadido a tu lookbook.",
+      "viewLookbook": "Ver lookbook",
+      "errors": {
+        "analysisFailed": "Error en el análisis. Por favor verifica tu conexión e inténtalo de nuevo.",
+        "saveFailed": "No se pudo guardar en el lookbook. Por favor inténtalo de nuevo."
+      }
+    },
+    "detailed": {
+      "title": "Análisis detallado",
+      "featureName": "análisis detallado",
+      "loading": "Analizando tu outfit en detalle...",
+      "save": "Guardar",
+      "share": "Compartir",
+      "styleBreakdown": "Desglose de estilo",
+      "fitProportion": "Ajuste y proporciones",
+      "trendAlignment": "Alineación con tendencias",
+      "fashionForward": "A la vanguardia",
+      "timelessness": "Atemporalidad",
+      "saved": "¡Guardado!",
+      "savedBody": "Outfit añadido a tu lookbook.",
+      "viewLookbook": "Ver lookbook",
+      "errors": {
+        "analysisFailed": "Error en el análisis",
+        "somethingWrong": "Algo salió mal. Por favor inténtalo de nuevo.",
+        "unavailable": "Análisis no disponible",
+        "aiUnavailable": "El servicio de IA no pudo analizar este outfit. Por favor inténtalo de nuevo.",
+        "saveFailed": "No se pudo guardar en el lookbook. Por favor inténtalo de nuevo."
+      }
+    },
+    "errors": {
+      "noOutfitDetected": "No se detectó ningún outfit en esta foto",
+      "analysisFailed": "Error en el análisis. Por favor inténtalo de nuevo.",
+      "networkError": "Error de red. Por favor verifica tu conexión."
+    }
+  },
+  "chat": {
+    "title": "Hablar con el espejo",
+    "placeholder": "Pregúntale al espejo sobre tu outfit...",
+    "send": "Enviar",
+    "typing": "El espejo está pensando...",
+    "suggestions": {
+      "colorChoices": "¿Qué piensas de mi elección de colores?",
+      "styleDifferently": "¿Cómo combinarías esto de otra manera?",
+      "accessories": "¿Qué accesorios completarían este look?",
+      "occasions": "¿Para qué ocasión funcionaría mejor este outfit?"
+    },
+    "errors": {
+      "unavailable": "El espejo no está disponible ahora mismo. Por favor inténtalo de nuevo.",
+      "quotaExceeded": "Límite diario de chats alcanzado. Mejora a premium para chats ilimitados."
+    }
+  },
+  "home": {
+    "greeting": "Hola, {{name}}",
+    "recentOutfits": "Outfits recientes",
+    "styleInspiration": "Inspiración de estilo",
+    "dailyTips": [
+      "Vístete para el día que quieres tener.",
+      "La confianza es tu mejor accesorio.",
+      "Una pieza llamativa puede transformar cualquier outfit.",
+      "El ajuste importa más que la marca.",
+      "Construye con neutros, accentúa con color.",
+      "Un buen calzado hace cualquier look intencional.",
+      "Menos es más — edita antes de salir.",
+      "Invierte en básicos, juega con tendencias.",
+      "Usa lo que te haga sentir poderoso.",
+      "La textura añade profundidad cuando el color es neutro.",
+      "Un clásico bien ajustado siempre supera lo trendy.",
+      "Tu outfit habla antes de que tú lo hagas.",
+      "Mezcla lo caro y lo económico — nadie lo notará.",
+      "Conoce tu paleta de colores y vístete dentro de ella.",
+      "La sastrería es el arma secreta del buen estilo."
+    ],
+    "privacyBanner": {
+      "title": "Respetamos y protegemos tu privacidad",
+      "line1": "Tus fotos permanecen en tu dispositivo. No se almacenan imágenes en servidores remotos"
+    },
+    "quickActions": "Acciones rápidas",
+    "analyzeOutfit": "Analizar outfit",
+    "viewLookbook": "Ver lookbook",
+    "exploreStyles": "Explorar estilos",
+    "noOutfitsYet": "Aún no hay outfits",
+    "startAnalyzing": "Toma una foto para comenzar",
+    "colorTrends": "Tendencias de color",
+    "styleCategories": {
+      "minimalist": "Minimalista",
+      "bohemian": "Bohemio",
+      "streetwear": "Streetwear",
+      "classic": "Clásico",
+      "preppy": "Preppy",
+      "vintage": "Vintage",
+      "athleisure": "Athleisure",
+      "casualChic": "Casual chic",
+      "glam": "Glam",
+      "edgy": "Atrevido",
+      "latinVibes": "Vibes Latinas",
+      "iberianChic": "Chic Ibérico"
+    }
+  },
+  "profile": {
+    "title": "Perfil",
+    "accountSection": "Cuenta",
+    "nameLabel": "Nombre",
+    "emailLabel": "Correo electrónico",
+    "subscriptionLabel": "Suscripción",
+    "stylePreferences": "Preferencias de estilo",
+    "notifications": "Notificaciones",
+    "darkMode": "Modo oscuro",
+    "language": "Idioma",
+    "logout": "Cerrar sesión",
+    "logoutConfirm": "¿Estás seguro de que quieres cerrar sesión?",
+    "changePassword": "Cambiar contraseña",
+    "stats": {
+      "outfitsAnalyzed": "Outfits analizados",
+      "savedOutfits": "Outfits guardados",
+      "thisMonth": "Este mes"
+    },
+    "styleOptions": {
+      "casual": "Casual",
+      "formal": "Formal",
+      "minimalist": "Minimalista",
+      "bohemian": "Bohemio",
+      "streetwear": "Streetwear",
+      "athletic": "Deportivo",
+      "preppy": "Preppy",
+      "vintage": "Vintage",
+      "business": "Negocios",
+      "romantic": "Romántico",
+      "edgy": "Atrevido",
+      "classic": "Clásico"
+    }
+  },
+  "subscription": {
+    "title": "Premium",
+    "upgradeToPremium": "Mejorar a premium",
+    "alreadyPremium": "¡Ya eres premium!",
+    "monthly": "Mensual",
+    "yearly": "Anual",
+    "perMonth": "/ mes",
+    "perYear": "/ año",
+    "discount": "Ahorra {{percent}}",
+    "subscribeButton": "Suscribirse ahora",
+    "manageSubscription": "Gestionar suscripción",
+    "free": "Gratuito",
+    "premium": "Premium",
+    "features": {
+      "unlimitedQuickScore": "Puntuación rápida ilimitada",
+      "unlimitedQuickScoreDesc": "Obtén calificaciones instantáneas sin límites diarios",
+      "unlimitedDetailed": "Análisis detallado ilimitado",
+      "unlimitedDetailedDesc": "Desgloses completos de IA — color, ajuste, ocasión — cuantas veces quieras",
+      "talkToMirror": "Hablar con el espejo",
+      "talkToMirrorDesc": "Chatea con tu estilista de IA sobre cualquier outfit, en cualquier momento",
+      "personalized": "Recomendaciones de estilo personalizadas",
+      "personalizedDesc": "Recibe recomendaciones adaptadas a tus preferencias de estilo",
+      "adFree": "Experiencia sin anuncios",
+      "adFreeDesc": "Disfruta de la app sin ningún anuncio"
+    },
+    "errors": {
+      "notAvailable": "Los productos de suscripción aún no están disponibles. Por favor inténtalo más tarde.",
+      "purchaseFailed": "Error en la compra"
+    }
+  },
+  "wardrobe": {
+    "title": "Armario",
+    "empty": "Tu armario está vacío",
+    "addItems": "Agrega prendas de los outfits analizados",
+    "filters": {
+      "all": "Todo",
+      "tops": "Tops",
+      "bottoms": "Pantalones",
+      "outerwear": "Ropa exterior",
+      "footwear": "Calzado",
+      "accessories": "Accesorios"
+    }
+  },
+  "outfit": {
+    "title": "Outfits",
+    "lookbook": "Lookbook",
+    "noOutfits": "Aún no hay outfits guardados",
+    "deleteConfirm": "¿Eliminar este outfit?",
+    "details": {
+      "title": "Detalles del outfit",
+      "score": "Puntuación",
+      "occasion": "Ocasión",
+      "share": "Compartir",
+      "analysis": "Análisis",
+      "garments": "Prendas",
+      "suggestions": "Sugerencias",
+      "occasions": "Ocasiones"
+    }
+  },
+  "search": {
+    "title": "Búsqueda de estilos",
+    "placeholder": "Buscar estilos, ocasiones...",
+    "outfitsPlaceholder": "Buscar conjuntos...",
+    "noResults": "No se encontraron resultados",
+    "trending": "Tendencias",
+    "clearSearch": "Borrar búsqueda",
+    "openFilters": "Abrir filtros",
+    "clearAllFilters": "Borrar todos los filtros",
+    "retrySearch": "Reintentar búsqueda",
+    "loadMore": "Cargar más resultados",
+    "loadMoreButton": "Cargar más",
+    "searching": "Buscando conjuntos...",
+    "noRecommendations": "Sin recomendaciones aún",
+    "noRecommendationsMessage": "¡Empieza a explorar conjuntos para obtener recomendaciones personalizadas!",
+    "exploreTrending": "Explorar tendencias",
+    "retryRecommendations": "Reintentar cargar recomendaciones",
+    "exploreTrendingLabel": "Explorar conjuntos en tendencia"
+  },
+  "history": {
+    "title": "Historial",
+    "empty": "Aún no hay historial de análisis"
+  },
+  "promotions": {
+    "default": {
+      "title": "Mejorar a premium",
+      "description": "Obtén análisis de outfits ilimitados y consejos de estilo personalizados",
+      "buttonText": "Mejorar"
+    },
+    "welcome": {
+      "title": "¡Bienvenido!",
+      "description": "Mejora a premium para desbloquear análisis ilimitados y consejos de estilo personalizados.",
+      "buttonText": "Mejorar"
+    },
+    "summerSale": {
+      "title": "Rebajas de verano: 30% de descuento en premium",
+      "description": "Oferta por tiempo limitado hasta el 31 de agosto",
+      "buttonText": "Obtener oferta"
+    },
+    "newFeatures": {
+      "title": "Nuevas funciones premium",
+      "description": "Prueba nuestra avanzada tecnología de combinación de colores",
+      "buttonText": "Más información"
+    },
+    "holidayOffer": {
+      "title": "Oferta especial de fiestas: 40% de descuento",
+      "description": "Regálate información de estilo premium",
+      "buttonText": "Reclamar ahora"
+    }
+  },
+  "languagePicker": {
+    "title": "Idioma",
+    "languages": {
+      "en": "English",
+      "zh": "中文",
+      "fi": "Suomi",
+      "fr": "Français",
+      "es": "Español",
+      "si": "සිංහල",
+      "ja": "日本語",
+      "ko": "한국어"
+    }
+  },
+  "quota": {
+    "dailyLimitReached": "Límite diario alcanzado",
+    "monthlyLimitReached": "Límite mensual alcanzado",
+    "upgradeForMore": "Mejora para acceso ilimitado",
+    "usagesLeft": "{{count}} usos restantes hoy",
+    "unlimited": "Ilimitado"
+  },
+  "legal": {
+    "termsOfService": "Términos de servicio",
+    "privacyPolicy": "Política de privacidad"
+  },
+  "changePassword": {
+    "title": "Cambiar contraseña",
+    "currentPassword": "Contraseña actual",
+    "newPassword": "Nueva contraseña",
+    "confirmPassword": "Confirmar nueva contraseña",
+    "saveButton": "Guardar contraseña",
+    "success": "Contraseña cambiada exitosamente",
+    "errors": {
+      "incorrectCurrent": "La contraseña actual es incorrecta",
+      "mismatch": "Las nuevas contraseñas no coinciden",
+      "tooShort": "La contraseña debe tener al menos 8 caracteres"
+    }
+  }
+}

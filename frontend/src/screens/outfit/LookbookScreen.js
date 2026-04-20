@@ -1,26 +1,30 @@
 import React, { useState, useEffect, useCallback } from 'react';
-import { 
-  View, 
-  Text, 
-  StyleSheet, 
-  FlatList, 
-  Image, 
-  TouchableOpacity, 
+import {
+  View,
+  Text,
+  StyleSheet,
+  FlatList,
+  Image,
+  TouchableOpacity,
   SafeAreaView,
   ActivityIndicator,
   Alert
 } from 'react-native';
+import { useTranslation } from 'react-i18next';
 import { useNavigation, useFocusEffect } from '@react-navigation/native';
+import * as ImagePicker from 'expo-image-picker';
 import { COLORS } from '../../constants/colors';
 import { SCREENS } from '../../constants/routes';
 import outfitApi from '../../api/outfitApi';
 import { getCurrentBaseUrl } from '../../api/apiClient';
 import { useAuthStore } from '../../store/zustand';
+import imageCacheService from '../../services/imageCacheService';
 
 import { AddIcon, LookbookIcon, DeleteIcon } from '../../utils/Icons';
 import { AppHeader } from '../../components';
 
 const LookbookScreen = () => {
+  const { t } = useTranslation();
   const navigation = useNavigation();
   const [outfits, setOutfits] = useState([]);
   const [loading, setLoading] = useState(true);
@@ -74,34 +78,34 @@ const LookbookScreen = () => {
 
   const handleDeleteOutfit = (outfitId, outfitIndex) => {
     Alert.alert(
-      'Delete Outfit',
-      'Are you sure you want to delete this saved outfit? This action cannot be undone.',
+      t('outfit.deleteConfirm'),
+      t('outfit.deleteConfirm'),
       [
         {
-          text: 'Cancel',
+          text: t('common.cancel'),
           style: 'cancel',
         },
         {
-          text: 'Delete',
+          text: t('common.ok'),
           style: 'destructive',
           onPress: async () => {
             try {
               setLoading(true);
               await outfitApi.deleteOutfit(outfitId);
-              
+
               // Remove the outfit from local state
               const updatedOutfits = outfits.filter((_, index) => index !== outfitIndex);
               setOutfits(updatedOutfits);
-              
+
               // Update the saved outfits count in global state
               updateUser({
                 savedOutfitsCount: updatedOutfits.length
               });
-              
+
               Alert.alert('Success', 'Outfit deleted successfully!');
             } catch (error) {
               console.error('Error deleting outfit:', error);
-              Alert.alert('Error', 'Failed to delete outfit. Please try again.');
+              Alert.alert(t('common.error'), 'Failed to delete outfit. Please try again.');
             } finally {
               setLoading(false);
             }
@@ -109,6 +113,36 @@ const LookbookScreen = () => {
         },
       ]
     );
+  };
+
+  const handleRelinkPhoto = async (item, index) => {
+    try {
+      const { status } = await ImagePicker.requestMediaLibraryPermissionsAsync();
+      if (status !== 'granted') {
+        Alert.alert('Permission Required', 'Please allow access to your photo library to re-link this outfit photo.');
+        return;
+      }
+
+      const result = await ImagePicker.launchImageLibraryAsync({
+        mediaTypes: 'images',
+        allowsEditing: false,
+        quality: 0.8,
+      });
+
+      if (!result.canceled && result.assets?.[0]?.uri) {
+        const newUri = result.assets[0].uri;
+        await imageCacheService.storeOutfitImageRef(item.id, newUri);
+
+        // Update state immediately so the image shows without a full reload
+        setOutfits(prev =>
+          prev.map((o, i) =>
+            i === index ? { ...o, thumbnail_url: newUri, has_local_image: true } : o
+          )
+        );
+      }
+    } catch (err) {
+      Alert.alert(t('common.error'), 'Could not re-link the photo. Please try again.');
+    }
   };
 
   const renderOutfitItem = ({ item, index }) => {
@@ -154,9 +188,15 @@ const LookbookScreen = () => {
                 resizeMode="cover"
               />
             ) : (
-              <View style={styles.imagePlaceholder}>
-                <Text style={styles.placeholderText}>Outfit Image</Text>
-              </View>
+              <TouchableOpacity
+                style={styles.imagePlaceholder}
+                onPress={() => handleRelinkPhoto(item, index)}
+                activeOpacity={0.7}
+              >
+                <Text style={styles.placeholderIcon}>📷</Text>
+                <Text style={styles.placeholderText}>Photo unavailable</Text>
+                <Text style={styles.relinkText}>Tap to re-link</Text>
+              </TouchableOpacity>
             )}
           </View>
           <View style={styles.outfitInfo}>
@@ -178,18 +218,18 @@ const LookbookScreen = () => {
   return (
     <SafeAreaView style={styles.container}>
      <AppHeader
-       title="My Lookbook"
+       title={t('outfit.lookbook')}
        onBackPress={() => navigation.goBack()}
      />
 
       {loading ? (
         <View style={styles.loadingContainer}>
           <ActivityIndicator size="large" color={COLORS.primary} />
-          <Text style={styles.loadingText}>Loading your saved outfits...</Text>
+          <Text style={styles.loadingText}>{t('common.loading')}</Text>
         </View>
       ) : outfits.length === 0 ? (
         <View style={styles.emptyContainer}>
-          <Text style={styles.emptyText}>You haven't saved any outfits yet.</Text>
+          <Text style={styles.emptyText}>{t('outfit.noOutfits')}</Text>
           <TouchableOpacity 
             style={styles.createButton}
             onPress={() => navigation.navigate('Main', { screen: SCREENS.CAMERA })}
@@ -278,10 +318,22 @@ const styles = StyleSheet.create({
     backgroundColor: COLORS.lightGray,
     justifyContent: 'center',
     alignItems: 'center',
+    padding: 4,
+  },
+  placeholderIcon: {
+    fontSize: 22,
+    marginBottom: 3,
   },
   placeholderText: {
-    fontSize: 14,
+    fontSize: 11,
     color: COLORS.text.secondary,
+    textAlign: 'center',
+  },
+  relinkText: {
+    fontSize: 10,
+    color: COLORS.primary,
+    marginTop: 2,
+    textAlign: 'center',
   },
   outfitInfo: {
     flex: 1,

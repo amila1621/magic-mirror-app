@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import {
   View,
   Text,
@@ -15,6 +16,7 @@ import { useDeepLinking } from '../utils/deepLinking';
 import { outfitApi } from '../api';
 
 const ShareModal = ({ visible, onClose, outfit, shareType = 'outfit' }) => {
+  const { t } = useTranslation();
   const [loading, setLoading] = useState(false);
   const [shareUrl, setShareUrl] = useState(null);
   const { generateUniversalLink } = useDeepLinking();
@@ -256,7 +258,7 @@ const ShareModal = ({ visible, onClose, outfit, shareType = 'outfit' }) => {
 
         <View style={styles.actions}>
           <Button
-            title="Cancel"
+            title={t('common.cancel')}
             variant="outline"
             onPress={onClose}
             style={styles.cancelButton}

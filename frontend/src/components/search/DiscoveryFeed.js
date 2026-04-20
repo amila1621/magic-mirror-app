@@ -1,4 +1,5 @@
 import React, { useState, useCallback, useEffect } from 'react';
+import { useTranslation } from 'react-i18next';
 import {
   View,
   Text,
@@ -29,6 +30,7 @@ const DiscoveryFeed = ({
   style,
   testID = 'discovery-feed'
 }) => {
+  const { t } = useTranslation();
   const [feedData, setFeedData] = useState({ sections: [] });
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
@@ -226,9 +228,9 @@ const DiscoveryFeed = ({
         style={styles.retryButton}
         onPress={loadDiscoveryFeed}
         accessibilityRole={ACCESSIBILITY_ROLES.BUTTON}
-        accessibilityLabel="Retry loading recommendations"
+        accessibilityLabel={t('search.retryRecommendations')}
       >
-        <Text style={styles.retryButtonText}>Try Again</Text>
+        <Text style={styles.retryButtonText}>{t('common.retry')}</Text>
       </TouchableOpacity>
     </View>
   ), [error, loadDiscoveryFeed]);
@@ -237,17 +239,17 @@ const DiscoveryFeed = ({
   const renderEmpty = useCallback(() => (
     <View style={styles.emptyContainer}>
       <Icon name="compass-outline" size={64} color={COLORS.text.tertiary} />
-      <Text style={styles.emptyTitle}>No Recommendations Yet</Text>
+      <Text style={styles.emptyTitle}>{t('search.noRecommendations')}</Text>
       <Text style={styles.emptyMessage}>
-        Start exploring outfits to get personalized recommendations!
+        {t('search.noRecommendationsMessage')}
       </Text>
       <TouchableOpacity
         style={styles.exploreButton}
         onPress={() => onSectionPress({ type: 'trending' })}
         accessibilityRole={ACCESSIBILITY_ROLES.BUTTON}
-        accessibilityLabel="Explore trending outfits"
+        accessibilityLabel={t('search.exploreTrendingLabel')}
       >
-        <Text style={styles.exploreButtonText}>Explore Trending</Text>
+        <Text style={styles.exploreButtonText}>{t('search.exploreTrending')}</Text>
       </TouchableOpacity>
     </View>
   ), [onSectionPress]);

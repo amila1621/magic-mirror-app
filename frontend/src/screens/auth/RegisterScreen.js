@@ -36,12 +36,14 @@ import {
   Keyboard
 } from 'react-native';
 import Icon from 'react-native-vector-icons/Feather';
+import { useTranslation } from 'react-i18next';
 import { COLORS } from '../../constants/colors';
 import { SCREENS } from '../../constants/routes';
 import { useAuthStore } from '../../store/zustand';
 import { authApi } from '../../api';
 
 const RegisterScreen = ({ navigation }) => {
+  const { t } = useTranslation();
   const [name, setName] = useState('');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
@@ -86,41 +88,41 @@ const RegisterScreen = ({ navigation }) => {
 
   // Enhanced validation functions
   const validateName = (name) => {
-    if (!name.trim()) return 'Name is required';
-    if (name.trim().length < 2) return 'Name must be at least 2 characters';
-    if (name.trim().length > 50) return 'Name must be less than 50 characters';
-    if (!/^[a-zA-Z\s'-]+$/.test(name.trim())) return 'Name can only contain letters, spaces, hyphens, and apostrophes';
+    if (!name.trim()) return t('validation.nameRequired');
+    if (name.trim().length < 2) return t('validation.nameTooShort');
+    if (name.trim().length > 50) return t('validation.nameTooLong');
+    if (!/^[a-zA-Z\s'-]+$/.test(name.trim())) return t('validation.nameInvalidChars');
     return '';
   };
 
   const validateEmail = (email) => {
-    if (!email.trim()) return 'Email is required';
-    if (email.length > 254) return 'Email is too long';
+    if (!email.trim()) return t('validation.emailRequired');
+    if (email.length > 254) return t('validation.emailTooLong');
     const emailRegex = /^[a-zA-Z0-9.!#$%&'*+/=?^_`{|}~-]+@[a-zA-Z0-9](?:[a-zA-Z0-9-]{0,61}[a-zA-Z0-9])?(?:\.[a-zA-Z0-9](?:[a-zA-Z0-9-]{0,61}[a-zA-Z0-9])?)*$/;
-    if (!emailRegex.test(email.trim())) return 'Please enter a valid email address';
+    if (!emailRegex.test(email.trim())) return t('validation.emailInvalid');
     return '';
   };
 
   const validatePassword = (password) => {
-    if (!password) return 'Password is required';
-    if (password.length < 8) return 'Password must be at least 8 characters';
-    if (password.length > 100) return 'Password must be less than 100 characters';
-    if (!/(?=.*[a-z])/.test(password)) return 'Password must contain at least one lowercase letter';
-    if (!/(?=.*[A-Z])/.test(password)) return 'Password must contain at least one uppercase letter';
-    if (!/(?=.*\d)/.test(password)) return 'Password must contain at least one number';
+    if (!password) return t('validation.passwordRequired');
+    if (password.length < 8) return t('validation.passwordTooShort');
+    if (password.length > 100) return t('validation.passwordTooLong');
+    if (!/(?=.*[a-z])/.test(password)) return t('validation.passwordNoLower');
+    if (!/(?=.*[A-Z])/.test(password)) return t('validation.passwordNoUpper');
+    if (!/(?=.*\d)/.test(password)) return t('validation.passwordNoNumber');
     return '';
   };
 
   const validateConfirmPassword = (confirmPassword, password) => {
-    if (!confirmPassword) return 'Please confirm your password';
-    if (confirmPassword !== password) return "Passwords don't match";
+    if (!confirmPassword) return t('validation.confirmPasswordRequired');
+    if (confirmPassword !== password) return t('validation.passwordsMismatch');
     return '';
   };
 
   const validateGender = (gender) => {
-    if (!gender) return 'Please select a gender option';
+    if (!gender) return t('validation.genderRequired');
     const validGenders = ['male', 'female', 'other', 'prefer_not_to_say'];
-    if (!validGenders.includes(gender)) return 'Please select a valid gender option';
+    if (!validGenders.includes(gender)) return t('validation.genderInvalid');
     return '';
   };
 
@@ -253,9 +255,9 @@ const RegisterScreen = ({ navigation }) => {
     if (/(?=.*\d)/.test(password)) strength++;
     if (/(?=.*[!@#$%^&*])/.test(password)) strength++;
     
-    if (strength < 2) return 'Weak';
-    if (strength < 4) return 'Medium';
-    return 'Strong';
+    if (strength < 2) return t('auth.register.passwordStrengthWeak');
+    if (strength < 4) return t('auth.register.passwordStrengthMedium');
+    return t('auth.register.passwordStrengthStrong');
   };
 
   const handleRegister = async () => {
@@ -270,9 +272,9 @@ const RegisterScreen = ({ navigation }) => {
       };
       
       // Final validation check
-      if (!sanitizedData.name || !sanitizedData.email || !sanitizedData.password || 
+      if (!sanitizedData.name || !sanitizedData.email || !sanitizedData.password ||
           !sanitizedData.password_confirmation || !sanitizedData.gender) {
-        Alert.alert('Error', 'Please fill in all required fields');
+        Alert.alert(t('common.error'), t('auth.register.errors.fillAllFields'));
         return;
       }
       
@@ -315,16 +317,16 @@ const RegisterScreen = ({ navigation }) => {
         } else if (error.responseData?.message) {
           errorMessage = error.responseData.message;
         } else if (error.message?.includes('Network')) {
-          errorMessage = 'Network error. Please check your internet connection and try again.';
+          errorMessage = t('auth.register.errors.networkError');
         } else if (error.message) {
           errorMessage = error.message;
         }
 
         registerFailure(errorMessage);
-        Alert.alert('Registration Failed', errorMessage);
+        Alert.alert(t('auth.register.errors.registrationFailed'), errorMessage);
       }
     } else {
-      Alert.alert('Validation Error', 'Please fix the errors below and try again');
+      Alert.alert(t('auth.register.errors.validationError'), t('auth.register.errors.fixErrors'));
     }
   };
 
@@ -346,21 +348,21 @@ const RegisterScreen = ({ navigation }) => {
         enableOnAndroid={true}
       >
         <View style={styles.header}>
-          <Text style={styles.title}>Create Account</Text>
+          <Text style={styles.title}>{t('auth.register.title')}</Text>
           <Text style={styles.subtitle}>
-            Join Fashion Insight to get personalized outfit recommendations
+            {t('auth.register.subtitle')}
           </Text>
         </View>
 
         <View style={styles.formContainer}>
           <View style={styles.inputGroup}>
-            <Text style={styles.label}>Full Name</Text>
+            <Text style={styles.label}>{t('auth.register.nameLabel')}</Text>
             <TextInput
               style={[
-                styles.input, 
+                styles.input,
                 errors.name && touched.name && styles.inputError
               ]}
-              placeholder="Enter your full name"
+              placeholder={t('auth.register.namePlaceholder')}
               value={name}
               onChangeText={handleNameChange}
               onBlur={handleNameBlur}
@@ -379,13 +381,13 @@ const RegisterScreen = ({ navigation }) => {
           </View>
 
           <View style={styles.inputGroup}>
-            <Text style={styles.label}>Email</Text>
+            <Text style={styles.label}>{t('auth.register.emailLabel')}</Text>
             <TextInput
               style={[
-                styles.input, 
+                styles.input,
                 errors.email && touched.email && styles.inputError
               ]}
-              placeholder="Enter your email"
+              placeholder={t('auth.register.emailPlaceholder')}
               value={email}
               onChangeText={handleEmailChange}
               onBlur={handleEmailBlur}
@@ -405,14 +407,14 @@ const RegisterScreen = ({ navigation }) => {
           </View>
 
           <View style={styles.inputGroup}>
-            <Text style={styles.label}>Password</Text>
+            <Text style={styles.label}>{t('auth.register.passwordLabel')}</Text>
             <View style={styles.passwordContainer}>
               <TextInput
                 style={[
                   styles.passwordInput,
                   errors.password && touched.password && styles.inputError
                 ]}
-                placeholder="Create a password"
+                placeholder={t('auth.register.passwordPlaceholder')}
                 value={password}
                 onChangeText={handlePasswordChange}
                 onBlur={handlePasswordBlur}
@@ -428,7 +430,7 @@ const RegisterScreen = ({ navigation }) => {
               <TouchableOpacity
                 style={styles.eyeButton}
                 onPress={() => setShowPassword(prev => !prev)}
-                accessibilityLabel={showPassword ? 'Hide password' : 'Show password'}
+                accessibilityLabel={showPassword ? t('auth.hidePassword') : t('auth.showPassword')}
               >
                 <Icon name={showPassword ? 'eye-off' : 'eye'} size={20} color={COLORS.text.tertiary} />
               </TouchableOpacity>
@@ -438,20 +440,20 @@ const RegisterScreen = ({ navigation }) => {
             )}
             {!errors.password && touched.password && password && (
               <Text style={styles.helpText}>
-                Password strength: {getPasswordStrength(password)}
+                {t('auth.register.passwordStrengthLabel')}{getPasswordStrength(password)}
               </Text>
             )}
           </View>
 
           <View style={styles.inputGroup}>
-            <Text style={styles.label}>Confirm Password</Text>
+            <Text style={styles.label}>{t('auth.register.confirmPasswordLabel')}</Text>
             <View style={styles.passwordContainer}>
               <TextInput
                 style={[
                   styles.passwordInput,
                   errors.confirmPassword && touched.confirmPassword && styles.inputError
                 ]}
-                placeholder="Confirm your password"
+                placeholder={t('auth.register.confirmPasswordPlaceholder')}
                 value={confirmPassword}
                 onChangeText={handleConfirmPasswordChange}
                 onBlur={handleConfirmPasswordBlur}
@@ -467,7 +469,7 @@ const RegisterScreen = ({ navigation }) => {
               <TouchableOpacity
                 style={styles.eyeButton}
                 onPress={() => setShowConfirmPassword(prev => !prev)}
-                accessibilityLabel={showConfirmPassword ? 'Hide confirm password' : 'Show confirm password'}
+                accessibilityLabel={showConfirmPassword ? t('auth.register.hideConfirmPassword') : t('auth.register.showConfirmPassword')}
               >
                 <Icon name={showConfirmPassword ? 'eye-off' : 'eye'} size={20} color={COLORS.text.tertiary} />
               </TouchableOpacity>
@@ -479,7 +481,7 @@ const RegisterScreen = ({ navigation }) => {
 
           {/* Gender Selection */}
           <View style={styles.inputGroup}>
-            <Text style={styles.label}>Gender</Text>
+            <Text style={styles.label}>{t('auth.register.genderLabel')}</Text>
             <View style={styles.genderContainer}>
               <TouchableOpacity
                 style={[
@@ -494,7 +496,7 @@ const RegisterScreen = ({ navigation }) => {
                 accessibilityRole="button"
                 accessibilityState={{ selected: gender === 'male' }}
               >
-                <Text style={[styles.genderText, gender === 'male' && styles.selectedGenderText]}>Male</Text>
+                <Text style={[styles.genderText, gender === 'male' && styles.selectedGenderText]}>{t('auth.register.genderMale')}</Text>
               </TouchableOpacity>
               
               <TouchableOpacity
@@ -510,7 +512,7 @@ const RegisterScreen = ({ navigation }) => {
                 accessibilityRole="button"
                 accessibilityState={{ selected: gender === 'female' }}
               >
-                <Text style={[styles.genderText, gender === 'female' && styles.selectedGenderText]}>Female</Text>
+                <Text style={[styles.genderText, gender === 'female' && styles.selectedGenderText]}>{t('auth.register.genderFemale')}</Text>
               </TouchableOpacity>
               
               <TouchableOpacity
@@ -526,7 +528,7 @@ const RegisterScreen = ({ navigation }) => {
                 accessibilityRole="button"
                 accessibilityState={{ selected: gender === 'other' }}
               >
-                <Text style={[styles.genderText, gender === 'other' && styles.selectedGenderText]}>Other</Text>
+                <Text style={[styles.genderText, gender === 'other' && styles.selectedGenderText]}>{t('auth.register.genderOther')}</Text>
               </TouchableOpacity>
               
               <TouchableOpacity
@@ -542,7 +544,7 @@ const RegisterScreen = ({ navigation }) => {
                 accessibilityRole="button"
                 accessibilityState={{ selected: gender === 'prefer_not_to_say' }}
               >
-                <Text style={[styles.genderText, gender === 'prefer_not_to_say' && styles.selectedGenderText]}>Prefer not to say</Text>
+                <Text style={[styles.genderText, gender === 'prefer_not_to_say' && styles.selectedGenderText]}>{t('auth.register.genderPreferNot')}</Text>
               </TouchableOpacity>
             </View>
             {errors.gender && touched.gender && (
@@ -561,40 +563,40 @@ const RegisterScreen = ({ navigation }) => {
             {isLoading ? (
               <ActivityIndicator color={COLORS.white} size="small" />
             ) : (
-              <Text style={styles.registerButtonText}>Create Account</Text>
+              <Text style={styles.registerButtonText}>{t('auth.register.registerButton')}</Text>
             )}
           </TouchableOpacity>
 
           <View style={styles.loginContainer}>
-            <Text style={styles.loginText}>Already have an account?</Text>
+            <Text style={styles.loginText}>{t('auth.register.haveAccount')}</Text>
             <TouchableOpacity onPress={() => navigation.navigate(SCREENS.LOGIN)}>
-              <Text style={styles.loginLink}>Log in</Text>
+              <Text style={styles.loginLink}>{t('auth.register.signIn')}</Text>
             </TouchableOpacity>
           </View>
 
           <View style={styles.termsContainer}>
             <View style={styles.termsTextContainer}>
-              <Text style={styles.termsText}>By creating an account, you agree to our </Text>
-              <TouchableOpacity 
+              <Text style={styles.termsText}>{t('auth.register.termsPrefix')}</Text>
+              <TouchableOpacity
                 onPress={() => navigation.navigate(SCREENS.TERMS_OF_SERVICE)}
                 accessible={true}
                 accessibilityRole="button"
-                accessibilityLabel="Terms of Service"
+                accessibilityLabel={t('auth.register.termsLink')}
                 accessibilityHint="Tap to view Terms of Service"
                 style={styles.termsLinkButton}
               >
-                <Text style={styles.termsLink}>Terms of Service</Text>
+                <Text style={styles.termsLink}>{t('auth.register.termsLink')}</Text>
               </TouchableOpacity>
-              <Text style={styles.termsText}> and </Text>
-              <TouchableOpacity 
+              <Text style={styles.termsText}>{t('auth.register.termsAnd')}</Text>
+              <TouchableOpacity
                 onPress={() => navigation.navigate(SCREENS.PRIVACY_POLICY)}
                 accessible={true}
                 accessibilityRole="button"
-                accessibilityLabel="Privacy Policy"
+                accessibilityLabel={t('auth.register.privacyLink')}
                 accessibilityHint="Tap to view Privacy Policy"
                 style={styles.termsLinkButton}
               >
-                <Text style={styles.termsLink}>Privacy Policy</Text>
+                <Text style={styles.termsLink}>{t('auth.register.privacyLink')}</Text>
               </TouchableOpacity>
             </View>
           </View>

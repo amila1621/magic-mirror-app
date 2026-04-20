@@ -27,6 +27,8 @@ from app.schemas.user import (
 )
 from app.schemas.outfit import OutfitResponse
 from app.services.token_blacklist_service import token_blacklist_service
+from app.services import email_service
+from app.core.limiter import limiter
 
 router = APIRouter()
 
@@ -120,24 +122,56 @@ async def remove_push_token(
     return {"message": "Push token removed successfully"}
 
 
-@router.get(
-    "/export",
-    response_model=Dict[str, Any],
-    summary="Export user data",
-    description="Export all personal data associated with this account (GDPR data portability)"
-)
-async def export_user_data(
-    current_user: User = Depends(get_current_user),
-    db: AsyncSession = Depends(get_db)
-):
-    """Return a full export of the user's personal data"""
+async def _build_export_data(current_user: User, db: AsyncSession) -> Dict[str, Any]:
+    """Build complete GDPR export data for the given user."""
+    # Style preferences
+    pref_stmt = select(StylePreference).where(StylePreference.user_id == current_user.id)
+    pref_result = await db.execute(pref_stmt)
+    preferences = pref_result.scalar_one_or_none()
+
+    # Outfits
     outfit_stmt = select(Outfit).where(Outfit.user_id == current_user.id).order_by(desc(Outfit.created_at))
     outfit_result = await db.execute(outfit_stmt)
     outfits = outfit_result.scalars().all()
 
-    pref_stmt = select(StylePreference).where(StylePreference.user_id == current_user.id)
-    pref_result = await db.execute(pref_stmt)
-    preferences = pref_result.scalar_one_or_none()
+    # Wardrobe items
+    wardrobe_stmt = select(WardrobeItem).where(WardrobeItem.user_id == current_user.id).order_by(desc(WardrobeItem.created_at))
+    wardrobe_result = await db.execute(wardrobe_stmt)
+    wardrobe_items = wardrobe_result.scalars().all()
+
+    # Outfit combinations
+    combo_stmt = select(OutfitCombination).where(OutfitCombination.user_id == current_user.id).order_by(desc(OutfitCombination.created_at))
+    combo_result = await db.execute(combo_stmt)
+    combinations = combo_result.scalars().all()
+
+    # Feedback
+    feedback_stmt = select(Feedback).where(Feedback.user_id == current_user.id).order_by(desc(Feedback.created_at))
+    feedback_result = await db.execute(feedback_stmt)
+    feedbacks = feedback_result.scalars().all()
+
+    # Feature quotas
+    quota_stmt = select(FeatureQuota).where(FeatureQuota.user_id == current_user.id)
+    quota_result = await db.execute(quota_stmt)
+    quotas = quota_result.scalars().all()
+
+    # Feature usage summary
+    total_usage_stmt = select(func.count(FeatureUsage.id)).where(FeatureUsage.user_id == current_user.id)
+    total_usage_result = await db.execute(total_usage_stmt)
+    total_usage = total_usage_result.scalar() or 0
+
+    completed_usage_stmt = select(func.count(FeatureUsage.id)).where(
+        FeatureUsage.user_id == current_user.id,
+        FeatureUsage.status == UsageStatus.COMPLETED,
+    )
+    completed_usage_result = await db.execute(completed_usage_stmt)
+    completed_usage = completed_usage_result.scalar() or 0
+
+    failed_usage_stmt = select(func.count(FeatureUsage.id)).where(
+        FeatureUsage.user_id == current_user.id,
+        FeatureUsage.status == UsageStatus.FAILED,
+    )
+    failed_usage_result = await db.execute(failed_usage_stmt)
+    failed_usage = failed_usage_result.scalar() or 0
 
     return {
         "export_created_at": datetime.utcnow().isoformat(),
@@ -157,12 +191,7 @@ async def export_user_data(
             "privacy_settings": current_user.privacy_settings,
             "created_at": current_user.created_at.isoformat() if current_user.created_at else None,
         },
-        "style_preferences": {
-            "preferred_styles": preferences.preferred_styles if preferences else None,
-            "favorite_colors": preferences.favorite_colors if preferences else None,
-            "body_type": preferences.body_type if preferences else None,
-            "budget_range": preferences.budget_range if preferences else None,
-        } if preferences else None,
+        "style_preferences": preferences.to_dict() if preferences else None,
         "outfits": [
             {
                 "id": outfit.id,
@@ -175,8 +204,97 @@ async def export_user_data(
             }
             for outfit in outfits
         ],
-        "total_outfits": len(outfits),
+        "wardrobe_items": [
+            {
+                "id": item.id,
+                "item_type": item.item_type,
+                "item_category": item.item_category,
+                "brand": item.brand,
+                "primary_color": item.primary_color,
+                "style_category": item.style_category,
+                "pattern": item.pattern,
+                "material": item.material,
+                "suitable_occasions": item.suitable_occasions,
+                "formality_level": item.formality_level,
+                "season": item.season,
+                "is_favorite": item.is_favorite,
+                "wear_count": item.wear_count,
+                "user_notes": item.user_notes,
+                "created_at": item.created_at.isoformat() if item.created_at else None,
+            }
+            for item in wardrobe_items
+        ],
+        "outfit_combinations": [
+            {
+                "id": combo.id,
+                "name": combo.name,
+                "description": combo.description,
+                "style_score": combo.style_score,
+                "overall_rating": combo.overall_rating,
+                "target_occasion": combo.target_occasion,
+                "season": combo.season,
+                "is_favorite": combo.is_favorite,
+                "times_worn": combo.times_worn,
+                "user_rating": combo.user_rating,
+                "user_notes": combo.user_notes,
+                "created_at": combo.created_at.isoformat() if combo.created_at else None,
+            }
+            for combo in combinations
+        ],
+        "feedback": [
+            {
+                "id": fb.id,
+                "outfit_id": fb.outfit_id,
+                "rating": fb.rating,
+                "feedback_type": fb.feedback_type,
+                "comment": fb.comment,
+                "accuracy_rating": fb.accuracy_rating,
+                "helpfulness_rating": fb.helpfulness_rating,
+                "created_at": fb.created_at.isoformat() if fb.created_at else None,
+            }
+            for fb in feedbacks
+        ],
+        "feature_quotas": [quota.to_dict() for quota in quotas],
+        "feature_usage_summary": {
+            "total": total_usage,
+            "completed": completed_usage,
+            "failed": failed_usage,
+        },
     }
+
+
+@router.get(
+    "/export",
+    response_model=Dict[str, Any],
+    summary="Export user data",
+    description="Export all personal data associated with this account (GDPR data portability)"
+)
+@limiter.limit("3/hour")
+async def export_user_data(
+    request: Request,
+    current_user: User = Depends(get_current_user),
+    db: AsyncSession = Depends(get_db)
+):
+    """Return a full export of the user's personal data"""
+    return await _build_export_data(current_user, db)
+
+
+@router.post(
+    "/export/email",
+    response_model=Dict[str, str],
+    summary="Email data export",
+    description="Send a complete GDPR data export as a JSON attachment to the user's registered email"
+)
+@limiter.limit("3/hour")
+async def email_user_data_export(
+    request: Request,
+    current_user: User = Depends(get_current_user),
+    db: AsyncSession = Depends(get_db)
+):
+    """Build and email the full GDPR export to the user's registered email address"""
+    export_data = await _build_export_data(current_user, db)
+    await email_service.send_data_export_email(current_user.email, current_user.name, export_data)
+    return {"message": "Your data export has been sent to your email address."}
 
 
 @router.get(

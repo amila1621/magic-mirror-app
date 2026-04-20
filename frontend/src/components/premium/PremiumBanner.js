@@ -1,11 +1,9 @@
 import React from 'react';
-import { View, Text, StyleSheet, TouchableOpacity, Linking } from 'react-native';
+import { View, Text, StyleSheet, TouchableOpacity } from 'react-native';
 import { useNavigation } from '@react-navigation/native';
 import { SCREENS } from '../../constants/routes';
 import { COLORS } from '../../constants/colors';
 import { getActiveBanner } from '../../constants/promotions';
-import { PAYPAL_ME_URL } from '@env';
-import { BETA_MODE } from '../../constants/betaConfig';
 
 /**
  * Premium promotion banner component that displays the currently active promotion
@@ -13,7 +11,7 @@ import { BETA_MODE } from '../../constants/betaConfig';
  * @param {Object} props.bannerConfig Optional override for banner configuration
  * @param {Function} props.onPress Optional custom press handler
  */
-const PremiumBanner = ({ bannerConfig, onPress }) => {
+const PremiumBanner = ({ bannerConfig, onPress, style }) => {
   const navigation = useNavigation();
   
   // Use provided banner config or get the active one from promotions
@@ -22,8 +20,6 @@ const PremiumBanner = ({ bannerConfig, onPress }) => {
   const handlePress = () => {
     if (onPress) {
       onPress(banner);
-    } else if (BETA_MODE) {
-      Linking.openURL(PAYPAL_ME_URL || 'https://paypal.me');
     } else {
       navigation.navigate(SCREENS.SUBSCRIPTION);
     }
@@ -32,8 +28,9 @@ const PremiumBanner = ({ bannerConfig, onPress }) => {
   return (
     <TouchableOpacity 
       style={[
-        styles.premiumBanner, 
-        { backgroundColor: banner.backgroundColor || COLORS.deepTeal }
+        styles.premiumBanner,
+        { backgroundColor: banner.backgroundColor || COLORS.deepTeal },
+        style,
       ]}
       onPress={handlePress}
     >

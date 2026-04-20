@@ -17,13 +17,20 @@ from jinja2 import Environment, FileSystemLoader, select_autoescape
 from app.core.config import get_settings
 from app.core.database import engine, create_db_and_tables
 from app.core.cache_middleware import cache_lifespan, setup_cache_middleware
-from app.api.routes import auth, users, outfits, wardrobe, health, system, analyze, insights, subscriptions, chat
+from app.api.routes import auth, users, outfits, wardrobe, health, system, analyze, insights, subscriptions, chat, proxy, contact
 from app.api.dependencies.auth import get_current_user
 from slowapi import _rate_limit_exceeded_handler
 from slowapi.errors import RateLimitExceeded
 from app.core.limiter import limiter
 
 settings = get_settings()
+
+# Safety guard: wildcard CORS origin + credentials is a browser security hole.
+# This fires at startup so a misconfigured env var fails loudly instead of silently.
+assert "*" not in settings.CORS_ORIGINS, (
+    "CORS_ORIGINS must not contain '*' when allow_credentials=True. "
+    "Set explicit origins in CORS_ORIGINS."
+)
 
 # Jinja2 env for web (non-email) templates
 _WEB_TEMPLATES_DIR = Path(__file__).parent / "templates" / "web"
@@ -150,6 +157,20 @@ app.include_router(
     chat.router,
     prefix=f"{settings.API_V1_STR}/chat",
     tags=["Chat"]
+)
+
+# Add Unsplash proxy routes (keeps API key server-side, off the mobile bundle)
+app.include_router(
+    proxy.router,
+    prefix=f"{settings.API_V1_STR}/proxy/unsplash",
+    tags=["Proxy"]
+)
+
+# Contact form — public, rate-limited, no auth
+app.include_router(
+    contact.router,
+    prefix=f"{settings.API_V1_STR}/contact",
+    tags=["Contact"]
 )
 
 # Add single user route for compatibility with frontend

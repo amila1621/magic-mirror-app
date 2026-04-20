@@ -14,6 +14,7 @@ import {
   Image,
 } from 'react-native';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
+import { useTranslation } from 'react-i18next';
 import { chatApi } from '../../api';
 import { COLORS } from '../../constants/colors';
 
@@ -26,6 +27,7 @@ const AIChatModal = ({
   photoUri = null,
   onAnalyse = null,   // optional callback — shows "Analyse Outfit" button in photo mode
 }) => {
+  const { t } = useTranslation();
   const [messages, setMessages] = useState([]);
   const [inputText, setInputText] = useState('');
   const [loading, setLoading] = useState(false);

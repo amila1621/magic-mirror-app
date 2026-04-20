@@ -12,12 +12,14 @@ import {
   KeyboardAvoidingView,
   Platform,
 } from 'react-native';
+import { useTranslation } from 'react-i18next';
 import { COLORS } from '../../constants/colors';
 import { EyeIcon, EyeSlashIcon } from '../../utils/MaterialIcons';
 import { authApi } from '../../api';
 import { AppHeader } from '../../components/common';
 
 const ChangePasswordScreen = ({ navigation }) => {
+  const { t } = useTranslation();
   const [currentPassword, setCurrentPassword] = useState('');
   const [newPassword, setNewPassword] = useState('');
   const [confirmPassword, setConfirmPassword] = useState('');
@@ -29,21 +31,21 @@ const ChangePasswordScreen = ({ navigation }) => {
 
   const validate = () => {
     const newErrors = {};
-    
+
     if (!currentPassword) {
-      newErrors.currentPassword = 'Current password is required';
+      newErrors.currentPassword = t('changePassword.errors.incorrectCurrent');
     }
-    
+
     if (!newPassword) {
-      newErrors.newPassword = 'New password is required';
+      newErrors.newPassword = t('changePassword.errors.tooShort');
     } else if (newPassword.length < 8) {
-      newErrors.newPassword = 'Password must be at least 8 characters';
+      newErrors.newPassword = t('changePassword.errors.tooShort');
     }
-    
+
     if (!confirmPassword) {
-      newErrors.confirmPassword = 'Please confirm your new password';
+      newErrors.confirmPassword = t('changePassword.errors.mismatch');
     } else if (newPassword !== confirmPassword) {
-      newErrors.confirmPassword = 'Passwords do not match';
+      newErrors.confirmPassword = t('changePassword.errors.mismatch');
     }
     
     setErrors(newErrors);
@@ -64,11 +66,11 @@ const ChangePasswordScreen = ({ navigation }) => {
       });
       
       Alert.alert(
-        'Success',
-        'Your password has been changed successfully.',
+        t('changePassword.success'),
+        t('changePassword.success'),
         [
           {
-            text: 'OK',
+            text: t('common.ok'),
             onPress: () => navigation.goBack()
           }
         ]
@@ -92,8 +94,8 @@ const ChangePasswordScreen = ({ navigation }) => {
       } else {
         // Generic error message
         Alert.alert(
-          'Error',
-          error.message || 'Failed to change password. Please try again.'
+          t('common.error'),
+          error.message || t('common.retry')
         );
       }
     } finally {
@@ -105,7 +107,7 @@ const ChangePasswordScreen = ({ navigation }) => {
     
     <View style={styles.container}>
       <AppHeader
-        title="Change Password"
+        title={t('changePassword.title')}
         onBackPress={() => navigation.goBack()}
       />
 
@@ -115,15 +117,16 @@ const ChangePasswordScreen = ({ navigation }) => {
       >
         <ScrollView contentContainerStyle={styles.content}>
           <Text style={styles.subtitle}>
+            {/* TODO: add translation key for this subtitle */}
             Enter your current password and choose a new password to update your account security.
           </Text>
 
           <View style={styles.inputContainer}>
-            <Text style={styles.inputLabel}>Current Password</Text>
+            <Text style={styles.inputLabel}>{t('changePassword.currentPassword')}</Text>
             <View style={styles.passwordContainer}>
               <TextInput
                 style={styles.passwordInput}
-                placeholder="Enter your current password"
+                placeholder={t('changePassword.currentPassword')}
                 secureTextEntry={!showCurrentPassword}
                 value={currentPassword}
                 onChangeText={(text) => {
@@ -147,11 +150,11 @@ const ChangePasswordScreen = ({ navigation }) => {
           </View>
 
           <View style={styles.inputContainer}>
-            <Text style={styles.inputLabel}>New Password</Text>
+            <Text style={styles.inputLabel}>{t('changePassword.newPassword')}</Text>
             <View style={styles.passwordContainer}>
               <TextInput
                 style={styles.passwordInput}
-                placeholder="Enter your new password"
+                placeholder={t('changePassword.newPassword')}
                 secureTextEntry={!showNewPassword}
                 value={newPassword}
                 onChangeText={(text) => {
@@ -173,16 +176,16 @@ const ChangePasswordScreen = ({ navigation }) => {
               <Text style={styles.errorText}>{errors.newPassword}</Text>
             )}
             <Text style={styles.passwordHint}>
-              Password must be at least 8 characters long
+              {t('changePassword.errors.tooShort')}
             </Text>
           </View>
 
           <View style={styles.inputContainer}>
-            <Text style={styles.inputLabel}>Confirm New Password</Text>
+            <Text style={styles.inputLabel}>{t('changePassword.confirmPassword')}</Text>
             <View style={styles.passwordContainer}>
               <TextInput
                 style={styles.passwordInput}
-                placeholder="Confirm your new password"
+                placeholder={t('changePassword.confirmPassword')}
                 secureTextEntry={!showConfirmPassword}
                 value={confirmPassword}
                 onChangeText={(text) => {
@@ -216,7 +219,7 @@ const ChangePasswordScreen = ({ navigation }) => {
             {isLoading ? (
               <ActivityIndicator size="small" color={COLORS.white} />
             ) : (
-              <Text style={styles.submitButtonText}>Update Password</Text>
+              <Text style={styles.submitButtonText}>{t('changePassword.saveButton')}</Text>
             )}
           </TouchableOpacity>
         </ScrollView>

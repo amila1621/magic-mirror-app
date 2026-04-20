@@ -7,27 +7,29 @@ import {
   TouchableOpacity,
   SafeAreaView,
 } from 'react-native';
+import { useTranslation } from 'react-i18next';
 import { COLORS } from '../../constants/colors';
 import { BackIcon } from '../../utils/MaterialIcons';
 import { AppHeader } from '../../components';
 
 const TermsOfServiceScreen = ({ navigation }) => {
+  const { t } = useTranslation();
   return (
     <SafeAreaView style={styles.container}>
      <AppHeader
-       title="Terms of Service"
+       title={t('legal.termsOfService')}
        onBackPress={() => navigation.goBack()}
      />
 
       <ScrollView contentContainerStyle={styles.content}>
        
-        <Text style={styles.lastUpdated}>Last updated: September 2025</Text>
+        <Text style={styles.lastUpdated}>Last updated: April 2026</Text>
 
         <View style={styles.section}>
           <Text style={styles.heading}>1. Acceptance of Terms</Text>
           <Text style={styles.paragraph}>
-            By accessing and using Fashion Insight ("the App"), you accept and agree to be bound by 
-            the terms and provision of this agreement. If you do not agree to abide by the above, 
+            By accessing and using Magic Mirror ("the App"), you accept and agree to be bound by
+            the terms and provision of this agreement. If you do not agree to abide by the above,
             please do not use this service.
           </Text>
         </View>
@@ -35,12 +37,12 @@ const TermsOfServiceScreen = ({ navigation }) => {
         <View style={styles.section}>
           <Text style={styles.heading}>2. Description of Service</Text>
           <Text style={styles.paragraph}>
-            Fashion Insight is a mobile application that provides AI-powered fashion analysis, 
+            Magic Mirror is a mobile application that provides AI-powered fashion analysis,
             style recommendations, and outfit suggestions. The service includes:
           </Text>
-          <Text style={styles.bulletPoint}>• Photo-based outfit analysis</Text>
+          <Text style={styles.bulletPoint}>• Photo-based outfit analysis powered by Claude AI</Text>
           <Text style={styles.bulletPoint}>• Personalized style recommendations</Text>
-          <Text style={styles.bulletPoint}>• Fashion trend insights</Text>
+          <Text style={styles.bulletPoint}>• Wardrobe and outfit management</Text>
           <Text style={styles.bulletPoint}>• User profile and preference management</Text>
         </View>
 
@@ -71,8 +73,8 @@ const TermsOfServiceScreen = ({ navigation }) => {
         <View style={styles.section}>
           <Text style={styles.heading}>5. Intellectual Property</Text>
           <Text style={styles.paragraph}>
-            The App and its original content, features, and functionality are owned by Fashion Insight 
-            and are protected by international copyright, trademark, patent, trade secret, and other 
+            The App and its original content, features, and functionality are owned by Magic Mirror
+            and are protected by international copyright, trademark, patent, trade secret, and other
             intellectual property laws.
           </Text>
         </View>
@@ -99,21 +101,24 @@ const TermsOfServiceScreen = ({ navigation }) => {
         </View>
 
         <View style={styles.section}>
-          <Text style={styles.heading}>8. Local Data Storage and Liability</Text>
+          <Text style={styles.heading}>8. Data Storage and Liability</Text>
           <Text style={styles.paragraph}>
-            Fashion Insight employs a local-first storage approach where your photos and personal 
-            data are primarily stored on your device. By using this App, you acknowledge and agree that:
+            Magic Mirror uses a privacy-first architecture. Photos you submit for analysis are
+            transmitted securely to our servers, processed in memory by Claude AI (Anthropic), and
+            are never permanently stored on our servers. Analysis results (style insights, outfit
+            history) are stored in our database to power your wardrobe history and recommendations.
+            By using this App, you acknowledge and agree that:
           </Text>
-          <Text style={styles.bulletPoint}>• Photos are stored locally on your device's private storage</Text>
-          <Text style={styles.bulletPoint}>• You are responsible for maintaining adequate device storage and backups</Text>
-          <Text style={styles.bulletPoint}>• We do not take responsibility for data loss due to device failure, corruption, or deletion</Text>
-          <Text style={styles.bulletPoint}>• Local data may be permanently lost if you uninstall the App or reset your device</Text>
-          <Text style={styles.bulletPoint}>• We recommend regular device backups to prevent data loss</Text>
-          <Text style={styles.bulletPoint}>• Fashion Insight is not liable for any loss of locally stored photos or analysis data</Text>
+          <Text style={styles.bulletPoint}>• Photos are transmitted securely over HTTPS for AI analysis only</Text>
+          <Text style={styles.bulletPoint}>• Photos are not permanently stored on our servers — they are held in memory during processing only</Text>
+          <Text style={styles.bulletPoint}>• Anthropic does not store or use your photos to train their AI models</Text>
+          <Text style={styles.bulletPoint}>• Analysis results and outfit metadata are stored in your account on our servers</Text>
+          <Text style={styles.bulletPoint}>• You are responsible for maintaining access to your account credentials</Text>
+          <Text style={styles.bulletPoint}>• Magic Mirror is not liable for any loss of analysis data due to account deletion or service interruption</Text>
           <Text style={styles.paragraph}>
-            While we implement secure local storage practices, the responsibility for data preservation 
-            ultimately rests with you as the device owner. We strongly encourage regular device backups 
-            and proper device maintenance to protect your personal data.
+            We implement industry-standard security measures including HTTPS encryption, JWT
+            authentication, and secure token storage. However, no method of transmission over the
+            internet is 100% secure.
           </Text>
         </View>
 
@@ -129,8 +134,8 @@ const TermsOfServiceScreen = ({ navigation }) => {
         <View style={styles.section}>
           <Text style={styles.heading}>10. Limitation of Liability</Text>
           <Text style={styles.paragraph}>
-            In no event shall Fashion Insight be liable for any indirect, incidental, special, 
-            consequential, or punitive damages, including without limitation, loss of profits, 
+            In no event shall Magic Mirror be liable for any indirect, incidental, special,
+            consequential, or punitive damages, including without limitation, loss of profits,
             data, use, goodwill, or other intangible losses.
           </Text>
         </View>
@@ -165,9 +170,8 @@ const TermsOfServiceScreen = ({ navigation }) => {
           <Text style={styles.paragraph}>
             If you have any questions about these Terms of Service, please contact us at:
           </Text>
-          <Text style={styles.contactInfo}>Email: support@fashioninsight.app</Text>
-          <Text style={styles.contactInfo}>Legal: legal@fashioninsight.app</Text>
-          <Text style={styles.contactInfo}>Address: 123 Fashion Street, Style City, SC 12345</Text>
+          <Text style={styles.contactInfo}>Email: contact@magicmirror.live</Text>
+          <Text style={styles.contactInfo}>Address: Nahatehtankatu 10 D69, 90130 Oulu, Finland</Text>
         </View>
       </ScrollView>
     </SafeAreaView>

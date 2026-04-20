@@ -11,12 +11,14 @@ import {
   Platform,
   SafeAreaView
 } from 'react-native';
+import { useTranslation } from 'react-i18next';
 import { COLORS } from '../../constants/colors';
 import { authApi } from '../../api';
 import { useAuthStore } from '../../store/zustand';
 import { Input, Button } from '../../design-system';
 
 const EmailVerificationScreen = ({ navigation, route }) => {
+  const { t } = useTranslation();
   const [verificationCode, setVerificationCode] = useState('');
   const [isLoading, setIsLoading] = useState(false);
   const [isResending, setIsResending] = useState(false);
@@ -43,7 +45,7 @@ const EmailVerificationScreen = ({ navigation, route }) => {
 
   const handleVerifyEmail = async () => {
     if (!verificationCode.trim()) {
-      setError('Please enter the verification code');
+      setError(t('auth.emailVerification.instructions'));
       return;
     }
 
@@ -69,7 +71,7 @@ const EmailVerificationScreen = ({ navigation, route }) => {
 
     try {
       await authApi.sendEmailVerification();
-      Alert.alert('Success', 'A new verification code has been sent to your email.');
+      Alert.alert(t('common.ok'), t('auth.emailVerification.resendButton'));
       setCanResend(false);
       setResendTimer(60);
     } catch (error) {
@@ -81,12 +83,12 @@ const EmailVerificationScreen = ({ navigation, route }) => {
 
   const handleSkipVerification = () => {
     Alert.alert(
-      'Skip Verification',
+      t('auth.emailVerification.title'),
       'You can verify your email later from the settings. Are you sure you want to continue?',
       [
-        { text: 'Cancel', style: 'cancel' },
+        { text: t('common.cancel'), style: 'cancel' },
         {
-          text: 'Continue',
+          text: t('common.ok'),
           onPress: () => useAuthStore.getState().loginSuccess({ user, token })
         }
       ]
@@ -104,16 +106,16 @@ const EmailVerificationScreen = ({ navigation, route }) => {
           keyboardShouldPersistTaps="handled"
         >
           <View style={styles.header}>
-            <Text style={styles.title}>Verify Your Email</Text>
+            <Text style={styles.title}>{t('auth.emailVerification.title')}</Text>
             <Text style={styles.subtitle}>
-              We've sent a verification code to{'\n'}
+              {t('auth.emailVerification.instructions')}{'\n'}
               <Text style={styles.email}>{email}</Text>
             </Text>
           </View>
 
           <View style={styles.formContainer}>
             <Input
-              label="Verification Code"
+              label={t('auth.emailVerification.title')}
               placeholder="Enter 6-digit code"
               value={verificationCode}
               onChangeText={setVerificationCode}
@@ -127,7 +129,7 @@ const EmailVerificationScreen = ({ navigation, route }) => {
             />
 
             <Button
-              title={isLoading ? 'Verifying...' : 'Verify Email'}
+              title={isLoading ? t('common.loading') : t('auth.emailVerification.title')}
               onPress={handleVerifyEmail}
               disabled={isLoading || !verificationCode.trim()}
               loading={isLoading}
@@ -136,7 +138,7 @@ const EmailVerificationScreen = ({ navigation, route }) => {
 
             <View style={styles.resendContainer}>
               <Text style={styles.resendText}>
-                Didn't receive the code?
+                {t('auth.emailVerification.instructions')}
               </Text>
               <TouchableOpacity
                 onPress={handleResendCode}
@@ -147,9 +149,9 @@ const EmailVerificationScreen = ({ navigation, route }) => {
                   styles.resendButtonText,
                   (!canResend || isResending) && styles.resendButtonDisabled
                 ]}>
-                  {isResending ? 'Sending...' : 
-                   canResend ? 'Resend Code' : 
-                   `Resend in ${resendTimer}s`}
+                  {isResending ? t('common.loading') :
+                   canResend ? t('auth.emailVerification.resendButton') :
+                   `${t('auth.emailVerification.resendButton')} ${resendTimer}s`}
                 </Text>
               </TouchableOpacity>
             </View>
@@ -159,7 +161,7 @@ const EmailVerificationScreen = ({ navigation, route }) => {
               style={styles.skipButton}
             >
               <Text style={styles.skipButtonText}>
-                Skip for now
+                {t('auth.emailVerification.backToLogin')}
               </Text>
             </TouchableOpacity>
           </View>

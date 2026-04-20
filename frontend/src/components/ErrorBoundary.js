@@ -3,6 +3,7 @@ import { View, Text, StyleSheet, TouchableOpacity } from 'react-native';
 import { COLORS } from '../constants/colors';
 import errorLogger from '../utils/errorLogger';
 import Logger from '../utils/logger';
+import i18n from '../i18n';
 
 class ErrorBoundary extends React.Component {
   constructor(props) {
@@ -66,11 +67,11 @@ class ErrorBoundary extends React.Component {
       return (
         <View style={styles.container}>
           <View style={styles.errorContainer}>
-            <Text style={styles.errorTitle}>Oops! Something went wrong</Text>
+            <Text style={styles.errorTitle}>{i18n.t('common.error')}</Text>
             <Text style={styles.errorMessage}>
               {this.props.showDetails && this.state.error
                 ? this.state.error.toString()
-                : 'An unexpected error occurred. Please try again.'}
+                : i18n.t('common.error')}
             </Text>
             
             <View style={styles.buttonContainer}>
@@ -78,7 +79,7 @@ class ErrorBoundary extends React.Component {
                 style={[styles.button, styles.primaryButton]}
                 onPress={this.handleRetry}
               >
-                <Text style={styles.primaryButtonText}>Try Again</Text>
+                <Text style={styles.primaryButtonText}>{i18n.t('common.retry')}</Text>
               </TouchableOpacity>
               
               <TouchableOpacity

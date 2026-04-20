@@ -9,6 +9,7 @@ import {
   SafeAreaView,
   ActivityIndicator,
 } from 'react-native';
+import { useTranslation } from 'react-i18next';
 import { COLORS } from '../../constants/colors';
 import { SCREENS } from '../../constants/routes'; // Import SCREENS constants
 import { FilterIcon, CalendarIcon } from '../../utils/Icons';
@@ -17,6 +18,7 @@ import { getCurrentBaseUrl } from '../../api/apiClient';
 import { AppHeader } from '../../components';
 
 const HistoryScreen = ({ navigation }) => {
+  const { t } = useTranslation();
   const [historyItems, setHistoryItems] = useState([]);
   const [loading, setLoading] = useState(true);
   const [filter, setFilter] = useState('all'); // 'all', 'week', 'month'
@@ -100,7 +102,7 @@ const HistoryScreen = ({ navigation }) => {
         </Text>
         <View style={styles.historyBadge}>
           <Text style={styles.historyBadgeText}>
-            {item.type === 'analysis' ? '📊 Analysis' : '💾 Saved'}
+            {item.type === 'analysis' ? `📊 ${t('analysis.quickScore.title')}` : `💾 ${t('common.done')}`}
           </Text>
         </View>
       </View>
@@ -112,7 +114,7 @@ const HistoryScreen = ({ navigation }) => {
       return (
         <View style={styles.emptyContainer}>
           <ActivityIndicator size="large" color={COLORS.primary} />
-          <Text style={[styles.emptyText, {marginTop: 16}]}>Loading history...</Text>
+          <Text style={[styles.emptyText, {marginTop: 16}]}>{t('common.loading')}</Text>
         </View>
       );
     }
@@ -120,13 +122,13 @@ const HistoryScreen = ({ navigation }) => {
     if (error) {
       return (
         <View style={styles.emptyContainer}>
-          <Text style={styles.emptyTitle}>Error</Text>
+          <Text style={styles.emptyTitle}>{t('common.error')}</Text>
           <Text style={styles.emptyText}>{error}</Text>
           <TouchableOpacity
             style={styles.emptyButton}
             onPress={() => fetchHistory()}
           >
-            <Text style={styles.emptyButtonText}>Try Again</Text>
+            <Text style={styles.emptyButtonText}>{t('common.retry')}</Text>
           </TouchableOpacity>
         </View>
       );
@@ -134,15 +136,15 @@ const HistoryScreen = ({ navigation }) => {
     
     return (
       <View style={styles.emptyContainer}>
-        <Text style={styles.emptyTitle}>No History Yet</Text>
+        <Text style={styles.emptyTitle}>{t('history.empty')}</Text>
         <Text style={styles.emptyText}>
-          Your outfit analysis and saved looks history will appear here.
+          {t('history.empty')}
         </Text>
         <TouchableOpacity
           style={styles.emptyButton}
           onPress={() => navigation.navigate('Main', { screen: SCREENS.CAMERA })}
         >
-          <Text style={styles.emptyButtonText}>Analyze an Outfit</Text>
+          <Text style={styles.emptyButtonText}>{t('home.analyzeOutfit')}</Text>
         </TouchableOpacity>
       </View>
     );
@@ -151,7 +153,7 @@ const HistoryScreen = ({ navigation }) => {
   return (
     <SafeAreaView style={styles.container}>
       <AppHeader
-        title="Your History"
+        title={t('history.title')}
         onBackPress={() => navigation.goBack()}
         rightComponent={
           <TouchableOpacity style={styles.filterButton}>
@@ -171,35 +173,35 @@ const HistoryScreen = ({ navigation }) => {
               filter === 'all' && styles.filterTextActive
             ]}
           >
-            All
+            {t('wardrobe.filters.all')}
           </Text>
         </TouchableOpacity>
-        
+
         <TouchableOpacity
           style={[styles.filterTab, filter === 'week' && styles.filterTabActive]}
           onPress={() => setFilter('week')}
         >
-          <Text 
+          <Text
             style={[
-              styles.filterText, 
+              styles.filterText,
               filter === 'week' && styles.filterTextActive
             ]}
           >
-            This Week
+            {/* TODO: add translation key for "This Week" filter */}This Week
           </Text>
         </TouchableOpacity>
-        
+
         <TouchableOpacity
           style={[styles.filterTab, filter === 'month' && styles.filterTabActive]}
           onPress={() => setFilter('month')}
         >
-          <Text 
+          <Text
             style={[
-              styles.filterText, 
+              styles.filterText,
               filter === 'month' && styles.filterTextActive
             ]}
           >
-            This Month
+            {/* TODO: add translation key for "This Month" filter */}This Month
           </Text>
         </TouchableOpacity>
       </View>

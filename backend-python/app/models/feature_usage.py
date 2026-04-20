@@ -23,11 +23,11 @@ class UsageStatus(str, Enum):
 
 class AIModel(str, Enum):
     """AI models available in the system"""
-    MMFASHION = "mmfashion"
     CLAUDE_ANTHROPIC = "claude_anthropic"
     FASHIONCLIP = "fashionclip"
     CATVTON = "catvton"
     FALLBACK = "fallback"
+    MMFASHION = "mmfashion"  # Legacy — kept for DB backward compat only, no longer routed
 
 
 class FeatureUsage(Base):

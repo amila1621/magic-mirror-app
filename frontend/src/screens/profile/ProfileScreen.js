@@ -10,8 +10,11 @@ import {
   SafeAreaView,
   Alert,
   ActivityIndicator,
-  Share,
+  Linking,
+  Modal,
+  FlatList,
 } from 'react-native';
+import { useTranslation } from 'react-i18next';
 import { useFocusEffect, useNavigation } from '@react-navigation/native';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
 import { SCREENS } from '../../constants/routes';
@@ -20,6 +23,7 @@ import { useTheme } from '../../utils/ThemeContext';
 import { useAuthStore } from '../../store/zustand';
 import useQuotaStore, { FEATURE_TYPES } from '../../store/zustand/quotaStore';
 import { authApi, userApi } from '../../api';
+import subscriptionApi from '../../api/subscriptionApi';
 import notificationService from '../../services/notificationService';
 import {
   BackIcon,
@@ -28,6 +32,7 @@ import {
   IDIcon
 } from '../../utils/MaterialIcons';
 import { AppHeader } from '../../components';
+import LanguagePicker from '../../components/LanguagePicker';
 
 // better-icons suggestions (mdi collection) mapped to MaterialCommunityIcons
 const FEATURE_ICONS = {
@@ -36,6 +41,13 @@ const FEATURE_ICONS = {
   style_search:       { name: 'image-search-outline',     color: '#006D77' },
   virtual_tryon:      { name: 'hanger',                   color: '#C64B8C' },
 };
+
+const AVATAR_EMOJIS = [
+  '👗','👔','👠','👟','👒','🧥','👜','💍','🕶️','🧣',
+  '👘','🥻','🩱','🩲','🩳','👙','🧤','🧦','👝','🎩',
+  '🪭','💄','💅','🪮','✨','🌟','🔥','🌸','🦋','🐆',
+  '🎀','🪷','🌺','💎','🪩','🛍️','👑','🩰','🥿','🧢',
+];
 
 const STYLE_OPTIONS = [
   'casual', 'formal', 'minimalist', 'bohemian', 'streetwear',
@@ -54,11 +66,21 @@ const boolMapToStyleList = (styleMap) =>
   Object.entries(styleMap).filter(([, v]) => v).map(([k]) => k);
 
 const ProfileScreen = () => {
+  const { t } = useTranslation();
   const navigation = useNavigation();
   const { user: authUser, logout, updateUser } = useAuthStore();
   const { theme, isDarkMode } = useTheme();
   const { quotas, getRemainingQuota, requiresUpgrade, getTimeUntilReset, refreshQuotas } = useQuotaStore();
   
+  const [showEmojiPicker, setShowEmojiPicker] = useState(false);
+  const [avatarEmoji, setAvatarEmoji] = useState(authUser?.avatarEmoji || null);
+
+  const handleSelectEmoji = (emoji) => {
+    setAvatarEmoji(emoji);
+    updateUser({ avatarEmoji: emoji });
+    setShowEmojiPicker(false);
+  };
+
   // Initialize local state with auth user data or fallback to default values
   const [user, setUser] = useState({
     name: authUser?.name || '',
@@ -310,18 +332,28 @@ const ProfileScreen = () => {
     }
   };
   
+  // Handle subscription management
+  const handleManageSubscription = async () => {
+    try {
+      const { url } = await subscriptionApi.getPortalUrl();
+      await Linking.openURL(url);
+    } catch (err) {
+      Alert.alert('Error', 'Could not open subscription management portal.');
+    }
+  };
+
   // Handle logout
   const handleLogout = () => {
     Alert.alert(
-      "Logout",
-      "Are you sure you want to logout?",
+      t('profile.logout'),
+      t('profile.logoutConfirm'),
       [
         {
-          text: "Cancel",
+          text: t('common.cancel'),
           style: "cancel"
         },
         {
-          text: "Logout",
+          text: t('profile.logout'),
           onPress: async () => {
             try {
               // Cleanup notifications before logging out
@@ -346,17 +378,34 @@ const ProfileScreen = () => {
   };
 
   const handleExportData = async () => {
-    try {
-      const response = await userApi.exportData();
-      const exportData = response?.data || response;
-      await Share.share({
-        title: 'My Mirror Mirror Data',
-        message: JSON.stringify(exportData, null, 2),
-      });
-    } catch (error) {
-      console.error('Export data error:', error);
-      Alert.alert('Export Failed', 'Unable to export your data. Please try again later.');
-    }
+    Alert.alert(
+      'Export My Data',
+      'We will send a complete copy of your personal data as a JSON file to your registered email address. This may take a moment.',
+      [
+        { text: 'Cancel', style: 'cancel' },
+        {
+          text: 'Send to My Email',
+          onPress: async () => {
+            try {
+              await userApi.requestDataExport();
+              Alert.alert(
+                'Export Sent',
+                'Your data export has been sent to your registered email address.',
+              );
+            } catch (error) {
+              console.error('Export data error:', error);
+              const isRateLimited = error?.response?.status === 429;
+              Alert.alert(
+                'Export Failed',
+                isRateLimited
+                  ? 'You have requested too many exports. Please wait an hour before trying again.'
+                  : 'Unable to send your data export. Please try again later.',
+              );
+            }
+          },
+        },
+      ],
+    );
   };
 
   const handleDeleteAccount = () => {
@@ -518,7 +567,7 @@ const ProfileScreen = () => {
   return (
     <SafeAreaView style={dynamicStyles.container}>
       <AppHeader
-        title="Profile"
+        title={t('profile.title')}
         onBackPress={() => navigation.goBack()}
       />
 
@@ -526,17 +575,29 @@ const ProfileScreen = () => {
         {/* Profile Header */}
         <View style={dynamicStyles.profileHeader}>
           <View style={styles.profileImageContainer}>
-            {user.profileImage ? (
+            {avatarEmoji ? (
+              <View style={styles.profileImagePlaceholder}>
+                <Text style={styles.profileEmojiAvatar}>{avatarEmoji}</Text>
+              </View>
+            ) : user.profileImage ? (
               <Image source={{ uri: user.profileImage }} style={styles.profileImage} />
             ) : (
               <View style={styles.profileImagePlaceholder}>
-                <Text style={styles.profileInitials}>
-                  {user.name.split(' ').map(n => n[0]).join('')}
-                </Text>
+                {authUser?.gender === 'male' ? (
+                  <Text style={styles.profileEmojiAvatar}>🔥</Text>
+                ) : authUser?.gender === 'female' ? (
+                  <Text style={styles.profileEmojiAvatar}>❤️</Text>
+                ) : authUser?.gender === 'other' ? (
+                  <Text style={styles.profileEmojiAvatar}>⭐</Text>
+                ) : (
+                  <Text style={styles.profileInitials}>
+                    {user.name.split(' ').map(n => n[0]).join('')}
+                  </Text>
+                )}
               </View>
             )}
-            <TouchableOpacity style={styles.editImageButton}>
-              <Text style={styles.editImageButtonText}>Edit</Text>
+            <TouchableOpacity style={styles.editImageButton} onPress={() => setShowEmojiPicker(true)}>
+              <MaterialCommunityIcons name="pencil" size={14} color={LIGHT_THEME.text.primary} />
             </TouchableOpacity>
           </View>
           
@@ -551,16 +612,23 @@ const ProfileScreen = () => {
               dynamicStyles.subscriptionText,
               { color: user.subscription === 'premium' ? '#000' : theme.text.secondary }
             ]}>
-              {user.subscription === 'premium' ? 'Premium User' : 'Free User'}
+              {user.subscription === 'premium' ? t('subscription.premium') : t('subscription.free')}
             </Text>
           </View>
           
-          {user.subscription !== 'premium' && (
+          {user.subscription === 'premium' ? (
+            <TouchableOpacity
+              style={dynamicStyles.upgradeButton}
+              onPress={handleManageSubscription}
+            >
+              <Text style={dynamicStyles.upgradeButtonText}>{t('subscription.manageSubscription')}</Text>
+            </TouchableOpacity>
+          ) : (
             <TouchableOpacity
               style={dynamicStyles.upgradeButton}
               onPress={() => navigation.navigate(SCREENS.SUBSCRIPTION)}
             >
-              <Text style={dynamicStyles.upgradeButtonText}>Upgrade to Premium</Text>
+              <Text style={dynamicStyles.upgradeButtonText}>{t('subscription.upgradeToPremium')}</Text>
             </TouchableOpacity>
           )}
 
@@ -569,38 +637,38 @@ const ProfileScreen = () => {
         {/* Usage Stats Section */}
         <View style={dynamicStyles.section}>
           <View style={styles.activityHeader}>
-            <Text style={dynamicStyles.sectionTitle}>Your Fashion Activity</Text>
-            {user.analysisCountThisMonth > 0 && (
-              <View style={styles.monthBadge}>
-                <Text style={styles.monthBadgeText}>{user.analysisCountThisMonth} this month</Text>
-              </View>
-            )}
+            <Text style={dynamicStyles.sectionTitle}>{t('profile.accountSection')}</Text>
+            <View style={styles.monthBadge}>
+              <Text style={styles.monthBadgeText}>
+                {user.subscription === 'premium' ? t('quota.unlimited') : `${user.analysisCountThisMonth} ${t('profile.stats.thisMonth')}`}
+              </Text>
+            </View>
           </View>
 
           <View style={styles.statsContainer}>
             <View style={styles.statItem}>
               <Text style={dynamicStyles.statNumber}>{user.analyzedOutfitsCount}</Text>
-              <Text style={dynamicStyles.statLabel}>Analysed</Text>
+              <Text style={dynamicStyles.statLabel}>{t('profile.stats.outfitsAnalyzed')}</Text>
             </View>
 
             <View style={styles.statDivider} />
 
             <View style={styles.statItem}>
               <Text style={dynamicStyles.statNumber}>{user.savedOutfitsCount}</Text>
-              <Text style={dynamicStyles.statLabel}>Saved Looks</Text>
+              <Text style={dynamicStyles.statLabel}>{t('profile.stats.savedOutfits')}</Text>
             </View>
 
             <View style={styles.statDivider} />
 
             <View style={styles.statItem}>
               <Text style={dynamicStyles.statNumber}>{user.totalCombinations}</Text>
-              <Text style={dynamicStyles.statLabel}>Combinations</Text>
+              <Text style={dynamicStyles.statLabel}>{t('profile.stats.thisMonth')}</Text>
             </View>
           </View>
 
           {/* Remaining Feature Usage */}
           <View style={styles.quotaSection}>
-            <Text style={styles.quotaSectionTitle}>Remaining uses this period</Text>
+            <Text style={styles.quotaSectionTitle}>{t('quota.upgradeForMore')}</Text>
             <View style={styles.quotaGrid}>
             {Object.values(FEATURE_TYPES).map((feature) => {
               const isLocked = requiresUpgrade(feature.id);
@@ -613,6 +681,7 @@ const ProfileScreen = () => {
               const featureIcon = FEATURE_ICONS[feature.id];
 
               const isComingSoon = feature.id === 'style_search' || feature.id === 'virtual_tryon';
+              const isUnlimited = total >= 999;
 
               return (
                 <View key={feature.id} style={[styles.quotaCard, (isLocked || isComingSoon) && styles.quotaCardLocked]}>
@@ -628,13 +697,18 @@ const ProfileScreen = () => {
                   {isComingSoon ? (
                     <View style={styles.quotaCardLockRow}>
                       <MaterialCommunityIcons name="clock-outline" size={12} color={LIGHT_THEME.text.secondary} />
-                      <Text style={styles.quotaCardLockLabel}> Coming Soon</Text>
+                      <Text style={styles.quotaCardLockLabel}> {/* TODO: add translation key for coming soon */}Coming Soon</Text>
                     </View>
                   ) : isLocked ? (
                     <View style={styles.quotaCardLockRow}>
                       <MaterialCommunityIcons name="lock-outline" size={12} color={LIGHT_THEME.text.secondary} />
-                      <Text style={styles.quotaCardLockLabel}> Premium</Text>
+                      <Text style={styles.quotaCardLockLabel}> {t('subscription.premium')}</Text>
                     </View>
+                  ) : isUnlimited ? (
+                    <>
+                      <Text style={[styles.quotaCardCount, { color: '#27ae60' }]}>∞</Text>
+                      <Text style={styles.quotaCardReset}>{t('quota.unlimited')}</Text>
+                    </>
                   ) : (
                     <>
                       <Text style={[styles.quotaCardCount, remaining === 0 && styles.quotaCardCountEmpty]}>
@@ -651,7 +725,7 @@ const ProfileScreen = () => {
                         />
                       </View>
                       <Text style={styles.quotaCardReset}>
-                        {timeLeft ? `Resets in ${timeLeft}` : `Per ${feature.period}`}
+                        {timeLeft ? `Resets in ${timeLeft}` : `Per ${feature.period}`}{/* TODO: add translation keys for quota reset/period labels */}
                       </Text>
                     </>
                   )}
@@ -665,13 +739,13 @@ const ProfileScreen = () => {
         {/* Style Preferences Section */}
         <View style={dynamicStyles.section}>
           <View style={styles.stylePrefsHeader}>
-            <Text style={dynamicStyles.sectionTitle}>Style Preferences</Text>
+            <Text style={dynamicStyles.sectionTitle}>{t('profile.stylePreferences')}</Text>
             {stylePrefsSaving && (
               <ActivityIndicator size="small" color={theme.primary} style={styles.stylePrefsSpinner} />
             )}
           </View>
           <Text style={dynamicStyles.sectionSubtitle}>
-            Select the styles you prefer to improve your recommendations
+            {t('profile.stylePreferences')}
           </Text>
 
           {stylePrefsLoading ? (
@@ -696,7 +770,7 @@ const ProfileScreen = () => {
                         isSelected && dynamicStyles.stylePreferenceTextSelected,
                       ]}
                     >
-                      {style.charAt(0).toUpperCase() + style.slice(1)}
+                      {t(`profile.styleOptions.${style}`)}
                     </Text>
                   </TouchableOpacity>
                 );
@@ -707,10 +781,10 @@ const ProfileScreen = () => {
         
         {/* Settings Section */}
         <View style={dynamicStyles.section}>
-          <Text style={dynamicStyles.sectionTitle}>Settings</Text>
-          
+          <Text style={dynamicStyles.sectionTitle}>{t('profile.accountSection')}</Text>
+
           <View style={dynamicStyles.settingItem}>
-            <Text style={dynamicStyles.settingLabel}>Push Notifications</Text>
+            <Text style={dynamicStyles.settingLabel}>{t('profile.notifications')}</Text>
             <Switch
               trackColor={{ false: theme.lightGray, true: theme.primary }}
               thumbColor={theme.white}
@@ -721,49 +795,43 @@ const ProfileScreen = () => {
           </View>
           
           <View style={dynamicStyles.settingItem}>
-            <Text style={dynamicStyles.settingLabel}>Dark Mode</Text>
-            <Switch
-              trackColor={{ false: theme.lightGray, true: theme.primary }}
-              thumbColor={theme.white}
-              ios_backgroundColor={theme.lightGray}
-              onValueChange={() => toggleSwitch('darkMode')}
-              value={user.darkMode}
-            />
+            <Text style={dynamicStyles.settingLabel}>{t('profile.language')}</Text>
+            <LanguagePicker />
           </View>
-          
-          <TouchableOpacity 
+
+          <TouchableOpacity
             style={dynamicStyles.settingButton}
             onPress={() => navigation.getParent()?.navigate(SCREENS.CHANGE_PASSWORD)}
           >
-            <Text style={dynamicStyles.settingButtonText}>Change Password</Text>
+            <Text style={dynamicStyles.settingButtonText}>{t('profile.changePassword')}</Text>
           </TouchableOpacity>
           
           <TouchableOpacity 
             style={dynamicStyles.settingButton}
             onPress={() => navigation.getParent()?.navigate(SCREENS.PRIVACY_POLICY)}
           >
-            <Text style={dynamicStyles.settingButtonText}>Privacy Policy</Text>
+            <Text style={dynamicStyles.settingButtonText}>{t('legal.privacyPolicy')}</Text>
           </TouchableOpacity>
           
           <TouchableOpacity
             style={dynamicStyles.settingButton}
             onPress={() => navigation.getParent()?.navigate(SCREENS.TERMS_OF_SERVICE)}
           >
-            <Text style={dynamicStyles.settingButtonText}>Terms of Service</Text>
+            <Text style={dynamicStyles.settingButtonText}>{t('legal.termsOfService')}</Text>
           </TouchableOpacity>
 
           <TouchableOpacity
             style={dynamicStyles.settingButton}
             onPress={handleExportData}
           >
-            <Text style={dynamicStyles.settingButtonText}>Export My Data</Text>
+            <Text style={dynamicStyles.settingButtonText}>{/* TODO: add translation key for export data */}Export My Data</Text>
           </TouchableOpacity>
 
           <TouchableOpacity
             style={[dynamicStyles.settingButton, { borderBottomWidth: 0 }]}
             onPress={handleDeleteAccount}
           >
-            <Text style={[dynamicStyles.settingButtonText, { color: '#FF3B30' }]}>Delete Account</Text>
+            <Text style={[dynamicStyles.settingButtonText, { color: '#FF3B30' }]}>{/* TODO: add translation key for delete account */}Delete Account</Text>
           </TouchableOpacity>
         </View>
         
@@ -773,9 +841,45 @@ const ProfileScreen = () => {
           onPress={handleLogout}
         >
           <LogoutIcon size={20} color={theme.white} style={styles.logoutIcon} />
-          <Text style={styles.logoutButtonText}>Log Out</Text>
+          <Text style={styles.logoutButtonText}>{t('profile.logout')}</Text>
         </TouchableOpacity>
       </ScrollView>
+
+      <Modal
+        visible={showEmojiPicker}
+        transparent
+        animationType="slide"
+        onRequestClose={() => setShowEmojiPicker(false)}
+      >
+        <TouchableOpacity
+          style={styles.emojiPickerBackdrop}
+          activeOpacity={1}
+          onPress={() => setShowEmojiPicker(false)}
+        />
+        <View style={styles.emojiPickerSheet}>
+          <View style={styles.emojiPickerHandle} />
+          <Text style={styles.emojiPickerTitle}>Choose your avatar{/* TODO: add translation key for avatar picker title */}</Text>
+          <FlatList
+            data={AVATAR_EMOJIS}
+            keyExtractor={(item) => item}
+            numColumns={8}
+            scrollEnabled={false}
+            renderItem={({ item }) => (
+              <TouchableOpacity
+                style={[styles.emojiItem, avatarEmoji === item && styles.emojiItemSelected]}
+                onPress={() => handleSelectEmoji(item)}
+              >
+                <Text style={styles.emojiText}>{item}</Text>
+              </TouchableOpacity>
+            )}
+          />
+          {avatarEmoji && (
+            <TouchableOpacity style={styles.emojiClearBtn} onPress={() => handleSelectEmoji(null)}>
+              <Text style={styles.emojiClearText}>Remove avatar</Text>
+            </TouchableOpacity>
+          )}
+        </View>
+      </Modal>
     </SafeAreaView>
   );
 };
@@ -827,9 +931,17 @@ const styles = StyleSheet.create({
     width: 100,
     height: 100,
     borderRadius: 50,
-    backgroundColor: LIGHT_THEME.primary,
+    borderWidth: 1,
+    borderColor: LIGHT_THEME.white,
     justifyContent: 'center',
     alignItems: 'center',
+    backgroundColor: LIGHT_THEME.white,
+      shadowColor: LIGHT_THEME.black,
+      shadowOffset: { width: 0, height: 2 },
+      shadowOpacity: 0.15,
+      shadowRadius: 4,
+      elevation: 3,
+    
   },
   profileInitials: {
     fontSize: 36,
@@ -1126,6 +1238,57 @@ const styles = StyleSheet.create({
     fontSize: 16,
     fontWeight: '600',
     color: LIGHT_THEME.white,
+  },
+  profileEmojiAvatar: {
+    fontSize: 48,
+  },
+  emojiPickerBackdrop: {
+    flex: 1,
+    backgroundColor: 'rgba(0,0,0,0.4)',
+  },
+  emojiPickerSheet: {
+    backgroundColor: '#fff',
+    borderTopLeftRadius: 20,
+    borderTopRightRadius: 20,
+    padding: 20,
+    paddingBottom: 40,
+  },
+  emojiPickerHandle: {
+    width: 40,
+    height: 4,
+    borderRadius: 2,
+    backgroundColor: '#ddd',
+    alignSelf: 'center',
+    marginBottom: 16,
+  },
+  emojiPickerTitle: {
+    fontSize: 16,
+    fontWeight: '600',
+    color: LIGHT_THEME.text.primary,
+    marginBottom: 16,
+    textAlign: 'center',
+  },
+  emojiItem: {
+    flex: 1,
+    aspectRatio: 1,
+    alignItems: 'center',
+    justifyContent: 'center',
+    borderRadius: 8,
+    margin: 2,
+  },
+  emojiItemSelected: {
+    backgroundColor: LIGHT_THEME.primary + '30',
+  },
+  emojiText: {
+    fontSize: 28,
+  },
+  emojiClearBtn: {
+    marginTop: 16,
+    alignItems: 'center',
+  },
+  emojiClearText: {
+    color: LIGHT_THEME.text.secondary,
+    fontSize: 14,
   },
 });
 

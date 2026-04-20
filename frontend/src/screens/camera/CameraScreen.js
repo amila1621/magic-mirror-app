@@ -2,6 +2,7 @@ import React, { useState, useRef, useEffect } from 'react';
 import { View, Text, StyleSheet, TouchableOpacity, Alert, ActivityIndicator, Animated } from 'react-native';
 import { CameraView, useCameraPermissions } from 'expo-camera';
 import * as ImagePicker from 'expo-image-picker';
+import { useTranslation } from 'react-i18next';
 import { COLORS } from '../../constants/colors';
 import { SCREENS } from '../../constants/routes';
 
@@ -17,6 +18,7 @@ import {
 const TIMER_OPTIONS = [0, 3, 5, 10]; // 0 = off
 
 const CameraScreen = ({ navigation }) => {
+  const { t } = useTranslation();
   const [permission, requestPermission] = useCameraPermissions();
   const [facing, setFacing] = useState('front');
   const [isCapturing, setIsCapturing] = useState(false);
@@ -123,12 +125,13 @@ const CameraScreen = ({ navigation }) => {
       navigation.navigate(SCREENS.PHOTO_PREVIEW, {
         photoUri: photo.uri,
         timestamp: new Date().toISOString(),
+        source: 'camera',
       });
     } catch (error) {
       console.log('Error taking picture:', error);
       setCountdown(null);
       setIsCapturing(false);
-      Alert.alert('Error', 'Failed to take picture');
+      Alert.alert(t('common.error'), t('camera.permissions.takePictureFailed'));
     }
   };
 
@@ -136,7 +139,7 @@ const CameraScreen = ({ navigation }) => {
     try {
       const { status } = await ImagePicker.requestMediaLibraryPermissionsAsync();
       if (status !== 'granted') {
-        Alert.alert('Permission Required', 'Please allow access to your photo library to select images');
+        Alert.alert(t('common.error'), t('camera.permissions.galleryPermissionDenied'));
         return;
       }
       const result = await ImagePicker.launchImageLibraryAsync({
@@ -148,11 +151,12 @@ const CameraScreen = ({ navigation }) => {
         navigation.navigate(SCREENS.PHOTO_PREVIEW, {
           photoUri: result.assets[0].uri,
           timestamp: new Date().toISOString(),
+          source: 'gallery',
         });
       }
     } catch (error) {
       console.log('Error picking image:', error);
-      Alert.alert('Error', 'Failed to select image from gallery');
+      Alert.alert(t('common.error'), t('camera.permissions.galleryPickFailed'));
     }
   };
 
@@ -167,10 +171,10 @@ const CameraScreen = ({ navigation }) => {
           <CameraIcon size={50} color={COLORS.primary} />
           <ActivityIndicator style={styles.permissionLoading} size="large" color={COLORS.primary} />
         </View>
-        <Text style={styles.permissionTitle}>Initializing Camera</Text>
-        <Text style={styles.permissionText}>Please wait while we prepare the camera...</Text>
+        <Text style={styles.permissionTitle}>{t('camera.permissions.initializingTitle')}</Text>
+        <Text style={styles.permissionText}>{t('camera.permissions.initializingText')}</Text>
         <TouchableOpacity style={styles.cancelButton} onPress={() => navigation.goBack()}>
-          <Text style={styles.cancelButtonText}>Cancel</Text>
+          <Text style={styles.cancelButtonText}>{t('common.cancel')}</Text>
         </TouchableOpacity>
       </Animated.View>
     );
@@ -182,18 +186,18 @@ const CameraScreen = ({ navigation }) => {
         <View style={styles.permissionIconContainer}>
           <ShieldIcon size={50} color={COLORS.primary} />
         </View>
-        <Text style={styles.permissionTitle}>Camera Access Required</Text>
+        <Text style={styles.permissionTitle}>{t('camera.permissions.accessRequiredTitle')}</Text>
         <Text style={styles.permissionText}>
-          Fashion Insight needs access to your camera to analyze your outfits and provide style recommendations.
+          {t('camera.permissions.accessRequiredText')}
         </Text>
         <Text style={styles.permissionSubText}>
-          Your photos remain private and will only be used for outfit analysis.
+          {t('camera.permissions.privacyNote')}
         </Text>
         <TouchableOpacity style={styles.permissionButton} onPress={requestPermission}>
-          <Text style={styles.permissionButtonText}>Allow Camera Access</Text>
+          <Text style={styles.permissionButtonText}>{t('camera.permissions.allowButton')}</Text>
         </TouchableOpacity>
         <TouchableOpacity style={styles.cancelButton} onPress={() => navigation.goBack()}>
-          <Text style={styles.cancelButtonText}>Not Now</Text>
+          <Text style={styles.cancelButtonText}>{t('common.cancel')}</Text>
         </TouchableOpacity>
       </Animated.View>
     );
@@ -220,7 +224,7 @@ const CameraScreen = ({ navigation }) => {
             {countdown === 0 ? '📸' : countdown}
           </Animated.Text>
           <TouchableOpacity style={styles.cancelCountdownBtn} onPress={cancelCountdown}>
-            <Text style={styles.cancelCountdownText}>Cancel</Text>
+            <Text style={styles.cancelCountdownText}>{t('common.cancel')}</Text>
           </TouchableOpacity>
         </View>
       )}

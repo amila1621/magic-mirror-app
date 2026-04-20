@@ -26,6 +26,7 @@
         "applinks:*.fashioninsight.app"
       ],
       "infoPlist": {
+        "NSPhotoLibraryAddUsageDescription": "Mirror Mirror saves your outfit photos to your camera roll so they remain available if you reinstall the app.",
         "CFBundleURLTypes": [
           {
             "CFBundleURLName": "fashioninsight",
@@ -49,7 +50,8 @@
         "VIBRATE",
         "WAKE_LOCK",
         "android.permission.CAMERA",
-        "android.permission.RECORD_AUDIO"
+        "android.permission.READ_MEDIA_IMAGES",
+        "android.permission.WRITE_EXTERNAL_STORAGE"
       ],
       "intentFilters": [
         {
@@ -72,7 +74,8 @@
             "DEFAULT"
           ]
         }
-      ]
+      ],
+      "versionCode": 4
     },
     "web": {
       "favicon": "./assets/favicon.png",
@@ -83,9 +86,15 @@
       [
         "expo-camera",
         {
-          "cameraPermission": "Allow $(PRODUCT_NAME) to access your camera to capture outfit photos",
-          "microphonePermission": "Allow $(PRODUCT_NAME) to access your microphone",
-          "recordAudioAndroid": true
+          "cameraPermission": "Allow $(PRODUCT_NAME) to access your camera to capture outfit photos"
+        }
+      ],
+      [
+        "expo-media-library",
+        {
+          "photosPermission": "Mirror Mirror saves your outfit photos to your camera roll so they remain available if you reinstall the app.",
+          "savePhotosPermission": "Mirror Mirror saves your outfit photos to your camera roll so they remain available if you reinstall the app.",
+          "isAccessMediaLocationEnabled": false
         }
       ],
       [
@@ -102,12 +111,6 @@
         "@react-native-google-signin/google-signin",
         {
           "iosUrlScheme": "com.googleusercontent.apps.409596592529-uu0u0s9ja5nl0hp0mvee9upocpb38fhu"
-        }
-      ],
-      [
-        "@stripe/stripe-react-native",
-        {
-          "merchantIdentifier": "merchant.com.fashioninsight"
         }
       ]
     ],

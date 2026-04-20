@@ -12,7 +12,7 @@ export const FEATURE_TYPES = {
     icon: '⚡',
     description: 'Instant outfit rating and basic tips',
     processingTime: '~1 sec',
-    defaultLimit: 10,
+    defaultLimit: 20,
     period: 'daily',
     tier: 'free'
   },
@@ -22,9 +22,9 @@ export const FEATURE_TYPES = {
     icon: '📝',
     description: 'AI stylist insights and recommendations',
     processingTime: '~4 sec',
-    defaultLimit: 3,
+    defaultLimit: 10,
     period: 'monthly',
-    tier: 'premium'
+    tier: 'free'
   },
   STYLE_SEARCH: {
     id: 'style_search',
@@ -42,7 +42,7 @@ export const FEATURE_TYPES = {
     icon: '👗',
     description: 'See how items look on you',
     processingTime: '~15 sec',
-    defaultLimit: 10,
+    defaultLimit: 0,
     period: 'monthly',
     tier: 'premium'
   }
@@ -64,10 +64,10 @@ const useQuotaStore = create(
     (set, get) => ({
       // State
       quotas: {
-        quick_score: { used: 0, limit: 10, period: 'daily', resetAt: null },
-        detailed_analysis: { used: 0, limit: 3, period: 'monthly', resetAt: null },
+        quick_score: { used: 0, limit: 20, period: 'daily', resetAt: null },
+        detailed_analysis: { used: 0, limit: 10, period: 'monthly', resetAt: null },
         style_search: { used: 0, limit: 20, period: 'daily', resetAt: null },
-        virtual_tryon: { used: 0, limit: 0, period: 'monthly', resetAt: null }  // 0 = not available on free tier
+        virtual_tryon: { used: 0, limit: 0, period: 'monthly', resetAt: null }
       },
       isLoading: false,
       lastUpdated: null,
@@ -274,6 +274,16 @@ const useQuotaStore = create(
         return subscriptionTier === 'premium';
       },
 
+      // Reset all used counts to zero (called on logout)
+      resetUsedCounts: () => {
+        const currentQuotas = get().quotas;
+        const updatedQuotas = {};
+        for (const [featureId, quota] of Object.entries(currentQuotas)) {
+          updatedQuotas[featureId] = { ...quota, used: 0, resetAt: null };
+        }
+        set({ quotas: updatedQuotas });
+      },
+
       // Update subscription tier
       updateSubscriptionTier: (tier) => {
         set({ subscriptionTier: tier });
@@ -289,9 +299,9 @@ const useQuotaStore = create(
       // Reset quota limits to free tier defaults
       resetQuotaLimitsToFree: () => {
         const freeLimits = {
-          quick_score: 5,
-          detailed_analysis: 3,
-          style_search: 10,
+          quick_score: 20,
+          detailed_analysis: 10,
+          style_search: 20,
           virtual_tryon: 0,
         };
         const currentQuotas = get().quotas;

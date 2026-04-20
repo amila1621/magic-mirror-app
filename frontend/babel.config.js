@@ -14,12 +14,12 @@ module.exports = function(api) {
         'LOCAL_NETWORK_URL_2',
         'AWS_PRIMARY_URL',
         'AWS_SECONDARY_URL',
-        'PAYPAL_ME_URL',
         'NODE_ENV',
         'GOOGLE_WEB_CLIENT_ID',
         'GOOGLE_IOS_CLIENT_ID',
         'GOOGLE_ANDROID_CLIENT_ID',
-        'UNSPLASH_ACCESS_KEY'
+        'REVENUECAT_IOS_KEY',
+        'REVENUECAT_ANDROID_KEY'
       ],
       safe: false,
       allowUndefined: true

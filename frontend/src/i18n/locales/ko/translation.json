@@ -1,0 +1,462 @@
+{
+  "common": {
+    "error": "오류",
+    "loading": "로딩 중...",
+    "cancel": "취소",
+    "save": "저장",
+    "ok": "확인",
+    "retry": "다시 시도",
+    "back": "뒤로",
+    "close": "닫기",
+    "done": "완료",
+    "upgrade": "업그레이드",
+    "learnMore": "자세히 알아보기",
+    "saving": "저장 중…",
+    "sharing": "공유 중…",
+    "or": "또는",
+    "yes": "예",
+    "no": "아니오"
+  },
+  "auth": {
+    "appName": "마법의 거울",
+    "tagline": "세상에서 가장 아름다운 사람은?",
+    "slogan": "AI 패션 분석",
+    "splashSubtitle": "당신만의 AI 패션 어드바이저",
+    "welcomeBack": "다시 오셨군요!",
+    "signInToContinue": "계속하려면 로그인하세요",
+    "emailLabel": "이메일",
+    "emailPlaceholder": "이메일을 입력하세요",
+    "passwordLabel": "비밀번호",
+    "passwordPlaceholder": "비밀번호를 입력하세요",
+    "showPassword": "비밀번호 표시",
+    "hidePassword": "비밀번호 숨기기",
+    "forgotPasswordLink": "비밀번호를 잊으셨나요?",
+    "loginButton": "로그인",
+    "googleSignIn": "Google로 계속하기",
+    "googleSignInLoading": "Google 로그인 로딩 중",
+    "noAccount": "계정이 없으신가요?",
+    "signUp": "회원가입",
+    "errors": {
+      "emptyFields": "이메일과 비밀번호를 입력해 주세요",
+      "invalidEmail": "유효한 이메일 주소를 입력해 주세요",
+      "loginFailed": "로그인에 실패했습니다",
+      "googleFailed": "Google 로그인에 실패했습니다",
+      "googleNoToken": "인증 토큰을 받지 못했습니다. 다시 시도해 주세요.",
+      "genericError": "오류가 발생했습니다. 다시 시도해 주세요."
+    },
+    "register": {
+      "title": "계정 만들기",
+      "subtitle": "Magic Mirror에 가입하여 맞춤형 스타일 조언을 받아보세요",
+      "nameLabel": "이름",
+      "namePlaceholder": "이름을 입력하세요",
+      "emailLabel": "이메일",
+      "emailPlaceholder": "이메일을 입력하세요",
+      "passwordLabel": "비밀번호",
+      "passwordPlaceholder": "비밀번호를 만드세요",
+      "confirmPasswordLabel": "비밀번호 확인",
+      "confirmPasswordPlaceholder": "비밀번호를 확인하세요",
+      "showConfirmPassword": "확인 비밀번호 표시",
+      "hideConfirmPassword": "확인 비밀번호 숨기기",
+      "genderLabel": "성별",
+      "genderMale": "남성",
+      "genderFemale": "여성",
+      "genderOther": "기타",
+      "genderPreferNot": "응답 안 함",
+      "registerButton": "계정 만들기",
+      "haveAccount": "이미 계정이 있으신가요?",
+      "signIn": "로그인",
+      "termsPrefix": "계정을 만들면 당사의",
+      "termsLink": "이용약관",
+      "termsAnd": "및",
+      "privacyLink": "개인정보 처리방침",
+      "passwordStrengthWeak": "약함",
+      "passwordStrengthMedium": "보통",
+      "passwordStrengthStrong": "강함",
+      "passwordStrengthLabel": "비밀번호 강도:",
+      "errors": {
+        "fillAllFields": "모든 필수 항목을 입력해 주세요",
+        "networkError": "네트워크 오류입니다. 연결을 확인하고 다시 시도해 주세요.",
+        "registrationFailed": "회원가입에 실패했습니다",
+        "validationError": "입력 오류",
+        "fixErrors": "아래 오류를 수정하고 다시 시도해 주세요"
+      }
+    },
+    "forgotPassword": {
+      "title": "비밀번호 찾기",
+      "instructions": "이메일 주소를 입력하시면 비밀번호 재설정 링크를 보내드립니다.",
+      "sendButton": "재설정 링크 보내기",
+      "backToLogin": "로그인으로 돌아가기"
+    },
+    "resetPassword": {
+      "title": "비밀번호 재설정",
+      "newPasswordLabel": "새 비밀번호",
+      "confirmPasswordLabel": "비밀번호 확인",
+      "resetButton": "비밀번호 재설정"
+    },
+    "emailVerification": {
+      "title": "이메일 인증",
+      "instructions": "이메일로 인증 링크를 보냈습니다. 받은 편지함을 확인해 주세요.",
+      "resendButton": "이메일 재발송",
+      "backToLogin": "로그인으로 돌아가기"
+    }
+  },
+  "validation": {
+    "nameRequired": "이름은 필수입니다",
+    "nameTooShort": "이름은 2자 이상이어야 합니다",
+    "nameTooLong": "이름은 50자 이내여야 합니다",
+    "nameInvalidChars": "이름에는 문자, 공백, 하이픈, 아포스트로피만 사용할 수 있습니다",
+    "emailRequired": "이메일은 필수입니다",
+    "emailTooLong": "이메일이 너무 깁니다",
+    "emailInvalid": "유효한 이메일 주소를 입력해 주세요",
+    "passwordRequired": "비밀번호는 필수입니다",
+    "passwordTooShort": "비밀번호는 8자 이상이어야 합니다",
+    "passwordTooLong": "비밀번호는 100자 이내여야 합니다",
+    "passwordNoLower": "비밀번호에 소문자를 1자 이상 포함해야 합니다",
+    "passwordNoUpper": "비밀번호에 대문자를 1자 이상 포함해야 합니다",
+    "passwordNoNumber": "비밀번호에 숫자를 1자 이상 포함해야 합니다",
+    "confirmPasswordRequired": "비밀번호를 확인해 주세요",
+    "passwordsMismatch": "비밀번호가 일치하지 않습니다",
+    "genderRequired": "성별을 선택해 주세요",
+    "genderInvalid": "유효한 성별 옵션을 선택해 주세요"
+  },
+  "camera": {
+    "permissions": {
+      "initializingTitle": "카메라 초기화 중",
+      "initializingText": "카메라를 준비하는 동안 잠시 기다려 주세요...",
+      "accessRequiredTitle": "카메라 접근 권한이 필요합니다",
+      "accessRequiredText": "Magic Mirror가 코디를 분석하고 스타일 추천을 제공하려면 카메라에 접근해야 합니다.",
+      "privacyNote": "사진은 비공개로 유지되며 코디 분석에만 사용됩니다.",
+      "allowButton": "카메라 접근 허용",
+      "galleryPermissionDenied": "이미지를 선택하려면 사진 보관함 접근을 허용해 주세요",
+      "takePictureFailed": "사진 촬영에 실패했습니다",
+      "galleryPickFailed": "갤러리에서 이미지 선택에 실패했습니다"
+    },
+    "saveToCameraRollTitle": "카메라 롤에 저장하시겠어요?",
+    "saveToCameraRollBody": "마법의 거울이 코디 사진을 카메라 롤에 저장할 수 있습니다. 앱을 재설치해도 볼 수 있습니다.",
+    "noThanks": "아니요",
+    "yesSavePhotos": "예, 저장할게요",
+    "preview": {
+      "title": "미리보기",
+      "noPhotoAvailable": "사용 가능한 사진이 없습니다",
+      "occasionTitle": "상황",
+      "occasionSubtitle": "더 정확한 분석을 위해 상황을 선택하세요",
+      "casual": "캐주얼",
+      "business": "비즈니스",
+      "formal": "포멀",
+      "athletic": "스포츠",
+      "analyzeButton": "코디 분석",
+      "quickScoreButton": "빠른 점수",
+      "talkToMirrorButton": "거울에게 물어보기",
+      "retakeButton": "다시 찍기",
+      "analyzing": "코디를 분석하는 중...",
+      "analyzingSubtext": "AI로 스타일, 색상, 패턴을 분석 중",
+      "progressComplete": "% 완료"
+    },
+    "errors": {
+      "noPhoto": "분석할 사진이 없습니다",
+      "authRequired": "인증이 필요합니다",
+      "loginToAnalyze": "코디를 분석하려면 로그인하세요.",
+      "loginToQuickScore": "빠른 점수를 사용하려면 로그인하세요.",
+      "loginToChat": "Maya와 채팅하려면 로그인하세요.",
+      "analysisFailed": "분석에 실패했습니다",
+      "analysisFailedBody": "코디를 분석할 수 없었습니다. 이미지에 의류가 보이는지 확인하고 다시 시도하세요.",
+      "chatLoadFailed": "채팅용 사진을 불러오지 못했습니다. 다시 시도하세요.",
+      "logIn": "로그인"
+    }
+  },
+  "analysis": {
+    "quickScore": {
+      "title": "빠른 점수",
+      "featureName": "빠른 점수",
+      "scoring": "코디 점수를 매기는 중...",
+      "overallScore": "종합 점수",
+      "outOf10": "/ 10",
+      "betterThan": "{{percentile}}% 코디보다 높음",
+      "breakdown": "세부 항목",
+      "colorHarmony": "색상 조화",
+      "styleMatch": "스타일 매치",
+      "fitProportion": "핏 & 프로포션",
+      "detectedItems": "감지된 아이템 ({{count}})",
+      "quickTips": "빠른 조언",
+      "saveToLookbook": "룩북에 저장",
+      "saved": "저장됐습니다!",
+      "savedBody": "코디가 룩북에 추가됐습니다.",
+      "viewLookbook": "룩북 보기",
+      "errors": {
+        "analysisFailed": "분석에 실패했습니다. 연결을 확인하고 다시 시도하세요.",
+        "saveFailed": "룩북 저장에 실패했습니다. 다시 시도하세요."
+      }
+    },
+    "detailed": {
+      "title": "상세 분석",
+      "featureName": "상세 분석",
+      "loading": "코디를 상세히 분석하는 중...",
+      "save": "저장",
+      "share": "공유",
+      "styleBreakdown": "스타일 분석",
+      "fitProportion": "핏 & 프로포션",
+      "trendAlignment": "트렌드 적합도",
+      "fashionForward": "패션 포워드",
+      "timelessness": "시대를 초월한 감각",
+      "saved": "저장됐습니다!",
+      "savedBody": "코디가 룩북에 추가됐습니다.",
+      "viewLookbook": "룩북 보기",
+      "errors": {
+        "analysisFailed": "분석에 실패했습니다",
+        "somethingWrong": "오류가 발생했습니다. 다시 시도하세요.",
+        "unavailable": "분석을 사용할 수 없습니다",
+        "aiUnavailable": "AI 서비스가 이 코디를 분석하지 못했습니다. 다시 시도하세요.",
+        "saveFailed": "룩북 저장에 실패했습니다. 다시 시도하세요."
+      }
+    },
+    "errors": {
+      "noOutfitDetected": "사진에서 코디가 감지되지 않았습니다",
+      "analysisFailed": "분석에 실패했습니다. 다시 시도하세요.",
+      "networkError": "네트워크 오류입니다. 연결을 확인하세요."
+    }
+  },
+  "chat": {
+    "title": "거울과 대화하기",
+    "placeholder": "코디에 대해 거울에게 무엇이든 물어보세요...",
+    "send": "전송",
+    "typing": "거울이 생각하는 중...",
+    "suggestions": {
+      "colorChoices": "이 색상 조합 어떻게 생각하세요?",
+      "styleDifferently": "이 코디를 다르게 입는다면?",
+      "accessories": "이 코디에 어울리는 액세서리는?",
+      "occasions": "이 코디는 어떤 상황에 어울리나요?"
+    },
+    "errors": {
+      "unavailable": "거울이 현재 사용할 수 없습니다. 다시 시도하세요.",
+      "quotaExceeded": "오늘 채팅 한도에 도달했습니다. 프리미엄으로 업그레이드하면 무제한 채팅을 즐길 수 있습니다."
+    }
+  },
+  "home": {
+    "greeting": "안녕하세요, {{name}}",
+    "recentOutfits": "최근 코디",
+    "styleInspiration": "스타일 인스피레이션",
+    "dailyTips": [
+      "원하는 하루를 위해 입자.",
+      "자신감이 최고의 액세서리.",
+      "포인트 아이템 하나가 코디를 바꾼다.",
+      "브랜드보다 핏이 중요하다.",
+      "뉴트럴 컬러를 베이스로, 색으로 포인트를.",
+      "좋은 신발은 어떤 코디든 완성시킨다.",
+      "덜어낼수록 세련돼진다——나가기 전에 하나 빼자.",
+      "베이직에 투자하고, 트렌드로 놀자.",
+      "자신이 강해 보이는 옷을 입자.",
+      "컬러가 뉴트럴할 때 텍스처가 깊이를 더한다.",
+      "잘 맞는 클래식은 언제나 어수선한 트렌드를 이긴다.",
+      "코디는 당신이 말하기 전에 먼저 말한다.",
+      "고가와 저가를 믹스하자——아무도 모른다.",
+      "나만의 컬러 팔레트를 알고 그에 맞게 입자.",
+      "테일러링은 좋은 스타일의 비밀 무기."
+    ],
+    "privacyBanner": {
+      "title": "개인 정보를 존중하고 보호합니다",
+      "line1": "사진은 기기에 저장됩니다. 원격 서버에는 저장되지 않습니다"
+    },
+    "quickActions": "빠른 액션",
+    "analyzeOutfit": "코디 분석",
+    "viewLookbook": "룩북 보기",
+    "exploreStyles": "스타일 탐색",
+    "noOutfitsYet": "아직 코디가 없습니다",
+    "startAnalyzing": "사진을 찍어 시작하세요",
+    "colorTrends": "컬러 트렌드",
+    "styleCategories": {
+      "minimalist": "미니멀리스트",
+      "bohemian": "보헤미안",
+      "streetwear": "스트리트웨어",
+      "classic": "클래식",
+      "preppy": "프레피",
+      "vintage": "빈티지",
+      "athleisure": "애슬레저",
+      "casualChic": "캐주얼 시크",
+      "glam": "글램",
+      "edgy": "엣지있는",
+      "kStreet": "K스트리트",
+      "hanbokModern": "현대 한복",
+      "kpop": "K팝 스타일",
+      "seoulChic": "서울 시크"
+    }
+  },
+  "profile": {
+    "title": "프로필",
+    "accountSection": "계정",
+    "nameLabel": "이름",
+    "emailLabel": "이메일",
+    "subscriptionLabel": "구독",
+    "stylePreferences": "스타일 취향",
+    "notifications": "알림",
+    "darkMode": "다크 모드",
+    "language": "언어",
+    "logout": "로그아웃",
+    "logoutConfirm": "로그아웃하시겠어요?",
+    "changePassword": "비밀번호 변경",
+    "stats": {
+      "outfitsAnalyzed": "분석된 코디",
+      "savedOutfits": "저장된 코디",
+      "thisMonth": "이번 달"
+    },
+    "styleOptions": {
+      "casual": "캐주얼",
+      "formal": "포멀",
+      "minimalist": "미니멀리스트",
+      "bohemian": "보헤미안",
+      "streetwear": "스트리트웨어",
+      "athletic": "스포츠",
+      "preppy": "프레피",
+      "vintage": "빈티지",
+      "business": "비즈니스",
+      "romantic": "로맨틱",
+      "edgy": "엣지",
+      "classic": "클래식"
+    }
+  },
+  "subscription": {
+    "title": "프리미엄",
+    "upgradeToPremium": "프리미엄으로 업그레이드",
+    "alreadyPremium": "이미 프리미엄 회원입니다!",
+    "monthly": "월간",
+    "yearly": "연간",
+    "perMonth": "/ 월",
+    "perYear": "/ 년",
+    "discount": "{{percent}} 할인",
+    "subscribeButton": "지금 구독",
+    "manageSubscription": "구독 관리",
+    "free": "무료",
+    "premium": "프리미엄",
+    "features": {
+      "unlimitedQuickScore": "무제한 빠른 점수",
+      "unlimitedQuickScoreDesc": "일일 제한 없이 언제든지 코디 점수 확인",
+      "unlimitedDetailed": "무제한 상세 분석",
+      "unlimitedDetailedDesc": "색상, 핏, 상황을 AI가 전방위 분석——원하는 만큼",
+      "talkToMirror": "거울과 대화하기",
+      "talkToMirrorDesc": "AI 스타일리스트에게 코디에 대해 무엇이든 물어보기",
+      "personalized": "맞춤형 스타일 조언",
+      "personalizedDesc": "나의 스타일 취향에 맞게 조정된 추천",
+      "adFree": "광고 없는 경험",
+      "adFreeDesc": "광고 없이 앱을 자유롭게 즐기기"
+    },
+    "errors": {
+      "notAvailable": "구독 상품이 아직 준비 중입니다. 나중에 다시 시도해 주세요.",
+      "purchaseFailed": "구매에 실패했습니다"
+    }
+  },
+  "wardrobe": {
+    "title": "옷장",
+    "empty": "옷장이 비어있습니다",
+    "addItems": "분석된 코디에서 아이템 추가",
+    "filters": {
+      "all": "전체",
+      "tops": "상의",
+      "bottoms": "하의",
+      "outerwear": "아우터",
+      "footwear": "신발",
+      "accessories": "액세서리"
+    }
+  },
+  "outfit": {
+    "title": "코디",
+    "lookbook": "룩북",
+    "noOutfits": "저장된 코디가 없습니다",
+    "deleteConfirm": "이 코디를 삭제하시겠어요?",
+    "details": {
+      "title": "코디 상세",
+      "score": "점수",
+      "occasion": "상황",
+      "share": "공유",
+      "analysis": "분석",
+      "garments": "의류",
+      "suggestions": "조언",
+      "occasions": "상황"
+    }
+  },
+  "search": {
+    "title": "스타일 검색",
+    "placeholder": "스타일, 상황을 검색하세요...",
+    "outfitsPlaceholder": "코디를 검색하세요...",
+    "noResults": "결과가 없습니다",
+    "trending": "트렌딩",
+    "clearSearch": "검색 지우기",
+    "openFilters": "필터 열기",
+    "clearAllFilters": "모든 필터 지우기",
+    "retrySearch": "다시 검색",
+    "loadMore": "더 보기",
+    "loadMoreButton": "더 불러오기",
+    "searching": "코디를 검색하는 중...",
+    "noRecommendations": "추천이 없습니다",
+    "noRecommendationsMessage": "코디를 탐색하여 맞춤형 추천을 받아보세요!",
+    "exploreTrending": "트렌딩 탐색",
+    "retryRecommendations": "추천 다시 불러오기",
+    "exploreTrendingLabel": "트렌딩 코디 탐색"
+  },
+  "history": {
+    "title": "기록",
+    "empty": "분석 기록이 없습니다"
+  },
+  "promotions": {
+    "default": {
+      "title": "프리미엄으로 업그레이드",
+      "description": "무제한 코디 분석과 맞춤형 스타일 조언을 받아보세요",
+      "buttonText": "업그레이드"
+    },
+    "welcome": {
+      "title": "환영합니다!",
+      "description": "프리미엄으로 업그레이드하여 무제한 분석과 맞춤형 스타일 조언을 이용하세요.",
+      "buttonText": "업그레이드"
+    },
+    "summerSale": {
+      "title": "여름 세일: 프리미엄 30% 할인",
+      "description": "8월 31일까지 한정 특가",
+      "buttonText": "혜택 받기"
+    },
+    "newFeatures": {
+      "title": "프리미엄 새 기능",
+      "description": "고급 색상 매칭 기술을 경험해 보세요",
+      "buttonText": "자세히 알아보기"
+    },
+    "holidayOffer": {
+      "title": "홀리데이 특가: 40% 할인",
+      "description": "프리미엄 스타일 인사이트를 나에게 선물하세요",
+      "buttonText": "지금 받기"
+    }
+  },
+  "languagePicker": {
+    "title": "언어",
+    "languages": {
+      "en": "English",
+      "zh": "中文",
+      "fi": "Suomi",
+      "fr": "Français",
+      "es": "Español",
+      "si": "සිංහල",
+      "ja": "日本語",
+      "ko": "한국어"
+    }
+  },
+  "quota": {
+    "dailyLimitReached": "오늘 사용 한도에 도달했습니다",
+    "monthlyLimitReached": "이번 달 사용 한도에 도달했습니다",
+    "upgradeForMore": "무제한 이용은 업그레이드 하세요",
+    "usagesLeft": "오늘 {{count}}회 남음",
+    "unlimited": "무제한"
+  },
+  "legal": {
+    "termsOfService": "이용약관",
+    "privacyPolicy": "개인정보 처리방침"
+  },
+  "changePassword": {
+    "title": "비밀번호 변경",
+    "currentPassword": "현재 비밀번호",
+    "newPassword": "새 비밀번호",
+    "confirmPassword": "새 비밀번호 확인",
+    "saveButton": "비밀번호 저장",
+    "success": "비밀번호가 성공적으로 변경됐습니다",
+    "errors": {
+      "incorrectCurrent": "현재 비밀번호가 올바르지 않습니다",
+      "mismatch": "새 비밀번호가 일치하지 않습니다",
+      "tooShort": "비밀번호는 8자 이상이어야 합니다"
+    }
+  }
+}

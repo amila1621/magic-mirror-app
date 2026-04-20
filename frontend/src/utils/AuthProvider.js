@@ -1,7 +1,10 @@
 import React, { useEffect } from 'react';
-import { View, ActivityIndicator, Image, Text, StyleSheet } from 'react-native';
+import { View, ActivityIndicator, Image, Text, StyleSheet, Platform } from 'react-native';
 import AsyncStorage from '@react-native-async-storage/async-storage';
+import Purchases from 'react-native-purchases';
+import { REVENUECAT_IOS_KEY, REVENUECAT_ANDROID_KEY } from '@env';
 import useAuthStore from '../store/zustand/authStore';
+import subscriptionApi from '../api/subscriptionApi';
 import { COLORS } from '../constants/colors';
 
 const styles = StyleSheet.create({
@@ -50,20 +53,39 @@ const AuthProvider = ({ children }) => {
   const [isInitializing, setIsInitializing] = React.useState(true);
 
   useEffect(() => {
+    const RC_API_KEY = Platform.select({
+      ios: REVENUECAT_IOS_KEY,
+      android: REVENUECAT_ANDROID_KEY,
+    });
+    Purchases.configure({ apiKey: RC_API_KEY });
+    Purchases.setLogLevel(Purchases.LOG_LEVEL.ERROR);
+  }, []);
+
+  useEffect(() => {
     // Check if there's a token in AsyncStorage on app startup
     const bootstrapAsync = async () => {
       try {
         const storedToken = await AsyncStorage.getItem('auth_token');
-        
+
         if (storedToken && !token) {
           // If a token exists in storage but not in state, restore it
           const userDataString = await AsyncStorage.getItem('user_data');
           const userData = userDataString ? JSON.parse(userDataString) : null;
-          
+
           loginSuccess({
             token: storedToken,
             user: userData
           });
+
+          if (userData?.id) {
+            Purchases.logIn(String(userData.id)).catch(() => {});
+          }
+
+          // Refresh subscription status from backend on every app startup
+          try {
+            const status = await subscriptionApi.getStatus();
+            useAuthStore.getState().updateSubscription(status.is_premium ? 'premium' : 'free');
+          } catch (_) {}
         }
       } catch (error) {
         console.error('Error restoring authentication state:', error);
@@ -71,7 +93,7 @@ const AuthProvider = ({ children }) => {
         // Keep splash screen visible for at least 2.5 seconds
         setTimeout(() => {
           setIsInitializing(false);
-        }, 3000);
+        }, 2000);
       }
     };
 

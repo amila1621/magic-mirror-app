@@ -12,6 +12,7 @@ import {
   Alert,
   SafeAreaView,
 } from 'react-native';
+import { useTranslation } from 'react-i18next';
 import { COLORS } from '../../constants/colors';
 import { SCREENS } from '../../constants/routes';
 import { authApi } from '../../api';
@@ -19,6 +20,7 @@ import { EyeIcon, EyeSlashIcon } from '../../utils/MaterialIcons';
 import { BackIcon } from '../../utils/MaterialIcons';
 
 const ResetPasswordScreen = ({ navigation, route }) => {
+  const { t } = useTranslation();
   const { token } = route.params || {};
 
   const [password, setPassword] = useState('');
@@ -31,14 +33,14 @@ const ResetPasswordScreen = ({ navigation, route }) => {
   const validate = () => {
     const newErrors = {};
     if (!password) {
-      newErrors.password = 'New password is required';
+      newErrors.password = t('validation.passwordRequired');
     } else if (password.length < 8) {
-      newErrors.password = 'Password must be at least 8 characters';
+      newErrors.password = t('validation.passwordTooShort');
     }
     if (!confirmPassword) {
-      newErrors.confirmPassword = 'Please confirm your new password';
+      newErrors.confirmPassword = t('validation.confirmPasswordRequired');
     } else if (password !== confirmPassword) {
-      newErrors.confirmPassword = 'Passwords do not match';
+      newErrors.confirmPassword = t('validation.passwordsMismatch');
     }
     setErrors(newErrors);
     return Object.keys(newErrors).length === 0;
@@ -46,7 +48,7 @@ const ResetPasswordScreen = ({ navigation, route }) => {
 
   const handleReset = async () => {
     if (!token || typeof token !== 'string' || token.trim().length === 0) {
-      Alert.alert('Error', 'Invalid or missing reset token. Please request a new password reset link.');
+      Alert.alert(t('common.error'), 'Invalid or missing reset token. Please request a new password reset link.');
       return;
     }
     if (!validate()) return;
@@ -55,13 +57,13 @@ const ResetPasswordScreen = ({ navigation, route }) => {
     try {
       await authApi.resetPassword({ token, password, password_confirmation: confirmPassword });
       Alert.alert(
-        'Password Reset',
+        t('auth.resetPassword.title'),
         'Your password has been reset successfully. Please sign in with your new password.',
-        [{ text: 'Sign In', onPress: () => navigation.navigate(SCREENS.LOGIN) }]
+        [{ text: t('auth.loginButton'), onPress: () => navigation.navigate(SCREENS.LOGIN) }]
       );
     } catch (error) {
       const message = error.responseData?.detail || error.message || 'Failed to reset password. The link may have expired.';
-      Alert.alert('Reset Failed', message);
+      Alert.alert(t('common.error'), message);
     } finally {
       setIsLoading(false);
     }
@@ -79,22 +81,22 @@ const ResetPasswordScreen = ({ navigation, route }) => {
             <TouchableOpacity style={styles.backButton} onPress={() => navigation.navigate(SCREENS.LOGIN)}>
               <BackIcon size={24} color={COLORS.white} />
             </TouchableOpacity>
-            <Text style={styles.headerTitle}>Reset Password</Text>
+            <Text style={styles.headerTitle}>{t('auth.resetPassword.title')}</Text>
             <View style={styles.backButtonPlaceholder} />
           </View>
 
           <View style={styles.formContainer}>
             <View style={styles.titleContainer}>
-              <Text style={styles.title}>Set New Password</Text>
-              <Text style={styles.subtitle}>Choose a strong password for your account.</Text>
+              <Text style={styles.title}>{t('auth.resetPassword.title')}</Text>
+              <Text style={styles.subtitle}>{t('auth.resetPassword.subtitle')}</Text>
             </View>
 
             <View style={styles.inputContainer}>
-              <Text style={styles.inputLabel}>New Password</Text>
+              <Text style={styles.inputLabel}>{t('auth.resetPassword.newPasswordLabel')}</Text>
               <View style={styles.passwordContainer}>
                 <TextInput
                   style={styles.passwordInput}
-                  placeholder="Enter new password"
+                  placeholder={t('auth.passwordPlaceholder')}
                   secureTextEntry={!showPassword}
                   value={password}
                   onChangeText={setPassword}
@@ -110,11 +112,11 @@ const ResetPasswordScreen = ({ navigation, route }) => {
             </View>
 
             <View style={styles.inputContainer}>
-              <Text style={styles.inputLabel}>Confirm New Password</Text>
+              <Text style={styles.inputLabel}>{t('auth.resetPassword.confirmPasswordLabel')}</Text>
               <View style={styles.passwordContainer}>
                 <TextInput
                   style={styles.passwordInput}
-                  placeholder="Confirm new password"
+                  placeholder={t('auth.register.confirmPasswordPlaceholder')}
                   secureTextEntry={!showConfirmPassword}
                   value={confirmPassword}
                   onChangeText={setConfirmPassword}
@@ -138,12 +140,12 @@ const ResetPasswordScreen = ({ navigation, route }) => {
               {isLoading ? (
                 <ActivityIndicator color={COLORS.white} size="small" />
               ) : (
-                <Text style={styles.resetButtonText}>Reset Password</Text>
+                <Text style={styles.resetButtonText}>{t('auth.resetPassword.resetButton')}</Text>
               )}
             </TouchableOpacity>
 
             <TouchableOpacity style={styles.backToLogin} onPress={() => navigation.navigate(SCREENS.LOGIN)}>
-              <Text style={styles.backToLoginText}>Back to Sign In</Text>
+              <Text style={styles.backToLoginText}>{t('auth.forgotPassword.backToLogin')}</Text>
             </TouchableOpacity>
           </View>
         </ScrollView>

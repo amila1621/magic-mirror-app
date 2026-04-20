@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import {
   View,
   Text,
@@ -9,25 +9,45 @@ import {
   Image,
   ActivityIndicator,
   Linking,
+  Alert,
+  Platform,
 } from 'react-native';
-import { useStripe } from '@stripe/stripe-react-native';
+import { useTranslation } from 'react-i18next';
+import Purchases from 'react-native-purchases';
 import { COLORS } from '../../constants/colors';
 import { CheckIcon } from '../../utils/Icons';
 import { AppHeader } from '../../components/common';
 import useAuthStore from '../../store/zustand/authStore';
-import subscriptionApi from '../../api/subscriptionApi';
-import { PAYPAL_ME_URL } from '@env';
-import { BETA_MODE } from '../../constants/betaConfig';
+import Logger from '../../utils/logger';
 
 const SubscriptionScreen = ({ navigation }) => {
+  const { t } = useTranslation();
   const [selectedPlan, setSelectedPlan] = useState('yearly');
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState(null);
 
+  const [offerings, setOfferings] = useState(null);
+  const [offeringsLoading, setOfferingsLoading] = useState(true);
+
   const { user, updateSubscription } = useAuthStore();
-  const { initPaymentSheet, presentPaymentSheet } = useStripe();
 
   const isPremium = user?.is_premium === true;
+
+  useEffect(() => {
+    const loadOfferings = async () => {
+      try {
+        const result = await Purchases.getOfferings();
+        if (result.current) {
+          setOfferings(result.current);
+        }
+      } catch (e) {
+        Logger.error('Failed to load RevenueCat offerings:', e);
+      } finally {
+        setOfferingsLoading(false);
+      }
+    };
+    loadOfferings();
+  }, []);
 
   const plans = {
     monthly: {
@@ -46,62 +66,55 @@ const SubscriptionScreen = ({ navigation }) => {
 
   const features = [
     {
-      title: 'Unlimited outfit analyses',
-      description: 'Analyze as many outfits as you want with no daily limits',
+      title: t('subscription.features.unlimitedQuickScore'),
+      description: t('subscription.features.unlimitedQuickScoreDesc'),
     },
     {
-      title: 'Advanced color harmony',
-      description: 'Get detailed color theory analysis for perfect matching',
+      title: t('subscription.features.unlimitedDetailed'),
+      description: t('subscription.features.unlimitedDetailedDesc'),
     },
     {
-      title: 'Personalized style recommendations',
-      description: 'Receive recommendations tailored to your preferences',
+      title: t('subscription.features.talkToMirror'),
+      description: t('subscription.features.talkToMirrorDesc'),
     },
     {
-      title: 'Seasonal trend reports',
-      description: 'Stay ahead with exclusive trend forecasting',
+      title: t('subscription.features.personalized'),
+      description: t('subscription.features.personalizedDesc'),
     },
     {
-      title: 'Ad-free experience',
-      description: 'Enjoy the app without any advertisements',
+      title: t('subscription.features.adFree'),
+      description: t('subscription.features.adFreeDesc'),
     },
   ];
 
   const handleSubscribe = async () => {
-    setLoading(true);
-    setError(null);
     try {
-      // 1. Get client_secret from backend
-      const { client_secret } = await subscriptionApi.createPaymentIntent(selectedPlan);
+      setLoading(true);
 
-      // 2. Initialize Payment Sheet
-      const { error: initError } = await initPaymentSheet({
-        paymentIntentClientSecret: client_secret,
-        merchantDisplayName: 'Fashion Insight',
-        style: 'alwaysLight',
-      });
-      if (initError) {
-        setError(initError.message);
-        setLoading(false);
+      // Pick the package matching the selected plan
+      const pkg = offerings?.availablePackages?.find(p =>
+        selectedPlan === 'monthly'
+          ? p.packageType === 'MONTHLY'
+          : p.packageType === 'ANNUAL'
+      );
+
+      if (!pkg) {
+        Alert.alert(t('subscription.errors.notAvailable'), t('subscription.errors.notAvailable'));
         return;
       }
 
-      // 3. Present Payment Sheet — Stripe handles card input securely
-      const { error: payError } = await presentPaymentSheet();
-      if (payError) {
-        if (payError.code !== 'Canceled') {
-          setError(payError.message);
-        }
-        setLoading(false);
-        return;
-      }
+      const { customerInfo } = await Purchases.purchasePackage(pkg);
 
-      // 4. Payment confirmed by Stripe — update local state immediately.
-      // The webhook will sync is_premium on the backend asynchronously.
-      updateSubscription('premium');
-      navigation.goBack();
-    } catch (err) {
-      setError(err?.message || 'Payment failed. Please try again.');
+      if (customerInfo.entitlements.active['premium']) {
+        updateSubscription('premium');
+        Alert.alert(t('subscription.alreadyPremium'), t('subscription.alreadyPremium'));
+        navigation.goBack();
+      }
+    } catch (e) {
+      if (!e.userCancelled) {
+        Logger.error('Purchase failed:', e);
+        Alert.alert(t('subscription.errors.purchaseFailed'), e.message || t('common.retry'));
+      }
     } finally {
       setLoading(false);
     }
@@ -109,22 +122,20 @@ const SubscriptionScreen = ({ navigation }) => {
 
   const handleManageSubscription = async () => {
     try {
-      const { url } = await subscriptionApi.getPortalUrl();
-      await Linking.openURL(url);
-    } catch (err) {
-      setError('Could not open subscription management portal.');
+      if (Platform.OS === 'ios') {
+        await Linking.openURL('https://apps.apple.com/account/subscriptions');
+      } else {
+        await Linking.openURL('https://play.google.com/store/account/subscriptions');
+      }
+    } catch (e) {
+      Logger.error('Failed to open subscription management:', e);
     }
-  };
-
-  const handleFundUs = async () => {
-    const url = PAYPAL_ME_URL || 'https://paypal.me';
-    await Linking.openURL(url);
   };
 
   return (
     <SafeAreaView style={styles.container}>
       <AppHeader
-        title="Premium Subscription"
+        title={t('subscription.title')}
         onBackPress={() => navigation.goBack()}
         backgroundColor={COLORS.primary}
       />
@@ -135,10 +146,10 @@ const SubscriptionScreen = ({ navigation }) => {
             source={require('../../assets/images/premium-badge.png')}
             style={styles.premiumIcon}
           />
-          <Text style={styles.premiumTitle}>Fashion Insight Premium</Text>
+          <Text style={styles.premiumTitle}>{t('subscription.title')}</Text>
         </View>
 
-        <Text style={styles.tagline}>Unlock your full fashion potential</Text>
+        <Text style={styles.tagline}>{t('subscription.upgradeToPremium')}</Text>
 
         {error ? (
           <Text style={styles.errorText}>{error}</Text>
@@ -162,7 +173,7 @@ const SubscriptionScreen = ({ navigation }) => {
                     selectedPlan === 'monthly' && styles.selectedPlanText,
                   ]}
                 >
-                  Monthly
+                  {t('subscription.monthly')}
                 </Text>
                 <Text
                   style={[
@@ -170,7 +181,7 @@ const SubscriptionScreen = ({ navigation }) => {
                     selectedPlan === 'monthly' && styles.selectedPlanText,
                   ]}
                 >
-                  {plans.monthly.price}/{plans.monthly.period}
+                  {plans.monthly.price}{t('subscription.perMonth')}
                 </Text>
               </TouchableOpacity>
 
@@ -189,12 +200,12 @@ const SubscriptionScreen = ({ navigation }) => {
                       selectedPlan === 'yearly' && styles.selectedPlanText,
                     ]}
                   >
-                    Yearly
+                    {t('subscription.yearly')}
                   </Text>
                   {plans.yearly.discount ? (
                     <View style={styles.discountBadge}>
                       <Text style={styles.discountText}>
-                        Save {plans.yearly.discount}
+                        {t('subscription.discount', { percent: plans.yearly.discount })}
                       </Text>
                     </View>
                   ) : null}
@@ -205,12 +216,13 @@ const SubscriptionScreen = ({ navigation }) => {
                     selectedPlan === 'yearly' && styles.selectedPlanText,
                   ]}
                 >
-                  {plans.yearly.price}/{plans.yearly.period}
+                  {plans.yearly.price}{t('subscription.perYear')}
                 </Text>
               </TouchableOpacity>
             </View>
 
             <Text style={styles.billingInfo}>
+              {/* TODO: add translation key for billing cycle info */}
               You'll be billed {plans[selectedPlan].billingCycle}. Cancel anytime.
             </Text>
           </>
@@ -218,7 +230,7 @@ const SubscriptionScreen = ({ navigation }) => {
 
         {/* Features List */}
         <View style={styles.featuresContainer}>
-          <Text style={styles.featuresTitle}>Premium Features</Text>
+          <Text style={styles.featuresTitle}>{t('subscription.upgradeToPremium')}</Text>
 
           {features.map((feature, index) => (
             <View key={index} style={styles.featureItem}>
@@ -236,37 +248,15 @@ const SubscriptionScreen = ({ navigation }) => {
         {isPremium ? (
           <>
             <Text style={styles.billingInfo}>
-              You are subscribed to Fashion Insight Premium.
+              {t('subscription.alreadyPremium')}
             </Text>
             <TouchableOpacity
               style={styles.subscribeButton}
               onPress={handleManageSubscription}
               activeOpacity={0.8}
             >
-              <Text style={styles.subscribeButtonText}>Manage Subscription</Text>
+              <Text style={styles.subscribeButtonText}>{t('subscription.manageSubscription')}</Text>
             </TouchableOpacity>
-          </>
-        ) : BETA_MODE ? (
-          <>
-            <View style={styles.betaBanner}>
-              <Text style={styles.betaTitle}>🚀 Beta Version</Text>
-              <Text style={styles.betaText}>
-                We're currently in beta and subscriptions are not yet active.
-                If you love the app and want to support its development, consider funding us!
-              </Text>
-            </View>
-
-            <TouchableOpacity
-              style={styles.fundButton}
-              onPress={handleFundUs}
-              activeOpacity={0.8}
-            >
-              <Text style={styles.fundButtonText}>❤️ Fund Us on PayPal</Text>
-            </TouchableOpacity>
-
-            <Text style={styles.termsText}>
-              You'll be notified when premium subscriptions launch. Thank you for being an early supporter!
-            </Text>
           </>
         ) : (
           <>
@@ -282,12 +272,13 @@ const SubscriptionScreen = ({ navigation }) => {
               {loading ? (
                 <ActivityIndicator size="small" color={COLORS.white} />
               ) : (
-                <Text style={styles.subscribeButtonText}>Subscribe Now</Text>
+                <Text style={styles.subscribeButtonText}>{t('subscription.subscribeButton')}</Text>
               )}
             </TouchableOpacity>
 
             <Text style={styles.termsText}>
-              By subscribing, you agree to our Terms of Service and Privacy Policy.
+              {/* TODO: add translation key for subscription terms disclaimer */}
+              By subscribing, you agree to our {t('legal.termsOfService')} and {t('legal.privacyPolicy')}.
               Your subscription will automatically renew unless canceled at least 24 hours
               before the end of the current period.
             </Text>
@@ -492,39 +483,6 @@ const styles = StyleSheet.create({
     marginHorizontal: 20,
     marginBottom: 16,
     lineHeight: 18,
-  },
-  betaBanner: {
-    backgroundColor: '#FFF8E7',
-    borderWidth: 1,
-    borderColor: '#FFD700',
-    borderRadius: 12,
-    padding: 16,
-    width: '100%',
-    marginBottom: 20,
-  },
-  betaTitle: {
-    fontSize: 16,
-    fontWeight: '700',
-    color: '#333',
-    marginBottom: 6,
-  },
-  betaText: {
-    fontSize: 13,
-    color: '#555',
-    lineHeight: 20,
-  },
-  fundButton: {
-    backgroundColor: '#009CDE',
-    borderRadius: 12,
-    paddingVertical: 16,
-    width: '100%',
-    alignItems: 'center',
-    marginBottom: 12,
-  },
-  fundButtonText: {
-    fontSize: 16,
-    fontWeight: 'bold',
-    color: COLORS.white,
   },
 });
 

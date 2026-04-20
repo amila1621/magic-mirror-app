@@ -9,6 +9,7 @@ import {
   RefreshControl,
   Dimensions
 } from 'react-native';
+import { useTranslation } from 'react-i18next';
 import { COLORS } from '../../constants/colors';
 import { SCREENS } from '../../constants/routes';
 import {
@@ -26,6 +27,7 @@ import { generateGeneralInsights } from '../../services/generalInsightsService';
 const { width: screenWidth } = Dimensions.get('window');
 
 const GeneralInsightsScreen = ({ navigation, route }) => {
+  const { t } = useTranslation();
   const { user: profile } = useAuthStore();
   const [insights, setInsights] = useState([]);
   const [loading, setLoading] = useState(true);
@@ -234,7 +236,7 @@ const GeneralInsightsScreen = ({ navigation, route }) => {
     return (
       <View style={styles.loadingContainer}>
         <ActivityIndicator size="large" color={COLORS.primary} />
-        <Text style={styles.loadingText}>Generating your fashion insights...</Text>
+        <Text style={styles.loadingText}>{t('common.loading')}</Text>
       </View>
     );
   }

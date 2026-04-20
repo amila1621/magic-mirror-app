@@ -109,24 +109,11 @@ class FeatureRouterService:
     def _initialize_models(self) -> Dict[AIModel, ModelInfo]:
         """Initialize available AI models with their capabilities and characteristics"""
         return {
-            AIModel.MMFASHION: ModelInfo(
-                name="MMFashion",
-                ai_model=AIModel.MMFASHION,
-                capabilities=[
-                    ModelCapability.QUICK_SCORING,
-                    ModelCapability.COLOR_ANALYSIS,
-                    ModelCapability.PATTERN_RECOGNITION
-                ],
-                cost_per_use=0.01,
-                avg_processing_time_ms=1500,
-                quality_score=0.75,
-                max_concurrent_requests=50,
-                endpoint_url="/api/models/mmfashion"
-            ),
             AIModel.CLAUDE_ANTHROPIC: ModelInfo(
                 name="Claude Anthropic",
                 ai_model=AIModel.CLAUDE_ANTHROPIC,
                 capabilities=[
+                    ModelCapability.QUICK_SCORING,
                     ModelCapability.DETAILED_ANALYSIS,
                     ModelCapability.COLOR_ANALYSIS,
                     ModelCapability.FABRIC_DETECTION,
@@ -303,19 +290,19 @@ class FeatureRouterService:
         """Get quota limits for a feature based on the user's subscription tier."""
         free_limits = {
             FeatureType.QUICK_SCORE: {
-                'limit': 20,
+                'limit': 10,
                 'period': QuotaPeriod.DAILY,
                 'is_premium': False,
                 'cost_per_use': 0.01
             },
             FeatureType.DETAILED_ANALYSIS: {
-                'limit': 10,
+                'limit': 5,
                 'period': QuotaPeriod.MONTHLY,
                 'is_premium': True,
                 'cost_per_use': 0.05
             },
             FeatureType.STYLE_SEARCH: {
-                'limit': 20,
+                'limit': 5,
                 'period': QuotaPeriod.DAILY,
                 'is_premium': False,
                 'cost_per_use': 0.02

@@ -40,16 +40,22 @@ router = APIRouter()
 from app.core.limiter import limiter
 
 
+def _get_language(request: Request) -> str:
+    raw = request.headers.get("Accept-Language", "en")
+    lang = raw.split(",")[0].split("-")[0].strip().lower()
+    return lang if lang in {"en", "zh", "fi", "fr", "es", "si", "ja", "ko"} else "en"
+
+
 # Pydantic models for requests and responses
 class BaseAnalysisRequest(BaseModel):
     """Base analysis request"""
-    occasion: Optional[str] = Field(None, description="Occasion for the outfit")
+    occasion: Optional[str] = Field(None, max_length=100, description="Occasion for the outfit")
     style_preferences: Optional[Dict[str, Any]] = Field(None, description="User style preferences")
     routing_strategy: RoutingStrategy = Field(RoutingStrategy.LOAD_BALANCED, description="Routing strategy")
-    max_cost: Optional[float] = Field(None, description="Maximum cost per analysis")
-    max_processing_time_ms: Optional[int] = Field(None, description="Maximum processing time in ms")
-    session_id: Optional[str] = Field(None, description="Session ID for tracking")
-    priority: int = Field(5, description="Request priority 1-10")
+    max_cost: Optional[float] = Field(None, ge=0, description="Maximum cost per analysis")
+    max_processing_time_ms: Optional[int] = Field(None, ge=0, description="Maximum processing time in ms")
+    session_id: Optional[str] = Field(None, max_length=128, description="Session ID for tracking")
+    priority: int = Field(5, ge=1, le=10, description="Request priority 1-10")
 
 
 class QuickScoreRequest(BaseAnalysisRequest):
@@ -62,20 +68,38 @@ class DetailedAnalysisRequest(BaseAnalysisRequest):
     """Detailed analysis request"""
     include_suggestions: bool = Field(True, description="Include styling suggestions")
     include_fabric_analysis: bool = Field(False, description="Include fabric detection")
-    analysis_depth: str = Field("standard", description="Analysis depth: basic, standard, comprehensive")
+    analysis_depth: str = Field("standard", max_length=50, description="Analysis depth: basic, standard, comprehensive")
 
 
 class StyleSearchRequest(BaseAnalysisRequest):
     """Style search request"""
-    search_query: Optional[str] = Field(None, description="Text search query")
+    search_query: Optional[str] = Field(None, max_length=500, description="Text search query")
     style_tags: Optional[List[str]] = Field(None, description="Style tags to search for")
-    max_results: int = Field(20, description="Maximum number of results")
+    max_results: int = Field(20, ge=1, le=100, description="Maximum number of results")
 
 
 class VirtualTryOnRequest(BaseAnalysisRequest):
     """Virtual try-on request"""
-    garment_type: str = Field(..., description="Type of garment to try on")
+    garment_type: str = Field(..., max_length=100, description="Type of garment to try on")
     fit_preferences: Optional[Dict[str, Any]] = Field(None, description="Fit preferences")
+
+
+class CaptionRequest(BaseModel):
+    """Request body for AI social media caption generation"""
+    score: Optional[float] = Field(None, ge=0, le=10, description="Overall outfit score 0-10")
+    style_category: Optional[str] = Field(None, max_length=100, description="Primary style category")
+    occasion: Optional[str] = Field(None, max_length=100, description="Best-suited occasion")
+    impression_text: Optional[str] = Field(None, max_length=500, description="Overall impression sentence")
+    style_elements: Optional[List[str]] = Field(default_factory=list, max_length=10, description="Style elements")
+    tones: Optional[List[str]] = Field(default_factory=list, max_length=5, description="Mood/tone keywords")
+    aesthetic_keywords: Optional[List[str]] = Field(default_factory=list, max_length=10, description="Aesthetic keywords")
+
+
+class CaptionResponse(BaseModel):
+    """Response for AI caption generation"""
+    caption: str = Field(..., description="AI-generated social media caption")
+    model_used: str = Field(..., description="Model that generated the caption")
+    processing_time_ms: int = Field(..., description="Processing time in milliseconds")
 
 
 class AnalysisResponse(BaseModel):
@@ -121,7 +145,8 @@ async def quick_score_analysis(
     db: AsyncSession = Depends(get_db)
 ):
     """Quick outfit scoring for rapid feedback"""
-    
+    language = _get_language(request)
+
     try:
         # Parse request data
         try:
@@ -184,18 +209,11 @@ async def quick_score_analysis(
         # Perform analysis based on selected model
         start_time = datetime.now(timezone.utc)
         try:
-            if routing_result.selected_model.ai_model.value == "mmfashion":
-                # Use MMFashion for quick scoring
-                results = await ai_service.quick_score_with_mmfashion(
-                    image_bytes,
-                    analysis_request.dict()
-                )
-            else:
-                # Fallback to basic analysis
-                results = await ai_service.basic_quick_analysis(
-                    image_bytes,
-                    analysis_request.dict()
-                )
+            results = await ai_service.quick_score(
+                image_bytes,
+                analysis_request.dict(),
+                language=language
+            )
             
             processing_time = int((datetime.now(timezone.utc) - start_time).total_seconds() * 1000)
             
@@ -318,7 +336,8 @@ async def detailed_analysis(
     db: AsyncSession = Depends(get_db)
 ):
     """Detailed outfit analysis with comprehensive insights"""
-    
+    language = _get_language(request)
+
     try:
         # Parse request
         analysis_request = DetailedAnalysisRequest.model_validate_json(request_data)
@@ -365,7 +384,8 @@ async def detailed_analysis(
         try:
             results = await ai_service.detailed_analysis_with_claude(
                 image_bytes,
-                analysis_request.dict()
+                analysis_request.dict(),
+                language=language
             )
             
             processing_time = int((datetime.now(timezone.utc) - start_time).total_seconds() * 1000)
@@ -445,7 +465,8 @@ async def style_search(
     db: AsyncSession = Depends(get_db)
 ):
     """Style search using FashionCLIP for finding similar outfits"""
-    
+    language = _get_language(request)
+
     try:
         analysis_request = StyleSearchRequest.model_validate_json(request_data)
         request_id = str(uuid.uuid4())
@@ -481,7 +502,8 @@ async def style_search(
         try:
             results = await ai_service.style_search_with_fashionclip(
                 image_bytes,
-                analysis_request.dict()
+                analysis_request.dict(),
+                language=language
             )
             
             processing_time = int((datetime.now(timezone.utc) - start_time).total_seconds() * 1000)
@@ -546,6 +568,7 @@ async def virtual_tryon(
     db: AsyncSession = Depends(get_db)
 ):
     """Virtual try-on using CatVTON model"""
+    language = _get_language(request)
 
     # Premium-only feature: block free users before any processing
     if not current_user.is_premium:
@@ -599,7 +622,8 @@ async def virtual_tryon(
             results = await ai_service.virtual_tryon_with_catvton(
                 person_bytes,
                 garment_bytes,
-                analysis_request.dict()
+                analysis_request.dict(),
+                language=language
             )
             
             processing_time = int((datetime.now(timezone.utc) - start_time).total_seconds() * 1000)
@@ -663,7 +687,8 @@ async def batch_analysis(
     db: AsyncSession = Depends(get_db)
 ):
     """Run multiple analysis features on a single image"""
-    
+    language = _get_language(request)
+
     try:
         batch_request = BatchAnalysisRequest.model_validate_json(request_data)
         batch_id = str(uuid.uuid4())
@@ -698,11 +723,11 @@ async def batch_analysis(
 
                 # Route to appropriate analysis method
                 if feature_type == FeatureType.QUICK_SCORE:
-                    analysis_results = await ai_service.quick_score_with_mmfashion(image_bytes, {})
+                    analysis_results = await ai_service.quick_score(image_bytes, {}, language=language)
                 elif feature_type == FeatureType.DETAILED_ANALYSIS:
-                    analysis_results = await ai_service.detailed_analysis_with_claude(image_bytes, {})
+                    analysis_results = await ai_service.detailed_analysis_with_claude(image_bytes, {}, language=language)
                 elif feature_type == FeatureType.STYLE_SEARCH:
-                    analysis_results = await ai_service.style_search_with_fashionclip(image_bytes, {})
+                    analysis_results = await ai_service.style_search_with_fashionclip(image_bytes, {}, language=language)
                 else:
                     continue  # Skip unsupported features
                 
@@ -759,7 +784,9 @@ async def batch_analysis(
     summary="Get user quota status",
     description="Get current quota status for all AI features"
 )
+@limiter.limit("30/minute")
 async def get_quota_status(
+    request: Request,
     current_user: User = Depends(get_current_user),
     db: AsyncSession = Depends(get_db)
 ):
@@ -785,6 +812,15 @@ async def get_quota_status(
         total_cost_today = sum(usage.cost or 0 for usage in today_usage)
         requests_today = len(today_usage)
         
+        # Sync quota limits against current tier for all feature types
+        is_premium = getattr(current_user, 'subscription_tier', 'free') == 'premium'
+        for feature_type in FeatureType:
+            await feature_router._get_or_create_quota(db, current_user.id, feature_type, is_premium)
+
+        # Re-fetch after sync
+        result = await db.execute(stmt)
+        quotas = result.scalars().all()
+
         quota_data = []
         for quota in quotas:
             quota_data.append({
@@ -814,4 +850,42 @@ async def get_quota_status(
         raise HTTPException(
             status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
             detail="Failed to retrieve quota status"
+        )
+
+
+@router.post(
+    "/caption",
+    response_model=CaptionResponse,
+    summary="Generate social media caption",
+    description="Generate an AI-written Instagram/TikTok caption from outfit analysis data. No image required."
+)
+@limiter.limit("20/minute")
+async def generate_caption(
+    request: Request,
+    caption_request: CaptionRequest,
+    current_user: User = Depends(get_current_user),
+):
+    """Generate AI social media caption from structured outfit data."""
+    language = _get_language(request)
+    request_id = str(uuid.uuid4())
+    logger.info(f"Caption generation request {request_id} for user {current_user.id}")
+
+    try:
+        ai_service = AIAnalysisService()
+        start_time = datetime.now(timezone.utc)
+        caption = await ai_service.generate_share_caption(caption_request.model_dump())
+        processing_time = int((datetime.now(timezone.utc) - start_time).total_seconds() * 1000)
+
+        return CaptionResponse(
+            caption=caption,
+            model_used="claude-haiku-4-5-20251001",
+            processing_time_ms=processing_time,
+        )
+    except HTTPException:
+        raise
+    except Exception as e:
+        logger.error(f"Caption generation failed for request {request_id}: {type(e).__name__}")
+        raise HTTPException(
+            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+            detail="Caption generation temporarily unavailable"
         )

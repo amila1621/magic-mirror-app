@@ -15,6 +15,7 @@ class UserRegister(BaseModel):
     phone_number: Optional[str] = Field(None, max_length=20, description="Phone number")
     preferred_language: str = Field(default="en", max_length=10, description="Preferred language")
     preferred_currency: str = Field(default="USD", max_length=10, description="Preferred currency")
+    gender: Optional[str] = Field(None, max_length=50, description="Gender")
 
     model_config = ConfigDict(
         json_schema_extra={
@@ -47,17 +48,17 @@ class UserLogin(BaseModel):
 
 class SocialAuth(BaseModel):
     """Schema for social authentication (Google/Apple)"""
-    provider: Optional[str] = Field(None, description="Auth provider (google/apple)")
-    access_token: Optional[str] = Field(None, description="Provider access token")
-    provider_id: Optional[str] = Field(None, description="User ID from provider")
+    provider: Optional[str] = Field(None, max_length=50, description="Auth provider (google/apple)")
+    access_token: Optional[str] = Field(None, max_length=8192, description="Provider access token")
+    provider_id: Optional[str] = Field(None, max_length=500, description="User ID from provider")
     email: Optional[EmailStr] = Field(None, description="Email from provider")
-    name: Optional[str] = Field(None, description="Name from provider")
-    
+    name: Optional[str] = Field(None, max_length=255, description="Name from provider")
+
     # Additional fields that Google Sign In might send
-    id: Optional[str] = Field(None, description="User ID (alternative field)")
-    idToken: Optional[str] = Field(None, description="ID Token from Google")
-    id_token: Optional[str] = Field(None, description="ID Token from Google (alternative field)")
-    accessToken: Optional[str] = Field(None, description="Access Token (alternative field)")
+    id: Optional[str] = Field(None, max_length=500, description="User ID (alternative field)")
+    idToken: Optional[str] = Field(None, max_length=8192, description="ID Token from Google")
+    id_token: Optional[str] = Field(None, max_length=8192, description="ID Token from Google (alternative field)")
+    accessToken: Optional[str] = Field(None, max_length=8192, description="Access Token (alternative field)")
     user: Optional[dict] = Field(None, description="User object from provider")
 
     model_config = ConfigDict(
@@ -94,7 +95,7 @@ class Token(BaseModel):
 
 class RefreshToken(BaseModel):
     """Schema for token refresh request"""
-    refresh_token: str = Field(..., description="Refresh token")
+    refresh_token: str = Field(..., max_length=4096, description="Refresh token")
 
     model_config = ConfigDict(
         json_schema_extra={
@@ -157,7 +158,7 @@ class UserResponse(BaseModel):
 
 class LogoutRequest(BaseModel):
     """Schema for logout request (optional refresh token to blacklist)"""
-    refresh_token: Optional[str] = Field(None, description="Refresh token to blacklist")
+    refresh_token: Optional[str] = Field(None, max_length=4096, description="Refresh token to blacklist")
 
     model_config = ConfigDict(
         json_schema_extra={
@@ -183,7 +184,7 @@ class PasswordReset(BaseModel):
 
 class PasswordResetConfirm(BaseModel):
     """Schema for password reset confirmation"""
-    token: str = Field(..., description="Password reset token")
+    token: str = Field(..., max_length=256, description="Password reset token")
     password: str = Field(..., min_length=8, max_length=128, description="New password")
 
     model_config = ConfigDict(

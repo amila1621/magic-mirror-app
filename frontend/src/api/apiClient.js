@@ -1,4 +1,5 @@
 import axios from 'axios';
+import i18n from '../i18n';
 import {
   API_BASE_URL,
   FALLBACK_API_URL_1,
@@ -138,6 +139,8 @@ apiClient.interceptors.request.use(
       } else {
         Logger.warn(' NO TOKEN FOUND - Request will be sent without authentication');
       }
+
+      config.headers['Accept-Language'] = i18n.language ?? 'en';
     } catch (error) {
       Logger.error('❌ Auth token retrieval error:', error);
       // Continue with request even if token retrieval fails
@@ -231,13 +234,18 @@ apiClient.interceptors.response.use(
                                `HTTP ${error.response.status} Error`;
       }
       
-      // Log API error
-      errorLogger.logApiError(
-        error,
-        error.config?.url || 'Unknown endpoint',
-        error.config?.data || null,
-        error.response.data
-      );
+      // Log API error — skip 401s that will be retried via token refresh
+      const willRetry = error.response.status === 401 &&
+        useAuthStore.getState().isLoggedIn &&
+        !error.config?._retry;
+      if (!willRetry) {
+        errorLogger.logApiError(
+          error,
+          error.config?.url || 'Unknown endpoint',
+          error.config?.data || null,
+          error.response.data
+        );
+      }
     } else if (error.request) {
       // The request was made but no response was received
       Logger.log('Error request:', error.request);

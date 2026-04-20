@@ -3,6 +3,8 @@ import { persist } from 'zustand/middleware';
 import secureZustandStorage from '../../utils/secureZustandStorage';
 import Logger from '../../utils/logger';
 import useQuotaStore from './quotaStore';
+import Purchases from 'react-native-purchases';
+import i18n from '../../i18n';
 
 // Create auth store with persistence
 const useAuthStore = create(
@@ -15,6 +17,7 @@ const useAuthStore = create(
       refreshToken: null,
       isLoading: false,
       error: null,
+      language: 'en',
 
       // Actions
       loginStart: () => set({ isLoading: true, error: null }),
@@ -51,8 +54,12 @@ const useAuthStore = create(
         // Sync subscription tier to quota store
         const tier = user?.is_premium ? 'premium' : 'free';
         useQuotaStore.getState().updateSubscriptionTier(tier);
+
+        if (mappedUser?.id) {
+          Purchases.logIn(String(mappedUser.id)).catch(() => {});
+        }
       },
-      
+
       loginFailure: (error) => set({ 
         isLoading: false, 
         error 
@@ -65,13 +72,19 @@ const useAuthStore = create(
         } catch (error) {
           Logger.error('Error clearing secure storage:', error);
         }
-        
+
+        // Reset quota store fully so it doesn't bleed into the next user's session
+        useQuotaStore.getState().resetUsedCounts();
+        useQuotaStore.getState().updateSubscriptionTier('free');
+
         set({
           isLoggedIn: false,
           user: null,
           token: null,
           refreshToken: null,
         });
+
+        Purchases.logOut().catch(() => {});
       },
       
       registerStart: () => set({ 
@@ -108,6 +121,10 @@ const useAuthStore = create(
 
         // Sync subscription tier to quota store (new users start on free tier)
         useQuotaStore.getState().updateSubscriptionTier('free');
+
+        if (mappedUser?.id) {
+          Purchases.logIn(String(mappedUser.id)).catch(() => {});
+        }
       },
       
       registerFailure: (error) => set({ 
@@ -128,6 +145,11 @@ const useAuthStore = create(
             : state.user
         }));
         useQuotaStore.getState().updateSubscriptionTier(tier);
+      },
+
+      setLanguage: (lang) => {
+        i18n.changeLanguage(lang);
+        set({ language: lang });
       },
 
       setToken: (newToken) => set({ token: newToken }),

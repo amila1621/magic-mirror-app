@@ -12,8 +12,8 @@ from typing import Dict, Any, Optional, Tuple
 from PIL import Image, ImageOps
 import cv2
 import numpy as np
+import anthropic
 from anthropic import AsyncAnthropic
-import httpx
 from fastapi import HTTPException
 
 from app.core.config import get_settings
@@ -23,6 +23,35 @@ from app.services.cache_service import cache_service, CacheKeys
 settings = get_settings()
 logger = logging.getLogger(__name__)
 
+LANGUAGE_INSTRUCTIONS = {
+    "en": "Write all text fields in English.",
+    "zh": "Write all text fields in Simplified Chinese (简体中文).",
+    "fi": "Write all text fields in Finnish (suomi).",
+    "fr": "Write all text fields in French (français).",
+    "es": "Write all text fields in Spanish (español).",
+    "si": """Write all text fields in modern colloquial Sri Lankan Sinhala mixed with English — exactly how young Sri Lankans write on WhatsApp and social media.
+
+STRICT RULES:
+1. Sentence structure and grammar must be Sinhala. English words slot in as nouns/adjectives — never add a Sinhala word after an English word to explain it.
+2. NEVER invent or guess a Sinhala word. If you are not 100% sure of a natural everyday Sinhala word, use English instead.
+3. NEVER write rare, literary, or formal Sinhala. If a word sounds like it belongs in a newspaper, use English instead.
+4. These words MUST stay English (never translate): outfit, style, vibe, casual, formal, color, fit, look, top, bottom, accessories, pattern, print, match, coordinate, layer, palette, aesthetic, chic, sleek, cool, minimal, trendy, polished, relaxed, cozy, sleepover, comfy, boost, pair, set, combo.
+
+CORRECT examples:
+✓ "ඔබේ outfit එකේ color combination හොඳයි"
+✓ "Top සහ bottom match වෙනවා"
+✓ "Casual vibe එකට perfect"
+✓ "Navy blue ගොඩක් clean look එකක් දෙනවා"
+✓ "Socks හෝ slippers pair කළොත් වඩා polished වෙනවා"
+
+WRONG examples (never do this):
+✗ "matching vibe ගුරු තියෙනවා" — never add Sinhala after an English word
+✗ "ඉතාමත්ම විශිෂ්ටයි" — too formal, nobody says this
+✗ Any invented Sinhala characters for English sounds""",
+    "ja": "Write all text fields in Japanese (日本語). Use natural, friendly Japanese suitable for a fashion app — casual but polished. Keep English loanwords (e.g. 'カジュアル', 'コーデ', 'スタイル') where they are the natural choice in modern Japanese fashion conversation.",
+    "ko": "Write all text fields in Korean (한국어). Use natural, friendly Korean suitable for a fashion app — casual but polished. Keep English loanwords (e.g. '캐주얼', '코디', '스타일') where they are the natural choice in modern Korean fashion conversation.",
+}
+
 class AIAnalysisService:
     """Enhanced AI analysis service with image processing and Claude integration"""
     
@@ -31,7 +60,7 @@ class AIAnalysisService:
         self.max_image_size = (1280, 1280)  # Max dimensions — large enough for Claude to see detail
         self.supported_formats = ['JPEG', 'PNG', 'WEBP', 'JPG']
         
-    async def analyze_outfit(self, image_data: bytes, user_preferences: Optional[Dict] = None) -> Dict[str, Any]:
+    async def analyze_outfit(self, image_data: bytes, user_preferences: Optional[Dict] = None, language: str = "en") -> Dict[str, Any]:
         """
         Analyze outfit from image data with enhanced processing
         
@@ -50,7 +79,7 @@ class AIAnalysisService:
             image_hash = self._generate_image_hash(image_data)
             
             # Step 3: Check cache for existing analysis
-            cache_key = CacheKeys.ai_analysis_result(image_hash)
+            cache_key = CacheKeys.ai_analysis_result(image_hash, language)
             cached_result = await cache_service.get(cache_key)
             
             if cached_result and cached_result.get('success'):
@@ -59,9 +88,10 @@ class AIAnalysisService:
             
             # Step 4: Claude AI analysis with enhanced prompting
             analysis_result = await self._analyze_with_claude(
-                processed_image, 
+                processed_image,
                 user_preferences,
-                image_info
+                image_info,
+                language
             )
             
             # Step 5: Extract wardrobe items from analysis
@@ -194,19 +224,20 @@ class AIAnalysisService:
         return hashlib.sha256(image_data).hexdigest()[:16]
     
     async def _analyze_with_claude(
-        self, 
-        image_data: bytes, 
+        self,
+        image_data: bytes,
         user_preferences: Optional[Dict] = None,
-        image_info: Optional[Dict] = None
+        image_info: Optional[Dict] = None,
+        language: str = "en"
     ) -> Dict[str, Any]:
         """
         Analyze outfit using Claude AI with enhanced prompting
         """
         # Encode image to base64
         base64_image = base64.b64encode(image_data).decode('utf-8')
-        
+
         # Build personalized prompt
-        prompt = self._build_analysis_prompt(user_preferences)
+        prompt = self._build_analysis_prompt(user_preferences, language)
         
         try:
             # Rate limiting
@@ -222,7 +253,7 @@ class AIAnalysisService:
             logger.error(f"Claude API error: {str(e)}")
             raise
     
-    def _build_analysis_prompt(self, user_preferences: Optional[Dict] = None) -> str:
+    def _build_analysis_prompt(self, user_preferences: Optional[Dict] = None, language: str = "en") -> str:
         """Build personalized analysis prompt based on user preferences"""
 
         personalization = ""
@@ -237,21 +268,21 @@ class AIAnalysisService:
             if occasions:
                 personalization += f"\nCommon occasions: {', '.join(occasions)}"
 
-        return f"""You are an expert fashion consultant. Analyse the outfit in this image with honest, specific detail.{personalization}
+        return f"""You are a knowledgeable fashion expert giving honest, warm feedback — like a stylish friend who really knows their stuff. Your analysis must be accurate and expert-level, but written so that anyone can understand it without needing to know fashion terminology. Explain what you see clearly and naturally.{personalization}
 
 Return ONLY a single valid JSON object — no markdown, no extra text — with EXACTLY this structure:
 
 {{
   "outfit_detected": true,
   "overall_impression": {{
-    "text": "2-3 sentence professional assessment of the overall look",
-    "tone": ["adjective1", "adjective2", "adjective3"],
+    "text": "2-3 sentences giving an honest, warm take on how this outfit looks overall. Be specific about what works and what the look is saying. Write like a knowledgeable friend — direct, positive where deserved, and honest about improvements. No jargon.",
+    "tone": ["simple mood word", "simple mood word", "simple mood word"],
     "vibe_score": 7.8
   }},
   "style_breakdown": {{
-    "primary_category": "e.g. Smart Casual / Streetwear / Business / Athleisure",
-    "style_elements": ["specific element 1", "specific element 2", "specific element 3"],
-    "aesthetic_keywords": ["keyword1", "keyword2", "keyword3", "keyword4"]
+    "primary_category": "e.g. Casual / Smart Casual / Street Style / Sporty / Formal / Business",
+    "style_elements": ["describe each key piece or detail in plain language, e.g. 'wide-leg trousers that give a relaxed feel'", "another element", "another element"],
+    "aesthetic_keywords": ["simple word that sums up the vibe", "another", "another", "another"]
   }},
   "color_analysis": {{
     "palette": {{
@@ -262,52 +293,57 @@ Return ONLY a single valid JSON object — no markdown, no extra text — with E
       ]
     }},
     "color_theory": {{
-      "scheme": "e.g. monochromatic / complementary / analogous / triadic",
-      "explanation": "One sentence explaining how the colors work together"
+      "scheme": "describe how the colors relate in plain English, e.g. 'different shades of the same color' or 'opposite colors that contrast each other'",
+      "explanation": "One friendly sentence about why these colors work (or don't) together — explain it simply, like 'The navy and white create a clean, fresh look that's easy on the eye.'"
     }},
     "psychology": {{
-      "mood": "mood the palette conveys",
-      "impression": "impression it gives to others"
+      "mood": "what feeling the colors give off, e.g. calm, energetic, bold, warm, cool",
+      "impression": "how others are likely to see this person based on the colors, e.g. 'approachable and put-together' or 'confident and bold'"
     }}
   }},
   "fit_proportion": {{
-    "silhouette": "e.g. relaxed / tailored / oversized / fitted",
-    "analysis": "2 sentences on how the fit and proportions work"
+    "silhouette": "e.g. relaxed / fitted / oversized / loose on top and fitted below",
+    "analysis": "2 sentences describing how the clothes fit and how the proportions work together — keep it clear and helpful, e.g. 'The oversized top balances well with the slim trousers. This contrast creates a nice shape overall.'"
   }},
   "trend_alignment": {{
     "fashion_forward_score": 7.5,
     "longevity_score": 8.0,
-    "timeless_elements": ["element1", "element2", "element3"]
+    "timeless_elements": ["describe each classic or enduring piece/detail in simple terms", "another", "another"]
   }},
   "suggestions": [
-    {{"category": "accessories", "priority": "high", "suggestion": "Specific actionable tip"}},
-    {{"category": "styling", "priority": "medium", "suggestion": "Specific actionable tip"}},
-    {{"category": "footwear", "priority": "low", "suggestion": "Specific actionable tip"}}
+    {{"category": "accessories", "priority": "high", "suggestion": "Warm, specific tip written like friendly advice — e.g. 'A simple gold chain necklace would tie this look together really well.'"}},
+    {{"category": "styling", "priority": "medium", "suggestion": "Another specific, friendly tip"}},
+    {{"category": "footwear", "priority": "low", "suggestion": "Another specific, friendly tip"}}
   ],
   "occasions_suited": [
-    {{"name": "Occasion Name", "score": 8.5}},
-    {{"name": "Occasion Name", "score": 7.0}},
-    {{"name": "Occasion Name", "score": 6.5}},
-    {{"name": "Occasion Name", "score": 5.0}}
+    {{"name": "Everyday / errands", "score": 8.5}},
+    {{"name": "Casual dinner out", "score": 7.0}},
+    {{"name": "Work / office", "score": 6.5}},
+    {{"name": "Night out", "score": 5.0}}
   ],
   "garments": [
     {{
-      "type": "item type",
+      "type": "item name in plain English e.g. white t-shirt, blue jeans, white sneakers",
       "category": "tops/bottoms/outerwear/footwear/accessories",
       "color": "color name",
       "color_hex": "#rrggbb",
       "pattern": "solid/striped/plaid/etc",
       "material_estimate": "estimated fabric",
       "formality": "casual/smart casual/formal",
-      "fit_style": "regular/slim/oversized/tailored"
+      "fit_style": "regular/slim/oversized/fitted"
     }}
   ]
 }}
+
+{LANGUAGE_INSTRUCTIONS.get(language, LANGUAGE_INSTRUCTIONS["en"])}
 
 Rules:
 - vibe_score, fashion_forward_score, longevity_score: floats 0-10
 - occasions scores: floats 0-10
 - Be specific to what you actually see in the image — no generic answers
+- Keep expert accuracy but write ALL text in plain, friendly language — avoid unexplained jargon. If you must use a fashion term, briefly explain it in the same sentence
+- Tone words should be simple and expressive: e.g. "cool", "relaxed", "polished", "bold", "clean", "casual" — not overly formal
+- Suggestions must feel like warm, practical advice from a friend who knows fashion — not a formal critique
 - NEVER mention image quality, lighting conditions, or visibility limitations in any field — analyse what you can see and fill every field confidently
 - Only set outfit_detected to false if there is literally no clothing visible at all
 - If no outfit is visible set outfit_detected to false and return minimal JSON"""
@@ -375,6 +411,43 @@ Rules:
                         detail="AI analysis service temporarily unavailable. Please try again later."
                     )
     
+    async def _make_claude_text_request(
+        self,
+        prompt: str,
+        model: str = "claude-haiku-4-5-20251001",
+        max_tokens: int = 300,
+    ) -> str:
+        """Call Claude with text-only content — no image. Same retry logic as _make_claude_request."""
+        last_error = None
+        for attempt in range(4):
+            try:
+                response = await self.client.messages.create(
+                    model=model,
+                    max_tokens=max_tokens,
+                    messages=[{
+                        "role": "user",
+                        "content": [{"type": "text", "text": prompt}]
+                    }]
+                )
+                return response.content[0].text.strip()
+            except Exception as e:
+                if isinstance(e, anthropic.RateLimitError):
+                    wait = (2 ** attempt) + 1
+                    logger.warning(f"Claude rate limited (text), waiting {wait}s (attempt {attempt + 1}/4)")
+                    await asyncio.sleep(wait)
+                    last_error = "rate_limited"
+                elif isinstance(e, anthropic.APIStatusError) and e.status_code in (429, 529):
+                    wait = (2 ** attempt) + 1
+                    await asyncio.sleep(wait)
+                    last_error = str(e)
+                else:
+                    last_error = str(e)
+                    if attempt < 3:
+                        await asyncio.sleep(1)
+                    else:
+                        raise
+        raise Exception(f"Claude text request failed after 4 attempts: {last_error}")
+
     def _parse_claude_response(self, response_text: str) -> Dict[str, Any]:
         """Parse and validate Claude's JSON response"""
         try:
@@ -450,92 +523,48 @@ Rules:
     # Feature-Specific Analysis Methods
     # ========================================
 
-    def _mmfashion_stub(self) -> Dict[str, Any]:
-        """Deterministic MMFashion stub — returned when real model is unavailable or USE_STUB is True."""
-        return {
-            "feature_type": "quick_score",
-            "model_used": "mmfashion-stub",
-            "scores": {
-                "overall":        {"value": 8.2, "confidence": 0.91, "percentile": 82},
-                "color_harmony":  {"value": 8.8, "confidence": 0.93},
-                "style_cohesion": {"value": 7.9, "confidence": 0.87},
-                "fit_proportion": {"value": 7.6, "confidence": 0.84},
-            },
-            "detected_items": [],
-            "quick_insights": [
-                "Clean, cohesive color palette",
-                "Well-balanced proportions",
-                "Strong style consistency",
-            ],
-            "upgrade_prompt": {
-                "show": True,
-                "message": "Get detailed AI insights and personalized recommendations",
-                "remaining_free_analyses": 3,
-            },
-        }
-
-    async def quick_score_with_mmfashion(self, image_data: bytes, request_params: Dict[str, Any]) -> Dict[str, Any]:
-        """
-        Quick outfit scoring. Tries MMFashion first; falls back to Claude when
-        MMFashion is unavailable (stub mode or unreachable).
-        """
-        use_stub = getattr(settings, 'MMFASHION_USE_STUB', True) or not getattr(settings, 'ENABLE_MMFASHION', False)
-
-        if not use_stub:
-            try:
-                async with httpx.AsyncClient(timeout=settings.MODEL_TIMEOUT_SECONDS) as client:
-                    response = await client.post(
-                        f"{settings.MMFASHION_ENDPOINT}/score",
-                        content=image_data,
-                        headers={"Content-Type": "image/jpeg"},
-                    )
-                    response.raise_for_status()
-                    logger.info("Quick score completed via MMFashion")
-                    return response.json()
-            except Exception as e:
-                logger.warning(f"MMFashion unavailable ({e}), falling back to Claude quick score")
-
-        # --- Claude fallback ---
-        return await self._quick_score_with_claude(image_data, request_params)
-
-    async def _quick_score_with_claude(self, image_data: bytes, request_params: Dict[str, Any]) -> Dict[str, Any]:
+    async def quick_score(self, image_data: bytes, request_params: Dict[str, Any], language: str = "en") -> Dict[str, Any]:
         """Quick outfit scoring via Claude with a concise scoring prompt."""
         try:
-            logger.info("Performing quick score with Claude (MMFashion fallback)")
+            logger.info("Performing quick score with Claude")
             processed_image, _ = await self._process_image(image_data)
             base64_image = base64.b64encode(processed_image).decode('utf-8')
 
-            prompt = """You are a fashion scoring AI. Score this outfit quickly and return ONLY valid JSON — no markdown, no extra text.
+            lang_instruction = LANGUAGE_INSTRUCTIONS.get(language, LANGUAGE_INSTRUCTIONS["en"])
+            prompt = f"""You are a knowledgeable fashion expert giving quick, honest feedback in a warm and friendly way — like a stylish friend who really knows their stuff. Score this outfit and return ONLY valid JSON — no markdown, no extra text.
 
 Return EXACTLY this structure:
-{
+{{
   "outfit_detected": true,
-  "scores": {
-    "overall":        {"value": 7.5, "percentile": 68},
-    "color_harmony":  {"value": 7.8},
-    "style_cohesion": {"value": 7.2},
-    "fit_proportion": {"value": 7.6}
-  },
+  "scores": {{
+    "overall":        {{"value": 7.5, "percentile": 68}},
+    "color_harmony":  {{"value": 7.8}},
+    "style_cohesion": {{"value": 7.2}},
+    "fit_proportion": {{"value": 7.6}}
+  }},
   "detected_items": [
-    {"category": "top",      "type": "white linen button-down shirt", "color": "off-white", "color_hex": "#F5F0E8", "confidence": 0.95},
-    {"category": "bottom",   "type": "wide-leg trousers",             "color": "cobalt blue","color_hex": "#1B4B8A", "confidence": 0.91},
-    {"category": "footwear", "type": "leather loafers",               "color": "tan",        "color_hex": "#C8975B", "confidence": 0.88}
+    {{"category": "top",      "type": "white linen button-down shirt", "color": "off-white", "color_hex": "#F5F0E8", "confidence": 0.95}},
+    {{"category": "bottom",   "type": "wide-leg trousers",             "color": "cobalt blue","color_hex": "#1B4B8A", "confidence": 0.91}},
+    {{"category": "footwear", "type": "leather loafers",               "color": "tan",        "color_hex": "#C8975B", "confidence": 0.88}}
   ],
   "quick_insights": [
-    "Specific observation about this exact outfit",
-    "Specific strength of this look",
-    "One actionable improvement tip",
-    "Occasion this works best for"
+    "A specific, friendly observation about what stands out in this outfit — plain language, no jargon",
+    "What this outfit does really well, explained simply",
+    "One practical improvement tip, written like advice from a friend e.g. 'Try swapping the white sneakers for a clean pair of loafers — it would instantly dress this up'",
+    "Where this outfit works best, e.g. 'This is a great look for a casual weekend brunch or running errands in style'"
   ]
-}
+}}
+
+{lang_instruction}
 
 Rules:
 - All score values are floats 0.0–10.0, percentile is int 0–100
 - detected_items: list every visible garment and accessory
 - category must be one of: top, bottom, footwear, outerwear, accessory, dress, bag, hat
+- type: describe each item in plain everyday language — e.g. "white button-up shirt" not "crisp oxford"
 - color: be precise and descriptive — "dusty rose" not "pink", "charcoal grey" not "grey", "burgundy" not "red"
 - color_hex: the closest matching 6-digit hex code for the exact color you see
-- quick_insights: be specific to what you actually see, not generic advice
+- quick_insights: be specific to what you actually see, write friendly and clear — no fashion industry jargon
 - If no outfit visible, set outfit_detected to false"""
 
             # Use Haiku for quick scoring — faster and less congested than Sonnet
@@ -549,14 +578,14 @@ Rules:
             if not data.get('outfit_detected', False):
                 raise ValueError("No outfit detected in image")
 
-            logger.info("Quick score with Claude completed")
+            logger.info("Quick score completed")
             return data
 
         except Exception as e:
             logger.error(f"Claude quick score failed: {e}")
             raise HTTPException(status_code=503, detail="Quick score service temporarily unavailable")
 
-    async def detailed_analysis_with_claude(self, image_data: bytes, request_params: Dict[str, Any]) -> Dict[str, Any]:
+    async def detailed_analysis_with_claude(self, image_data: bytes, request_params: Dict[str, Any], language: str = "en") -> Dict[str, Any]:
         """
         Detailed outfit analysis using Claude Anthropic
         
@@ -570,7 +599,7 @@ Rules:
         try:
             logger.info("Performing detailed analysis with Claude")
 
-            base_analysis = await self.analyze_outfit(image_data, request_params)
+            base_analysis = await self.analyze_outfit(image_data, request_params, language)
 
             # analyze_outfit returns {success, analysis: <claude json>, wardrobe_items, ...}
             if not base_analysis.get("success"):
@@ -597,92 +626,140 @@ Rules:
             logger.error(f"Claude detailed analysis failed: {e}")
             raise HTTPException(status_code=500, detail=f"Detailed analysis failed: {str(e)}")
 
-    async def style_search_with_fashionclip(self, image_data: bytes, request_params: Dict[str, Any]) -> Dict[str, Any]:
+    async def generate_share_caption(self, outfit_data: dict) -> str:
+        """Generate a social media caption from outfit analysis data (no image needed)."""
+        score = outfit_data.get("score")
+        style_category = outfit_data.get("style_category") or "N/A"
+        occasion = outfit_data.get("occasion") or "N/A"
+        impression_text = outfit_data.get("impression_text") or "N/A"
+        style_elements = outfit_data.get("style_elements") or []
+        tones = outfit_data.get("tones") or []
+        aesthetic_keywords = outfit_data.get("aesthetic_keywords") or []
+
+        score_display = f"{score}/10" if score is not None else "N/A"
+        score_line = f"✨ Outfit rated {score_display}" if score is not None else "✨ Outfit of the day"
+
+        elements_str = ", ".join(style_elements[:3]) if style_elements else "N/A"
+        tones_str = ", ".join(tones[:2]) if tones else "N/A"
+        keywords_str = ", ".join(aesthetic_keywords[:3]) if aesthetic_keywords else "N/A"
+
+        prompt = f"""You are a social media copywriter for a fashion app called Magic Mirror.
+Write a short, natural Instagram/TikTok caption based on the outfit data below.
+
+<outfit_data>
+<score>{score_display}</score>
+<style>{style_category}</style>
+<occasion>{occasion}</occasion>
+<description>{impression_text}</description>
+<style_elements>{elements_str}</style_elements>
+<vibes>{tones_str}</vibes>
+<keywords>{keywords_str}</keywords>
+</outfit_data>
+
+Requirements:
+1. First line must be exactly: {score_line}
+2. Leave a blank line, then write ONE natural sentence (15-25 words). Make it personal and confident, as if the person is proud of their look. No generic phrases like "looking great" or "amazing outfit".
+3. Leave a blank line, then write 5-6 relevant hashtags based on the outfit_data above, followed by #MagicMirror #FashionAI. No spaces inside hashtags.
+4. Output ONLY those three blocks — nothing else, no explanations, no quotes around the output.
+
+Example format:
+✨ Outfit rated 8/10
+
+Loving this effortless coastal vibe with the linen layers and relaxed silhouette.
+
+#CoastalStyle #LinenFashion #SummerOOTD #RelaxedChic #OOTD #MagicMirror #FashionAI"""
+
+        try:
+            caption = await self._make_claude_text_request(prompt, max_tokens=300)
+            return caption
+        except Exception as e:
+            logger.error(f"generate_share_caption failed: {type(e).__name__}")
+            raise
+
+    async def style_search_with_fashionclip(self, image_data: bytes, request_params: Dict[str, Any], language: str = "en") -> Dict[str, Any]:
         """
-        Style search using FashionCLIP model
-        
+        Style search using Claude vision to find similar styles and outfit inspiration.
+
         Args:
             image_data: Processed image data
             request_params: Search parameters
-            
+
         Returns:
             Style search results with similar outfits
         """
         try:
-            logger.info("Performing style search with FashionCLIP")
-            
-            # Simulate FashionCLIP processing time (2-3 seconds)
-            await asyncio.sleep(2.0)
-            
-            processed_image, image_info = await self._process_image(image_data)
-            
-            # Generate style search results
-            results = {
+            logger.info("Performing style search with Claude vision")
+
+            base64_image = base64.b64encode(image_data).decode('utf-8')
+            max_results = min(request_params.get("max_results", 10), 10)
+            search_query = request_params.get("search_query", "")
+            style_tags = request_params.get("style_tags", [])
+
+            query_context = f"\nSearch context: {search_query}" if search_query else ""
+            tags_context = f"\nStyle tags of interest: {', '.join(style_tags)}" if style_tags else ""
+
+            prompt = f"""Analyze this outfit image and identify {max_results} similar styles the wearer could explore.{query_context}{tags_context}
+
+Return ONLY a JSON object with this exact structure:
+{{
+  "outfit_detected": true,
+  "style_tags": ["tag1", "tag2", "tag3"],
+  "similar_styles": [
+    {{
+      "style_id": "style_1",
+      "similarity_score": 0.92,
+      "style_description": "Detailed description of a similar style",
+      "key_elements": ["element1", "element2", "element3"],
+      "color_palette": ["color1", "color2"],
+      "formality_level": "casual",
+      "occasion_tags": ["everyday", "weekend"]
+    }}
+  ],
+  "style_categories": {{
+    "primary_category": "category name",
+    "secondary_categories": ["cat1", "cat2"],
+    "style_confidence": 0.90
+  }},
+  "trend_matching": {{
+    "current_trend_alignment": 0.85,
+    "matching_trends": ["trend1", "trend2"],
+    "trend_forecast": "Brief forecast sentence"
+  }},
+  "recommendations": ["Recommendation 1", "Recommendation 2", "Recommendation 3"]
+}}"""
+
+            response_text = await self._make_claude_request(
+                base64_image,
+                prompt,
+                model="claude-haiku-4-5-20251001",
+                max_tokens=2000
+            )
+
+            data = self._parse_claude_response(response_text)
+
+            logger.info("Style search with Claude completed successfully")
+            return {
                 "search_completed": True,
-                "processing_model": "FashionCLIP",
-                "query": request_params.get("search_query", ""),
-                "style_tags": request_params.get("style_tags", []),
-                "max_results": request_params.get("max_results", 20),
-                
-                "style_embedding": {
-                    "vector_dimensions": 512,
-                    "embedding_version": "v2.1",
-                    "similarity_threshold": 0.75
-                },
-                
-                "similar_styles": [
-                    {
-                        "style_id": f"style_{i}",
-                        "similarity_score": np.random.uniform(0.75, 0.95),
-                        "style_description": np.random.choice([
-                            "Business casual with navy blazer",
-                            "Smart casual office look",
-                            "Contemporary professional attire",
-                            "Modern minimalist style",
-                            "Classic business ensemble"
-                        ]),
-                        "key_elements": ["blazer", "trousers", "button-down shirt"],
-                        "color_palette": ["navy", "white", "gray"],
-                        "formality_level": np.random.choice(["business casual", "formal", "smart casual"]),
-                        "occasion_tags": ["work", "meeting", "presentation", "business lunch"]
-                    }
-                    for i in range(min(request_params.get("max_results", 20), 10))
-                ],
-                
-                "style_categories": {
-                    "primary_category": "business casual",
-                    "secondary_categories": ["professional", "contemporary", "minimalist"],
-                    "style_confidence": np.random.uniform(0.8, 0.95)
-                },
-                
-                "trend_matching": {
-                    "current_trend_alignment": np.random.uniform(0.7, 0.9),
-                    "matching_trends": ["neutral tones", "tailored fits", "layering"],
-                    "trend_forecast": "strong alignment with upcoming season trends"
-                },
-                
-                "recommendations": [
-                    "Consider adding a statement accessory",
-                    "Try similar styles in different color combinations",
-                    "Experiment with layering pieces",
-                    "Look for similar cuts in seasonal fabrics"
-                ],
-                
+                "processing_model": "Claude",
+                "query": search_query,
+                "style_tags": data.get("style_tags", style_tags),
+                "max_results": max_results,
+                "similar_styles": data.get("similar_styles", []),
+                "style_categories": data.get("style_categories", {}),
+                "trend_matching": data.get("trend_matching", {}),
+                "recommendations": data.get("recommendations", []),
                 "search_metadata": {
-                    "total_comparisons": 10000,
-                    "processing_time_ms": 2000,
-                    "confidence_score": np.random.uniform(0.8, 0.95)
+                    "total_comparisons": max_results,
+                    "processing_time_ms": 1500,
+                    "confidence_score": data.get("style_categories", {}).get("style_confidence", 0.85)
                 }
             }
-            
-            logger.info("Style search with FashionCLIP completed successfully")
-            return results
-            
+
         except Exception as e:
-            logger.error(f"FashionCLIP style search failed: {e}")
+            logger.error(f"Claude style search failed: {e}")
             raise HTTPException(status_code=500, detail=f"Style search failed: {str(e)}")
 
-    async def virtual_tryon_with_catvton(self, person_image: bytes, garment_image: bytes, request_params: Dict[str, Any]) -> Dict[str, Any]:
+    async def virtual_tryon_with_catvton(self, person_image: bytes, garment_image: bytes, request_params: Dict[str, Any], language: str = "en") -> Dict[str, Any]:
         """
         Virtual try-on using CatVTON model
         

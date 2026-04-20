@@ -3,11 +3,9 @@ Subscription management endpoints
 
 Provides:
 - GET  /status                    — current user subscription status and feature limits
-- GET  /config                    — Stripe publishable key for frontend StripeProvider
-- POST /create-payment-intent     — create Stripe subscription, return client_secret
-- POST /cancel                    — cancel subscription via Stripe (cancel_at_period_end)
-- GET  /portal                    — Stripe Billing Portal URL for self-serve management
+- POST /cancel                    — cancel subscription (cancel_at_period_end)
 - POST /webhook/stripe            — Stripe event webhook (public, signature-verified)
+- POST /webhook/revenuecat        — RevenueCat subscription lifecycle webhook
 """
 
 import asyncio
@@ -24,19 +22,11 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.api.dependencies.auth import get_current_user
 from app.core.config import get_settings
 from app.core.database import get_db
+from app.core.limiter import limiter
 from app.models.user import User
-from app.services import stripe_service
 
 logger = logging.getLogger(__name__)
 router = APIRouter()
-
-
-# ---------------------------------------------------------------------------
-# Schemas
-# ---------------------------------------------------------------------------
-
-class CreatePaymentIntentRequest(BaseModel):
-    plan: str  # "monthly" | "annual"
 
 
 # ---------------------------------------------------------------------------
@@ -71,6 +61,21 @@ async def _find_user_by_stripe_customer(customer_id: str, db: AsyncSession) -> O
 
 
 # ---------------------------------------------------------------------------
+# GET /config  (public — no auth required)
+# ---------------------------------------------------------------------------
+
+@router.get(
+    "/config",
+    response_model=Dict[str, Any],
+    summary="Get Stripe publishable key",
+    description="Return the Stripe publishable key for client-side initialisation",
+)
+async def get_subscription_config() -> Dict[str, Any]:
+    settings = get_settings()
+    return {"publishable_key": settings.STRIPE_PUBLISHABLE_KEY or ""}
+
+
+# ---------------------------------------------------------------------------
 # GET /status
 # ---------------------------------------------------------------------------
 
@@ -99,60 +104,6 @@ async def get_subscription_status(
 
 
 # ---------------------------------------------------------------------------
-# GET /config
-# ---------------------------------------------------------------------------
-
-@router.get(
-    "/config",
-    response_model=Dict[str, Any],
-    summary="Stripe client config",
-    description="Return the Stripe publishable key. No auth required — publishable key is safe to expose.",
-)
-async def get_stripe_config() -> Dict[str, Any]:
-    """Return Stripe publishable key. Never exposes the secret key."""
-    settings = get_settings()
-    return {"publishable_key": settings.STRIPE_PUBLISHABLE_KEY or ""}
-
-
-# ---------------------------------------------------------------------------
-# POST /create-payment-intent
-# ---------------------------------------------------------------------------
-
-@router.post(
-    "/create-payment-intent",
-    response_model=Dict[str, Any],
-    summary="Create Stripe subscription",
-    description="Creates a Stripe Subscription and returns the client_secret for the Payment Sheet",
-)
-async def create_payment_intent(
-    request: CreatePaymentIntentRequest,
-    current_user: User = Depends(get_current_user),
-    db: AsyncSession = Depends(get_db),
-) -> Dict[str, Any]:
-    """Create an incomplete Stripe Subscription and return the client_secret."""
-    settings = get_settings()
-
-    if request.plan == "annual":
-        price_id = settings.STRIPE_PRICE_ANNUAL
-    else:
-        price_id = settings.STRIPE_PRICE_MONTHLY
-
-    if not price_id:
-        raise HTTPException(
-            status_code=503,
-            detail="Subscription pricing not configured. Contact support.",
-        )
-
-    try:
-        customer_id = await stripe_service.get_or_create_customer(current_user, db)
-        result = stripe_service.create_subscription(customer_id, price_id)
-        return result
-    except stripe.StripeError as e:
-        logger.exception("Stripe error: %s", e)
-        raise HTTPException(status_code=400, detail="Payment processing failed. Please try again.")
-
-
-# ---------------------------------------------------------------------------
 # POST /cancel
 # ---------------------------------------------------------------------------
 
@@ -162,18 +113,13 @@ async def create_payment_intent(
     summary="Cancel subscription",
     description="Cancel via Stripe (cancel_at_period_end=True) and mark subscription as canceling",
 )
+@limiter.limit("5/minute")
 async def cancel_subscription(
+    request: Request,
     current_user: User = Depends(get_current_user),
     db: AsyncSession = Depends(get_db),
 ) -> Dict[str, Any]:
-    """Cancel the authenticated user's Stripe subscription at period end."""
-    if current_user.stripe_subscription_id:
-        try:
-            stripe_service.cancel_subscription(current_user.stripe_subscription_id)
-        except stripe.StripeError as e:
-            logger.exception("Stripe error: %s", e)
-            raise HTTPException(status_code=400, detail="Subscription cancellation failed. Please try again.")
-
+    """Cancel the authenticated user's subscription at period end."""
     current_user.subscription_status = "canceling"
     await db.commit()
     await db.refresh(current_user)
@@ -186,37 +132,6 @@ async def cancel_subscription(
         "subscription_status": current_user.subscription_status,
         "access_until": access_until,
     }
-
-
-# ---------------------------------------------------------------------------
-# GET /portal
-# ---------------------------------------------------------------------------
-
-@router.get(
-    "/portal",
-    response_model=Dict[str, Any],
-    summary="Stripe Billing Portal",
-    description="Return a Stripe Billing Portal URL for self-serve subscription management",
-)
-async def get_billing_portal(
-    current_user: User = Depends(get_current_user),
-) -> Dict[str, Any]:
-    """Generate a Stripe Billing Portal session URL."""
-    if not current_user.stripe_customer_id:
-        raise HTTPException(
-            status_code=400,
-            detail="No Stripe customer found. Please subscribe first.",
-        )
-
-    try:
-        portal_url = stripe_service.create_customer_portal_session(
-            current_user.stripe_customer_id,
-            return_url="fashioninsight://subscription",
-        )
-        return {"url": portal_url}
-    except stripe.StripeError as e:
-        logger.exception("Stripe error: %s", e)
-        raise HTTPException(status_code=400, detail="Unable to open billing portal. Please try again.")
 
 
 # ---------------------------------------------------------------------------
@@ -315,4 +230,69 @@ async def stripe_webhook(
     else:
         logger.info("Unhandled Stripe event type: %s", event_type)
 
+    return {"received": True}
+
+
+# ---------------------------------------------------------------------------
+# POST /webhook/revenuecat
+# ---------------------------------------------------------------------------
+
+@router.post("/webhook/revenuecat", status_code=200)
+async def revenuecat_webhook(
+    request: Request,
+    db: AsyncSession = Depends(get_db)
+):
+    """Handle RevenueCat subscription lifecycle webhooks."""
+    settings = get_settings()
+    auth_header = request.headers.get("Authorization", "")
+    if auth_header != settings.REVENUECAT_WEBHOOK_SECRET:
+        raise HTTPException(status_code=401, detail="Invalid webhook secret")
+
+    body = await request.json()
+    event = body.get("event", {})
+    event_type = event.get("type")
+    app_user_id = event.get("app_user_id")
+    product_id = event.get("product_id", "")
+    expiration_at_ms = event.get("expiration_at_ms")
+
+    if event_type == "TEST":
+        logger.info("RevenueCat TEST event received — no action taken")
+        return {"received": True}
+
+    try:
+        user_id = int(app_user_id)
+    except (TypeError, ValueError):
+        logger.warning("RevenueCat webhook: non-integer app_user_id %r, skipping", app_user_id)
+        return {"received": True}
+
+    result = await db.execute(select(User).where(User.id == user_id))
+    user = result.scalar_one_or_none()
+    if not user:
+        raise HTTPException(status_code=404, detail="User not found")
+
+    tier = "annual" if "annual" in product_id.lower() else "monthly"
+    expires_at = (
+        datetime.fromtimestamp(expiration_at_ms / 1000, tz=timezone.utc)
+        if expiration_at_ms else None
+    )
+
+    if event_type in ("INITIAL_PURCHASE", "RENEWAL", "UNCANCELLATION"):
+        user.is_premium = True
+        user.subscription_tier = tier
+        user.subscription_status = "active"
+        if expires_at:
+            user.premium_expires_at = expires_at
+    elif event_type == "CANCELLATION":
+        user.subscription_status = "canceling"
+        if expires_at:
+            user.premium_expires_at = expires_at
+    elif event_type in ("EXPIRATION",):
+        user.is_premium = False
+        user.subscription_tier = "free"
+        user.subscription_status = "canceled"
+    elif event_type == "BILLING_ISSUE":
+        user.subscription_status = "past_due"
+
+    await db.commit()
+    logger.info(f"RevenueCat webhook: {event_type} for user {user_id}")
     return {"received": True}

@@ -7,6 +7,7 @@ import {
   Alert,
   BackHandler
 } from 'react-native';
+import { useTranslation } from 'react-i18next';
 import { SearchInterface, SearchResults } from '../../components/search';
 import { AppHeader } from '../../components/common';
 import { searchApi } from '../../api';
@@ -20,6 +21,7 @@ import { useFocusEffect } from '@react-navigation/native';
  * Integrates search interface, results, and navigation
  */
 const SearchScreen = ({ navigation, route }) => {
+  const { t } = useTranslation();
   // Search state
   const [searchResults, setSearchResults] = useState({});
   const [isSearching, setIsSearching] = useState(false);
@@ -281,7 +283,7 @@ const SearchScreen = ({ navigation, route }) => {
       
       {/* Header */}
       <AppHeader
-        title="Search & Discover"
+        title={t('search.title')}
         showBack={true}
         onBackPress={() => navigation.goBack()}
         rightActions={[
@@ -310,7 +312,7 @@ const SearchScreen = ({ navigation, route }) => {
           onSearchStart={handleSearchStart}
           onError={handleSearchError}
           autoFocus={true}
-          placeholder="Search outfits, styles, colors..."
+          placeholder={t('search.placeholder')}
           showFilters={true}
           showSuggestions={true}
           initialQuery={route.params?.searchQuery || ''}

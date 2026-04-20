@@ -1,23 +1,36 @@
 import React, { useEffect, useState } from 'react';
-import { 
-  View, 
-  Text, 
-  StyleSheet, 
-  SafeAreaView, 
-  TouchableOpacity, 
-  FlatList, 
-  Image, 
-  Linking, 
-  ActivityIndicator 
+import {
+  View,
+  Text,
+  StyleSheet,
+  SafeAreaView,
+  TouchableOpacity,
+  FlatList,
+  Image,
+  Linking,
+  ActivityIndicator
 } from 'react-native';
+import { useTranslation } from 'react-i18next';
 import { COLORS } from '../../constants/colors';
 import { fetchStyleInspiration } from '../../services/unsplashService';
 import { useAuthStore } from '../../store/zustand';
 import { AppHeader } from '../../components/common';
 
+const LOCALE_QUERY_MODIFIERS = {
+  zh: 'Chinese',
+  ja: 'Japanese',
+  ko: 'Korean',
+  fr: 'French',
+  es: 'Latin',
+  fi: 'Scandinavian',
+  si: null,
+  en: null,
+};
+
 const StyleInspirationScreen = ({ route, navigation }) => {
+  const { t, i18n } = useTranslation();
   // Extract the styleId and styleTitle from navigation params
-  const { styleId, styleTitle, unsplashLink } = route.params || {};
+  const { styleId, styleTitle, unsplashLink, isLocaleStyle } = route.params || {};
   const [loading, setLoading] = useState(true);
   const [styleImages, setStyleImages] = useState([]);
   // Get user gender from auth store
@@ -43,18 +56,23 @@ const StyleInspirationScreen = ({ route, navigation }) => {
         genderQuery = 'women';
       }
       
-      // Combine style with gender for the query - using specific query construction to ensure 
-      // gender filtering works properly
+      const localeModifier = (!isLocaleStyle && LOCALE_QUERY_MODIFIERS[i18n.language]) || null;
+
       let queryString = '';
       if (genderQuery && styleTitle) {
-        // Format that ensures both gender and style are required in results
-        queryString = `${genderQuery} ${styleTitle} fashion`;
+        queryString = localeModifier
+          ? `${genderQuery} ${localeModifier} ${styleTitle} fashion`
+          : `${genderQuery} ${styleTitle} fashion`;
       } else if (genderQuery) {
-        queryString = `${genderQuery} fashion style`;
+        queryString = localeModifier
+          ? `${genderQuery} ${localeModifier} fashion style`
+          : `${genderQuery} fashion style`;
       } else if (styleTitle) {
-        queryString = `${styleTitle} fashion style`;
+        queryString = localeModifier
+          ? `${localeModifier} ${styleTitle} fashion style`
+          : `${styleTitle} fashion style`;
       } else {
-        queryString = 'fashion style';
+        queryString = localeModifier ? `${localeModifier} fashion style` : 'fashion style';
       }
       
       console.log("StyleInspiration - Using query:", queryString);
@@ -110,7 +128,7 @@ const StyleInspirationScreen = ({ route, navigation }) => {
   return (
     <View style={styles.container}>
       <AppHeader
-        title={styleTitle || 'Style Inspiration'}
+        title={styleTitle || t('home.styleInspiration')}
         onBackPress={() => navigation.goBack()}
         backgroundColor={COLORS.background}
         titleColor={COLORS.text.primary}
@@ -121,7 +139,7 @@ const StyleInspirationScreen = ({ route, navigation }) => {
       {loading ? (
         <View style={styles.loadingContainer}>
           <ActivityIndicator size="large" color={COLORS.primary} />
-          <Text style={styles.loadingText}>Loading inspiration...</Text>
+          <Text style={styles.loadingText}>{t('common.loading')}</Text>
         </View>
       ) : (
         <FlatList
@@ -131,7 +149,7 @@ const StyleInspirationScreen = ({ route, navigation }) => {
           numColumns={2}
           contentContainerStyle={styles.imageGrid}
           ListEmptyComponent={
-            <Text style={styles.emptyText}>No inspiration found for this style.</Text>
+            <Text style={styles.emptyText}>{t('search.noResults')}</Text>
           }
         />
       )}

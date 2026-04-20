@@ -10,6 +10,7 @@ import {
   TouchableOpacity,
   Alert,
 } from 'react-native';
+import { useTranslation } from 'react-i18next';
 import outfitApi from '../../api/outfitApi';
 import { COLORS } from '../../constants/colors';
 import { SCREENS } from '../../constants/routes';
@@ -24,6 +25,7 @@ import QuotaExceededState from '../../components/QuotaExceededState';
 import multiAIAnalysisApi from '../../api/multiAIAnalysisApi';
 
 const QuickScoreScreen = ({ navigation, route }) => {
+  const { t } = useTranslation();
   const { imageUri } = route.params || {};
   const { user } = useAuthStore();
   const isPremium = user?.is_premium || false;
@@ -81,7 +83,7 @@ const QuickScoreScreen = ({ navigation, route }) => {
           feature: 'quick score',
         });
       } else {
-        setError('Analysis failed. Please check your connection and try again.');
+        setError(t('analysis.quickScore.errors.analysisFailed'));
       }
     } finally {
       setLoading(false);
@@ -110,12 +112,12 @@ const QuickScoreScreen = ({ navigation, route }) => {
         suggestions,
         overall_score: scores.overall?.value,
       });
-      Alert.alert('Saved!', 'Outfit added to your lookbook.', [
-        { text: 'View Lookbook', onPress: () => navigation.navigate('Lookbook') },
-        { text: 'OK', style: 'cancel' },
+      Alert.alert(t('analysis.quickScore.saved'), t('analysis.quickScore.savedBody'), [
+        { text: t('analysis.quickScore.viewLookbook'), onPress: () => navigation.navigate('Lookbook') },
+        { text: t('common.ok'), style: 'cancel' },
       ]);
     } catch {
-      Alert.alert('Error', 'Could not save to lookbook. Please try again.');
+      Alert.alert(t('common.error'), t('analysis.quickScore.errors.saveFailed'));
     } finally {
       setSaving(false);
     }
@@ -126,7 +128,7 @@ const QuickScoreScreen = ({ navigation, route }) => {
     return (
       <SafeAreaView style={styles.centered}>
         <ActivityIndicator size="large" color={COLORS.primary} />
-        <Text style={styles.loadingText}>Scoring your outfit...</Text>
+        <Text style={styles.loadingText}>{t('analysis.quickScore.scoring')}</Text>
       </SafeAreaView>
     );
   }
@@ -136,9 +138,9 @@ const QuickScoreScreen = ({ navigation, route }) => {
     return (
       <ErrorBoundary>
         <SafeAreaView style={styles.container}>
-          <AppHeader title="Quick Score" onBackPress={() => navigation.goBack()} />
+          <AppHeader title={t('analysis.quickScore.title')} onBackPress={() => navigation.goBack()} />
           <QuotaExceededState
-            featureName="quick score"
+            featureName={t('analysis.quickScore.featureName')}
             resetDate={quotaExceeded.resetDate}
             onUpgrade={handleUpgrade}
           />
@@ -158,7 +160,7 @@ const QuickScoreScreen = ({ navigation, route }) => {
   return (
     <ErrorBoundary>
       <SafeAreaView style={styles.container}>
-        <AppHeader title="Quick Score" onBackPress={() => navigation.goBack()} />
+        <AppHeader title={t('analysis.quickScore.title')} onBackPress={() => navigation.goBack()} />
 
         <ScrollView contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
 
@@ -175,7 +177,7 @@ const QuickScoreScreen = ({ navigation, route }) => {
                   disabled={saving}
                 >
                   <Text style={styles.saveBtnText}>
-                    {saving ? 'Saving…' : 'Save to Lookbook'}
+                    {saving ? t('common.saving') : t('analysis.quickScore.saveToLookbook')}
                   </Text>
                 </TouchableOpacity>
               )}
@@ -186,15 +188,15 @@ const QuickScoreScreen = ({ navigation, route }) => {
             <>
               {/* ── Overall Score ── */}
               <View style={styles.card}>
-                <Text style={styles.cardTitle}>Overall Score</Text>
+                <Text style={styles.cardTitle}>{t('analysis.quickScore.overallScore')}</Text>
                 <View style={styles.overallRow}>
                   <Text style={styles.overallScore}>
                     {Number(overall.value || 0).toFixed(1)}
-                    <Text style={styles.overallMax}> / 10</Text>
+                    <Text style={styles.overallMax}> {t('analysis.quickScore.outOf10')}</Text>
                   </Text>
                   {overall.percentile != null && (
                     <Text style={styles.percentile}>
-                      Better than {overall.percentile}% of outfits
+                      {t('analysis.quickScore.betterThan', { percentile: overall.percentile })}
                     </Text>
                   )}
                 </View>
@@ -209,21 +211,21 @@ const QuickScoreScreen = ({ navigation, route }) => {
               {/* ── Score Breakdown ── */}
               {(scores.color_harmony || scores.style_cohesion || scores.fit_proportion) && (
                 <View style={styles.card}>
-                  <Text style={styles.cardTitle}>Breakdown</Text>
+                  <Text style={styles.cardTitle}>{t('analysis.quickScore.breakdown')}</Text>
                   <ScoreProgressBar
-                    label="Color Harmony"
+                    label={t('analysis.quickScore.colorHarmony')}
                     score={scores.color_harmony?.value || 0}
                     color={COLORS.success}
                     animated
                   />
                   <ScoreProgressBar
-                    label="Style Match"
+                    label={t('analysis.quickScore.styleMatch')}
                     score={scores.style_cohesion?.value || 0}
                     color={COLORS.deepTeal}
                     animated
                   />
                   <ScoreProgressBar
-                    label="Fit & Proportion"
+                    label={t('analysis.quickScore.fitProportion')}
                     score={scores.fit_proportion?.value || 0}
                     color={COLORS.accent}
                     animated
@@ -234,7 +236,7 @@ const QuickScoreScreen = ({ navigation, route }) => {
               {/* ── Detected Items ── */}
               {items.length > 0 && (
                 <View style={styles.card}>
-                  <Text style={styles.cardTitle}>Detected Items ({items.length})</Text>
+                  <Text style={styles.cardTitle}>{t('analysis.quickScore.detectedItems', { count: items.length })}</Text>
                   {items.map((item, i) => (
                     <DetectedItemBadge
                       key={i}
@@ -250,7 +252,7 @@ const QuickScoreScreen = ({ navigation, route }) => {
               {/* ── Quick Tips ── */}
               {insights.length > 0 && (
                 <View style={styles.card}>
-                  <Text style={styles.cardTitle}>Quick Tips</Text>
+                  <Text style={styles.cardTitle}>{t('analysis.quickScore.quickTips')}</Text>
                   {insights.map((tip, i) => (
                     <View key={i} style={styles.tipRow}>
                       <Text style={styles.tipBullet}>•</Text>

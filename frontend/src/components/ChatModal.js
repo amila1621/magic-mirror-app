@@ -12,11 +12,13 @@ import {
   ActivityIndicator,
   Alert,
 } from 'react-native';
+import { useTranslation } from 'react-i18next';
 import { COLORS } from '../constants/colors';
 import { BackIcon, SendIcon, MessageCircleIcon } from '../utils/MaterialIcons';
 import chatApi from '../api/chatApi';
 
 const ChatModal = ({ visible, onClose, outfitData, analysisResults }) => {
+  const { t } = useTranslation();
   const [messages, setMessages] = useState([]);
   const [inputText, setInputText] = useState('');
   const [isLoading, setIsLoading] = useState(false);
@@ -167,7 +169,7 @@ const ChatModal = ({ visible, onClose, outfitData, analysisResults }) => {
           </TouchableOpacity>
           <View style={styles.headerContent}>
             <MessageCircleIcon size={24} color={COLORS.primary} />
-            <Text style={styles.headerTitle}>Fashion Chat</Text>
+            <Text style={styles.headerTitle}>{t('chat.title')}</Text>
           </View>
           <View style={styles.headerSpacer} />
         </View>
@@ -184,7 +186,7 @@ const ChatModal = ({ visible, onClose, outfitData, analysisResults }) => {
           {isLoading && (
             <View style={styles.loadingContainer}>
               <ActivityIndicator size="small" color={COLORS.primary} />
-              <Text style={styles.loadingText}>AI is thinking...</Text>
+              <Text style={styles.loadingText}>{t('chat.typing')}</Text>
             </View>
           )}
         </ScrollView>
@@ -192,7 +194,7 @@ const ChatModal = ({ visible, onClose, outfitData, analysisResults }) => {
         {/* Quick Suggestions */}
         {messages.length <= 1 && (
           <View style={styles.quickSuggestionsContainer}>
-            <Text style={styles.quickSuggestionsTitle}>Quick questions:</Text>
+            <Text style={styles.quickSuggestionsTitle}>{t('chat.placeholder')}</Text>
             <ScrollView horizontal showsHorizontalScrollIndicator={false}>
               {quickSuggestions.map((suggestion, index) => (
                 <TouchableOpacity
@@ -214,7 +216,7 @@ const ChatModal = ({ visible, onClose, outfitData, analysisResults }) => {
               style={styles.textInput}
               value={inputText}
               onChangeText={setInputText}
-              placeholder="Ask me about your outfit..."
+              placeholder={t('chat.placeholder')}
               placeholderTextColor={COLORS.text.secondary}
               multiline
               maxLength={500}
