@@ -1,10 +1,10 @@
 import React, { useState } from 'react';
-import { 
-  View, 
-  Text, 
-  TextInput, 
-  TouchableOpacity, 
-  StyleSheet, 
+import {
+  View,
+  Text,
+  TextInput,
+  TouchableOpacity,
+  StyleSheet,
   ScrollView,
   KeyboardAvoidingView,
   Platform,
@@ -12,14 +12,15 @@ import {
   Alert
 } from 'react-native';
 import AsyncStorage from '@react-native-async-storage/async-storage';
+import { useTranslation } from 'react-i18next';
 import { COLORS } from '../../constants/colors';
 import { SCREENS } from '../../constants/routes';
 import { useAuthStore } from '../../store/zustand';
 import { EyeIcon, EyeSlashIcon } from '../../utils/MaterialIcons';
 import { authApi } from '../../api';
-import { 
-  ACCESSIBILITY_LABELS, 
-  ACCESSIBILITY_HINTS, 
+import {
+  ACCESSIBILITY_LABELS,
+  ACCESSIBILITY_HINTS,
   ACCESSIBILITY_ROLES,
   announceForAccessibility
 } from '../../utils/accessibility';
@@ -28,13 +29,14 @@ import GenderSelectionModal from '../../components/GenderSelectionModal';
 import Logger from '../../utils/logger';
 
 const LoginScreen = ({ navigation }) => {
+  const { t } = useTranslation();
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
   const [googleLoading, setGoogleLoading] = useState(false);
   const [showGenderModal, setShowGenderModal] = useState(false);
   const [pendingUser, setPendingUser] = useState(null);
-  
+
   // Replace Redux hooks with Zustand
   const { isLoading, error, loginStart, loginSuccess, loginFailure } = useAuthStore();
 
@@ -46,12 +48,12 @@ const LoginScreen = ({ navigation }) => {
   const handleLogin = async () => {
     // Validate inputs
     if (!email.trim() || !password.trim()) {
-      Alert.alert('Error', 'Please enter both email and password');
+      Alert.alert(t('common.error'), t('auth.errors.emptyFields'));
       return;
     }
 
     if (!isValidEmail(email)) {
-      Alert.alert('Error', 'Please enter a valid email address');
+      Alert.alert(t('common.error'), t('auth.errors.invalidEmail'));
       return;
     }
 
@@ -74,7 +76,7 @@ const LoginScreen = ({ navigation }) => {
       }
       
       loginFailure(errorMessage);
-      Alert.alert('Login Failed', errorMessage);
+      Alert.alert(t('auth.errors.loginFailed'), errorMessage);
     }
   };
 
@@ -92,7 +94,7 @@ const LoginScreen = ({ navigation }) => {
         
         if (!result.idToken) {
           Logger.error('🔴 No ID token received from Google Sign-In');
-          Alert.alert('Google Sign-in Failed', 'No authentication token received. Please try again.');
+          Alert.alert(t('auth.errors.googleFailed'), t('auth.errors.googleNoToken'));
           return;
         }
         
@@ -122,11 +124,11 @@ const LoginScreen = ({ navigation }) => {
         }
       } else {
         // Handle Google Sign-in error
-        Alert.alert('Google Sign-in Failed', result.error || 'Please try again');
+        Alert.alert(t('auth.errors.googleFailed'), result.error || t('auth.errors.genericError'));
       }
     } catch (error) {
       Logger.error('Google Sign-in error:', error);
-      Alert.alert('Google Sign-in Failed', 'An error occurred. Please try again.');
+      Alert.alert(t('auth.errors.googleFailed'), t('auth.errors.genericError'));
     } finally {
       setGoogleLoading(false);
     }
@@ -196,14 +198,14 @@ const LoginScreen = ({ navigation }) => {
         keyboardShouldPersistTaps="handled"
       >
         <View style={styles.header}>
-          <Text style={styles.appName}>Magic Mirror</Text>
-           <Text style={styles.mirrorPhrase}>Who's the Fairest of Them All?</Text>
-          <Text style={styles.appSlogan}>Your AI-powered Fashion Analysis</Text>
+          <Text style={styles.appName}>{t('auth.appName')}</Text>
+           <Text style={styles.mirrorPhrase}>{t('auth.tagline')}</Text>
+          <Text style={styles.appSlogan}>{t('auth.slogan')}</Text>
         </View>
         
         <View style={styles.formContainer}>
-          <Text style={styles.welcomeText}>Welcome Back!</Text>
-          <Text style={styles.subtitle}>Sign in to continue</Text>
+          <Text style={styles.welcomeText}>{t('auth.welcomeBack')}</Text>
+          <Text style={styles.subtitle}>{t('auth.signInToContinue')}</Text>
           
           {error && (
             <View 
@@ -217,10 +219,10 @@ const LoginScreen = ({ navigation }) => {
           )}
           
           <View style={styles.inputContainer}>
-            <Text style={styles.inputLabel}>Email</Text>
+            <Text style={styles.inputLabel}>{t('auth.emailLabel')}</Text>
             <TextInput
               style={styles.input}
-              placeholder="Enter your email"
+              placeholder={t('auth.emailPlaceholder')}
               value={email}
               onChangeText={setEmail}
               keyboardType="email-address"
@@ -235,11 +237,11 @@ const LoginScreen = ({ navigation }) => {
           </View>
           
           <View style={styles.inputContainer}>
-            <Text style={styles.inputLabel}>Password</Text>
+            <Text style={styles.inputLabel}>{t('auth.passwordLabel')}</Text>
             <View style={styles.passwordContainer}>
               <TextInput
                 style={styles.passwordInput}
-                placeholder="Enter your password"
+                placeholder={t('auth.passwordPlaceholder')}
                 secureTextEntry={!showPassword}
                 value={password}
                 onChangeText={setPassword}
@@ -256,7 +258,7 @@ const LoginScreen = ({ navigation }) => {
                 style={styles.eyeButton}
                 onPress={() => setShowPassword(!showPassword)}
                 pointerEvents="auto"
-                accessibilityLabel={showPassword ? 'Hide password' : 'Show password'}
+                accessibilityLabel={showPassword ? t('auth.hidePassword') : t('auth.showPassword')}
                 accessibilityHint={showPassword ? 'Tap to hide password' : 'Tap to show password'}
                 accessibilityRole={ACCESSIBILITY_ROLES.BUTTON}
               >
@@ -273,7 +275,7 @@ const LoginScreen = ({ navigation }) => {
             accessibilityHint="Tap to reset your password"
             accessibilityRole={ACCESSIBILITY_ROLES.BUTTON}
           >
-            <Text style={styles.forgotPasswordText}>Forgot Password?</Text>
+            <Text style={styles.forgotPasswordText}>{t('auth.forgotPasswordLink')}</Text>
           </TouchableOpacity>
           
           <TouchableOpacity
@@ -299,13 +301,13 @@ const LoginScreen = ({ navigation }) => {
                 accessibilityLabel={ACCESSIBILITY_LABELS.LOADING}
               />
             ) : (
-              <Text style={styles.loginButtonText}>Sign In</Text>
+              <Text style={styles.loginButtonText}>{t('auth.loginButton')}</Text>
             )}
           </TouchableOpacity>
           
           <View style={styles.divider}>
             <View style={styles.dividerLine} />
-            <Text style={styles.dividerText}>OR</Text>
+            <Text style={styles.dividerText}>{t('common.or')}</Text>
             <View style={styles.dividerLine} />
           </View>
           
@@ -314,7 +316,7 @@ const LoginScreen = ({ navigation }) => {
             onPress={handleGoogleSignIn}
             disabled={googleLoading}
             pointerEvents={googleLoading ? 'none' : 'auto'}
-            accessibilityLabel="Continue with Google"
+            accessibilityLabel={t('auth.googleSignIn')}
             accessibilityHint="Tap to sign in with Google account"
             accessibilityRole={ACCESSIBILITY_ROLES.BUTTON}
             accessibilityState={{
@@ -323,18 +325,18 @@ const LoginScreen = ({ navigation }) => {
             }}
           >
             {googleLoading ? (
-              <ActivityIndicator 
-                color={COLORS.deepTeal} 
+              <ActivityIndicator
+                color={COLORS.deepTeal}
                 size="small"
-                accessibilityLabel="Loading Google Sign-in"
+                accessibilityLabel={t('auth.googleSignInLoading')}
               />
             ) : (
-              <Text style={styles.socialButtonText}>Continue with Google</Text>
+              <Text style={styles.socialButtonText}>{t('auth.googleSignIn')}</Text>
             )}
           </TouchableOpacity>
           
           <View style={styles.registerContainer}>
-            <Text style={styles.registerText}>Don't have an account? </Text>
+            <Text style={styles.registerText}>{t('auth.noAccount')} </Text>
             <TouchableOpacity
               onPress={() => navigation.navigate(SCREENS.REGISTER)}
               pointerEvents="auto"
@@ -342,7 +344,7 @@ const LoginScreen = ({ navigation }) => {
               accessibilityHint={ACCESSIBILITY_HINTS.REGISTER_HINT}
               accessibilityRole={ACCESSIBILITY_ROLES.BUTTON}
             >
-              <Text style={styles.registerLink}>Sign Up</Text>
+              <Text style={styles.registerLink}>{t('auth.signUp')}</Text>
             </TouchableOpacity>
           </View>
         </View>

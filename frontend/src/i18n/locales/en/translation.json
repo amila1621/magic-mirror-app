@@ -1,0 +1,436 @@
+{
+  "common": {
+    "error": "Error",
+    "loading": "Loading...",
+    "cancel": "Cancel",
+    "save": "Save",
+    "ok": "OK",
+    "retry": "Try Again",
+    "back": "Back",
+    "close": "Close",
+    "done": "Done",
+    "upgrade": "Upgrade",
+    "learnMore": "Learn More",
+    "saving": "Saving…",
+    "sharing": "Sharing…",
+    "or": "OR",
+    "yes": "Yes",
+    "no": "No"
+  },
+  "auth": {
+    "appName": "Magic Mirror",
+    "tagline": "Who's the Fairest of Them All?",
+    "slogan": "Your AI-powered Fashion Analysis",
+    "splashSubtitle": "Your Personal Fashion Designer",
+    "welcomeBack": "Welcome Back!",
+    "signInToContinue": "Sign in to continue",
+    "emailLabel": "Email",
+    "emailPlaceholder": "Enter your email",
+    "passwordLabel": "Password",
+    "passwordPlaceholder": "Enter your password",
+    "showPassword": "Show password",
+    "hidePassword": "Hide password",
+    "forgotPasswordLink": "Forgot Password?",
+    "loginButton": "Sign In",
+    "googleSignIn": "Continue with Google",
+    "googleSignInLoading": "Loading Google Sign-in",
+    "noAccount": "Don't have an account?",
+    "signUp": "Sign Up",
+    "errors": {
+      "emptyFields": "Please enter both email and password",
+      "invalidEmail": "Please enter a valid email address",
+      "loginFailed": "Login Failed",
+      "googleFailed": "Google Sign-in Failed",
+      "googleNoToken": "No authentication token received. Please try again.",
+      "genericError": "An error occurred. Please try again."
+    },
+    "register": {
+      "title": "Create Account",
+      "subtitle": "Join Fashion Insight to get personalized outfit recommendations",
+      "nameLabel": "Full Name",
+      "namePlaceholder": "Enter your full name",
+      "emailLabel": "Email",
+      "emailPlaceholder": "Enter your email",
+      "passwordLabel": "Password",
+      "passwordPlaceholder": "Create a password",
+      "confirmPasswordLabel": "Confirm Password",
+      "confirmPasswordPlaceholder": "Confirm your password",
+      "showConfirmPassword": "Show confirm password",
+      "hideConfirmPassword": "Hide confirm password",
+      "genderLabel": "Gender",
+      "genderMale": "Male",
+      "genderFemale": "Female",
+      "genderOther": "Other",
+      "genderPreferNot": "Prefer not to say",
+      "registerButton": "Create Account",
+      "haveAccount": "Already have an account?",
+      "signIn": "Log in",
+      "termsPrefix": "By creating an account, you agree to our ",
+      "termsLink": "Terms of Service",
+      "termsAnd": " and ",
+      "privacyLink": "Privacy Policy",
+      "passwordStrengthWeak": "Weak",
+      "passwordStrengthMedium": "Medium",
+      "passwordStrengthStrong": "Strong",
+      "passwordStrengthLabel": "Password strength: ",
+      "errors": {
+        "fillAllFields": "Please fill in all required fields",
+        "networkError": "Network error. Please check your internet connection and try again.",
+        "registrationFailed": "Registration Failed",
+        "validationError": "Validation Error",
+        "fixErrors": "Please fix the errors below and try again"
+      }
+    },
+    "forgotPassword": {
+      "title": "Forgot Password",
+      "instructions": "Enter your email address and we'll send you a link to reset your password.",
+      "sendButton": "Send Reset Link",
+      "backToLogin": "Back to Login"
+    },
+    "resetPassword": {
+      "title": "Reset Password",
+      "subtitle": "Choose a strong password for your account.",
+      "newPasswordLabel": "New Password",
+      "confirmPasswordLabel": "Confirm Password",
+      "resetButton": "Reset Password"
+    },
+    "emailVerification": {
+      "title": "Verify Your Email",
+      "instructions": "We sent a verification link to your email. Please check your inbox.",
+      "resendButton": "Resend Email",
+      "backToLogin": "Back to Login"
+    }
+  },
+  "validation": {
+    "nameRequired": "Name is required",
+    "nameTooShort": "Name must be at least 2 characters",
+    "nameTooLong": "Name must be less than 50 characters",
+    "nameInvalidChars": "Name can only contain letters, spaces, hyphens, and apostrophes",
+    "emailRequired": "Email is required",
+    "emailTooLong": "Email is too long",
+    "emailInvalid": "Please enter a valid email address",
+    "passwordRequired": "Password is required",
+    "passwordTooShort": "Password must be at least 8 characters",
+    "passwordTooLong": "Password must be less than 100 characters",
+    "passwordNoLower": "Password must contain at least one lowercase letter",
+    "passwordNoUpper": "Password must contain at least one uppercase letter",
+    "passwordNoNumber": "Password must contain at least one number",
+    "confirmPasswordRequired": "Please confirm your password",
+    "passwordsMismatch": "Passwords don't match",
+    "genderRequired": "Please select a gender option",
+    "genderInvalid": "Please select a valid gender option"
+  },
+  "camera": {
+    "permissions": {
+      "initializingTitle": "Initializing Camera",
+      "initializingText": "Please wait while we prepare the camera...",
+      "accessRequiredTitle": "Camera Access Required",
+      "accessRequiredText": "Fashion Insight needs access to your camera to analyze your outfits and provide style recommendations.",
+      "privacyNote": "Your photos remain private and will only be used for outfit analysis.",
+      "allowButton": "Allow Camera Access",
+      "galleryPermissionDenied": "Please allow access to your photo library to select images",
+      "takePictureFailed": "Failed to take picture",
+      "galleryPickFailed": "Failed to select image from gallery"
+    },
+    "saveToCameraRollTitle": "Save to Camera Roll?",
+    "saveToCameraRollBody": "Mirror Mirror can save your outfit photos to your camera roll. This keeps them visible even if you reinstall the app.",
+    "noThanks": "No thanks",
+    "yesSavePhotos": "Yes, save photos",
+    "preview": {
+      "title": "Preview",
+      "noPhotoAvailable": "No Photo Available",
+      "occasionTitle": "Occasion",
+      "occasionSubtitle": "Select the occasion for more accurate analysis",
+      "casual": "Casual",
+      "business": "Business",
+      "formal": "Formal",
+      "athletic": "Athletic",
+      "analyzeButton": "Analyze Outfit",
+      "quickScoreButton": "Quick Score",
+      "talkToMirrorButton": "Ask the Mirror",
+      "retakeButton": "Retake Photo",
+      "analyzing": "Analyzing your outfit...",
+      "analyzingSubtext": "Using AI to identify style, colors, and patterns",
+      "progressComplete": "% complete"
+    },
+    "errors": {
+      "noPhoto": "No photo available to analyze",
+      "authRequired": "Authentication Required",
+      "loginToAnalyze": "Please log in to analyze outfits.",
+      "loginToQuickScore": "Please log in to use Quick Score.",
+      "loginToChat": "Please log in to chat with Maya.",
+      "analysisFailed": "Analysis Failed",
+      "analysisFailedBody": "Could not analyze the outfit. Please make sure your image contains visible clothing items and try again.",
+      "chatLoadFailed": "Could not load photo for chat. Please try again.",
+      "logIn": "Log In"
+    }
+  },
+  "analysis": {
+    "quickScore": {
+      "title": "Quick Score",
+      "featureName": "quick score",
+      "scoring": "Scoring your outfit...",
+      "overallScore": "Overall Score",
+      "outOf10": "/ 10",
+      "betterThan": "Better than {{percentile}}% of outfits",
+      "breakdown": "Breakdown",
+      "colorHarmony": "Color Harmony",
+      "styleMatch": "Style Match",
+      "fitProportion": "Fit & Proportion",
+      "detectedItems": "Detected Items ({{count}})",
+      "quickTips": "Quick Tips",
+      "saveToLookbook": "Save to Lookbook",
+      "saved": "Saved!",
+      "savedBody": "Outfit added to your lookbook.",
+      "viewLookbook": "View Lookbook",
+      "errors": {
+        "analysisFailed": "Analysis failed. Please check your connection and try again.",
+        "saveFailed": "Could not save to lookbook. Please try again."
+      }
+    },
+    "detailed": {
+      "title": "Detailed Analysis",
+      "featureName": "detailed analysis",
+      "loading": "Analyzing your outfit in detail...",
+      "save": "Save",
+      "share": "Share",
+      "styleBreakdown": "Style Breakdown",
+      "fitProportion": "Fit & Proportion",
+      "trendAlignment": "Trend Alignment",
+      "fashionForward": "Fashion Forward",
+      "timelessness": "Timelessness",
+      "saved": "Saved!",
+      "savedBody": "Outfit added to your lookbook.",
+      "viewLookbook": "View Lookbook",
+      "errors": {
+        "analysisFailed": "Analysis failed",
+        "somethingWrong": "Something went wrong. Please try again.",
+        "unavailable": "Analysis unavailable",
+        "aiUnavailable": "The AI service could not analyse this outfit. Please try again.",
+        "saveFailed": "Could not save to lookbook. Please try again."
+      }
+    },
+    "errors": {
+      "noOutfitDetected": "No outfit detected in this photo",
+      "analysisFailed": "Analysis failed. Please try again.",
+      "networkError": "Network error. Please check your connection."
+    }
+  },
+  "chat": {
+    "title": "Talk to the Mirror",
+    "placeholder": "Ask Mirror anything about your outfit...",
+    "send": "Send",
+    "typing": "Mirror is thinking...",
+    "suggestions": {
+      "colorChoices": "What do you think of my color choice?",
+      "styleDifferently": "How would you style this differently?",
+      "accessories": "What accessories would complete this look?",
+      "occasions": "Where would this outfit work best?"
+    },
+    "errors": {
+      "unavailable": "Mirror is unavailable right now. Please try again.",
+      "quotaExceeded": "Daily chat limit reached. Upgrade to premium for unlimited chats."
+    }
+  },
+  "home": {
+    "greeting": "Hi, {{name}}",
+    "recentOutfits": "Recent Outfits",
+    "styleInspiration": "Style Inspiration",
+    "quickActions": "Quick Actions",
+    "analyzeOutfit": "Analyze Outfit",
+    "viewLookbook": "View Lookbook",
+    "exploreStyles": "Explore Styles",
+    "noOutfitsYet": "No outfits yet",
+    "startAnalyzing": "Take a photo to get started",
+    "colorTrends": "Color Trends",
+    "styleCategories": {
+      "minimalist": "Minimalist",
+      "bohemian": "Bohemian",
+      "streetwear": "Streetwear",
+      "classic": "Classic",
+      "preppy": "Preppy",
+      "vintage": "Vintage",
+      "athleisure": "Athleisure",
+      "casualChic": "Casual Chic",
+      "glam": "Glam",
+      "edgy": "Edgy"
+    }
+  },
+  "profile": {
+    "title": "Profile",
+    "accountSection": "Account",
+    "nameLabel": "Name",
+    "emailLabel": "Email",
+    "subscriptionLabel": "Subscription",
+    "stylePreferences": "Style Preferences",
+    "notifications": "Notifications",
+    "darkMode": "Dark Mode",
+    "language": "Language",
+    "logout": "Log Out",
+    "logoutConfirm": "Are you sure you want to log out?",
+    "changePassword": "Change Password",
+    "stats": {
+      "outfitsAnalyzed": "Outfits Analyzed",
+      "savedOutfits": "Saved Outfits",
+      "thisMonth": "This Month"
+    },
+    "styleOptions": {
+      "casual": "Casual",
+      "formal": "Formal",
+      "minimalist": "Minimalist",
+      "bohemian": "Bohemian",
+      "streetwear": "Streetwear",
+      "athletic": "Athletic",
+      "preppy": "Preppy",
+      "vintage": "Vintage",
+      "business": "Business",
+      "romantic": "Romantic",
+      "edgy": "Edgy",
+      "classic": "Classic"
+    }
+  },
+  "subscription": {
+    "title": "Premium",
+    "upgradeToPremium": "Upgrade to Premium",
+    "alreadyPremium": "You're already Premium!",
+    "monthly": "Monthly",
+    "yearly": "Yearly",
+    "perMonth": "/ month",
+    "perYear": "/ year",
+    "discount": "Save {{percent}}",
+    "subscribeButton": "Subscribe Now",
+    "manageSubscription": "Manage Subscription",
+    "free": "Free",
+    "premium": "Premium",
+    "features": {
+      "unlimitedQuickScore": "Unlimited Quick Score",
+      "unlimitedQuickScoreDesc": "Get instant outfit ratings with no daily limits",
+      "unlimitedDetailed": "Unlimited Detailed Analysis",
+      "unlimitedDetailedDesc": "Full AI stylist breakdowns — color, fit, occasion — as often as you want",
+      "talkToMirror": "Talk to the Mirror",
+      "talkToMirrorDesc": "Chat with your AI stylist about any outfit, anytime",
+      "personalized": "Personalized style recommendations",
+      "personalizedDesc": "Receive recommendations tailored to your style preferences",
+      "adFree": "Ad-free experience",
+      "adFreeDesc": "Enjoy the app without any advertisements"
+    },
+    "errors": {
+      "notAvailable": "Subscription products are not available yet. Please try again later.",
+      "purchaseFailed": "Purchase Failed"
+    }
+  },
+  "wardrobe": {
+    "title": "Wardrobe",
+    "empty": "Your wardrobe is empty",
+    "addItems": "Add items from analyzed outfits",
+    "filters": {
+      "all": "All",
+      "tops": "Tops",
+      "bottoms": "Bottoms",
+      "outerwear": "Outerwear",
+      "footwear": "Footwear",
+      "accessories": "Accessories"
+    }
+  },
+  "outfit": {
+    "title": "Outfits",
+    "lookbook": "Lookbook",
+    "noOutfits": "No outfits saved yet",
+    "deleteConfirm": "Delete this outfit?",
+    "details": {
+      "title": "Outfit Details",
+      "score": "Score",
+      "occasion": "Occasion",
+      "share": "Share",
+      "analysis": "Analysis",
+      "garments": "Garments",
+      "suggestions": "Suggestions",
+      "occasions": "Occasions"
+    }
+  },
+  "search": {
+    "title": "Style Search",
+    "placeholder": "Search styles, occasions...",
+    "outfitsPlaceholder": "Search outfits...",
+    "noResults": "No results found",
+    "trending": "Trending",
+    "clearSearch": "Clear search",
+    "openFilters": "Open filters",
+    "clearAllFilters": "Clear all filters",
+    "retrySearch": "Retry search",
+    "loadMore": "Load more results",
+    "loadMoreButton": "Load More",
+    "searching": "Searching outfits...",
+    "noRecommendations": "No Recommendations Yet",
+    "noRecommendationsMessage": "Start exploring outfits to get personalized recommendations!",
+    "exploreTrending": "Explore Trending",
+    "retryRecommendations": "Retry loading recommendations",
+    "exploreTrendingLabel": "Explore trending outfits"
+  },
+  "history": {
+    "title": "History",
+    "empty": "No analysis history yet"
+  },
+  "promotions": {
+    "default": {
+      "title": "Upgrade to Premium",
+      "description": "Get unlimited outfit analyses and personalized style tips",
+      "buttonText": "Upgrade"
+    },
+    "welcome": {
+      "title": "Welcome!",
+      "description": "Upgrade to Premium to unlock unlimited analyses and personalized style tips.",
+      "buttonText": "Upgrade"
+    },
+    "summerSale": {
+      "title": "Summer Sale: 30% Off Premium",
+      "description": "Limited time offer until August 31",
+      "buttonText": "Get Offer"
+    },
+    "newFeatures": {
+      "title": "New Premium Features",
+      "description": "Try our advanced color matching technology",
+      "buttonText": "Learn More"
+    },
+    "holidayOffer": {
+      "title": "Holiday Special: 40% Off",
+      "description": "Gift yourself premium style insights",
+      "buttonText": "Claim Now"
+    }
+  },
+  "languagePicker": {
+    "title": "Language",
+    "languages": {
+      "en": "English",
+      "zh": "中文",
+      "fi": "Suomi",
+      "fr": "Français",
+      "es": "Español",
+      "si": "සිංහල"
+    }
+  },
+  "quota": {
+    "dailyLimitReached": "Daily limit reached",
+    "monthlyLimitReached": "Monthly limit reached",
+    "upgradeForMore": "Upgrade for unlimited access",
+    "usagesLeft": "{{count}} uses left today",
+    "unlimited": "Unlimited"
+  },
+  "legal": {
+    "termsOfService": "Terms of Service",
+    "privacyPolicy": "Privacy Policy"
+  },
+  "changePassword": {
+    "title": "Change Password",
+    "currentPassword": "Current Password",
+    "newPassword": "New Password",
+    "confirmPassword": "Confirm New Password",
+    "saveButton": "Save Password",
+    "success": "Password changed successfully",
+    "errors": {
+      "incorrectCurrent": "Current password is incorrect",
+      "mismatch": "New passwords don't match",
+      "tooShort": "Password must be at least 8 characters"
+    }
+  }
+}

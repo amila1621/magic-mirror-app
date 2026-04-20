@@ -1,4 +1,5 @@
 import axios from 'axios';
+import i18n from '../i18n';
 import {
   API_BASE_URL,
   FALLBACK_API_URL_1,
@@ -138,6 +139,8 @@ apiClient.interceptors.request.use(
       } else {
         Logger.warn(' NO TOKEN FOUND - Request will be sent without authentication');
       }
+
+      config.headers['Accept-Language'] = i18n.language ?? 'en';
     } catch (error) {
       Logger.error('❌ Auth token retrieval error:', error);
       // Continue with request even if token retrieval fails

@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useRef, useCallback } from 'react';
+import { useTranslation } from 'react-i18next';
 import {
   View,
   Text,
@@ -31,6 +32,7 @@ const SearchInterface = ({
   autoFocus = false,
   initialQuery = ''
 }) => {
+  const { t } = useTranslation();
   // Search state
   const [query, setQuery] = useState(initialQuery);
   const [isSearching, setIsSearching] = useState(false);
@@ -281,7 +283,7 @@ const SearchInterface = ({
                   setShowSuggestionsVisible(false);
                 }}
                 accessibilityRole={ACCESSIBILITY_ROLES.BUTTON}
-                accessibilityLabel="Clear search"
+                accessibilityLabel={t('search.clearSearch')}
               >
                 <Icon name="close" size={20} color={COLORS.text.secondary} />
               </TouchableOpacity>
@@ -289,7 +291,7 @@ const SearchInterface = ({
               <TouchableOpacity
                 onPress={() => setShowFilterPanel(!showFilterPanel)}
                 accessibilityRole={ACCESSIBILITY_ROLES.BUTTON}
-                accessibilityLabel="Open filters"
+                accessibilityLabel={t('search.openFilters')}
               >
                 <Icon 
                   name="tune" 
@@ -338,9 +340,9 @@ const SearchInterface = ({
               style={styles.clearFiltersButton}
               onPress={clearFilters}
               accessibilityRole={ACCESSIBILITY_ROLES.BUTTON}
-              accessibilityLabel="Clear all filters"
+              accessibilityLabel={t('search.clearAllFilters')}
             >
-              <Text style={styles.clearFiltersText}>Clear All</Text>
+              <Text style={styles.clearFiltersText}>{t('search.clearAllFilters')}</Text>
             </TouchableOpacity>
           </ScrollView>
         </View>

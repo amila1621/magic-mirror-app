@@ -15,6 +15,8 @@ from sqlalchemy import select, func, delete
 from app.core.database import get_db
 from app.models.user import User
 from app.models.outfit import Outfit
+from app.models.feature_usage import FeatureUsage, UsageStatus
+from app.models.feature_quota import FeatureType
 from admin_api.auth import require_admin_key
 from admin_api.audit import log_action
 from admin_api.schemas import (
@@ -22,6 +24,7 @@ from admin_api.schemas import (
     AdminUserDetail,
     AdminUserListResponse,
     AdminTierUpdate,
+    AdminUserAnalysesResponse,
 )
 
 router = APIRouter()
@@ -35,14 +38,14 @@ VALID_STATUSES = {"none", "active", "cancelled", "expired", "canceling", "past_d
 # ---------------------------------------------------------------------------
 
 async def _user_detail(db: AsyncSession, user: User) -> AdminUserDetail:
-    """Build AdminUserDetail for a user, fetching outfit stats."""
-    outfit_stats = await db.execute(
-        select(
-            func.count(Outfit.id).label("cnt"),
-            func.max(Outfit.created_at).label("last_at"),
-        ).where(Outfit.user_id == user.id)
+    """Build AdminUserDetail, counting analyses from feature_usage (reliable) and last outfit from outfits."""
+    analysis_stats = await db.execute(
+        select(func.count(FeatureUsage.id).label("cnt"))
+        .where(FeatureUsage.user_id == user.id, FeatureUsage.status == UsageStatus.COMPLETED)
     )
-    row = outfit_stats.one()
+    last_outfit = await db.execute(
+        select(func.max(Outfit.created_at).label("last_at")).where(Outfit.user_id == user.id)
+    )
     return AdminUserDetail(
         id=user.id,
         name=user.name,
@@ -50,7 +53,7 @@ async def _user_detail(db: AsyncSession, user: User) -> AdminUserDetail:
         is_premium=user.is_premium,
         subscription_tier=user.subscription_tier,
         subscription_status=user.subscription_status,
-        outfit_count=row.cnt or 0,
+        analysis_count=analysis_stats.scalar_one() or 0,
         created_at=user.created_at,
         is_active=user.is_active,
         role=user.role,
@@ -59,7 +62,7 @@ async def _user_detail(db: AsyncSession, user: User) -> AdminUserDetail:
         provider=user.provider,
         country=user.country,
         city=user.city,
-        last_outfit_at=row.last_at,
+        last_outfit_at=last_outfit.scalar_one(),
     )
 
 
@@ -82,16 +85,17 @@ async def list_users(
 ):
     offset = (page - 1) * page_size
 
-    # Subquery: outfit count per user (avoids N+1)
-    outfit_count_sq = (
-        select(Outfit.user_id, func.count(Outfit.id).label("outfit_count"))
-        .group_by(Outfit.user_id)
+    # Subquery: completed analysis count per user from feature_usage (avoids N+1)
+    analysis_count_sq = (
+        select(FeatureUsage.user_id, func.count(FeatureUsage.id).label("analysis_count"))
+        .where(FeatureUsage.status == UsageStatus.COMPLETED)
+        .group_by(FeatureUsage.user_id)
         .subquery()
     )
 
     base_query = (
-        select(User, func.coalesce(outfit_count_sq.c.outfit_count, 0).label("outfit_count"))
-        .outerjoin(outfit_count_sq, User.id == outfit_count_sq.c.user_id)
+        select(User, func.coalesce(analysis_count_sq.c.analysis_count, 0).label("analysis_count"))
+        .outerjoin(analysis_count_sq, User.id == analysis_count_sq.c.user_id)
     )
 
     if search:
@@ -120,11 +124,11 @@ async def list_users(
             is_premium=user.is_premium,
             subscription_tier=user.subscription_tier,
             subscription_status=user.subscription_status,
-            outfit_count=outfit_count,
+            analysis_count=analysis_count,
             created_at=user.created_at,
             is_active=user.is_active,
         )
-        for user, outfit_count in rows
+        for user, analysis_count in rows
     ]
 
     return AdminUserListResponse(
@@ -147,6 +151,44 @@ async def get_user(user_id: int, db: AsyncSession = Depends(get_db)):
     if not user:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="User not found")
     return await _user_detail(db, user)
+
+
+@router.get(
+    "/users/{user_id}/analyses",
+    response_model=AdminUserAnalysesResponse,
+    dependencies=[Depends(require_admin_key)],
+    summary="Per-feature analysis breakdown for a user",
+)
+async def get_user_analyses(user_id: int, db: AsyncSession = Depends(get_db)):
+    user = await db.get(User, user_id)
+    if not user:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="User not found")
+
+    row = (await db.execute(
+        select(
+            func.sum(case((FeatureUsage.feature_type == FeatureType.QUICK_SCORE, 1), else_=0)).label("quick_score"),
+            func.sum(case((FeatureUsage.feature_type == FeatureType.DETAILED_ANALYSIS, 1), else_=0)).label("detailed"),
+            func.sum(case((FeatureUsage.feature_type == FeatureType.STYLE_SEARCH, 1), else_=0)).label("style_search"),
+            func.sum(case((FeatureUsage.feature_type == FeatureType.VIRTUAL_TRYON, 1), else_=0)).label("virtual_tryon"),
+            func.sum(case((FeatureUsage.feature_type == FeatureType.CHAT, 1), else_=0)).label("chat"),
+            func.sum(case((FeatureUsage.status == UsageStatus.COMPLETED, 1), else_=0)).label("completed"),
+            func.sum(case((FeatureUsage.status == UsageStatus.FAILED, 1), else_=0)).label("failed"),
+            func.coalesce(func.sum(FeatureUsage.tokens_used), 0).label("tokens"),
+            func.coalesce(func.sum(FeatureUsage.cost), 0.0).label("cost"),
+        ).where(FeatureUsage.user_id == user_id)
+    )).one()
+
+    return AdminUserAnalysesResponse(
+        quick_score=row.quick_score or 0,
+        detailed_analysis=row.detailed or 0,
+        style_search=row.style_search or 0,
+        virtual_tryon=row.virtual_tryon or 0,
+        chat=row.chat or 0,
+        total_completed=row.completed or 0,
+        total_failed=row.failed or 0,
+        total_tokens_used=int(row.tokens or 0),
+        total_cost_usd=float(row.cost or 0),
+    )
 
 
 @router.patch(

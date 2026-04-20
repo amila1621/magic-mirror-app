@@ -40,6 +40,12 @@ router = APIRouter()
 from app.core.limiter import limiter
 
 
+def _get_language(request: Request) -> str:
+    raw = request.headers.get("Accept-Language", "en")
+    lang = raw.split(",")[0].split("-")[0].strip().lower()
+    return lang if lang in {"en", "zh", "fi", "fr", "es", "si"} else "en"
+
+
 # Pydantic models for requests and responses
 class BaseAnalysisRequest(BaseModel):
     """Base analysis request"""
@@ -139,7 +145,8 @@ async def quick_score_analysis(
     db: AsyncSession = Depends(get_db)
 ):
     """Quick outfit scoring for rapid feedback"""
-    
+    language = _get_language(request)
+
     try:
         # Parse request data
         try:
@@ -204,7 +211,8 @@ async def quick_score_analysis(
         try:
             results = await ai_service.quick_score(
                 image_bytes,
-                analysis_request.dict()
+                analysis_request.dict(),
+                language=language
             )
             
             processing_time = int((datetime.now(timezone.utc) - start_time).total_seconds() * 1000)
@@ -328,7 +336,8 @@ async def detailed_analysis(
     db: AsyncSession = Depends(get_db)
 ):
     """Detailed outfit analysis with comprehensive insights"""
-    
+    language = _get_language(request)
+
     try:
         # Parse request
         analysis_request = DetailedAnalysisRequest.model_validate_json(request_data)
@@ -375,7 +384,8 @@ async def detailed_analysis(
         try:
             results = await ai_service.detailed_analysis_with_claude(
                 image_bytes,
-                analysis_request.dict()
+                analysis_request.dict(),
+                language=language
             )
             
             processing_time = int((datetime.now(timezone.utc) - start_time).total_seconds() * 1000)
@@ -455,7 +465,8 @@ async def style_search(
     db: AsyncSession = Depends(get_db)
 ):
     """Style search using FashionCLIP for finding similar outfits"""
-    
+    language = _get_language(request)
+
     try:
         analysis_request = StyleSearchRequest.model_validate_json(request_data)
         request_id = str(uuid.uuid4())
@@ -491,7 +502,8 @@ async def style_search(
         try:
             results = await ai_service.style_search_with_fashionclip(
                 image_bytes,
-                analysis_request.dict()
+                analysis_request.dict(),
+                language=language
             )
             
             processing_time = int((datetime.now(timezone.utc) - start_time).total_seconds() * 1000)
@@ -556,6 +568,7 @@ async def virtual_tryon(
     db: AsyncSession = Depends(get_db)
 ):
     """Virtual try-on using CatVTON model"""
+    language = _get_language(request)
 
     # Premium-only feature: block free users before any processing
     if not current_user.is_premium:
@@ -609,7 +622,8 @@ async def virtual_tryon(
             results = await ai_service.virtual_tryon_with_catvton(
                 person_bytes,
                 garment_bytes,
-                analysis_request.dict()
+                analysis_request.dict(),
+                language=language
             )
             
             processing_time = int((datetime.now(timezone.utc) - start_time).total_seconds() * 1000)
@@ -673,7 +687,8 @@ async def batch_analysis(
     db: AsyncSession = Depends(get_db)
 ):
     """Run multiple analysis features on a single image"""
-    
+    language = _get_language(request)
+
     try:
         batch_request = BatchAnalysisRequest.model_validate_json(request_data)
         batch_id = str(uuid.uuid4())
@@ -708,11 +723,11 @@ async def batch_analysis(
 
                 # Route to appropriate analysis method
                 if feature_type == FeatureType.QUICK_SCORE:
-                    analysis_results = await ai_service.quick_score(image_bytes, {})
+                    analysis_results = await ai_service.quick_score(image_bytes, {}, language=language)
                 elif feature_type == FeatureType.DETAILED_ANALYSIS:
-                    analysis_results = await ai_service.detailed_analysis_with_claude(image_bytes, {})
+                    analysis_results = await ai_service.detailed_analysis_with_claude(image_bytes, {}, language=language)
                 elif feature_type == FeatureType.STYLE_SEARCH:
-                    analysis_results = await ai_service.style_search_with_fashionclip(image_bytes, {})
+                    analysis_results = await ai_service.style_search_with_fashionclip(image_bytes, {}, language=language)
                 else:
                     continue  # Skip unsupported features
                 
@@ -851,6 +866,7 @@ async def generate_caption(
     current_user: User = Depends(get_current_user),
 ):
     """Generate AI social media caption from structured outfit data."""
+    language = _get_language(request)
     request_id = str(uuid.uuid4())
     logger.info(f"Caption generation request {request_id} for user {current_user.id}")
 

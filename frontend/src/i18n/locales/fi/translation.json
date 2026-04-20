@@ -1,0 +1,424 @@
+{
+  "common": {
+    "error": "Virhe",
+    "loading": "Ladataan...",
+    "cancel": "Peruuta",
+    "save": "Tallenna",
+    "ok": "OK",
+    "retry": "Yritä uudelleen",
+    "back": "Takaisin",
+    "close": "Sulje",
+    "done": "Valmis",
+    "upgrade": "Päivitä",
+    "learnMore": "Lue lisää",
+    "saving": "Tallennetaan…",
+    "sharing": "Jaetaan…",
+    "or": "TAI",
+    "yes": "Kyllä",
+    "no": "Ei"
+  },
+  "auth": {
+    "appName": "Taikapeili",
+    "tagline": "Kuka on kaikkein kaunein?",
+    "slogan": "Tekoälypohjainen muotianalyysi",
+    "splashSubtitle": "Henkilökohtainen muotisuunnittelijasi",
+    "welcomeBack": "Tervetuloa takaisin!",
+    "signInToContinue": "Kirjaudu sisään jatkaaksesi",
+    "emailLabel": "Sähköposti",
+    "emailPlaceholder": "Syötä sähköpostiosoitteesi",
+    "passwordLabel": "Salasana",
+    "passwordPlaceholder": "Syötä salasanasi",
+    "showPassword": "Näytä salasana",
+    "hidePassword": "Piilota salasana",
+    "forgotPasswordLink": "Unohditko salasanan?",
+    "loginButton": "Kirjaudu sisään",
+    "googleSignIn": "Jatka Googlella",
+    "googleSignInLoading": "Ladataan Google-kirjautumista",
+    "noAccount": "Ei tiliä?",
+    "signUp": "Rekisteröidy",
+    "errors": {
+      "emptyFields": "Syötä sekä sähköposti että salasana",
+      "invalidEmail": "Syötä kelvollinen sähköpostiosoite",
+      "loginFailed": "Kirjautuminen epäonnistui",
+      "googleFailed": "Google-kirjautuminen epäonnistui",
+      "googleNoToken": "Tunnistautumistunnusta ei vastaanotettu. Yritä uudelleen.",
+      "genericError": "Tapahtui virhe. Yritä uudelleen."
+    },
+    "register": {
+      "title": "Luo tili",
+      "subtitle": "Liity Fashion Insightiin saadaksesi henkilökohtaisia asustussuosituksia",
+      "nameLabel": "Koko nimi",
+      "namePlaceholder": "Syötä koko nimesi",
+      "emailLabel": "Sähköposti",
+      "emailPlaceholder": "Syötä sähköpostiosoitteesi",
+      "passwordLabel": "Salasana",
+      "passwordPlaceholder": "Luo salasana",
+      "confirmPasswordLabel": "Vahvista salasana",
+      "confirmPasswordPlaceholder": "Vahvista salasanasi",
+      "showConfirmPassword": "Näytä vahvistussalasana",
+      "hideConfirmPassword": "Piilota vahvistussalasana",
+      "genderLabel": "Sukupuoli",
+      "genderMale": "Mies",
+      "genderFemale": "Nainen",
+      "genderOther": "Muu",
+      "genderPreferNot": "En halua kertoa",
+      "registerButton": "Luo tili",
+      "haveAccount": "Onko sinulla jo tili?",
+      "signIn": "Kirjaudu sisään",
+      "termsPrefix": "Luomalla tilin hyväksyt ",
+      "termsLink": "Käyttöehdot",
+      "termsAnd": " ja ",
+      "privacyLink": "Tietosuojakäytäntö",
+      "passwordStrengthWeak": "Heikko",
+      "passwordStrengthMedium": "Kohtalainen",
+      "passwordStrengthStrong": "Vahva",
+      "passwordStrengthLabel": "Salasanan vahvuus: ",
+      "errors": {
+        "fillAllFields": "Täytä kaikki pakolliset kentät",
+        "networkError": "Verkkovirhe. Tarkista internet-yhteys ja yritä uudelleen.",
+        "registrationFailed": "Rekisteröinti epäonnistui",
+        "validationError": "Vahvistusvirhe",
+        "fixErrors": "Korjaa alla olevat virheet ja yritä uudelleen"
+      }
+    },
+    "forgotPassword": {
+      "title": "Unohtunut salasana",
+      "instructions": "Syötä sähköpostiosoitteesi, niin lähetämme sinulle linkin salasanan vaihtamiseen.",
+      "sendButton": "Lähetä palautuslinkki",
+      "backToLogin": "Takaisin kirjautumiseen"
+    },
+    "resetPassword": {
+      "title": "Vaihda salasana",
+      "newPasswordLabel": "Uusi salasana",
+      "confirmPasswordLabel": "Vahvista salasana",
+      "resetButton": "Vaihda salasana"
+    },
+    "emailVerification": {
+      "title": "Vahvista sähköpostisi",
+      "instructions": "Lähetimme vahvistuslinkin sähköpostiisi. Tarkista saapuneet.",
+      "resendButton": "Lähetä uudelleen",
+      "backToLogin": "Takaisin kirjautumiseen"
+    }
+  },
+  "validation": {
+    "nameRequired": "Nimi on pakollinen",
+    "nameTooShort": "Nimen on oltava vähintään 2 merkkiä",
+    "nameTooLong": "Nimi ei saa ylittää 50 merkkiä",
+    "nameInvalidChars": "Nimi voi sisältää vain kirjaimia, välilyöntejä, yhdysviivoja ja heittomerkkejä",
+    "emailRequired": "Sähköposti on pakollinen",
+    "emailTooLong": "Sähköpostiosoite on liian pitkä",
+    "emailInvalid": "Syötä kelvollinen sähköpostiosoite",
+    "passwordRequired": "Salasana on pakollinen",
+    "passwordTooShort": "Salasanan on oltava vähintään 8 merkkiä",
+    "passwordTooLong": "Salasana ei saa ylittää 100 merkkiä",
+    "passwordNoLower": "Salasanassa on oltava vähintään yksi pienaakkonen",
+    "passwordNoUpper": "Salasanassa on oltava vähintään yksi suuraakkonen",
+    "passwordNoNumber": "Salasanassa on oltava vähintään yksi numero",
+    "confirmPasswordRequired": "Vahvista salasanasi",
+    "passwordsMismatch": "Salasanat eivät täsmää",
+    "genderRequired": "Valitse sukupuolivaihtoehto",
+    "genderInvalid": "Valitse kelvollinen sukupuolivaihtoehto"
+  },
+  "camera": {
+    "saveToCameraRollTitle": "Tallennetaanko kamerakansioon?",
+    "saveToCameraRollBody": "Taikapeili voi tallentaa asustekuvasi kamerakansioon. Ne pysyvät näkyvissä, vaikka asentaisit sovelluksen uudelleen.",
+    "noThanks": "Ei kiitos",
+    "yesSavePhotos": "Kyllä, tallenna kuvat",
+    "preview": {
+      "title": "Esikatselu",
+      "noPhotoAvailable": "Ei kuvaa saatavilla",
+      "occasionTitle": "Tilaisuus",
+      "occasionSubtitle": "Valitse tilaisuus tarkempaa analyysia varten",
+      "casual": "Rento",
+      "business": "Bisnes",
+      "formal": "Juhla",
+      "athletic": "Urheilu",
+      "analyzeButton": "Analysoi asuste",
+      "quickScoreButton": "Pikaarvio",
+      "talkToMirrorButton": "Kysy peililtä",
+      "retakeButton": "Ota uusi kuva",
+      "analyzing": "Analysoidaan asustettasi...",
+      "analyzingSubtext": "Tekoäly tunnistaa tyylin, värit ja kuviot",
+      "progressComplete": "% valmis"
+    },
+    "errors": {
+      "noPhoto": "Ei analysoitavaa kuvaa",
+      "authRequired": "Kirjautuminen vaaditaan",
+      "loginToAnalyze": "Kirjaudu sisään analysoidaksesi asusteita.",
+      "loginToQuickScore": "Kirjaudu sisään käyttääksesi pikaarvioita.",
+      "loginToChat": "Kirjaudu sisään jutellaksesi Mayan kanssa.",
+      "analysisFailed": "Analyysi epäonnistui",
+      "analysisFailedBody": "Asustetta ei voitu analysoida. Varmista, että kuvassa näkyy vaatteita ja yritä uudelleen.",
+      "chatLoadFailed": "Kuvan lataaminen chattiin epäonnistui. Yritä uudelleen.",
+      "logIn": "Kirjaudu sisään"
+    }
+  },
+  "analysis": {
+    "quickScore": {
+      "title": "Pikaarvio",
+      "featureName": "pikaarvio",
+      "scoring": "Arvioidaan asustettasi...",
+      "overallScore": "Kokonaisarvio",
+      "outOf10": "/ 10",
+      "betterThan": "Parempi kuin {{percentile}}% asusteista",
+      "breakdown": "Erittely",
+      "colorHarmony": "Väriharmonia",
+      "styleMatch": "Tyylitäsmäys",
+      "fitProportion": "Istuvuus ja mittasuhteet",
+      "detectedItems": "Havaitut vaatteet ({{count}})",
+      "quickTips": "Pikavinkit",
+      "saveToLookbook": "Tallenna lookbookiin",
+      "saved": "Tallennettu!",
+      "savedBody": "Asuste lisätty lookbookiisi.",
+      "viewLookbook": "Avaa lookbook",
+      "errors": {
+        "analysisFailed": "Analyysi epäonnistui. Tarkista yhteys ja yritä uudelleen.",
+        "saveFailed": "Tallentaminen lookbookiin epäonnistui. Yritä uudelleen."
+      }
+    },
+    "detailed": {
+      "title": "Yksityiskohtainen analyysi",
+      "featureName": "yksityiskohtainen analyysi",
+      "loading": "Analysoidaan asustettasi yksityiskohtaisesti...",
+      "save": "Tallenna",
+      "share": "Jaa",
+      "styleBreakdown": "Tyylierittely",
+      "fitProportion": "Istuvuus ja mittasuhteet",
+      "trendAlignment": "Trendivastaavuus",
+      "fashionForward": "Muodinedellä",
+      "timelessness": "Ajattomuus",
+      "saved": "Tallennettu!",
+      "savedBody": "Asuste lisätty lookbookiisi.",
+      "viewLookbook": "Avaa lookbook",
+      "errors": {
+        "analysisFailed": "Analyysi epäonnistui",
+        "somethingWrong": "Jotain meni pieleen. Yritä uudelleen.",
+        "unavailable": "Analyysi ei saatavilla",
+        "aiUnavailable": "Tekoälypalvelu ei pysty analysoimaan tätä asustetta. Yritä uudelleen.",
+        "saveFailed": "Tallentaminen lookbookiin epäonnistui. Yritä uudelleen."
+      }
+    },
+    "errors": {
+      "noOutfitDetected": "Kuvasta ei löydetty asustetta",
+      "analysisFailed": "Analyysi epäonnistui. Yritä uudelleen.",
+      "networkError": "Verkkovirhe. Tarkista yhteytesi."
+    }
+  },
+  "chat": {
+    "title": "Puhu peilin kanssa",
+    "placeholder": "Kysy peililtä mitä vain asusteestasi...",
+    "send": "Lähetä",
+    "typing": "Peili miettii...",
+    "suggestions": {
+      "colorChoices": "Mitä mieltä olet värivalinnastani?",
+      "styleDifferently": "Miten tyylittäisit tämän eri tavalla?",
+      "accessories": "Mitkä asusteet täydentäisivät tämän lookin?",
+      "occasions": "Mihin tilaisuuksiin tämä asuste sopii parhaiten?"
+    },
+    "errors": {
+      "unavailable": "Peili ei ole juuri nyt saatavilla. Yritä uudelleen.",
+      "quotaExceeded": "Päivittäinen chattiraja saavutettu. Päivitä premiumiin rajattomia chatteja varten."
+    }
+  },
+  "home": {
+    "greeting": "Hei, {{name}}",
+    "recentOutfits": "Viimeisimmät asusteet",
+    "styleInspiration": "Tyyli-inspiraatio",
+    "quickActions": "Pikavalinnat",
+    "analyzeOutfit": "Analysoi asuste",
+    "viewLookbook": "Avaa lookbook",
+    "exploreStyles": "Tutustu tyyleihin",
+    "noOutfitsYet": "Ei asusteita vielä",
+    "startAnalyzing": "Ota kuva aloittaaksesi",
+    "colorTrends": "Väritrendit",
+    "styleCategories": {
+      "minimalist": "Minimalistinen",
+      "bohemian": "Boheemi",
+      "streetwear": "Katumuoti",
+      "classic": "Klassinen",
+      "preppy": "Preppy",
+      "vintage": "Vintage",
+      "athleisure": "Athleisure",
+      "casualChic": "Rento chic",
+      "glam": "Glam",
+      "edgy": "Edgy"
+    }
+  },
+  "profile": {
+    "title": "Profiili",
+    "accountSection": "Tili",
+    "nameLabel": "Nimi",
+    "emailLabel": "Sähköposti",
+    "subscriptionLabel": "Tilaus",
+    "stylePreferences": "Tyylimieltymykset",
+    "notifications": "Ilmoitukset",
+    "darkMode": "Tumma tila",
+    "language": "Kieli",
+    "logout": "Kirjaudu ulos",
+    "logoutConfirm": "Haluatko varmasti kirjautua ulos?",
+    "changePassword": "Vaihda salasana",
+    "stats": {
+      "outfitsAnalyzed": "Analysoituja asusteita",
+      "savedOutfits": "Tallennettuja asusteita",
+      "thisMonth": "Tässä kuussa"
+    },
+    "styleOptions": {
+      "casual": "Rento",
+      "formal": "Juhla",
+      "minimalist": "Minimalistinen",
+      "bohemian": "Boheemi",
+      "streetwear": "Katumuoti",
+      "athletic": "Urheilu",
+      "preppy": "Preppy",
+      "vintage": "Vintage",
+      "business": "Bisnes",
+      "romantic": "Romanttinen",
+      "edgy": "Edgy",
+      "classic": "Klassinen"
+    }
+  },
+  "subscription": {
+    "title": "Premium",
+    "upgradeToPremium": "Päivitä premiumiin",
+    "alreadyPremium": "Olet jo premium-käyttäjä!",
+    "monthly": "Kuukausittain",
+    "yearly": "Vuosittain",
+    "perMonth": "/ kk",
+    "perYear": "/ vuosi",
+    "discount": "Säästä {{percent}}",
+    "subscribeButton": "Tilaa nyt",
+    "manageSubscription": "Hallinnoi tilausta",
+    "free": "Ilmainen",
+    "premium": "Premium",
+    "features": {
+      "unlimitedQuickScore": "Rajaton pikaarvio",
+      "unlimitedQuickScoreDesc": "Saa välittömiä asustearviointeja ilman päivärajoja",
+      "unlimitedDetailed": "Rajaton yksityiskohtainen analyysi",
+      "unlimitedDetailedDesc": "Täysi tekoälystylistin erittely — väri, istuvuus, tilaisuus — niin usein kuin haluat",
+      "talkToMirror": "Puhu peilin kanssa",
+      "talkToMirrorDesc": "Jutele tekoälystylistisi kanssa mistä tahansa asusteesta koska tahansa",
+      "personalized": "Henkilökohtaiset tyylisuositukset",
+      "personalizedDesc": "Saa tyylimieltymyksiisi räätälöityjä suosituksia",
+      "adFree": "Mainokseton kokemus",
+      "adFreeDesc": "Nauti sovelluksesta ilman mainoksia"
+    },
+    "errors": {
+      "notAvailable": "Tilaustuotteet eivät ole vielä saatavilla. Yritä myöhemmin uudelleen.",
+      "purchaseFailed": "Osto epäonnistui"
+    }
+  },
+  "wardrobe": {
+    "title": "Vaatekaappi",
+    "empty": "Vaatekaappisi on tyhjä",
+    "addItems": "Lisää vaatteita analysoiduista asusteista",
+    "filters": {
+      "all": "Kaikki",
+      "tops": "Yläosat",
+      "bottoms": "Alaosat",
+      "outerwear": "Päällysvaatteet",
+      "footwear": "Jalkineet",
+      "accessories": "Asusteet"
+    }
+  },
+  "outfit": {
+    "title": "Asusteet",
+    "lookbook": "Lookbook",
+    "noOutfits": "Ei vielä tallennettuja asusteita",
+    "deleteConfirm": "Poistetaanko tämä asuste?",
+    "details": {
+      "title": "Asusteen tiedot",
+      "score": "Pisteet",
+      "occasion": "Tilaisuus",
+      "share": "Jaa",
+      "analysis": "Analyysi",
+      "garments": "Vaatteet",
+      "suggestions": "Ehdotukset",
+      "occasions": "Tilaisuudet"
+    }
+  },
+  "search": {
+    "title": "Tyylihaku",
+    "placeholder": "Hae tyylejä, tilaisuuksia...",
+    "outfitsPlaceholder": "Hae asuja...",
+    "noResults": "Ei tuloksia",
+    "trending": "Trendaavat",
+    "clearSearch": "Tyhjennä haku",
+    "openFilters": "Avaa suodattimet",
+    "clearAllFilters": "Tyhjennä kaikki suodattimet",
+    "retrySearch": "Yritä hakua uudelleen",
+    "loadMore": "Lataa lisää tuloksia",
+    "loadMoreButton": "Lataa lisää",
+    "searching": "Haetaan asuja...",
+    "noRecommendations": "Ei suosituksia vielä",
+    "noRecommendationsMessage": "Aloita asujen selaaminen saadaksesi henkilökohtaisia suosituksia!",
+    "exploreTrending": "Tutustu trendeihin",
+    "retryRecommendations": "Yritä ladata suosituksia uudelleen",
+    "exploreTrendingLabel": "Tutustu trendaaviin asuihin"
+  },
+  "history": {
+    "title": "Historia",
+    "empty": "Ei analyysihistoriaa vielä"
+  },
+  "promotions": {
+    "default": {
+      "title": "Päivitä premiumiin",
+      "description": "Saa rajattomat asuste-analyysit ja henkilökohtaiset tyylivinkit",
+      "buttonText": "Päivitä"
+    },
+    "welcome": {
+      "title": "Tervetuloa!",
+      "description": "Päivitä premiumiin avataksesi rajattomat analyysit ja henkilökohtaiset tyylivinkit.",
+      "buttonText": "Päivitä"
+    },
+    "summerSale": {
+      "title": "Kesäale: 30% alennus premiumista",
+      "description": "Rajoitettu tarjous 31. elokuuta asti",
+      "buttonText": "Hanki tarjous"
+    },
+    "newFeatures": {
+      "title": "Uudet premium-ominaisuudet",
+      "description": "Kokeile edistynyttä värisoviitusteknologiaamme",
+      "buttonText": "Lue lisää"
+    },
+    "holidayOffer": {
+      "title": "Juhlapyhastarjous: 40% alennus",
+      "description": "Anna itsellesi lahjaksi premium-tyylinäkemyksiä",
+      "buttonText": "Lunasta nyt"
+    }
+  },
+  "languagePicker": {
+    "title": "Kieli",
+    "languages": {
+      "en": "English",
+      "zh": "中文",
+      "fi": "Suomi",
+      "fr": "Français",
+      "es": "Español",
+      "si": "සිංහල"
+    }
+  },
+  "quota": {
+    "dailyLimitReached": "Päiväraja saavutettu",
+    "monthlyLimitReached": "Kuukausiraja saavutettu",
+    "upgradeForMore": "Päivitä rajattomaan käyttöön",
+    "usagesLeft": "{{count}} käyttökertaa jäljellä tänään",
+    "unlimited": "Rajaton"
+  },
+  "legal": {
+    "termsOfService": "Käyttöehdot",
+    "privacyPolicy": "Tietosuojakäytäntö"
+  },
+  "changePassword": {
+    "title": "Vaihda salasana",
+    "currentPassword": "Nykyinen salasana",
+    "newPassword": "Uusi salasana",
+    "confirmPassword": "Vahvista uusi salasana",
+    "saveButton": "Tallenna salasana",
+    "success": "Salasana vaihdettu onnistuneesti",
+    "errors": {
+      "incorrectCurrent": "Nykyinen salasana on väärä",
+      "mismatch": "Uudet salasanat eivät täsmää",
+      "tooShort": "Salasanan on oltava vähintään 8 merkkiä"
+    }
+  }
+}

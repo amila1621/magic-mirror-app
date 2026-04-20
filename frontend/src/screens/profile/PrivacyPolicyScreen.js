@@ -7,6 +7,7 @@ import {
   TouchableOpacity,
   ScrollView
 } from 'react-native';
+import { useTranslation } from 'react-i18next';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
 import { COLORS } from '../../constants/colors';
 import { BackIcon } from '../../utils/MaterialIcons';
@@ -20,11 +21,12 @@ const SectionTitle = ({ icon, children }) => (
 );
 
 const PrivacyPolicyScreen = ({ navigation }) => {
+  const { t } = useTranslation();
   return (
     <SafeAreaView style={styles.container}>
 
       <AppHeader
-        title="Privacy Policy"
+        title={t('legal.privacyPolicy')}
         onBackPress={() => navigation.goBack()}
         backgroundColor={COLORS.primary}
       />

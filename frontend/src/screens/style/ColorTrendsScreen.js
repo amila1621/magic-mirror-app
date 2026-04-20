@@ -9,6 +9,7 @@ import {
   ActivityIndicator,
   Linking
 } from 'react-native';
+import { useTranslation } from 'react-i18next';
 import { COLORS } from '../../constants/colors';
 import { fetchFashionCollection } from '../../services/unsplashService';
 
@@ -65,6 +66,7 @@ const extractColorName = (dominantColor) => {
 };
 
 const ColorTrendsScreen = ({ route, navigation }) => {
+  const { t } = useTranslation();
   const { colorId } = route.params || {};
   const [loading, setLoading] = useState(true);
   const [colorTrends, setColorTrends] = useState([]);
@@ -139,14 +141,14 @@ const ColorTrendsScreen = ({ route, navigation }) => {
             style={styles.backButton}
             onPress={() => navigation.goBack()}
           >
-            <Text style={styles.backButtonText}>← Back</Text>
+            <Text style={styles.backButtonText}>{t('common.back')}</Text>
           </TouchableOpacity>
-          <Text style={styles.headerTitle}>Color Trends</Text>
+          <Text style={styles.headerTitle}>{t('home.colorTrends')}</Text>
           <View style={styles.placeholderRight} />
         </View>
         <View style={styles.loadingContainer}>
           <ActivityIndicator size="large" color={COLORS.primary} />
-          <Text style={styles.loadingText}>Loading trending colors...</Text>
+          <Text style={styles.loadingText}>{t('common.loading')}</Text>
         </View>
       </SafeAreaView>
     );
@@ -159,9 +161,9 @@ const ColorTrendsScreen = ({ route, navigation }) => {
           style={styles.backButton}
           onPress={() => navigation.goBack()}
         >
-          <Text style={styles.backButtonText}>← Back</Text>
+          <Text style={styles.backButtonText}>{t('common.back')}</Text>
         </TouchableOpacity>
-        <Text style={styles.headerTitle}>Color Trends</Text>
+        <Text style={styles.headerTitle}>{t('home.colorTrends')}</Text>
         <View style={styles.placeholderRight} />
       </View>
 
@@ -170,17 +172,17 @@ const ColorTrendsScreen = ({ route, navigation }) => {
           <View style={styles.errorContainer}>
             <Text style={styles.errorText}>{error}</Text>
             <TouchableOpacity onPress={loadColorTrends} style={styles.retryButton}>
-              <Text style={styles.retryText}>Retry</Text>
+              <Text style={styles.retryText}>{t('common.retry')}</Text>
             </TouchableOpacity>
           </View>
         ) : colorTrends.length === 0 ? (
           <View style={styles.emptyContainer}>
-            <Text style={styles.emptyText}>No color trends available</Text>
+            <Text style={styles.emptyText}>{t('search.noResults')}</Text>
           </View>
         ) : (
           <>
-            <Text style={styles.title}>Trending Colors from Unsplash</Text>
-            <Text style={styles.subtitle}>Tap a color to view inspiration photos</Text>
+            <Text style={styles.title}>{t('home.colorTrends')}</Text>
+            <Text style={styles.subtitle}>{/* TODO: add translation key for color trends subtitle */}Tap a color to view inspiration photos</Text>
             <FlatList
               data={colorTrends}
               renderItem={renderColorItem}

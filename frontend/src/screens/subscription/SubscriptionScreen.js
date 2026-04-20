@@ -12,6 +12,7 @@ import {
   Alert,
   Platform,
 } from 'react-native';
+import { useTranslation } from 'react-i18next';
 import Purchases from 'react-native-purchases';
 import { COLORS } from '../../constants/colors';
 import { CheckIcon } from '../../utils/Icons';
@@ -20,6 +21,7 @@ import useAuthStore from '../../store/zustand/authStore';
 import Logger from '../../utils/logger';
 
 const SubscriptionScreen = ({ navigation }) => {
+  const { t } = useTranslation();
   const [selectedPlan, setSelectedPlan] = useState('yearly');
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState(null);
@@ -64,24 +66,24 @@ const SubscriptionScreen = ({ navigation }) => {
 
   const features = [
     {
-      title: 'Unlimited Quick Score',
-      description: 'Get instant outfit ratings with no daily limits',
+      title: t('subscription.features.unlimitedQuickScore'),
+      description: t('subscription.features.unlimitedQuickScoreDesc'),
     },
     {
-      title: 'Unlimited Detailed Analysis',
-      description: 'Full AI stylist breakdowns — color, fit, occasion — as often as you want',
+      title: t('subscription.features.unlimitedDetailed'),
+      description: t('subscription.features.unlimitedDetailedDesc'),
     },
     {
-      title: 'Talk to the Mirror',
-      description: 'Chat with your AI stylist about any outfit, anytime',
+      title: t('subscription.features.talkToMirror'),
+      description: t('subscription.features.talkToMirrorDesc'),
     },
     {
-      title: 'Personalized style recommendations',
-      description: 'Receive recommendations tailored to your style preferences',
+      title: t('subscription.features.personalized'),
+      description: t('subscription.features.personalizedDesc'),
     },
     {
-      title: 'Ad-free experience',
-      description: 'Enjoy the app without any advertisements',
+      title: t('subscription.features.adFree'),
+      description: t('subscription.features.adFreeDesc'),
     },
   ];
 
@@ -97,7 +99,7 @@ const SubscriptionScreen = ({ navigation }) => {
       );
 
       if (!pkg) {
-        Alert.alert('Not Available', 'Subscription products are not available yet. Please try again later.');
+        Alert.alert(t('subscription.errors.notAvailable'), t('subscription.errors.notAvailable'));
         return;
       }
 
@@ -105,13 +107,13 @@ const SubscriptionScreen = ({ navigation }) => {
 
       if (customerInfo.entitlements.active['premium']) {
         updateSubscription('premium');
-        Alert.alert('Success!', 'Welcome to Premium!');
+        Alert.alert(t('subscription.alreadyPremium'), t('subscription.alreadyPremium'));
         navigation.goBack();
       }
     } catch (e) {
       if (!e.userCancelled) {
         Logger.error('Purchase failed:', e);
-        Alert.alert('Purchase Failed', e.message || 'Please try again.');
+        Alert.alert(t('subscription.errors.purchaseFailed'), e.message || t('common.retry'));
       }
     } finally {
       setLoading(false);
@@ -133,7 +135,7 @@ const SubscriptionScreen = ({ navigation }) => {
   return (
     <SafeAreaView style={styles.container}>
       <AppHeader
-        title="Premium Subscription"
+        title={t('subscription.title')}
         onBackPress={() => navigation.goBack()}
         backgroundColor={COLORS.primary}
       />
@@ -144,10 +146,10 @@ const SubscriptionScreen = ({ navigation }) => {
             source={require('../../assets/images/premium-badge.png')}
             style={styles.premiumIcon}
           />
-          <Text style={styles.premiumTitle}>Fashion Insight Premium</Text>
+          <Text style={styles.premiumTitle}>{t('subscription.title')}</Text>
         </View>
 
-        <Text style={styles.tagline}>Unlock your full fashion potential</Text>
+        <Text style={styles.tagline}>{t('subscription.upgradeToPremium')}</Text>
 
         {error ? (
           <Text style={styles.errorText}>{error}</Text>
@@ -171,7 +173,7 @@ const SubscriptionScreen = ({ navigation }) => {
                     selectedPlan === 'monthly' && styles.selectedPlanText,
                   ]}
                 >
-                  Monthly
+                  {t('subscription.monthly')}
                 </Text>
                 <Text
                   style={[
@@ -179,7 +181,7 @@ const SubscriptionScreen = ({ navigation }) => {
                     selectedPlan === 'monthly' && styles.selectedPlanText,
                   ]}
                 >
-                  {plans.monthly.price}/{plans.monthly.period}
+                  {plans.monthly.price}{t('subscription.perMonth')}
                 </Text>
               </TouchableOpacity>
 
@@ -198,12 +200,12 @@ const SubscriptionScreen = ({ navigation }) => {
                       selectedPlan === 'yearly' && styles.selectedPlanText,
                     ]}
                   >
-                    Yearly
+                    {t('subscription.yearly')}
                   </Text>
                   {plans.yearly.discount ? (
                     <View style={styles.discountBadge}>
                       <Text style={styles.discountText}>
-                        Save {plans.yearly.discount}
+                        {t('subscription.discount', { percent: plans.yearly.discount })}
                       </Text>
                     </View>
                   ) : null}
@@ -214,12 +216,13 @@ const SubscriptionScreen = ({ navigation }) => {
                     selectedPlan === 'yearly' && styles.selectedPlanText,
                   ]}
                 >
-                  {plans.yearly.price}/{plans.yearly.period}
+                  {plans.yearly.price}{t('subscription.perYear')}
                 </Text>
               </TouchableOpacity>
             </View>
 
             <Text style={styles.billingInfo}>
+              {/* TODO: add translation key for billing cycle info */}
               You'll be billed {plans[selectedPlan].billingCycle}. Cancel anytime.
             </Text>
           </>
@@ -227,7 +230,7 @@ const SubscriptionScreen = ({ navigation }) => {
 
         {/* Features List */}
         <View style={styles.featuresContainer}>
-          <Text style={styles.featuresTitle}>Premium Features</Text>
+          <Text style={styles.featuresTitle}>{t('subscription.upgradeToPremium')}</Text>
 
           {features.map((feature, index) => (
             <View key={index} style={styles.featureItem}>
@@ -245,14 +248,14 @@ const SubscriptionScreen = ({ navigation }) => {
         {isPremium ? (
           <>
             <Text style={styles.billingInfo}>
-              You are subscribed to Fashion Insight Premium.
+              {t('subscription.alreadyPremium')}
             </Text>
             <TouchableOpacity
               style={styles.subscribeButton}
               onPress={handleManageSubscription}
               activeOpacity={0.8}
             >
-              <Text style={styles.subscribeButtonText}>Manage Subscription</Text>
+              <Text style={styles.subscribeButtonText}>{t('subscription.manageSubscription')}</Text>
             </TouchableOpacity>
           </>
         ) : (
@@ -269,12 +272,13 @@ const SubscriptionScreen = ({ navigation }) => {
               {loading ? (
                 <ActivityIndicator size="small" color={COLORS.white} />
               ) : (
-                <Text style={styles.subscribeButtonText}>Subscribe Now</Text>
+                <Text style={styles.subscribeButtonText}>{t('subscription.subscribeButton')}</Text>
               )}
             </TouchableOpacity>
 
             <Text style={styles.termsText}>
-              By subscribing, you agree to our Terms of Service and Privacy Policy.
+              {/* TODO: add translation key for subscription terms disclaimer */}
+              By subscribing, you agree to our {t('legal.termsOfService')} and {t('legal.privacyPolicy')}.
               Your subscription will automatically renew unless canceled at least 24 hours
               before the end of the current period.
             </Text>

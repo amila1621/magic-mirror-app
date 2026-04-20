@@ -1,5 +1,6 @@
 import React from 'react';
 import { View, Text, TouchableOpacity, StyleSheet } from 'react-native';
+import { useTranslation } from 'react-i18next';
 import { COLORS } from '../constants/colors';
 
 /**
@@ -17,18 +18,20 @@ const UpgradePromptBanner = ({
   onPressUpgrade,
   style,
 }) => {
+  const { t } = useTranslation();
+
   if (isPremium) {
     return (
       <View style={[styles.container, style]}>
-        <Text style={styles.title}>Want Detailed AI Insights?</Text>
+        <Text style={styles.title}>{t('subscription.features.unlimitedDetailed')}</Text>
         <TouchableOpacity
           style={[styles.button, { backgroundColor: COLORS.primary }]}
           onPress={onPressDetailed}
           activeOpacity={0.8}
         >
-          <Text style={styles.buttonText}>Get Detailed Analysis</Text>
+          <Text style={styles.buttonText}>{t('subscription.features.unlimitedDetailed')}</Text>
         </TouchableOpacity>
-        <Text style={styles.unlimited}>Unlimited ✓</Text>
+        <Text style={styles.unlimited}>{t('quota.unlimited')} ✓</Text>
       </View>
     );
   }
@@ -39,7 +42,7 @@ const UpgradePromptBanner = ({
     <View style={[styles.container, style]}>
 
       <Text style={styles.title}>
-        {hasRemaining ? 'Want Detailed AI Insights?' : 'Upgrade for Unlimited Access'}
+        {hasRemaining ? t('subscription.features.unlimitedDetailed') : t('subscription.upgradeToPremium')}
       </Text>
 
        <TouchableOpacity
@@ -49,15 +52,15 @@ const UpgradePromptBanner = ({
       >
         <Text style={styles.buttonText}>
           {hasRemaining
-            ? `Get Detailed Analysis (${remainingCount} free left)`
-            : 'Upgrade to Premium'}
+            ? t('subscription.features.unlimitedDetailed')
+            : t('common.upgrade')}
         </Text>
       </TouchableOpacity>
 
       <Text style={styles.subtitle}>
         {hasRemaining
-          ? 'Get personalized recommendations, trend analysis, and styling tips.'
-          : "You've used all your free analyses. Upgrade to Premium for unlimited access."}
+          ? t('subscription.features.personalizedDesc')
+          : t('quota.upgradeForMore')}
       </Text>
 
     </View>

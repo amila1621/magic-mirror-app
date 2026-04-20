@@ -7,15 +7,17 @@ import {
   TouchableOpacity,
   SafeAreaView,
 } from 'react-native';
+import { useTranslation } from 'react-i18next';
 import { COLORS } from '../../constants/colors';
 import { BackIcon } from '../../utils/MaterialIcons';
 import { AppHeader } from '../../components';
 
 const TermsOfServiceScreen = ({ navigation }) => {
+  const { t } = useTranslation();
   return (
     <SafeAreaView style={styles.container}>
      <AppHeader
-       title="Terms of Service"
+       title={t('legal.termsOfService')}
        onBackPress={() => navigation.goBack()}
      />
 

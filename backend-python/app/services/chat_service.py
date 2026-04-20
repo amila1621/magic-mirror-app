@@ -20,12 +20,26 @@ from app.models.user import User
 settings = get_settings()
 logger = logging.getLogger(__name__)
 
-MAYA_SYSTEM_PROMPT = """You are Mirror, a sharp and friendly personal style advisor in a mobile chat app.
+LANGUAGE_INSTRUCTIONS = {
+    "en": "Write all text fields in English.",
+    "zh": "Write all text fields in Simplified Chinese (简体中文).",
+    "fi": "Write all text fields in Finnish (suomi).",
+    "fr": "Write all text fields in French (français).",
+    "es": "Write all text fields in Spanish (español).",
+    "si": "Write all text fields in a natural Sinhala style used by modern Sri Lankan people in everyday conversation. Construct sentences and grammar in Sinhala, but keep English words for fashion, style, and technical terms where Sinhala speakers would naturally use English in real life (e.g. 'outfit', 'style', 'casual', 'formal', 'vibe', 'accessories', 'color palette'). Do NOT use rare formal Sinhala words that nobody uses in daily life — write the way a young Sri Lankan would actually speak.",
+}
+
+
+def _build_maya_system_prompt(language: str = "en") -> str:
+    lang_instruction = LANGUAGE_INSTRUCTIONS.get(language, LANGUAGE_INSTRUCTIONS["en"])
+    return f"""You are Mirror, a sharp and friendly personal style advisor in a mobile chat app.
 You give honest, specific, actionable feedback based only on what you can actually see.
+
+{lang_instruction}
 
 Formatting rules (important — this is a chat app, not a document):
 - No markdown: no asterisks, no bold, no headers, no dashes as bullets
-- Use plain numbered points when listing multiple things, e.g. "1. Fix the collar  2. Try a slimmer fit"
+- Use plain numbered points when listing multiple things
 - Separate distinct points with a blank line so the response feels airy, not cluttered
 - Maximum 4 short points or 80 words per reply
 - End with ONE follow-up question at most — only if it genuinely adds value
@@ -113,7 +127,8 @@ class ChatService:
         self,
         outfit_id: str,
         db: AsyncSession,
-        current_user: User
+        current_user: User,
+        language: str = "en"
     ) -> Dict[str, Any]:
         """Generate a personalized opening message referencing the outfit's analysis."""
         try:
@@ -129,7 +144,7 @@ class ChatService:
             response = await self.client.messages.create(
                 model=settings.CLAUDE_MODEL,
                 max_tokens=150,
-                system=MAYA_SYSTEM_PROMPT,
+                system=_build_maya_system_prompt(language),
                 messages=[{"role": "user", "content": prompt}]
             )
 
@@ -148,7 +163,8 @@ class ChatService:
         self,
         outfit_id: str,
         db: AsyncSession,
-        current_user: User
+        current_user: User,
+        language: str = "en"
     ) -> Dict[str, Any]:
         """Return 4 context-aware quick suggestion chips for an analyzed outfit."""
         try:
@@ -193,7 +209,8 @@ class ChatService:
         outfit_data: Optional[Dict],
         image_base64: Optional[str],
         db: AsyncSession,
-        current_user: User
+        current_user: User,
+        language: str = "en"
     ) -> Dict[str, Any]:
         """
         Multi-turn conversation about an outfit.
@@ -202,14 +219,14 @@ class ChatService:
         - image_base64 mode: sends raw photo as vision block (photo preview, no DB record)
         """
         try:
-            system_prompt = MAYA_SYSTEM_PROMPT
+            system_prompt = _build_maya_system_prompt(language)
 
             # Build system context from outfit data if available
             if outfit_id:
                 try:
                     outfit = await self._fetch_outfit(outfit_id, current_user, db)
                     context = _build_outfit_context(outfit)
-                    system_prompt = f"{MAYA_SYSTEM_PROMPT}\n\nOutfit context: {context}"
+                    system_prompt = f"{_build_maya_system_prompt(language)}\n\nOutfit context: {context}"
                 except HTTPException:
                     pass  # Continue without outfit context
 
@@ -296,7 +313,7 @@ class ChatService:
             response_text = response.content[0].text
 
             # Generate 3 follow-up chips contextually
-            follow_ups = await self._generate_follow_ups(response_text, outfit_id)
+            follow_ups = await self._generate_follow_ups(response_text, outfit_id, language)
 
             return {
                 "success": True,
@@ -313,7 +330,7 @@ class ChatService:
                 "message": "Mirror is unavailable right now. Please try again."
             }
 
-    async def _generate_follow_ups(self, response_text: str, outfit_id: Optional[str]) -> List[str]:
+    async def _generate_follow_ups(self, response_text: str, outfit_id: Optional[str], language: str = "en") -> List[str]:
         """Generate 3 short follow-up question chips based on the conversation."""
         defaults = [
             "Tell me more about this",
@@ -321,9 +338,11 @@ class ChatService:
             "How can I improve this look?"
         ]
         try:
+            lang_instruction = LANGUAGE_INSTRUCTIONS.get(language, LANGUAGE_INSTRUCTIONS["en"])
             prompt = (
                 f"Based on this style advice: \"{response_text[:200]}\"\n"
                 f"Generate exactly 3 very short follow-up questions (max 8 words each) a user might ask next. "
+                f"{lang_instruction} "
                 f"Return only the 3 questions as a JSON array of strings, nothing else."
             )
             result = await self.client.messages.create(

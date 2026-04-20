@@ -1,5 +1,6 @@
 import React, { useState, useEffect, useCallback } from 'react';
 import { View, Text, StyleSheet, TouchableOpacity, ActivityIndicator } from 'react-native';
+import { useTranslation } from 'react-i18next';
 import ApiService from '../services/apiService';
 import { AppHeader } from '../../components';
 import OptimizedFlatList from '../../components/OptimizedFlatList';
@@ -8,6 +9,7 @@ import { useMemoizedCallback } from '../../utils/memoization';
 import { COLORS } from '../../constants/colors';
 
 const OutfitListScreen = () => {
+  const { t } = useTranslation();
   const [outfits, setOutfits] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
@@ -88,8 +90,8 @@ const OutfitListScreen = () => {
 
   return (
     <View style={styles.container}>
-      <AppHeader title="My Outfits" onBackPress={() => console.log('Back pressed')} />
-      <Text style={styles.title}>My Outfits</Text>
+      <AppHeader title={t('outfit.title')} onBackPress={() => console.log('Back pressed')} />
+      <Text style={styles.title}>{t('outfit.title')}</Text>
       
       {loading ? (
         <ActivityIndicator size="large" color="#007AFF" />
@@ -97,12 +99,12 @@ const OutfitListScreen = () => {
         <View style={styles.errorContainer}>
           <Text style={styles.errorText}>{error}</Text>
           <TouchableOpacity style={styles.retryButton} onPress={handleRefresh}>
-            <Text style={styles.retryButtonText}>Retry</Text>
+            <Text style={styles.retryButtonText}>{t('common.retry')}</Text>
           </TouchableOpacity>
         </View>
       ) : outfits.length === 0 ? (
         <View style={styles.emptyContainer}>
-          <Text style={styles.emptyText}>No outfits found</Text>
+          <Text style={styles.emptyText}>{t('outfit.noOutfits')}</Text>
           <TouchableOpacity style={styles.addButton} onPress={() => console.log('Add outfit')}>
             <Text style={styles.addButtonText}>Add Your First Outfit</Text>
           </TouchableOpacity>

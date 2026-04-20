@@ -1,3 +1,4 @@
+import './src/i18n'; // must be first — initializes i18next
 import React from 'react';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { StripeProvider } from '@stripe/stripe-react-native';
@@ -8,6 +9,9 @@ import { ThemeProvider } from './src/utils/ThemeContext';
 import ErrorBoundary from './src/components/ErrorBoundary';
 import { RootNavigator } from './src/navigation';
 import { FocusProvider } from './src/components/FocusManager';
+import { I18nextProvider } from 'react-i18next';
+import i18n from './src/i18n';
+import SinhalaFontLoader from './src/i18n/SinhalaFontLoader';
 import subscriptionApi from './src/api/subscriptionApi';
 import useAuthStore from './src/store/zustand/authStore';
 
@@ -24,24 +28,28 @@ export default function App() {
 
   return (
     <ErrorBoundary>
-      <FocusProvider>
-        <IconProvider>
-          <SafeAreaProvider>
-            <AuthProvider>
-              <ThemeProvider>
-                <NotificationProvider>
-                  <StripeProvider
-                    publishableKey={stripeKey}
-                    merchantIdentifier="merchant.com.fashioninsight"
-                  >
-                    <RootNavigator />
-                  </StripeProvider>
-                </NotificationProvider>
-              </ThemeProvider>
-            </AuthProvider>
-          </SafeAreaProvider>
-        </IconProvider>
-      </FocusProvider>
+      <I18nextProvider i18n={i18n}>
+        <SinhalaFontLoader>
+          <FocusProvider>
+            <IconProvider>
+              <SafeAreaProvider>
+                <AuthProvider>
+                  <ThemeProvider>
+                    <NotificationProvider>
+                      <StripeProvider
+                        publishableKey={stripeKey}
+                        merchantIdentifier="merchant.com.fashioninsight"
+                      >
+                        <RootNavigator />
+                      </StripeProvider>
+                    </NotificationProvider>
+                  </ThemeProvider>
+                </AuthProvider>
+              </SafeAreaProvider>
+            </IconProvider>
+          </FocusProvider>
+        </SinhalaFontLoader>
+      </I18nextProvider>
     </ErrorBoundary>
   );
 }

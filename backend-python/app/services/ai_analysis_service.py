@@ -23,6 +23,15 @@ from app.services.cache_service import cache_service, CacheKeys
 settings = get_settings()
 logger = logging.getLogger(__name__)
 
+LANGUAGE_INSTRUCTIONS = {
+    "en": "Write all text fields in English.",
+    "zh": "Write all text fields in Simplified Chinese (简体中文).",
+    "fi": "Write all text fields in Finnish (suomi).",
+    "fr": "Write all text fields in French (français).",
+    "es": "Write all text fields in Spanish (español).",
+    "si": "Write all text fields in a natural Sinhala style used by modern Sri Lankan people in everyday conversation. Construct sentences and grammar in Sinhala, but keep English words for fashion, style, and technical terms where Sinhala speakers would naturally use English in real life (e.g. 'outfit', 'style', 'casual', 'formal', 'vibe', 'accessories', 'color palette'). Do NOT use rare formal Sinhala words that nobody uses in daily life — write the way a young Sri Lankan would actually speak.",
+}
+
 class AIAnalysisService:
     """Enhanced AI analysis service with image processing and Claude integration"""
     
@@ -31,7 +40,7 @@ class AIAnalysisService:
         self.max_image_size = (1280, 1280)  # Max dimensions — large enough for Claude to see detail
         self.supported_formats = ['JPEG', 'PNG', 'WEBP', 'JPG']
         
-    async def analyze_outfit(self, image_data: bytes, user_preferences: Optional[Dict] = None) -> Dict[str, Any]:
+    async def analyze_outfit(self, image_data: bytes, user_preferences: Optional[Dict] = None, language: str = "en") -> Dict[str, Any]:
         """
         Analyze outfit from image data with enhanced processing
         
@@ -50,7 +59,7 @@ class AIAnalysisService:
             image_hash = self._generate_image_hash(image_data)
             
             # Step 3: Check cache for existing analysis
-            cache_key = CacheKeys.ai_analysis_result(image_hash)
+            cache_key = CacheKeys.ai_analysis_result(image_hash, language)
             cached_result = await cache_service.get(cache_key)
             
             if cached_result and cached_result.get('success'):
@@ -59,9 +68,10 @@ class AIAnalysisService:
             
             # Step 4: Claude AI analysis with enhanced prompting
             analysis_result = await self._analyze_with_claude(
-                processed_image, 
+                processed_image,
                 user_preferences,
-                image_info
+                image_info,
+                language
             )
             
             # Step 5: Extract wardrobe items from analysis
@@ -194,19 +204,20 @@ class AIAnalysisService:
         return hashlib.sha256(image_data).hexdigest()[:16]
     
     async def _analyze_with_claude(
-        self, 
-        image_data: bytes, 
+        self,
+        image_data: bytes,
         user_preferences: Optional[Dict] = None,
-        image_info: Optional[Dict] = None
+        image_info: Optional[Dict] = None,
+        language: str = "en"
     ) -> Dict[str, Any]:
         """
         Analyze outfit using Claude AI with enhanced prompting
         """
         # Encode image to base64
         base64_image = base64.b64encode(image_data).decode('utf-8')
-        
+
         # Build personalized prompt
-        prompt = self._build_analysis_prompt(user_preferences)
+        prompt = self._build_analysis_prompt(user_preferences, language)
         
         try:
             # Rate limiting
@@ -222,7 +233,7 @@ class AIAnalysisService:
             logger.error(f"Claude API error: {str(e)}")
             raise
     
-    def _build_analysis_prompt(self, user_preferences: Optional[Dict] = None) -> str:
+    def _build_analysis_prompt(self, user_preferences: Optional[Dict] = None, language: str = "en") -> str:
         """Build personalized analysis prompt based on user preferences"""
 
         personalization = ""
@@ -303,6 +314,8 @@ Return ONLY a single valid JSON object — no markdown, no extra text — with E
     }}
   ]
 }}
+
+{LANGUAGE_INSTRUCTIONS.get(language, LANGUAGE_INSTRUCTIONS["en"])}
 
 Rules:
 - vibe_score, fashion_forward_score, longevity_score: floats 0-10
@@ -490,28 +503,29 @@ Rules:
     # Feature-Specific Analysis Methods
     # ========================================
 
-    async def quick_score(self, image_data: bytes, request_params: Dict[str, Any]) -> Dict[str, Any]:
+    async def quick_score(self, image_data: bytes, request_params: Dict[str, Any], language: str = "en") -> Dict[str, Any]:
         """Quick outfit scoring via Claude with a concise scoring prompt."""
         try:
             logger.info("Performing quick score with Claude")
             processed_image, _ = await self._process_image(image_data)
             base64_image = base64.b64encode(processed_image).decode('utf-8')
 
-            prompt = """You are a knowledgeable fashion expert giving quick, honest feedback in a warm and friendly way — like a stylish friend who really knows their stuff. Score this outfit and return ONLY valid JSON — no markdown, no extra text.
+            lang_instruction = LANGUAGE_INSTRUCTIONS.get(language, LANGUAGE_INSTRUCTIONS["en"])
+            prompt = f"""You are a knowledgeable fashion expert giving quick, honest feedback in a warm and friendly way — like a stylish friend who really knows their stuff. Score this outfit and return ONLY valid JSON — no markdown, no extra text.
 
 Return EXACTLY this structure:
-{
+{{
   "outfit_detected": true,
-  "scores": {
-    "overall":        {"value": 7.5, "percentile": 68},
-    "color_harmony":  {"value": 7.8},
-    "style_cohesion": {"value": 7.2},
-    "fit_proportion": {"value": 7.6}
-  },
+  "scores": {{
+    "overall":        {{"value": 7.5, "percentile": 68}},
+    "color_harmony":  {{"value": 7.8}},
+    "style_cohesion": {{"value": 7.2}},
+    "fit_proportion": {{"value": 7.6}}
+  }},
   "detected_items": [
-    {"category": "top",      "type": "white linen button-down shirt", "color": "off-white", "color_hex": "#F5F0E8", "confidence": 0.95},
-    {"category": "bottom",   "type": "wide-leg trousers",             "color": "cobalt blue","color_hex": "#1B4B8A", "confidence": 0.91},
-    {"category": "footwear", "type": "leather loafers",               "color": "tan",        "color_hex": "#C8975B", "confidence": 0.88}
+    {{"category": "top",      "type": "white linen button-down shirt", "color": "off-white", "color_hex": "#F5F0E8", "confidence": 0.95}},
+    {{"category": "bottom",   "type": "wide-leg trousers",             "color": "cobalt blue","color_hex": "#1B4B8A", "confidence": 0.91}},
+    {{"category": "footwear", "type": "leather loafers",               "color": "tan",        "color_hex": "#C8975B", "confidence": 0.88}}
   ],
   "quick_insights": [
     "A specific, friendly observation about what stands out in this outfit — plain language, no jargon",
@@ -519,7 +533,9 @@ Return EXACTLY this structure:
     "One practical improvement tip, written like advice from a friend e.g. 'Try swapping the white sneakers for a clean pair of loafers — it would instantly dress this up'",
     "Where this outfit works best, e.g. 'This is a great look for a casual weekend brunch or running errands in style'"
   ]
-}
+}}
+
+{lang_instruction}
 
 Rules:
 - All score values are floats 0.0–10.0, percentile is int 0–100
@@ -549,7 +565,7 @@ Rules:
             logger.error(f"Claude quick score failed: {e}")
             raise HTTPException(status_code=503, detail="Quick score service temporarily unavailable")
 
-    async def detailed_analysis_with_claude(self, image_data: bytes, request_params: Dict[str, Any]) -> Dict[str, Any]:
+    async def detailed_analysis_with_claude(self, image_data: bytes, request_params: Dict[str, Any], language: str = "en") -> Dict[str, Any]:
         """
         Detailed outfit analysis using Claude Anthropic
         
@@ -563,7 +579,7 @@ Rules:
         try:
             logger.info("Performing detailed analysis with Claude")
 
-            base_analysis = await self.analyze_outfit(image_data, request_params)
+            base_analysis = await self.analyze_outfit(image_data, request_params, language)
 
             # analyze_outfit returns {success, analysis: <claude json>, wardrobe_items, ...}
             if not base_analysis.get("success"):
@@ -640,7 +656,7 @@ Loving this effortless coastal vibe with the linen layers and relaxed silhouette
             logger.error(f"generate_share_caption failed: {type(e).__name__}")
             raise
 
-    async def style_search_with_fashionclip(self, image_data: bytes, request_params: Dict[str, Any]) -> Dict[str, Any]:
+    async def style_search_with_fashionclip(self, image_data: bytes, request_params: Dict[str, Any], language: str = "en") -> Dict[str, Any]:
         """
         Style search using Claude vision to find similar styles and outfit inspiration.
 
@@ -723,7 +739,7 @@ Return ONLY a JSON object with this exact structure:
             logger.error(f"Claude style search failed: {e}")
             raise HTTPException(status_code=500, detail=f"Style search failed: {str(e)}")
 
-    async def virtual_tryon_with_catvton(self, person_image: bytes, garment_image: bytes, request_params: Dict[str, Any]) -> Dict[str, Any]:
+    async def virtual_tryon_with_catvton(self, person_image: bytes, garment_image: bytes, request_params: Dict[str, Any], language: str = "en") -> Dict[str, Any]:
         """
         Virtual try-on using CatVTON model
         

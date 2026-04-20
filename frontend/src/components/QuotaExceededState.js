@@ -1,5 +1,6 @@
 import React from 'react';
 import { View, Text, TouchableOpacity, StyleSheet } from 'react-native';
+import { useTranslation } from 'react-i18next';
 import { COLORS } from '../constants/colors';
 
 /**
@@ -11,6 +12,7 @@ import { COLORS } from '../constants/colors';
  * @param {object} style - Optional container style override
  */
 const QuotaExceededState = ({ featureName = 'analysis', resetDate, onUpgrade, onRemind, style }) => {
+  const { t } = useTranslation();
   const formattedDate = resetDate
     ? new Date(resetDate).toLocaleDateString('en-US', { month: 'long', day: 'numeric' })
     : 'next period';
@@ -18,16 +20,16 @@ const QuotaExceededState = ({ featureName = 'analysis', resetDate, onUpgrade, on
   return (
     <View style={[styles.container, style]}>
       <Text style={styles.icon}>🔒</Text>
-      <Text style={styles.title}>You've used all your {featureName} analyses</Text>
-      <Text style={styles.subtitle}>Resets on {formattedDate}</Text>
+      <Text style={styles.title}>{t('quota.dailyLimitReached')}</Text>
+      <Text style={styles.subtitle}>{t('quota.upgradeForMore')}</Text>
 
       <TouchableOpacity style={styles.upgradeBtn} onPress={onUpgrade} activeOpacity={0.8}>
-        <Text style={styles.upgradeBtnText}>Upgrade to Premium</Text>
+        <Text style={styles.upgradeBtnText}>{t('common.upgrade')}</Text>
       </TouchableOpacity>
 
       {onRemind && (
         <TouchableOpacity onPress={onRemind} style={styles.remindBtn}>
-          <Text style={styles.remindText}>Remind me on {formattedDate}</Text>
+          <Text style={styles.remindText}>{t('quota.upgradeForMore')}</Text>
         </TouchableOpacity>
       )}
     </View>

@@ -1,5 +1,6 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { View, Text, StyleSheet, ActivityIndicator, SafeAreaView } from 'react-native';
+import { useTranslation } from 'react-i18next';
 import { COLORS } from '../../constants/colors';
 import multiAIAnalysisApi from '../../api/multiAIAnalysisApi';
 import { SCREENS } from '../../constants/routes';
@@ -20,6 +21,7 @@ const MESSAGES = [
  * or passes the error back via navigation params.
  */
 const DetailedAnalysisLoadingScreen = ({ navigation, route }) => {
+  const { t } = useTranslation();
   const { imageUri, mmfashionContext, userContext } = route.params || {};
   const [msgIndex, setMsgIndex] = useState(0);
   const intervalRef = useRef(null);
@@ -68,7 +70,7 @@ const DetailedAnalysisLoadingScreen = ({ navigation, route }) => {
     <SafeAreaView style={styles.container}>
       <ActivityIndicator size="large" color={COLORS.primary} style={styles.spinner} />
       <Text style={styles.message}>{MESSAGES[msgIndex]}</Text>
-      <Text style={styles.subtext}>This usually takes a few seconds</Text>
+      <Text style={styles.subtext}>{t('analysis.detailed.loading')}</Text>
     </SafeAreaView>
   );
 };

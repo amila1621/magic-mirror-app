@@ -1,21 +1,23 @@
 import React, { useEffect, useState } from 'react';
-import { 
-  View, 
-  Text, 
-  StyleSheet, 
-  SafeAreaView, 
-  TouchableOpacity, 
-  FlatList, 
-  Image, 
-  Linking, 
-  ActivityIndicator 
+import {
+  View,
+  Text,
+  StyleSheet,
+  SafeAreaView,
+  TouchableOpacity,
+  FlatList,
+  Image,
+  Linking,
+  ActivityIndicator
 } from 'react-native';
+import { useTranslation } from 'react-i18next';
 import { COLORS } from '../../constants/colors';
 import { fetchStyleInspiration } from '../../services/unsplashService';
 import { useAuthStore } from '../../store/zustand';
 import { AppHeader } from '../../components/common';
 
 const StyleInspirationScreen = ({ route, navigation }) => {
+  const { t } = useTranslation();
   // Extract the styleId and styleTitle from navigation params
   const { styleId, styleTitle, unsplashLink } = route.params || {};
   const [loading, setLoading] = useState(true);
@@ -110,7 +112,7 @@ const StyleInspirationScreen = ({ route, navigation }) => {
   return (
     <View style={styles.container}>
       <AppHeader
-        title={styleTitle || 'Style Inspiration'}
+        title={styleTitle || t('home.styleInspiration')}
         onBackPress={() => navigation.goBack()}
         backgroundColor={COLORS.background}
         titleColor={COLORS.text.primary}
@@ -121,7 +123,7 @@ const StyleInspirationScreen = ({ route, navigation }) => {
       {loading ? (
         <View style={styles.loadingContainer}>
           <ActivityIndicator size="large" color={COLORS.primary} />
-          <Text style={styles.loadingText}>Loading inspiration...</Text>
+          <Text style={styles.loadingText}>{t('common.loading')}</Text>
         </View>
       ) : (
         <FlatList
@@ -131,7 +133,7 @@ const StyleInspirationScreen = ({ route, navigation }) => {
           numColumns={2}
           contentContainerStyle={styles.imageGrid}
           ListEmptyComponent={
-            <Text style={styles.emptyText}>No inspiration found for this style.</Text>
+            <Text style={styles.emptyText}>{t('search.noResults')}</Text>
           }
         />
       )}

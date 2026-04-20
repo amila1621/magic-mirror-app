@@ -12,8 +12,10 @@ import {
   Linking,
   Dimensions,
   RefreshControl,
-  Image
+  Image,
+  Animated,
 } from 'react-native';
+import { useTranslation } from 'react-i18next';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { LIGHT_THEME } from '../constants/colors';
 import { SCREENS } from '../constants/routes';
@@ -35,18 +37,18 @@ import { useMemoizedCallback, prefetchImages } from '../utils/memoization';
 import { useAccessibility } from '../hooks/useAccessibility';
 import Logger from '../utils/logger';
 
-// Mock data for styles — image_url is null so the colour-card fallback shows
-const STYLE_INSPIRATION = [
-  { id: '1',  title: 'Minimalist',  image_url: null },
-  { id: '2',  title: 'Bohemian',    image_url: null },
-  { id: '3',  title: 'Streetwear',  image_url: null },
-  { id: '4',  title: 'Classic',     image_url: null },
-  { id: '5',  title: 'Preppy',      image_url: null },
-  { id: '6',  title: 'Vintage',     image_url: null },
-  { id: '7',  title: 'Athleisure',  image_url: null },
-  { id: '8',  title: 'Casual Chic', image_url: null },
-  { id: '9',  title: 'Glam',        image_url: null },
-  { id: '10', title: 'Edgy',        image_url: null },
+// Style inspiration keys — titles are resolved via t() inside the component
+const STYLE_INSPIRATION_KEYS = [
+  { id: '1',  key: 'minimalist' },
+  { id: '2',  key: 'bohemian' },
+  { id: '3',  key: 'streetwear' },
+  { id: '4',  key: 'classic' },
+  { id: '5',  key: 'preppy' },
+  { id: '6',  key: 'vintage' },
+  { id: '7',  key: 'athleisure' },
+  { id: '8',  key: 'casualChic' },
+  { id: '9',  key: 'glam' },
+  { id: '10', key: 'edgy' },
 ];
 
 const COLOR_TRENDS = [
@@ -57,8 +59,8 @@ const COLOR_TRENDS = [
   { id: '5', name: 'Deep Teal', color: LIGHT_THEME.deepTeal }
 ];
 
-const STYLE_CATEGORIES = ['Minimalist', 'Bohemian', 'Streetwear', 'Classic', 'Preppy',
-                          'Vintage', 'Athleisure', 'Casual Chic', 'Glam', 'Edgy'];
+const STYLE_CATEGORY_KEYS = ['minimalist', 'bohemian', 'streetwear', 'classic', 'preppy',
+                             'vintage', 'athleisure', 'casualChic', 'glam', 'edgy'];
 
 // Palette for outfit cards when no photo is available
 const OUTFIT_PALETTE = ['#FF8370', '#C64B8C', '#006D77', '#98D7C2', '#E8967A', '#7B68B0', '#D4A373'];
@@ -183,24 +185,24 @@ const thumbStyles = StyleSheet.create({
   },
 });
 
-// Per-style accent colours used when Unsplash image is unavailable
-const STYLE_ACCENT = {
-  'Minimalist':  '#006D77',
-  'Bohemian':    '#C9813A',
-  'Streetwear':  '#2D2D2D',
-  'Classic':     '#8B7DB8',
-  'Preppy':      '#4A90D9',
-  'Vintage':     '#B87333',
-  'Athleisure':  '#98D7C2',
-  'Casual Chic': '#E8967A',
-  'Glam':        '#C64B8C',
-  'Edgy':        '#3D3D3D',
+// Per-style accent colours used when Unsplash image is unavailable (keyed by i18n key)
+const STYLE_ACCENT_BY_KEY = {
+  'minimalist':  '#006D77',
+  'bohemian':    '#C9813A',
+  'streetwear':  '#2D2D2D',
+  'classic':     '#8B7DB8',
+  'preppy':      '#4A90D9',
+  'vintage':     '#B87333',
+  'athleisure':  '#98D7C2',
+  'casualChic':  '#E8967A',
+  'glam':        '#C64B8C',
+  'edgy':        '#3D3D3D',
 };
 const STYLE_FALLBACK_COLOR = '#FF8370';
 
 const StyleInspirationCard = React.memo(({ item, onPress }) => {
   const [imgError, setImgError] = useState(false);
-  const accentColor = STYLE_ACCENT[item.title] || STYLE_FALLBACK_COLOR;
+  const accentColor = STYLE_ACCENT_BY_KEY[item.key] || STYLE_FALLBACK_COLOR;
   const showPhoto = !!item.image_url && !imgError;
 
   return (
@@ -264,7 +266,166 @@ const inspStyles = StyleSheet.create({
   },
 });
 
+const bsStyles = StyleSheet.create({
+  wrapper: {
+    marginHorizontal: 20,
+    marginVertical: 16,
+  },
+  slideContainer: {
+    position: 'relative',
+  },
+  slideAbsolute: {
+    position: 'absolute',
+    top: 0,
+    left: 0,
+    right: 0,
+  },
+  // Privacy card — prominent dark banner
+  privacyBanner: {
+    borderRadius: 12,
+    padding: 16,
+    backgroundColor: '#1E3A5F',
+    elevation: 4,
+    shadowColor: '#1E3A5F',
+    shadowOffset: { width: 0, height: 4 },
+    shadowOpacity: 0.3,
+    shadowRadius: 8,
+  },
+  privacyTop: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    marginBottom: 10,
+  },
+  privacyEmoji: {
+    fontSize: 30,
+    marginRight: 10,
+  },
+  privacyTitle: {
+    fontSize: 17,
+    fontWeight: '800',
+    color: '#fff',
+    letterSpacing: 0.2,
+    flex: 1,
+  },
+  privacyRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    marginBottom: 5,
+  },
+  privacyDot: {
+    width: 5,
+    height: 5,
+    borderRadius: 3,
+    backgroundColor: 'rgba(255,255,255,0.55)',
+    marginRight: 8,
+    marginTop: 1,
+  },
+  privacyLine: {
+    fontSize: 13,
+    color: 'rgba(255,255,255,0.85)',
+    lineHeight: 18,
+  },
+  // Dot indicators
+  dots: {
+    flexDirection: 'row',
+    justifyContent: 'center',
+    marginTop: 10,
+  },
+  dot: {
+    width: 6,
+    height: 6,
+    borderRadius: 3,
+    backgroundColor: '#ccc',
+    marginHorizontal: 3,
+  },
+  dotActive: {
+    width: 16,
+    backgroundColor: '#1E3A5F',
+  },
+});
+
+const PRIVACY_LINES = [
+ 
+  'Your photos stay on your device. No images are stored on remote servers',
+ 
+];
+
+const PrivacyBannerSlide = () => (
+  <View style={bsStyles.privacyBanner}>
+    <View style={bsStyles.privacyTop}>
+      
+      <Text style={bsStyles.privacyTitle}>We Respect & Protect Your Privacy</Text>
+    </View>
+    {PRIVACY_LINES.map((line, i) => (
+      <View key={i} style={bsStyles.privacyRow}>
+      
+        <Text style={bsStyles.privacyLine}>{line}</Text>
+      </View>
+    ))}
+  </View>
+);
+
+const SLIDE_COUNT = 2;
+
+const BannerSlider = () => {
+  const [activeIndex, setActiveIndex] = useState(0);
+  const opacityA = useRef(new Animated.Value(1)).current; // privacy (index 0)
+  const opacityB = useRef(new Animated.Value(0)).current; // premium (index 1)
+
+  useEffect(() => {
+    const interval = setInterval(() => {
+      setActiveIndex(prev => {
+        const next = (prev + 1) % SLIDE_COUNT;
+        // Crossfade: fade out current, fade in next
+        const outAnim = next === 1 ? opacityA : opacityB;
+        const inAnim  = next === 1 ? opacityB : opacityA;
+        Animated.parallel([
+          Animated.timing(outAnim, { toValue: 0, duration: 500, useNativeDriver: true }),
+          Animated.timing(inAnim,  { toValue: 1, duration: 500, useNativeDriver: true }),
+        ]).start();
+        return next;
+      });
+    }, 8000);
+    return () => clearInterval(interval);
+  }, [opacityA, opacityB]);
+
+  return (
+    <View style={bsStyles.wrapper}>
+      {/* Fixed-height container so absolute slides don't collapse */}
+      <View style={[bsStyles.slideContainer, { height: 118 }]}>
+        {/* Slide 0 — Privacy (primary, shown first) */}
+        <Animated.View style={[bsStyles.slideAbsolute, { opacity: opacityA }]} pointerEvents={activeIndex === 0 ? 'auto' : 'none'}>
+          <PrivacyBannerSlide />
+        </Animated.View>
+
+        {/* Slide 1 — Premium Banner */}
+        <Animated.View style={[bsStyles.slideAbsolute, { opacity: opacityB }]} pointerEvents={activeIndex === 1 ? 'auto' : 'none'}>
+          <PremiumBanner style={{ marginHorizontal: 0, marginVertical: 0 }} />
+        </Animated.View>
+      </View>
+
+      {/* Pagination dots */}
+      <View style={bsStyles.dots}>
+        {[0, 1].map(i => (
+          <View key={i} style={[bsStyles.dot, i === activeIndex && bsStyles.dotActive]} />
+        ))}
+      </View>
+    </View>
+  );
+};
+
 const HomeScreen = ({ navigation }) => {
+  const { t } = useTranslation();
+
+  const STYLE_INSPIRATION = STYLE_INSPIRATION_KEYS.map(({ id, key }) => ({
+    id,
+    key,
+    title: t(`home.styleCategories.${key}`),
+    image_url: null,
+  }));
+
+  const STYLE_CATEGORIES = STYLE_CATEGORY_KEYS.map(key => t(`home.styleCategories.${key}`));
+
   const [isLoading, setIsLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
   const { user: profile, isLoggedIn } = useAuthStore();
@@ -590,13 +751,18 @@ const HomeScreen = ({ navigation }) => {
       });
       
       // Process the results into our app's format
-      const newItems = response.results.map((item, index) => ({
-        id: item.id,
-        title: STYLE_CATEGORIES[(page - 1) * ITEMS_PER_PAGE + index % STYLE_CATEGORIES.length],
-        image_url: item.urls?.regular || null,
-        user: item.user?.name || null,
-        unsplashLink: item.links?.html || null,
-      }));
+      const newItems = response.results.map((item, index) => {
+        const catIndex = (page - 1) * ITEMS_PER_PAGE + index % STYLE_CATEGORY_KEYS.length;
+        const catKey = STYLE_CATEGORY_KEYS[catIndex % STYLE_CATEGORY_KEYS.length];
+        return {
+          id: item.id,
+          key: catKey,
+          title: STYLE_CATEGORIES[catIndex % STYLE_CATEGORIES.length],
+          image_url: item.urls?.regular || null,
+          user: item.user?.name || null,
+          unsplashLink: item.links?.html || null,
+        };
+      });
 
       // Prefetch remote images for smoother scrolling
       const imageUrls = newItems.map(i => i.image_url).filter(Boolean);
@@ -716,7 +882,7 @@ const HomeScreen = ({ navigation }) => {
     return (
       <View style={styles.styleLoadingFooter}>
         <ActivityIndicator size="small" color={COLORS.primary} />
-        <Text style={styles.loadingMoreText}>Loading more styles...</Text>
+        <Text style={styles.loadingMoreText}>{t('common.loading')}</Text>
       </View>
     );
   };
@@ -882,7 +1048,7 @@ const HomeScreen = ({ navigation }) => {
     return (
       <View style={dynamicStyles.loadingContainer}>
         <ActivityIndicator size="large" color={theme.primary} />
-        <Text style={dynamicStyles.loadingText}>Loading your personalized dashboard...</Text>
+        <Text style={dynamicStyles.loadingText}>{t('common.loading')}</Text>
       </View>
     );
   }
@@ -917,10 +1083,10 @@ const HomeScreen = ({ navigation }) => {
             paddingHorizontal: responsiveDims.horizontalPadding 
           }]}>
             <View>
-              <Text style={[dynamicStyles.greeting, { 
-                fontSize: responsiveDims.greetingFontSize 
-              }]}>Hello, {profile?.name || 'Fashion Lover'}!</Text>
-              <Text style={dynamicStyles.subGreeting}>Let's explore your style today</Text>
+              <Text style={[dynamicStyles.greeting, {
+                fontSize: responsiveDims.greetingFontSize
+              }]}>{t('home.greeting', { name: profile?.name || 'Fashion Lover' })}</Text>
+              <Text style={dynamicStyles.subGreeting}>{t('home.styleInspiration')}</Text>
             </View>
             <TouchableOpacity
               style={styles.profileButton}
@@ -953,9 +1119,9 @@ const HomeScreen = ({ navigation }) => {
             marginHorizontal: responsiveDims.horizontalPadding,
             marginBottom: responsiveDims.sectionSpacing 
           }]}>
-            <Text style={[dynamicStyles.quickActionsTitle, { 
-              fontSize: responsiveDims.quickActionTitleSize 
-            }]}>Quick Actions</Text>
+            <Text style={[dynamicStyles.quickActionsTitle, {
+              fontSize: responsiveDims.quickActionTitleSize
+            }]}>{t('home.quickActions')}</Text>
             <View style={styles.quickActionsGrid}>
               <TouchableOpacity 
                 style={[dynamicStyles.actionCard, dynamicStyles.primaryActionCard, {
@@ -967,7 +1133,7 @@ const HomeScreen = ({ navigation }) => {
                 <View style={[styles.actionIconContainer, styles.primaryAction]}>
                   <CameraIcon size={28} color={theme.white} />
                 </View>
-                <Text style={[dynamicStyles.actionCardText, dynamicStyles.primaryActionText]}>Analyze Outfit</Text>
+                <Text style={[dynamicStyles.actionCardText, dynamicStyles.primaryActionText]}>{t('home.analyzeOutfit')}</Text>
                
               </TouchableOpacity>
               
@@ -981,7 +1147,7 @@ const HomeScreen = ({ navigation }) => {
                 <View style={[styles.actionIconContainer, styles.secondaryAction]}>
                   <LookbookIcon />
                 </View>
-                <Text style={dynamicStyles.actionCardText}>My Lookbook</Text>
+                <Text style={dynamicStyles.actionCardText}>{t('home.viewLookbook')}</Text>
               </TouchableOpacity>
               
               <TouchableOpacity 
@@ -994,14 +1160,14 @@ const HomeScreen = ({ navigation }) => {
                 <View style={[styles.actionIconContainer, styles.tertiaryAction]}>
                   <StyleIcon />
                 </View>
-                <Text style={dynamicStyles.actionCardText}>Style Insights</Text>
+                <Text style={dynamicStyles.actionCardText}>{t('home.exploreStyles')}</Text>
               </TouchableOpacity>
             </View>
           </View>
           
-          {/* Banner - Premium Promotion */}
-          <PremiumBanner />
-          
+          {/* Banner Slider — Premium + Privacy */}
+          <BannerSlider />
+
           {/* Your Outfits Section */}
         {/* <View style={styles.section}>
           <View style={styles.sectionHeader}>
@@ -1059,7 +1225,7 @@ const HomeScreen = ({ navigation }) => {
           }]}>
             <Text style={[dynamicStyles.sectionTitle, {
               fontSize: responsiveDims.sectionTitleSize
-            }]}>Your Saved Outfits</Text>
+            }]}>{t('home.recentOutfits')}</Text>
             <TouchableOpacity 
               style={styles.seeAllButton}
               onPress={() => navigation.navigate(SCREENS.LOOKBOOK, { filter: 'saved' })}
@@ -1096,12 +1262,12 @@ const HomeScreen = ({ navigation }) => {
               contentContainerStyle={{ paddingHorizontal: responsiveDims.horizontalPadding, paddingVertical: 4 }}
               ListEmptyComponent={
                 <View style={[styles.emptyListContainer, { paddingHorizontal: responsiveDims.horizontalPadding }]}>
-                  <Text style={dynamicStyles.emptyListText}>No saved outfits yet. Analyse an outfit and tap Save!</Text>
+                  <Text style={dynamicStyles.emptyListText}>{t('home.noOutfitsYet')}</Text>
                   <TouchableOpacity
                     style={dynamicStyles.emptyListButton}
                     onPress={() => navigation.navigate(SCREENS.CAMERA)}
                   >
-                    <Text style={dynamicStyles.emptyListButtonText}>Analyse Outfit</Text>
+                    <Text style={dynamicStyles.emptyListButtonText}>{t('home.startAnalyzing')}</Text>
                   </TouchableOpacity>
                 </View>
               }
@@ -1116,12 +1282,12 @@ const HomeScreen = ({ navigation }) => {
           }]}>
             <Text style={[dynamicStyles.sectionTitle, {
               fontSize: responsiveDims.sectionTitleSize
-            }]}>Style Inspiration</Text>
+            }]}>{t('home.styleInspiration')}</Text>
             <TouchableOpacity 
               style={styles.seeAllButton}
               onPress={() => navigation.navigate(SCREENS.STYLE_INSPIRATION, { styleTitle: 'Fashion' })}
             >
-              <Text style={dynamicStyles.seeAllText}>Explore</Text>
+              <Text style={dynamicStyles.seeAllText}>{t('home.exploreStyles')}</Text>
               <ArrowRightIcon size={16} color={theme.primary} />
             </TouchableOpacity>
           </View>
@@ -1141,7 +1307,7 @@ const HomeScreen = ({ navigation }) => {
               onEndReachedThreshold={0.5}
               ListEmptyComponent={() => (
                 <View style={styles.emptyListContainer}>
-                  <Text style={dynamicStyles.emptyListText}>No style inspiration available</Text>
+                  <Text style={dynamicStyles.emptyListText}>{t('home.noOutfitsYet')}</Text>
                 </View>
               )}
               ListFooterComponent={() => (
@@ -1149,12 +1315,12 @@ const HomeScreen = ({ navigation }) => {
                   {loadingMoreStyles && (
                     <View style={styles.styleLoadingFooter}>
                       <ActivityIndicator size="small" color={theme.primary} />
-                      <Text style={styles.loadingText}>Loading more styles...</Text>
+                      <Text style={styles.loadingText}>{t('common.loading')}</Text>
                     </View>
                   )}
-                  
+
                   {styleInspirationEndReached && styleInspirationData.length > 0 && (
-                    <Text style={dynamicStyles.endOfListText}>You've seen all available styles</Text>
+                    <Text style={dynamicStyles.endOfListText}>{t('home.styleInspiration')}</Text>
                   )}
                 </View>
               )}
@@ -1162,7 +1328,7 @@ const HomeScreen = ({ navigation }) => {
             />
           ) : (
             <View style={styles.emptyListContainer}>
-              <Text style={dynamicStyles.emptyListText}>No style inspiration available</Text>
+              <Text style={dynamicStyles.emptyListText}>{t('home.noOutfitsYet')}</Text>
             </View>
           )}
         </View>

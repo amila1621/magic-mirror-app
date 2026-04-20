@@ -11,7 +11,7 @@ import { getActiveBanner } from '../../constants/promotions';
  * @param {Object} props.bannerConfig Optional override for banner configuration
  * @param {Function} props.onPress Optional custom press handler
  */
-const PremiumBanner = ({ bannerConfig, onPress }) => {
+const PremiumBanner = ({ bannerConfig, onPress, style }) => {
   const navigation = useNavigation();
   
   // Use provided banner config or get the active one from promotions
@@ -28,8 +28,9 @@ const PremiumBanner = ({ bannerConfig, onPress }) => {
   return (
     <TouchableOpacity 
       style={[
-        styles.premiumBanner, 
-        { backgroundColor: banner.backgroundColor || COLORS.deepTeal }
+        styles.premiumBanner,
+        { backgroundColor: banner.backgroundColor || COLORS.deepTeal },
+        style,
       ]}
       onPress={handlePress}
     >

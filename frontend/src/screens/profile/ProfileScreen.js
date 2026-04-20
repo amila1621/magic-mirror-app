@@ -14,6 +14,7 @@ import {
   Modal,
   FlatList,
 } from 'react-native';
+import { useTranslation } from 'react-i18next';
 import { useFocusEffect, useNavigation } from '@react-navigation/native';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
 import { SCREENS } from '../../constants/routes';
@@ -31,6 +32,7 @@ import {
   IDIcon
 } from '../../utils/MaterialIcons';
 import { AppHeader } from '../../components';
+import LanguagePicker from '../../components/LanguagePicker';
 
 // better-icons suggestions (mdi collection) mapped to MaterialCommunityIcons
 const FEATURE_ICONS = {
@@ -64,6 +66,7 @@ const boolMapToStyleList = (styleMap) =>
   Object.entries(styleMap).filter(([, v]) => v).map(([k]) => k);
 
 const ProfileScreen = () => {
+  const { t } = useTranslation();
   const navigation = useNavigation();
   const { user: authUser, logout, updateUser } = useAuthStore();
   const { theme, isDarkMode } = useTheme();
@@ -342,15 +345,15 @@ const ProfileScreen = () => {
   // Handle logout
   const handleLogout = () => {
     Alert.alert(
-      "Logout",
-      "Are you sure you want to logout?",
+      t('profile.logout'),
+      t('profile.logoutConfirm'),
       [
         {
-          text: "Cancel",
+          text: t('common.cancel'),
           style: "cancel"
         },
         {
-          text: "Logout",
+          text: t('profile.logout'),
           onPress: async () => {
             try {
               // Cleanup notifications before logging out
@@ -564,7 +567,7 @@ const ProfileScreen = () => {
   return (
     <SafeAreaView style={dynamicStyles.container}>
       <AppHeader
-        title="Profile"
+        title={t('profile.title')}
         onBackPress={() => navigation.goBack()}
       />
 
@@ -609,7 +612,7 @@ const ProfileScreen = () => {
               dynamicStyles.subscriptionText,
               { color: user.subscription === 'premium' ? '#000' : theme.text.secondary }
             ]}>
-              {user.subscription === 'premium' ? 'Premium User' : 'Free User'}
+              {user.subscription === 'premium' ? t('subscription.premium') : t('subscription.free')}
             </Text>
           </View>
           
@@ -618,14 +621,14 @@ const ProfileScreen = () => {
               style={dynamicStyles.upgradeButton}
               onPress={handleManageSubscription}
             >
-              <Text style={dynamicStyles.upgradeButtonText}>Manage Subscription</Text>
+              <Text style={dynamicStyles.upgradeButtonText}>{t('subscription.manageSubscription')}</Text>
             </TouchableOpacity>
           ) : (
             <TouchableOpacity
               style={dynamicStyles.upgradeButton}
               onPress={() => navigation.navigate(SCREENS.SUBSCRIPTION)}
             >
-              <Text style={dynamicStyles.upgradeButtonText}>Upgrade to Premium</Text>
+              <Text style={dynamicStyles.upgradeButtonText}>{t('subscription.upgradeToPremium')}</Text>
             </TouchableOpacity>
           )}
 
@@ -634,10 +637,10 @@ const ProfileScreen = () => {
         {/* Usage Stats Section */}
         <View style={dynamicStyles.section}>
           <View style={styles.activityHeader}>
-            <Text style={dynamicStyles.sectionTitle}>Your Fashion Activity</Text>
+            <Text style={dynamicStyles.sectionTitle}>{t('profile.accountSection')}</Text>
             <View style={styles.monthBadge}>
               <Text style={styles.monthBadgeText}>
-                {user.subscription === 'premium' ? '∞ Unlimited' : `${user.analysisCountThisMonth} this month`}
+                {user.subscription === 'premium' ? t('quota.unlimited') : `${user.analysisCountThisMonth} ${t('profile.stats.thisMonth')}`}
               </Text>
             </View>
           </View>
@@ -645,27 +648,27 @@ const ProfileScreen = () => {
           <View style={styles.statsContainer}>
             <View style={styles.statItem}>
               <Text style={dynamicStyles.statNumber}>{user.analyzedOutfitsCount}</Text>
-              <Text style={dynamicStyles.statLabel}>Analysed</Text>
+              <Text style={dynamicStyles.statLabel}>{t('profile.stats.outfitsAnalyzed')}</Text>
             </View>
 
             <View style={styles.statDivider} />
 
             <View style={styles.statItem}>
               <Text style={dynamicStyles.statNumber}>{user.savedOutfitsCount}</Text>
-              <Text style={dynamicStyles.statLabel}>Saved Looks</Text>
+              <Text style={dynamicStyles.statLabel}>{t('profile.stats.savedOutfits')}</Text>
             </View>
 
             <View style={styles.statDivider} />
 
             <View style={styles.statItem}>
               <Text style={dynamicStyles.statNumber}>{user.totalCombinations}</Text>
-              <Text style={dynamicStyles.statLabel}>Combinations</Text>
+              <Text style={dynamicStyles.statLabel}>{t('profile.stats.thisMonth')}</Text>
             </View>
           </View>
 
           {/* Remaining Feature Usage */}
           <View style={styles.quotaSection}>
-            <Text style={styles.quotaSectionTitle}>Remaining uses this period</Text>
+            <Text style={styles.quotaSectionTitle}>{t('quota.upgradeForMore')}</Text>
             <View style={styles.quotaGrid}>
             {Object.values(FEATURE_TYPES).map((feature) => {
               const isLocked = requiresUpgrade(feature.id);
@@ -694,17 +697,17 @@ const ProfileScreen = () => {
                   {isComingSoon ? (
                     <View style={styles.quotaCardLockRow}>
                       <MaterialCommunityIcons name="clock-outline" size={12} color={LIGHT_THEME.text.secondary} />
-                      <Text style={styles.quotaCardLockLabel}> Coming Soon</Text>
+                      <Text style={styles.quotaCardLockLabel}> {/* TODO: add translation key for coming soon */}Coming Soon</Text>
                     </View>
                   ) : isLocked ? (
                     <View style={styles.quotaCardLockRow}>
                       <MaterialCommunityIcons name="lock-outline" size={12} color={LIGHT_THEME.text.secondary} />
-                      <Text style={styles.quotaCardLockLabel}> Premium</Text>
+                      <Text style={styles.quotaCardLockLabel}> {t('subscription.premium')}</Text>
                     </View>
                   ) : isUnlimited ? (
                     <>
                       <Text style={[styles.quotaCardCount, { color: '#27ae60' }]}>∞</Text>
-                      <Text style={styles.quotaCardReset}>Unlimited</Text>
+                      <Text style={styles.quotaCardReset}>{t('quota.unlimited')}</Text>
                     </>
                   ) : (
                     <>
@@ -722,7 +725,7 @@ const ProfileScreen = () => {
                         />
                       </View>
                       <Text style={styles.quotaCardReset}>
-                        {timeLeft ? `Resets in ${timeLeft}` : `Per ${feature.period}`}
+                        {timeLeft ? `Resets in ${timeLeft}` : `Per ${feature.period}`}{/* TODO: add translation keys for quota reset/period labels */}
                       </Text>
                     </>
                   )}
@@ -736,13 +739,13 @@ const ProfileScreen = () => {
         {/* Style Preferences Section */}
         <View style={dynamicStyles.section}>
           <View style={styles.stylePrefsHeader}>
-            <Text style={dynamicStyles.sectionTitle}>Style Preferences</Text>
+            <Text style={dynamicStyles.sectionTitle}>{t('profile.stylePreferences')}</Text>
             {stylePrefsSaving && (
               <ActivityIndicator size="small" color={theme.primary} style={styles.stylePrefsSpinner} />
             )}
           </View>
           <Text style={dynamicStyles.sectionSubtitle}>
-            Select the styles you prefer to improve your recommendations
+            {t('profile.stylePreferences')}
           </Text>
 
           {stylePrefsLoading ? (
@@ -767,7 +770,7 @@ const ProfileScreen = () => {
                         isSelected && dynamicStyles.stylePreferenceTextSelected,
                       ]}
                     >
-                      {style.charAt(0).toUpperCase() + style.slice(1)}
+                      {t(`profile.styleOptions.${style}`)}
                     </Text>
                   </TouchableOpacity>
                 );
@@ -778,10 +781,10 @@ const ProfileScreen = () => {
         
         {/* Settings Section */}
         <View style={dynamicStyles.section}>
-          <Text style={dynamicStyles.sectionTitle}>Settings</Text>
-          
+          <Text style={dynamicStyles.sectionTitle}>{t('profile.accountSection')}</Text>
+
           <View style={dynamicStyles.settingItem}>
-            <Text style={dynamicStyles.settingLabel}>Push Notifications</Text>
+            <Text style={dynamicStyles.settingLabel}>{t('profile.notifications')}</Text>
             <Switch
               trackColor={{ false: theme.lightGray, true: theme.primary }}
               thumbColor={theme.white}
@@ -791,39 +794,44 @@ const ProfileScreen = () => {
             />
           </View>
           
-          <TouchableOpacity 
+          <View style={dynamicStyles.settingItem}>
+            <Text style={dynamicStyles.settingLabel}>{t('profile.language')}</Text>
+            <LanguagePicker />
+          </View>
+
+          <TouchableOpacity
             style={dynamicStyles.settingButton}
             onPress={() => navigation.getParent()?.navigate(SCREENS.CHANGE_PASSWORD)}
           >
-            <Text style={dynamicStyles.settingButtonText}>Change Password</Text>
+            <Text style={dynamicStyles.settingButtonText}>{t('profile.changePassword')}</Text>
           </TouchableOpacity>
           
           <TouchableOpacity 
             style={dynamicStyles.settingButton}
             onPress={() => navigation.getParent()?.navigate(SCREENS.PRIVACY_POLICY)}
           >
-            <Text style={dynamicStyles.settingButtonText}>Privacy Policy</Text>
+            <Text style={dynamicStyles.settingButtonText}>{t('legal.privacyPolicy')}</Text>
           </TouchableOpacity>
           
           <TouchableOpacity
             style={dynamicStyles.settingButton}
             onPress={() => navigation.getParent()?.navigate(SCREENS.TERMS_OF_SERVICE)}
           >
-            <Text style={dynamicStyles.settingButtonText}>Terms of Service</Text>
+            <Text style={dynamicStyles.settingButtonText}>{t('legal.termsOfService')}</Text>
           </TouchableOpacity>
 
           <TouchableOpacity
             style={dynamicStyles.settingButton}
             onPress={handleExportData}
           >
-            <Text style={dynamicStyles.settingButtonText}>Export My Data</Text>
+            <Text style={dynamicStyles.settingButtonText}>{/* TODO: add translation key for export data */}Export My Data</Text>
           </TouchableOpacity>
 
           <TouchableOpacity
             style={[dynamicStyles.settingButton, { borderBottomWidth: 0 }]}
             onPress={handleDeleteAccount}
           >
-            <Text style={[dynamicStyles.settingButtonText, { color: '#FF3B30' }]}>Delete Account</Text>
+            <Text style={[dynamicStyles.settingButtonText, { color: '#FF3B30' }]}>{/* TODO: add translation key for delete account */}Delete Account</Text>
           </TouchableOpacity>
         </View>
         
@@ -833,7 +841,7 @@ const ProfileScreen = () => {
           onPress={handleLogout}
         >
           <LogoutIcon size={20} color={theme.white} style={styles.logoutIcon} />
-          <Text style={styles.logoutButtonText}>Log Out</Text>
+          <Text style={styles.logoutButtonText}>{t('profile.logout')}</Text>
         </TouchableOpacity>
       </ScrollView>
 
@@ -850,7 +858,7 @@ const ProfileScreen = () => {
         />
         <View style={styles.emojiPickerSheet}>
           <View style={styles.emojiPickerHandle} />
-          <Text style={styles.emojiPickerTitle}>Choose your avatar</Text>
+          <Text style={styles.emojiPickerTitle}>Choose your avatar{/* TODO: add translation key for avatar picker title */}</Text>
           <FlatList
             data={AVATAR_EMOJIS}
             keyExtractor={(item) => item}

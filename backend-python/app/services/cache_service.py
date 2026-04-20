@@ -446,7 +446,7 @@ class CacheKeys:
     COLOR_PALETTE = "wardrobe:colors:{user_id}"
     
     # AI analysis caching
-    AI_ANALYSIS_RESULT = "ai:analysis:{image_hash}"
+    AI_ANALYSIS_RESULT = "ai:analysis:{image_hash}:{language}"
     AI_PROCESSING_STATUS = "ai:status:{outfit_id}"
     
     # System caches
@@ -466,8 +466,8 @@ class CacheKeys:
         return CacheKeys.OUTFIT_ANALYSIS.format(outfit_id=outfit_id)
     
     @staticmethod
-    def ai_analysis_result(image_hash: str) -> str:
-        return CacheKeys.AI_ANALYSIS_RESULT.format(image_hash=image_hash)
+    def ai_analysis_result(image_hash: str, language: str = "en") -> str:
+        return f"ai:analysis:{image_hash}:{language}"
     
     @staticmethod
     def wardrobe_items(user_id: int, filters_hash: str) -> str:

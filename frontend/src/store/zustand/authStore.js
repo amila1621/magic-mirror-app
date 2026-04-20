@@ -4,6 +4,7 @@ import secureZustandStorage from '../../utils/secureZustandStorage';
 import Logger from '../../utils/logger';
 import useQuotaStore from './quotaStore';
 import Purchases from 'react-native-purchases';
+import i18n from '../../i18n';
 
 // Create auth store with persistence
 const useAuthStore = create(
@@ -16,6 +17,7 @@ const useAuthStore = create(
       refreshToken: null,
       isLoading: false,
       error: null,
+      language: 'en',
 
       // Actions
       loginStart: () => set({ isLoading: true, error: null }),
@@ -143,6 +145,11 @@ const useAuthStore = create(
             : state.user
         }));
         useQuotaStore.getState().updateSubscriptionTier(tier);
+      },
+
+      setLanguage: (lang) => {
+        i18n.changeLanguage(lang);
+        set({ language: lang });
       },
 
       setToken: (newToken) => set({ token: newToken }),

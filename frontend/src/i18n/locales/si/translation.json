@@ -1,0 +1,424 @@
+{
+  "common": {
+    "error": "දෝෂය",
+    "loading": "පූරණය වෙමින්...",
+    "cancel": "අවලංගු කරන්න",
+    "save": "සුරකින්න",
+    "ok": "හරි",
+    "retry": "නැවත උත්සාහ කරන්න",
+    "back": "ආපසු",
+    "close": "වසන්න",
+    "done": "සම්පූර්ණයි",
+    "upgrade": "උසස් කරන්න",
+    "learnMore": "තව දැනගන්න",
+    "saving": "සුරකිමින්…",
+    "sharing": "බෙදාගනිමින්…",
+    "or": "හෝ",
+    "yes": "ඔව්",
+    "no": "නැහැ"
+  },
+  "auth": {
+    "appName": "මැජික් කැඩපත",
+    "tagline": "ඔවුන් අතර වඩාත්ම සුන්දරය කවුද?",
+    "slogan": "ඔබේ AI ශෛලී විශ්ලේෂණය",
+    "splashSubtitle": "ඔබේ පෞද්ගලික ෆැෂන් නිර්මාණකරු",
+    "welcomeBack": "නැවත සාදරයෙන් පිළිගනිමු!",
+    "signInToContinue": "දිගටම යාමට පිවිසෙන්න",
+    "emailLabel": "විද්‍යුත් තැපෑල",
+    "emailPlaceholder": "ඔබේ විද්‍යුත් තැපෑල ඇතුළු කරන්න",
+    "passwordLabel": "මුරපදය",
+    "passwordPlaceholder": "ඔබේ මුරපදය ඇතුළු කරන්න",
+    "showPassword": "මුරපදය පෙන්වන්න",
+    "hidePassword": "මුරපදය සඟවන්න",
+    "forgotPasswordLink": "මුරපදය අමතකද?",
+    "loginButton": "පිවිසෙන්න",
+    "googleSignIn": "Google සමඟ ඉදිරියට යන්න",
+    "googleSignInLoading": "Google පිවිසීම පූරණය වෙමින්",
+    "noAccount": "ගිණුමක් නැද්ද?",
+    "signUp": "ලියාපදිංචි වන්න",
+    "errors": {
+      "emptyFields": "කරුණාකර විද්‍යුත් තැපෑල සහ මුරපදය දෙකම ඇතුළු කරන්න",
+      "invalidEmail": "කරුණාකර වලංගු විද්‍යුත් තැපැල් ලිපිනයක් ඇතුළු කරන්න",
+      "loginFailed": "පිවිසීම අසාර්ථකයි",
+      "googleFailed": "Google පිවිසීම අසාර්ථකයි",
+      "googleNoToken": "සත්‍යාපන ටෝකනයක් ලැබුණේ නැත. කරුණාකර නැවත උත්සාහ කරන්න.",
+      "genericError": "දෝෂයක් ඇතිවිය. කරුණාකර නැවත උත්සාහ කරන්න."
+    },
+    "register": {
+      "title": "ගිණුම සාදන්න",
+      "subtitle": "පෞද්ගලිකරණය කළ ඇඳුම් නිර්දේශ ලබා ගැනීමට Fashion Insight හා සම්බන්ධ වන්න",
+      "nameLabel": "සම්පූර්ණ නම",
+      "namePlaceholder": "ඔබේ සම්පූර්ණ නම ඇතුළු කරන්න",
+      "emailLabel": "විද්‍යුත් තැපෑල",
+      "emailPlaceholder": "ඔබේ විද්‍යුත් තැපෑල ඇතුළු කරන්න",
+      "passwordLabel": "මුරපදය",
+      "passwordPlaceholder": "මුරපදයක් සාදන්න",
+      "confirmPasswordLabel": "මුරපදය තහවුරු කරන්න",
+      "confirmPasswordPlaceholder": "ඔබේ මුරපදය තහවුරු කරන්න",
+      "showConfirmPassword": "තහවුරු කිරීමේ මුරපදය පෙන්වන්න",
+      "hideConfirmPassword": "තහවුරු කිරීමේ මුරපදය සඟවන්න",
+      "genderLabel": "ලිංගභේදය",
+      "genderMale": "පිරිමි",
+      "genderFemale": "ගැහැණු",
+      "genderOther": "වෙනත්",
+      "genderPreferNot": "නොකීමට කැමතියි",
+      "registerButton": "ගිණුම සාදන්න",
+      "haveAccount": "දැනටමත් ගිණුමක් තිබේද?",
+      "signIn": "පිවිසෙන්න",
+      "termsPrefix": "ගිණුමක් සෑදීමෙන් ඔබ අපගේ ",
+      "termsLink": "සේවා නියම",
+      "termsAnd": " සහ ",
+      "privacyLink": "පෞද්ගලිකත්ව ප්‍රතිපත්තිය",
+      "passwordStrengthWeak": "දුර්වල",
+      "passwordStrengthMedium": "මධ්‍යම",
+      "passwordStrengthStrong": "ශක්තිමත්",
+      "passwordStrengthLabel": "මුරපද ශක්තිය: ",
+      "errors": {
+        "fillAllFields": "කරුණාකර අවශ්‍ය සියලු ක්ෂේත්‍ර පුරවන්න",
+        "networkError": "ජාල දෝෂය. කරුණාකර ඔබේ අන්තර්ජාල සම්බන්ධතාව පරීක්ෂා කර නැවත උත්සාහ කරන්න.",
+        "registrationFailed": "ලියාපදිංචිය අසාර්ථකයි",
+        "validationError": "වලිදාකරණ දෝෂය",
+        "fixErrors": "කරුණාකර පහත දෝෂ නිරාකරණය කර නැවත උත්සාහ කරන්න"
+      }
+    },
+    "forgotPassword": {
+      "title": "මුරපදය අමතකයි",
+      "instructions": "ඔබේ විද්‍යුත් තැපැල් ලිපිනය ඇතුළු කරන්න, ඔබේ මුරපදය යළි සකස් කිරීමට සබැඳියක් යවන්නෙමු.",
+      "sendButton": "යළි සකස් කිරීමේ සබැඳිය යවන්න",
+      "backToLogin": "ලොගිනයට ආපසු"
+    },
+    "resetPassword": {
+      "title": "මුරපදය යළි සකස් කරන්න",
+      "newPasswordLabel": "නව මුරපදය",
+      "confirmPasswordLabel": "මුරපදය තහවුරු කරන්න",
+      "resetButton": "මුරපදය යළි සකස් කරන්න"
+    },
+    "emailVerification": {
+      "title": "ඔබේ විද්‍යුත් තැපෑල තහවුරු කරන්න",
+      "instructions": "ඔබේ විද්‍යුත් තැපෑලට සත්‍යාපන සබැඳියක් යැව්වෙමු. කරුණාකර ඔබේ ලිපිත් පෙට්ටිය පරීක්ෂා කරන්න.",
+      "resendButton": "විද්‍යුත් තැපෑල නැවත යවන්න",
+      "backToLogin": "ලොගිනයට ආපසු"
+    }
+  },
+  "validation": {
+    "nameRequired": "නම අවශ්‍යයි",
+    "nameTooShort": "නම අවම වශයෙන් අක්ෂර 2ක් විය යුතුය",
+    "nameTooLong": "නම අක්ෂර 50ට අඩු විය යුතුය",
+    "nameInvalidChars": "නමෙහි අකුරු, හිස්තැන්, හයිෆන් සහ ඇෙපොස්ෙට්‍රොෆිස් පමණක් අඩංගු විය හැකිය",
+    "emailRequired": "විද්‍යුත් තැපෑල අවශ්‍යයි",
+    "emailTooLong": "විද්‍යුත් තැපෑල දිග වැඩියි",
+    "emailInvalid": "කරුණාකර වලංගු විද්‍යුත් තැපැල් ලිපිනයක් ඇතුළු කරන්න",
+    "passwordRequired": "මුරපදය අවශ්‍යයි",
+    "passwordTooShort": "මුරපදය අවම වශයෙන් අක්ෂර 8ක් විය යුතුය",
+    "passwordTooLong": "මුරපදය අක්ෂර 100ට අඩු විය යුතුය",
+    "passwordNoLower": "මුරපදයේ අවම වශයෙන් කුඩා අකුරක් එකක් තිබිය යුතුය",
+    "passwordNoUpper": "මුරපදයේ අවම වශයෙන් විශාල අකුරක් එකක් තිබිය යුතුය",
+    "passwordNoNumber": "මුරපදයේ අවම වශයෙන් ඉලක්කමක් එකක් තිබිය යුතුය",
+    "confirmPasswordRequired": "කරුණාකර ඔබේ මුරපදය තහවුරු කරන්න",
+    "passwordsMismatch": "මුරපද ගැළපෙන්නේ නැත",
+    "genderRequired": "කරුණාකර ලිංගභේදය තෝරන්න",
+    "genderInvalid": "කරුණාකර වලංගු ලිංගභේදයක් තෝරන්න"
+  },
+  "camera": {
+    "saveToCameraRollTitle": "කැමරා රෝල් හි සුරකිනවාද?",
+    "saveToCameraRollBody": "Magic Mirror ඔබේ ඇඳුම් ඡායාරූප ඔබේ කැමරා රෝල් හි සුරකිය හැකිය. ඔබ යෙදුම නැවත ස්ථාපනය කළද ඒවා දිස්වේ.",
+    "noThanks": "එපා, ස්තූතියි",
+    "yesSavePhotos": "ඔව්, ඡායාරූප සුරකින්න",
+    "preview": {
+      "title": "පෙරදසුන",
+      "noPhotoAvailable": "ඡායාරූපයක් නොමැත",
+      "occasionTitle": "අවස්ථාව",
+      "occasionSubtitle": "වඩා නිවැරදි විශ්ලේෂණයක් සඳහා අවස්ථාව තෝරන්න",
+      "casual": "සෙල්ලම්",
+      "business": "ව්‍යාපාර",
+      "formal": "විධිමත්",
+      "athletic": "ක්‍රීඩා",
+      "analyzeButton": "ඇඳුම විශ්ලේෂණය කරන්න",
+      "quickScoreButton": "ඉක්මන් ලකුණු",
+      "talkToMirrorButton": "කැඩපතෙන් අහන්න",
+      "retakeButton": "ඡායාරූපය නැවත ගන්න",
+      "analyzing": "ඔබේ ඇඳුම විශ්ලේෂණය කෙරෙමින්...",
+      "analyzingSubtext": "AI ශෛලිය, වර්ණ සහ රටා හඳුනාගනිමින්",
+      "progressComplete": "% සම්පූර්ණයි"
+    },
+    "errors": {
+      "noPhoto": "විශ්ලේෂණය සඳහා ඡායාරූපයක් නොමැත",
+      "authRequired": "සත්‍යාපනය අවශ්‍යයි",
+      "loginToAnalyze": "ඇඳුම් විශ්ලේෂණය කිරීමට කරුණාකර ලොගින් වන්න.",
+      "loginToQuickScore": "ඉක්මන් ලකුණු භාවිතා කිරීමට කරුණාකර ලොගින් වන්න.",
+      "loginToChat": "Maya සමඟ කතා කිරීමට කරුණාකර ලොගින් වන්න.",
+      "analysisFailed": "විශ්ලේෂණය අසාර්ථකයි",
+      "analysisFailedBody": "ඇඳුම විශ්ලේෂණය කළ නොහැකිවිය. ඔබේ රූපයේ දෘශ්‍යමාන ඇඳුම් ඇති බවට සහතික වී නැවත උත්සාහ කරන්න.",
+      "chatLoadFailed": "චැට් සඳහා ඡායාරූපය පූරණය කළ නොහැකිවිය. කරුණාකර නැවත උත්සාහ කරන්න.",
+      "logIn": "ලොගින් වන්න"
+    }
+  },
+  "analysis": {
+    "quickScore": {
+      "title": "ඉක්මන් ලකුණු",
+      "featureName": "ඉක්මන් ලකුණු",
+      "scoring": "ඔබේ ඇඳුම ලකුණු ගනිමින්...",
+      "overallScore": "සමස්ත ලකුණු",
+      "outOf10": "/ 10",
+      "betterThan": "ඇඳුම්වලින් {{percentile}}% ට වඩා හොඳයි",
+      "breakdown": "විස්තර",
+      "colorHarmony": "වර්ණ සාරාංශය",
+      "styleMatch": "ශෛලී ගැළපීම",
+      "fitProportion": "ගැළපීම සහ සමානුපාතය",
+      "detectedItems": "හඳුනාගත් අයිතම ({{count}})",
+      "quickTips": "ඉක්මන් ඉඟි",
+      "saveToLookbook": "Lookbook හි සුරකින්න",
+      "saved": "සුරැකුණා!",
+      "savedBody": "ඇඳුම ඔබේ lookbook හි එකතු කරන ලදී.",
+      "viewLookbook": "Lookbook බලන්න",
+      "errors": {
+        "analysisFailed": "විශ්ලේෂණය අසාර්ථකයි. ඔබේ සම්බන්ධතාව පරීක්ෂා කර නැවත උත්සාහ කරන්න.",
+        "saveFailed": "Lookbook හි සුරකිය නොහැකිවිය. කරුණාකර නැවත උත්සාහ කරන්න."
+      }
+    },
+    "detailed": {
+      "title": "සවිස්තරාත්මක විශ්ලේෂණය",
+      "featureName": "සවිස්තරාත්මක විශ්ලේෂණය",
+      "loading": "ඔබේ ඇඳුම සවිස්තරාත්මකව විශ්ලේෂණය කෙරෙමින්...",
+      "save": "සුරකින්න",
+      "share": "බෙදාගන්න",
+      "styleBreakdown": "ශෛලී විස්තරය",
+      "fitProportion": "ගැළපීම සහ සමානුපාතය",
+      "trendAlignment": "ප්‍රවණතා ගැළපීම",
+      "fashionForward": "ෆැෂන් ෆොවර්ඩ්",
+      "timelessness": "කාලීන නොවීම",
+      "saved": "සුරැකුණා!",
+      "savedBody": "ඇඳුම ඔබේ lookbook හි එකතු කරන ලදී.",
+      "viewLookbook": "Lookbook බලන්න",
+      "errors": {
+        "analysisFailed": "විශ්ලේෂණය අසාර්ථකයි",
+        "somethingWrong": "යමක් වැරදී ගියා. කරුණාකර නැවත උත්සාහ කරන්න.",
+        "unavailable": "විශ්ලේෂණය ලබා ගත නොහැක",
+        "aiUnavailable": "AI සේවාවට මෙම ඇඳුම විශ්ලේෂණය කළ නොහැකිවිය. කරුණාකර නැවත උත්සාහ කරන්න.",
+        "saveFailed": "Lookbook හි සුරකිය නොහැකිවිය. කරුණාකර නැවත උත්සාහ කරන්න."
+      }
+    },
+    "errors": {
+      "noOutfitDetected": "මෙම ඡායාරූපයේ ඇඳුමක් හඳුනාගත නොහැකිවිය",
+      "analysisFailed": "විශ්ලේෂණය අසාර්ථකයි. කරුණාකර නැවත උත්සාහ කරන්න.",
+      "networkError": "ජාල දෝෂය. ඔබේ සම්බන්ධතාව පරීක්ෂා කරන්න."
+    }
+  },
+  "chat": {
+    "title": "කැඩපතෙන් කතා කරන්න",
+    "placeholder": "ඔබේ ඇඳුම ගැන කැඩපතෙන් ඕනෑ දෙයක් අහන්න...",
+    "send": "යවන්න",
+    "typing": "කැඩපත සිතනවා...",
+    "suggestions": {
+      "colorChoices": "ඔබ මගේ වර්ණ තෝරාගැනීම ගැන කුමක් සිතනවාද?",
+      "styleDifferently": "ඔබ මෙය වෙනස් ලෙස ශෛලි ගන්නේ කෙසේද?",
+      "accessories": "මෙම ලුකය සම්පූර්ණ කිරීමට කෙරීම් ගත හැකිද?",
+      "occasions": "මෙම ඇඳුම ගැළපෙන හොඳම අවස්ථා මොනවාද?"
+    },
+    "errors": {
+      "unavailable": "කැඩපත දැන් ලබා ගත නොහැක. කරුණාකර නැවත උත්සාහ කරන්න.",
+      "quotaExceeded": "දෛනික චැට් සීමාව කෙළවර. අසීමිත චැට් සඳහා premium ලෙස උසස් කරන්න."
+    }
+  },
+  "home": {
+    "greeting": "හෙලෝ, {{name}}",
+    "recentOutfits": "මෑත ඇඳුම්",
+    "styleInspiration": "ශෛලී ආශ්වාදය",
+    "quickActions": "ඉක්මන් ක්‍රියා",
+    "analyzeOutfit": "ඇඳුම විශ්ලේෂණය කරන්න",
+    "viewLookbook": "Lookbook බලන්න",
+    "exploreStyles": "ශෛලි ගවේෂණය කරන්න",
+    "noOutfitsYet": "ඇඳුම් නොමැත",
+    "startAnalyzing": "ආරම්භ කිරීමට ඡායාරූපයක් ගන්න",
+    "colorTrends": "වර්ණ ප්‍රවණතා",
+    "styleCategories": {
+      "minimalist": "මිනිමලිස්ට්",
+      "bohemian": "බොහේමියන්",
+      "streetwear": "ස්ට්‍රීට්වෙයාර්",
+      "classic": "සම්භාව්‍ය",
+      "preppy": "ප්‍රෙපි",
+      "vintage": "විංටේජ්",
+      "athleisure": "ඇත්ලෙෂර්",
+      "casualChic": "කැෂුවල් චික්",
+      "glam": "ග්ලෑම්",
+      "edgy": "එජ්ජි"
+    }
+  },
+  "profile": {
+    "title": "පැතිකඩ",
+    "accountSection": "ගිණුම",
+    "nameLabel": "නම",
+    "emailLabel": "විද්‍යුත් තැපෑල",
+    "subscriptionLabel": "දායකත්වය",
+    "stylePreferences": "ශෛලී මනාප",
+    "notifications": "දැනුම්දීම්",
+    "darkMode": "අඳුරු මාදිලිය",
+    "language": "භාෂාව",
+    "logout": "ලොගවිට් වන්න",
+    "logoutConfirm": "ඔබ ලොගවිට් වීමට කැමතිද?",
+    "changePassword": "මුරපදය වෙනස් කරන්න",
+    "stats": {
+      "outfitsAnalyzed": "විශ්ලේෂණය කළ ඇඳුම්",
+      "savedOutfits": "සුරැකූ ඇඳුම්",
+      "thisMonth": "මෙම මාසයේ"
+    },
+    "styleOptions": {
+      "casual": "සෙල්ලම්",
+      "formal": "විධිමත්",
+      "minimalist": "මිනිමලිස්ට්",
+      "bohemian": "බොහේමියන්",
+      "streetwear": "ස්ට්‍රීට්වෙයාර්",
+      "athletic": "ක්‍රීඩා",
+      "preppy": "ප්‍රෙපි",
+      "vintage": "විංටේජ්",
+      "business": "ව්‍යාපාර",
+      "romantic": "රොමෑන්ටික්",
+      "edgy": "එජ්ජි",
+      "classic": "සම්භාව්‍ය"
+    }
+  },
+  "subscription": {
+    "title": "ප්‍රිමියම්",
+    "upgradeToPremium": "ප්‍රිමියම් ලෙස උසස් කරන්න",
+    "alreadyPremium": "ඔබ දැනටමත් ප්‍රිමියම්!",
+    "monthly": "මාසික",
+    "yearly": "වාර්ෂික",
+    "perMonth": "/ මාසයකට",
+    "perYear": "/ වසරකට",
+    "discount": "{{percent}} ඉතිරි කරන්න",
+    "subscribeButton": "දැන් දායක වන්න",
+    "manageSubscription": "දායකත්වය කළමනාකරණය",
+    "free": "නොමිලේ",
+    "premium": "ප්‍රිමියම්",
+    "features": {
+      "unlimitedQuickScore": "අසීමිත ඉක්මන් ලකුණු",
+      "unlimitedQuickScoreDesc": "දෛනික සීමා නොමැතිව ක්ෂණික ඇඳුම් ශ්‍රේණිගත කිරීම් ලබා ගන්න",
+      "unlimitedDetailed": "අසීමිත සවිස්තරාත්මක විශ්ලේෂණය",
+      "unlimitedDetailedDesc": "සම්පූර්ණ AI ස්ටයිලිස්ට් විස්තර — වර්ණය, ගැළපීම, අවස්ථාව — ඔබට අවශ්‍ය තරම්",
+      "talkToMirror": "කැඩපතෙන් කතා කරන්න",
+      "talkToMirrorDesc": "ඕනෑ ඇඳුමක් ගැන, ඕනෑ වේලාවක ඔබේ AI ස්ටයිලිස්ට් සමඟ චැට් කරන්න",
+      "personalized": "පෞද්ගලිකරණය කළ ශෛලී නිර්දේශ",
+      "personalizedDesc": "ඔබේ ශෛලී මනාපවලට අනුකූල නිර්දේශ ලබා ගන්න",
+      "adFree": "දැන්වීම් රහිත අත්දැකීම",
+      "adFreeDesc": "දැන්වීම් නොමැතිව යෙදුම භාවිත කරන්න"
+    },
+    "errors": {
+      "notAvailable": "දායකත්ව නිෂ්පාදන තවම ලබා ගත නොහැක. කරුණාකර පසුව නැවත උත්සාහ කරන්න.",
+      "purchaseFailed": "මිලදී ගැනීම අසාර්ථකයි"
+    }
+  },
+  "wardrobe": {
+    "title": "ඇඳුම් ඇදිරිය",
+    "empty": "ඔබේ ඇඳුම් ඇදිරිය හිස්",
+    "addItems": "විශ්ලේෂණය කළ ඇඳුම්වලින් අයිතම එකතු කරන්න",
+    "filters": {
+      "all": "සියල්ල",
+      "tops": "ඉහළ ඇඳුම්",
+      "bottoms": "පහළ ඇඳුම්",
+      "outerwear": "පිටත ඇඳුම්",
+      "footwear": "පාවහන්",
+      "accessories": "අලංකාර"
+    }
+  },
+  "outfit": {
+    "title": "ඇඳුම්",
+    "lookbook": "Lookbook",
+    "noOutfits": "ඇඳුම් සුරැකී නොමැත",
+    "deleteConfirm": "මෙම ඇඳුම ඉවත් කරනවාද?",
+    "details": {
+      "title": "ඇඳුම් විස්තර",
+      "score": "ලකුණු",
+      "occasion": "අවස්ථාව",
+      "share": "බෙදාගන්න",
+      "analysis": "විශ්ලේෂණය",
+      "garments": "ඇඳුම්",
+      "suggestions": "යෝජනා",
+      "occasions": "අවස්ථා"
+    }
+  },
+  "search": {
+    "title": "ශෛලී සෙවීම",
+    "placeholder": "ශෛලි, අවස්ථා සොයන්න...",
+    "outfitsPlaceholder": "ඇඳුම් සොයන්න...",
+    "noResults": "ප්‍රතිඵල හමු නොවිය",
+    "trending": "ප්‍රවණතා",
+    "clearSearch": "සෙවීම ඉවත් කරන්න",
+    "openFilters": "පෙරහන් විවෘත කරන්න",
+    "clearAllFilters": "සියලු පෙරහන් ඉවත් කරන්න",
+    "retrySearch": "නැවත සොයන්න",
+    "loadMore": "තවත් ප්‍රතිඵල පූරණය කරන්න",
+    "loadMoreButton": "තවත් පූරණය කරන්න",
+    "searching": "ඇඳුම් සොයමින්...",
+    "noRecommendations": "තවම නිර්දේශ නැත",
+    "noRecommendationsMessage": "පුද්ගලිකරණය කළ නිර්දේශ ලබා ගැනීමට ඇඳුම් ගවේෂණය ආරම්භ කරන්න!",
+    "exploreTrending": "ප්‍රවණතා ගවේෂණය කරන්න",
+    "retryRecommendations": "නිර්දේශ නැවත පූරණය කරන්න",
+    "exploreTrendingLabel": "ප්‍රවණ ඇඳුම් ගවේෂණය කරන්න"
+  },
+  "history": {
+    "title": "ඉතිහාසය",
+    "empty": "විශ්ලේෂණ ඉතිහාසයක් නොමැත"
+  },
+  "promotions": {
+    "default": {
+      "title": "ප්‍රිමියම් ලෙස උසස් කරන්න",
+      "description": "අසීමිත ඇඳුම් විශ්ලේෂණ සහ පෞද්ගලිකරණය කළ ශෛලී ඉඟි ලබා ගන්න",
+      "buttonText": "උසස් කරන්න"
+    },
+    "welcome": {
+      "title": "සාදරයෙන් පිළිගනිමු!",
+      "description": "අසීමිත විශ්ලේෂණ සහ පෞද්ගලිකරණය කළ ශෛලී ඉඟි අගුළු හැරීමට ප්‍රිමියම් ලෙස උසස් කරන්න.",
+      "buttonText": "උසස් කරන්න"
+    },
+    "summerSale": {
+      "title": "ගිම්හාන විකිණුම: ප්‍රිමියම් 30% අඩු",
+      "description": "ඔගස්තු 31 දක්වා සීමිත කාල කාල දීමනාව",
+      "buttonText": "දීමනාව ලබා ගන්න"
+    },
+    "newFeatures": {
+      "title": "නව ප්‍රිමියම් විශේෂාංග",
+      "description": "අපගේ උසස් වර්ණ ගැළපීමේ තාක්ෂණය උත්සාහ කරන්න",
+      "buttonText": "තව දැනගන්න"
+    },
+    "holidayOffer": {
+      "title": "නිවාඩු විශේෂ: 40% අඩු",
+      "description": "ප්‍රිමියම් ශෛලී අදහස් ඔබටම දෙන්න",
+      "buttonText": "දැන් ලබා ගන්න"
+    }
+  },
+  "languagePicker": {
+    "title": "භාෂාව",
+    "languages": {
+      "en": "English",
+      "zh": "中文",
+      "fi": "Suomi",
+      "fr": "Français",
+      "es": "Español",
+      "si": "සිංහල"
+    }
+  },
+  "quota": {
+    "dailyLimitReached": "දෛනික සීමාව කෙළවරයි",
+    "monthlyLimitReached": "මාසික සීමාව කෙළවරයි",
+    "upgradeForMore": "අසීමිත ප්‍රවේශය සඳහා උසස් කරන්න",
+    "usagesLeft": "අද {{count}} භාවිතයන් ඉතිරිව ඇත",
+    "unlimited": "අසීමිත"
+  },
+  "legal": {
+    "termsOfService": "සේවා නියම",
+    "privacyPolicy": "පෞද්ගලිකත්ව ප්‍රතිපත්තිය"
+  },
+  "changePassword": {
+    "title": "මුරපදය වෙනස් කරන්න",
+    "currentPassword": "වත්මන් මුරපදය",
+    "newPassword": "නව මුරපදය",
+    "confirmPassword": "නව මුරපදය තහවුරු කරන්න",
+    "saveButton": "මුරපදය සුරකින්න",
+    "success": "මුරපදය සාර්ථකව වෙනස් කරන ලදී",
+    "errors": {
+      "incorrectCurrent": "වත්මන් මුරපදය වැරදියි",
+      "mismatch": "නව මුරපද ගැළපෙන්නේ නැත",
+      "tooShort": "මුරපදය අවම වශයෙන් අක්ෂර 8ක් විය යුතුය"
+    }
+  }
+}

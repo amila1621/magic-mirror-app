@@ -1,22 +1,24 @@
 import React, { useState } from 'react';
-import { 
-  View, 
-  Text, 
-  TextInput, 
-  TouchableOpacity, 
-  StyleSheet, 
+import {
+  View,
+  Text,
+  TextInput,
+  TouchableOpacity,
+  StyleSheet,
   ScrollView,
   KeyboardAvoidingView,
   Platform,
   ActivityIndicator,
   Alert
 } from 'react-native';
+import { useTranslation } from 'react-i18next';
 import { COLORS } from '../../constants/colors';
 import { SCREENS } from '../../constants/routes';
 import { authApi } from '../../api';
 import { BackIcon } from '../../utils/MaterialIcons';
 
 const ForgotPasswordScreen = ({ navigation }) => {
+  const { t } = useTranslation();
   const [email, setEmail] = useState('');
   const [emailError, setEmailError] = useState('');
   const [touched, setTouched] = useState({ email: false });
@@ -31,9 +33,9 @@ const ForgotPasswordScreen = ({ navigation }) => {
 
   // Email validation with detailed error messages
   const validateEmail = (email) => {
-    if (!email.trim()) return 'Email is required';
-    if (email.length > 254) return 'Email is too long';
-    if (!isValidEmail(email)) return 'Please enter a valid email address';
+    if (!email.trim()) return t('validation.emailRequired');
+    if (email.length > 254) return t('validation.emailTooLong');
+    if (!isValidEmail(email)) return t('validation.emailInvalid');
     return '';
   };
 
@@ -63,15 +65,15 @@ const ForgotPasswordScreen = ({ navigation }) => {
     
     // Stop if there are validation errors
     if (emailValidationError) {
-      Alert.alert('Validation Error', 'Please enter a valid email address');
+      Alert.alert(t('common.error'), t('validation.emailInvalid'));
       return;
     }
 
     // Additional security check - sanitize input
     const sanitizedEmail = email.trim().toLowerCase();
-    
+
     if (!sanitizedEmail) {
-      Alert.alert('Error', 'Please enter your email address');
+      Alert.alert(t('common.error'), t('validation.emailRequired'));
       return;
     }
 
@@ -84,11 +86,11 @@ const ForgotPasswordScreen = ({ navigation }) => {
       
       setEmailSent(true);
       Alert.alert(
-        'Reset Email Sent', 
+        t('auth.forgotPassword.title'),
         'If an account with this email exists, you will receive password reset instructions shortly.',
         [
           {
-            text: 'OK',
+            text: t('common.ok'),
             onPress: () => navigation.navigate(SCREENS.LOGIN)
           }
         ]
@@ -101,7 +103,7 @@ const ForgotPasswordScreen = ({ navigation }) => {
         errorMessage = error.responseData.message;
       }
       
-      Alert.alert('Error', errorMessage);
+      Alert.alert(t('common.error'), errorMessage);
     } finally {
       setIsLoading(false);
     }
@@ -118,15 +120,15 @@ const ForgotPasswordScreen = ({ navigation }) => {
           <View style={styles.successIcon}>
             <Text style={styles.successIconText}>✓</Text>
           </View>
-          <Text style={styles.successTitle}>Email Sent!</Text>
+          <Text style={styles.successTitle}>{t('auth.forgotPassword.title')}</Text>
           <Text style={styles.successMessage}>
-            Check your email for password reset instructions.
+            {t('auth.forgotPassword.instructions')}
           </Text>
           <TouchableOpacity
             style={styles.backToLoginButton}
             onPress={handleBackToLogin}
           >
-            <Text style={styles.backToLoginButtonText}>Back to Login</Text>
+            <Text style={styles.backToLoginButtonText}>{t('auth.forgotPassword.backToLogin')}</Text>
           </TouchableOpacity>
         </View>
       </View>
@@ -151,26 +153,26 @@ const ForgotPasswordScreen = ({ navigation }) => {
           >
             <BackIcon size={24} color={COLORS.white} />
           </TouchableOpacity>
-          <Text style={styles.headerTitle}>Reset Password</Text>
+          <Text style={styles.headerTitle}>{t('auth.resetPassword.title')}</Text>
           <View style={styles.backButtonPlaceholder} />
         </View>
         
         <View style={styles.formContainer}>
           <View style={styles.titleContainer}>
-            <Text style={styles.title}>Forgot Password?</Text>
+            <Text style={styles.title}>{t('auth.forgotPassword.title')}</Text>
             <Text style={styles.subtitle}>
-              Enter your email address and we'll send you instructions to reset your password.
+              {t('auth.forgotPassword.instructions')}
             </Text>
           </View>
           
           <View style={styles.inputContainer}>
-            <Text style={styles.inputLabel}>Email Address</Text>
+            <Text style={styles.inputLabel}>{t('auth.emailLabel')}</Text>
             <TextInput
               style={[
                 styles.input,
                 emailError && touched.email && styles.inputError
               ]}
-              placeholder="Enter your email address"
+              placeholder={t('auth.emailPlaceholder')}
               value={email}
               onChangeText={handleEmailChange}
               onBlur={handleEmailBlur}
@@ -198,17 +200,17 @@ const ForgotPasswordScreen = ({ navigation }) => {
             {isLoading ? (
               <ActivityIndicator color={COLORS.white} size="small" />
             ) : (
-              <Text style={styles.sendButtonText}>Send Reset Instructions</Text>
+              <Text style={styles.sendButtonText}>{t('auth.forgotPassword.sendButton')}</Text>
             )}
           </TouchableOpacity>
           
           <View style={styles.loginContainer}>
-            <Text style={styles.loginText}>Remember your password? </Text>
+            <Text style={styles.loginText}>{t('auth.forgotPassword.backToLogin')} </Text>
             <TouchableOpacity
               onPress={handleBackToLogin}
               disabled={isLoading}
             >
-              <Text style={styles.loginLink}>Sign In</Text>
+              <Text style={styles.loginLink}>{t('auth.loginButton')}</Text>
             </TouchableOpacity>
           </View>
         </View>

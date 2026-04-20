@@ -9,6 +9,7 @@ import {
   TouchableOpacity,
   Alert,
 } from 'react-native';
+import { useTranslation } from 'react-i18next';
 import { captureRef } from 'react-native-view-shot';
 import RNShare from 'react-native-share';
 import outfitApi from '../../api/outfitApi';
@@ -27,6 +28,7 @@ import QuotaExceededState from '../../components/QuotaExceededState';
 import ShareCard from '../../components/ShareCard';
 
 const DetailedAnalysisScreen = ({ navigation, route }) => {
+  const { t } = useTranslation();
   const { result, imageUri, error: routeError } = route.params || {};
   const { user } = useAuthStore();
   const [saving, setSaving] = useState(false);
@@ -57,12 +59,12 @@ const DetailedAnalysisScreen = ({ navigation, route }) => {
         occasions_suited: analysis.occasions_suited || [],
         feature_type: 'detailed_analysis',
       });
-      Alert.alert('Saved!', 'Outfit added to your lookbook.', [
-        { text: 'View Lookbook', onPress: () => navigation.navigate('Lookbook') },
-        { text: 'OK', style: 'cancel' },
+      Alert.alert(t('analysis.detailed.saved'), t('analysis.detailed.savedBody'), [
+        { text: t('analysis.detailed.viewLookbook'), onPress: () => navigation.navigate('Lookbook') },
+        { text: t('common.ok'), style: 'cancel' },
       ]);
     } catch {
-      Alert.alert('Error', 'Could not save to lookbook. Please try again.');
+      Alert.alert(t('common.error'), t('analysis.detailed.errors.saveFailed'));
     } finally {
       setSaving(false);
     }
@@ -137,9 +139,9 @@ const DetailedAnalysisScreen = ({ navigation, route }) => {
     return (
       <ErrorBoundary>
         <SafeAreaView style={styles.container}>
-          <AppHeader title="Detailed Analysis" onBackPress={() => navigation.goBack()} />
+          <AppHeader title={t('analysis.detailed.title')} onBackPress={() => navigation.goBack()} />
           <QuotaExceededState
-            featureName="detailed analysis"
+            featureName={t('analysis.detailed.featureName')}
             resetDate={detail.reset_date || null}
             onUpgrade={() => navigation.navigate(SCREENS.SUBSCRIPTION)}
           />
@@ -153,12 +155,12 @@ const DetailedAnalysisScreen = ({ navigation, route }) => {
     return (
       <ErrorBoundary>
         <SafeAreaView style={styles.container}>
-          <AppHeader title="Detailed Analysis" onBackPress={() => navigation.goBack()} />
+          <AppHeader title={t('analysis.detailed.title')} onBackPress={() => navigation.goBack()} />
           <View style={styles.centered}>
             <Text style={styles.errorIcon}>⚠️</Text>
-            <Text style={styles.errorTitle}>Analysis failed</Text>
+            <Text style={styles.errorTitle}>{t('analysis.detailed.errors.analysisFailed')}</Text>
             <Text style={styles.errorSubtext}>
-              {routeError?.message || 'Something went wrong. Please try again.'}
+              {routeError?.message || t('analysis.detailed.errors.somethingWrong')}
             </Text>
           </View>
         </SafeAreaView>
@@ -195,12 +197,12 @@ const DetailedAnalysisScreen = ({ navigation, route }) => {
     return (
       <ErrorBoundary>
         <SafeAreaView style={styles.container}>
-          <AppHeader title="Detailed Analysis" onBackPress={() => navigation.goBack()} />
+          <AppHeader title={t('analysis.detailed.title')} onBackPress={() => navigation.goBack()} />
           <View style={styles.centered}>
             <Text style={styles.errorIcon}>⚠️</Text>
-            <Text style={styles.errorTitle}>Analysis unavailable</Text>
+            <Text style={styles.errorTitle}>{t('analysis.detailed.errors.unavailable')}</Text>
             <Text style={styles.errorSubtext}>
-              The AI service could not analyse this outfit. Please try again.
+              {t('analysis.detailed.errors.aiUnavailable')}
             </Text>
           </View>
         </SafeAreaView>
@@ -223,7 +225,7 @@ const DetailedAnalysisScreen = ({ navigation, route }) => {
   return (
     <ErrorBoundary>
       <SafeAreaView style={styles.container}>
-        <AppHeader title="Detailed Analysis" onBackPress={() => navigation.goBack()} />
+        <AppHeader title={t('analysis.detailed.title')} onBackPress={() => navigation.goBack()} />
 
         <ScrollView contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
 
@@ -248,7 +250,7 @@ const DetailedAnalysisScreen = ({ navigation, route }) => {
                   disabled={saving || sharing}
                 >
                   <Text style={styles.btnText}>
-                    {saving ? 'Saving…' : 'Save'}
+                    {saving ? t('common.saving') : t('analysis.detailed.save')}
                   </Text>
                 </TouchableOpacity>
                 <TouchableOpacity
@@ -257,7 +259,7 @@ const DetailedAnalysisScreen = ({ navigation, route }) => {
                   disabled={saving || sharing}
                 >
                   <Text style={styles.btnText}>
-                    {sharing ? 'Sharing…' : 'Share'}
+                    {sharing ? t('common.sharing') : t('analysis.detailed.share')}
                   </Text>
                 </TouchableOpacity>
               </View>
@@ -274,7 +276,7 @@ const DetailedAnalysisScreen = ({ navigation, route }) => {
           {/* ── Style Breakdown ── */}
           {styleBreakdown.primary_category && (
             <View style={styles.card}>
-              <Text style={styles.cardTitle}>Style Breakdown</Text>
+              <Text style={styles.cardTitle}>{t('analysis.detailed.styleBreakdown')}</Text>
               <View style={styles.categoryChip}>
                 <Text style={styles.categoryText}>{styleBreakdown.primary_category}</Text>
               </View>
@@ -309,7 +311,7 @@ const DetailedAnalysisScreen = ({ navigation, route }) => {
           {/* ── Fit & Proportion ── */}
           {fitProportion.silhouette && (
             <View style={styles.card}>
-              <Text style={styles.cardTitle}>Fit & Proportion</Text>
+              <Text style={styles.cardTitle}>{t('analysis.detailed.fitProportion')}</Text>
               <View style={styles.categoryChip}>
                 <Text style={styles.categoryText}>{fitProportion.silhouette}</Text>
               </View>
@@ -322,10 +324,10 @@ const DetailedAnalysisScreen = ({ navigation, route }) => {
           {/* ── Trend Alignment ── */}
           {(trendAlignment.fashion_forward_score || trendAlignment.longevity_score) && (
             <View style={styles.card}>
-              <Text style={styles.cardTitle}>Trend Alignment</Text>
+              <Text style={styles.cardTitle}>{t('analysis.detailed.trendAlignment')}</Text>
               {trendAlignment.fashion_forward_score != null && (
                 <ScoreProgressBar
-                  label="Fashion Forward"
+                  label={t('analysis.detailed.fashionForward')}
                   score={trendAlignment.fashion_forward_score}
                   color={COLORS.accent}
                   animated
@@ -333,7 +335,7 @@ const DetailedAnalysisScreen = ({ navigation, route }) => {
               )}
               {trendAlignment.longevity_score != null && (
                 <ScoreProgressBar
-                  label="Timelessness"
+                  label={t('analysis.detailed.timelessness')}
                   score={trendAlignment.longevity_score}
                   color={COLORS.deepTeal}
                   animated

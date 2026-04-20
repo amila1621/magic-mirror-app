@@ -23,6 +23,12 @@ router = APIRouter()
 chat_service = ChatService()
 
 
+def _get_language(request: Request) -> str:
+    raw = request.headers.get("Accept-Language", "en")
+    lang = raw.split(",")[0].split("-")[0].strip().lower()
+    return lang if lang in {"en", "zh", "fi", "fr", "es", "si"} else "en"
+
+
 class ChatDiscussRequest(BaseModel):
     outfit_id: Optional[str] = Field(None, max_length=100)
     message: str = Field(..., max_length=2000)
@@ -52,6 +58,7 @@ async def discuss_outfit(
     - Pass outfit_id for a saved/analyzed outfit (Maya gets full context from DB)
     - Pass image_base64 for a fresh photo from camera preview (no DB record needed)
     """
+    language = _get_language(request)
     quota = await feature_router._get_or_create_quota(
         db, current_user.id, FeatureType.CHAT, current_user.is_premium
     )
@@ -75,7 +82,8 @@ async def discuss_outfit(
         outfit_data=body.outfit_data,
         image_base64=body.image_base64,
         db=db,
-        current_user=current_user
+        current_user=current_user,
+        language=language
     )
 
     quota.increment_usage()
@@ -93,26 +101,32 @@ async def discuss_outfit(
 @router.get("/starter/{outfit_id}")
 async def get_conversation_starter(
     outfit_id: str,
+    request: Request,
     current_user: User = Depends(get_current_user),
     db: AsyncSession = Depends(get_db)
 ):
     """Generate a personalized opening message for a saved outfit."""
+    language = _get_language(request)
     return await chat_service.get_conversation_starter(
         outfit_id=outfit_id,
         db=db,
-        current_user=current_user
+        current_user=current_user,
+        language=language
     )
 
 
 @router.get("/suggestions/{outfit_id}")
 async def get_quick_suggestions(
     outfit_id: str,
+    request: Request,
     current_user: User = Depends(get_current_user),
     db: AsyncSession = Depends(get_db)
 ):
     """Return 4 context-aware quick suggestion chips for a saved outfit."""
+    language = _get_language(request)
     return await chat_service.get_quick_suggestions(
         outfit_id=outfit_id,
         db=db,
-        current_user=current_user
+        current_user=current_user,
+        language=language
     )

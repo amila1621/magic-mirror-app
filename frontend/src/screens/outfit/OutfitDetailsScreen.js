@@ -10,6 +10,7 @@ import {
   ActivityIndicator,
   Modal,
 } from 'react-native';
+import { useTranslation } from 'react-i18next';
 import { COLORS } from '../../constants/colors';
 import { BackIcon, HeartIcon, ShareIcon, TrendingUpIcon, ChatIcon, FullBodyIcon } from '../../utils/MaterialIcons';
 import outfitApi from '../../api/outfitApi';
@@ -23,6 +24,7 @@ import RNShare from 'react-native-share';
 import ShareCard from '../../components/ShareCard';
 
 const OutfitDetailsScreen = ({ route, navigation }) => {
+  const { t } = useTranslation();
   // Extract the outfitId from navigation params - support both 'id' and 'outfitId' for compatibility
   const { outfitId, id } = route.params || {};
   const outfitIdentifier = outfitId || id;
@@ -190,13 +192,13 @@ const OutfitDetailsScreen = ({ route, navigation }) => {
     return (
       <SafeAreaView style={styles.container}>
         <AppHeader
-          title="Outfit Details"
+          title={t('outfit.details.title')}
           onBackPress={() => navigation.goBack()}
         />
 
         <View style={styles.loadingContainer}>
           <ActivityIndicator size="large" color={COLORS.primary} />
-          <Text style={styles.loadingText}>Loading outfit details...</Text>
+          <Text style={styles.loadingText}>{t('common.loading')}</Text>
         </View>
       </SafeAreaView>
     );
@@ -206,7 +208,7 @@ const OutfitDetailsScreen = ({ route, navigation }) => {
     return (
       <SafeAreaView style={styles.container}>
        <AppHeader
-          title="Outfit Details"
+          title={t('outfit.details.title')}
           onBackPress={() => navigation.goBack()}
         />
 
@@ -217,7 +219,7 @@ const OutfitDetailsScreen = ({ route, navigation }) => {
             style={styles.retryButton}
             onPress={fetchOutfitDetails}
           >
-            <Text style={styles.retryButtonText}>Try Again</Text>
+            <Text style={styles.retryButtonText}>{t('common.retry')}</Text>
           </TouchableOpacity>
         </View>
       </SafeAreaView>
@@ -227,7 +229,7 @@ const OutfitDetailsScreen = ({ route, navigation }) => {
   return (
     <SafeAreaView style={styles.container}>
      <AppHeader
-       title="Outfit Details"
+       title={t('outfit.details.title')}
        onBackPress={() => navigation.goBack()}
      />
 

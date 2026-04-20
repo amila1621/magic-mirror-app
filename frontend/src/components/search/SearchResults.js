@@ -1,4 +1,5 @@
 import React, { useState, useCallback, useMemo } from 'react';
+import { useTranslation } from 'react-i18next';
 import {
   View,
   Text,
@@ -38,6 +39,7 @@ const SearchResults = ({
   style,
   testID = 'search-results'
 }) => {
+  const { t } = useTranslation();
   const [selectedItems, setSelectedItems] = useState(new Set());
   const [imageErrors, setImageErrors] = useState(new Set());
 
@@ -237,7 +239,7 @@ const SearchResults = ({
             style={styles.retryButton}
             onPress={onRefresh}
             accessibilityRole={ACCESSIBILITY_ROLES.BUTTON}
-            accessibilityLabel="Retry search"
+            accessibilityLabel={t('search.retrySearch')}
           >
             <Text style={styles.retryButtonText}>Try Again</Text>
           </TouchableOpacity>
@@ -263,9 +265,9 @@ const SearchResults = ({
         style={styles.loadMoreButton}
         onPress={onLoadMore}
         accessibilityRole={ACCESSIBILITY_ROLES.BUTTON}
-        accessibilityLabel="Load more results"
+        accessibilityLabel={t('search.loadMore')}
       >
-        <Text style={styles.loadMoreText}>Load More</Text>
+        <Text style={styles.loadMoreText}>{t('search.loadMoreButton')}</Text>
         <Icon name="chevron-down" size={20} color={COLORS.primary} />
       </TouchableOpacity>
     );
