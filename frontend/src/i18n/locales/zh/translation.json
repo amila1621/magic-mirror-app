@@ -46,7 +46,7 @@
     },
     "register": {
       "title": "创建账户",
-      "subtitle": "加入Fashion Insight，获取个性化穿搭建议",
+      "subtitle": "加入Magic Mirror，获取个性化穿搭建议",
       "nameLabel": "全名",
       "namePlaceholder": "请输入您的全名",
       "emailLabel": "电子邮件",
@@ -120,6 +120,17 @@
     "genderInvalid": "请选择有效的性别选项"
   },
   "camera": {
+    "permissions": {
+      "initializingTitle": "正在初始化相机",
+      "initializingText": "请稍候，正在准备相机...",
+      "accessRequiredTitle": "需要相机访问权限",
+      "accessRequiredText": "Magic Mirror 需要访问您的相机以分析您的穿搭并提供风格建议。",
+      "privacyNote": "您的照片将保持私密，仅用于穿搭分析。",
+      "allowButton": "允许相机访问",
+      "galleryPermissionDenied": "请允许访问您的照片库以选择图片",
+      "takePictureFailed": "拍照失败",
+      "galleryPickFailed": "从相册选择图片失败"
+    },
     "saveToCameraRollTitle": "保存到相机胶卷？",
     "saveToCameraRollBody": "魔镜可以将您的穿搭照片保存到相机胶卷，即使重新安装应用也能查看。",
     "noThanks": "不用了",
@@ -224,6 +235,27 @@
     "greeting": "您好，{{name}}",
     "recentOutfits": "近期穿搭",
     "styleInspiration": "风格灵感",
+    "dailyTips": [
+      "为你想要拥有的一天穿着打扮。",
+      "自信是你最好的配饰。",
+      "一件亮眼单品可以改变整体造型。",
+      "版型比品牌更重要。",
+      "以中性色为基础，用色彩点缀。",
+      "一双好鞋让任何造型都显得用心。",
+      "少即是多——出门前做减法。",
+      "在基础款上投入，用流行玩出趣味。",
+      "穿让你感到强大的东西。",
+      "当颜色保持中性时，质感增添深度。",
+      "一件剪裁合身的经典款永远胜过凌乱的潮流。",
+      "你的穿着在你开口之前就已定下基调。",
+      "混搭高价与平价——没人能看出区别。",
+      "了解你的色彩搭配，在其中穿着。",
+      "量身定制是优雅风格的秘密武器。"
+    ],
+    "privacyBanner": {
+      "title": "我们尊重并保护您的隐私",
+      "line1": "您的照片保留在您的设备上。没有图片存储在远程服务器上"
+    },
     "quickActions": "快捷操作",
     "analyzeOutfit": "分析穿搭",
     "viewLookbook": "查看穿搭册",
@@ -241,7 +273,11 @@
       "athleisure": "运动休闲",
       "casualChic": "休闲时尚",
       "glam": "魅力",
-      "edgy": "前卫"
+      "edgy": "前卫",
+      "hanfu": "汉服",
+      "shanghaiChic": "上海时髦",
+      "chinaStreet": "中国街头风",
+      "guochao": "国潮"
     }
   },
   "profile": {
@@ -394,7 +430,9 @@
       "fi": "Suomi",
       "fr": "Français",
       "es": "Español",
-      "si": "සිංහල"
+      "si": "සිංහල",
+      "ja": "日本語",
+      "ko": "한국어"
     }
   },
   "quota": {

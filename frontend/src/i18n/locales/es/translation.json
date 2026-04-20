@@ -46,7 +46,7 @@
     },
     "register": {
       "title": "Crear cuenta",
-      "subtitle": "Únete a Fashion Insight para obtener recomendaciones de outfits personalizadas",
+      "subtitle": "Únete a Magic Mirror para obtener recomendaciones de outfits personalizadas",
       "nameLabel": "Nombre completo",
       "namePlaceholder": "Ingresa tu nombre completo",
       "emailLabel": "Correo electrónico",
@@ -120,6 +120,17 @@
     "genderInvalid": "Por favor selecciona una opción de género válida"
   },
   "camera": {
+    "permissions": {
+      "initializingTitle": "Iniciando cámara",
+      "initializingText": "Por favor espera mientras preparamos la cámara...",
+      "accessRequiredTitle": "Acceso a la cámara requerido",
+      "accessRequiredText": "Magic Mirror necesita acceso a tu cámara para analizar tus outfits y darte recomendaciones de estilo.",
+      "privacyNote": "Tus fotos son privadas y solo se usarán para el análisis de outfits.",
+      "allowButton": "Permitir acceso a la cámara",
+      "galleryPermissionDenied": "Por favor permite el acceso a tu biblioteca de fotos para seleccionar imágenes",
+      "takePictureFailed": "Error al tomar la foto",
+      "galleryPickFailed": "Error al seleccionar imagen de la galería"
+    },
     "saveToCameraRollTitle": "¿Guardar en el carrete?",
     "saveToCameraRollBody": "Espejo Mágico puede guardar tus fotos de outfits en tu carrete. Se mantendrán visibles incluso si reinstalaras la app.",
     "noThanks": "No, gracias",
@@ -224,6 +235,27 @@
     "greeting": "Hola, {{name}}",
     "recentOutfits": "Outfits recientes",
     "styleInspiration": "Inspiración de estilo",
+    "dailyTips": [
+      "Vístete para el día que quieres tener.",
+      "La confianza es tu mejor accesorio.",
+      "Una pieza llamativa puede transformar cualquier outfit.",
+      "El ajuste importa más que la marca.",
+      "Construye con neutros, accentúa con color.",
+      "Un buen calzado hace cualquier look intencional.",
+      "Menos es más — edita antes de salir.",
+      "Invierte en básicos, juega con tendencias.",
+      "Usa lo que te haga sentir poderoso.",
+      "La textura añade profundidad cuando el color es neutro.",
+      "Un clásico bien ajustado siempre supera lo trendy.",
+      "Tu outfit habla antes de que tú lo hagas.",
+      "Mezcla lo caro y lo económico — nadie lo notará.",
+      "Conoce tu paleta de colores y vístete dentro de ella.",
+      "La sastrería es el arma secreta del buen estilo."
+    ],
+    "privacyBanner": {
+      "title": "Respetamos y protegemos tu privacidad",
+      "line1": "Tus fotos permanecen en tu dispositivo. No se almacenan imágenes en servidores remotos"
+    },
     "quickActions": "Acciones rápidas",
     "analyzeOutfit": "Analizar outfit",
     "viewLookbook": "Ver lookbook",
@@ -241,7 +273,9 @@
       "athleisure": "Athleisure",
       "casualChic": "Casual chic",
       "glam": "Glam",
-      "edgy": "Atrevido"
+      "edgy": "Atrevido",
+      "latinVibes": "Vibes Latinas",
+      "iberianChic": "Chic Ibérico"
     }
   },
   "profile": {
@@ -394,7 +428,9 @@
       "fi": "Suomi",
       "fr": "Français",
       "es": "Español",
-      "si": "සිංහල"
+      "si": "සිංහල",
+      "ja": "日本語",
+      "ko": "한국어"
     }
   },
   "quota": {

@@ -16,10 +16,21 @@ import { fetchStyleInspiration } from '../../services/unsplashService';
 import { useAuthStore } from '../../store/zustand';
 import { AppHeader } from '../../components/common';
 
+const LOCALE_QUERY_MODIFIERS = {
+  zh: 'Chinese',
+  ja: 'Japanese',
+  ko: 'Korean',
+  fr: 'French',
+  es: 'Latin',
+  fi: 'Scandinavian',
+  si: null,
+  en: null,
+};
+
 const StyleInspirationScreen = ({ route, navigation }) => {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   // Extract the styleId and styleTitle from navigation params
-  const { styleId, styleTitle, unsplashLink } = route.params || {};
+  const { styleId, styleTitle, unsplashLink, isLocaleStyle } = route.params || {};
   const [loading, setLoading] = useState(true);
   const [styleImages, setStyleImages] = useState([]);
   // Get user gender from auth store
@@ -45,18 +56,23 @@ const StyleInspirationScreen = ({ route, navigation }) => {
         genderQuery = 'women';
       }
       
-      // Combine style with gender for the query - using specific query construction to ensure 
-      // gender filtering works properly
+      const localeModifier = (!isLocaleStyle && LOCALE_QUERY_MODIFIERS[i18n.language]) || null;
+
       let queryString = '';
       if (genderQuery && styleTitle) {
-        // Format that ensures both gender and style are required in results
-        queryString = `${genderQuery} ${styleTitle} fashion`;
+        queryString = localeModifier
+          ? `${genderQuery} ${localeModifier} ${styleTitle} fashion`
+          : `${genderQuery} ${styleTitle} fashion`;
       } else if (genderQuery) {
-        queryString = `${genderQuery} fashion style`;
+        queryString = localeModifier
+          ? `${genderQuery} ${localeModifier} fashion style`
+          : `${genderQuery} fashion style`;
       } else if (styleTitle) {
-        queryString = `${styleTitle} fashion style`;
+        queryString = localeModifier
+          ? `${localeModifier} ${styleTitle} fashion style`
+          : `${styleTitle} fashion style`;
       } else {
-        queryString = 'fashion style';
+        queryString = localeModifier ? `${localeModifier} fashion style` : 'fashion style';
       }
       
       console.log("StyleInspiration - Using query:", queryString);

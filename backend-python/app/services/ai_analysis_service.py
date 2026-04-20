@@ -29,7 +29,27 @@ LANGUAGE_INSTRUCTIONS = {
     "fi": "Write all text fields in Finnish (suomi).",
     "fr": "Write all text fields in French (français).",
     "es": "Write all text fields in Spanish (español).",
-    "si": "Write all text fields in a natural Sinhala style used by modern Sri Lankan people in everyday conversation. Construct sentences and grammar in Sinhala, but keep English words for fashion, style, and technical terms where Sinhala speakers would naturally use English in real life (e.g. 'outfit', 'style', 'casual', 'formal', 'vibe', 'accessories', 'color palette'). Do NOT use rare formal Sinhala words that nobody uses in daily life — write the way a young Sri Lankan would actually speak.",
+    "si": """Write all text fields in modern colloquial Sri Lankan Sinhala mixed with English — exactly how young Sri Lankans write on WhatsApp and social media.
+
+STRICT RULES:
+1. Sentence structure and grammar must be Sinhala. English words slot in as nouns/adjectives — never add a Sinhala word after an English word to explain it.
+2. NEVER invent or guess a Sinhala word. If you are not 100% sure of a natural everyday Sinhala word, use English instead.
+3. NEVER write rare, literary, or formal Sinhala. If a word sounds like it belongs in a newspaper, use English instead.
+4. These words MUST stay English (never translate): outfit, style, vibe, casual, formal, color, fit, look, top, bottom, accessories, pattern, print, match, coordinate, layer, palette, aesthetic, chic, sleek, cool, minimal, trendy, polished, relaxed, cozy, sleepover, comfy, boost, pair, set, combo.
+
+CORRECT examples:
+✓ "ඔබේ outfit එකේ color combination හොඳයි"
+✓ "Top සහ bottom match වෙනවා"
+✓ "Casual vibe එකට perfect"
+✓ "Navy blue ගොඩක් clean look එකක් දෙනවා"
+✓ "Socks හෝ slippers pair කළොත් වඩා polished වෙනවා"
+
+WRONG examples (never do this):
+✗ "matching vibe ගුරු තියෙනවා" — never add Sinhala after an English word
+✗ "ඉතාමත්ම විශිෂ්ටයි" — too formal, nobody says this
+✗ Any invented Sinhala characters for English sounds""",
+    "ja": "Write all text fields in Japanese (日本語). Use natural, friendly Japanese suitable for a fashion app — casual but polished. Keep English loanwords (e.g. 'カジュアル', 'コーデ', 'スタイル') where they are the natural choice in modern Japanese fashion conversation.",
+    "ko": "Write all text fields in Korean (한국어). Use natural, friendly Korean suitable for a fashion app — casual but polished. Keep English loanwords (e.g. '캐주얼', '코디', '스타일') where they are the natural choice in modern Korean fashion conversation.",
 }
 
 class AIAnalysisService:

@@ -1,0 +1,462 @@
+{
+  "common": {
+    "error": "エラー",
+    "loading": "読み込み中...",
+    "cancel": "キャンセル",
+    "save": "保存",
+    "ok": "OK",
+    "retry": "再試行",
+    "back": "戻る",
+    "close": "閉じる",
+    "done": "完了",
+    "upgrade": "アップグレード",
+    "learnMore": "詳細を見る",
+    "saving": "保存中…",
+    "sharing": "共有中…",
+    "or": "または",
+    "yes": "はい",
+    "no": "いいえ"
+  },
+  "auth": {
+    "appName": "魔法の鏡",
+    "tagline": "誰が一番美しい？",
+    "slogan": "AIファッション分析",
+    "splashSubtitle": "あなた専属のファッションアドバイザー",
+    "welcomeBack": "おかえりなさい！",
+    "signInToContinue": "続けるにはサインインしてください",
+    "emailLabel": "メールアドレス",
+    "emailPlaceholder": "メールアドレスを入力",
+    "passwordLabel": "パスワード",
+    "passwordPlaceholder": "パスワードを入力",
+    "showPassword": "パスワードを表示",
+    "hidePassword": "パスワードを隠す",
+    "forgotPasswordLink": "パスワードをお忘れですか？",
+    "loginButton": "ログイン",
+    "googleSignIn": "Googleで続ける",
+    "googleSignInLoading": "Googleログインを読み込み中",
+    "noAccount": "アカウントをお持ちでないですか？",
+    "signUp": "登録",
+    "errors": {
+      "emptyFields": "メールアドレスとパスワードを入力してください",
+      "invalidEmail": "有効なメールアドレスを入力してください",
+      "loginFailed": "ログインに失敗しました",
+      "googleFailed": "Googleログインに失敗しました",
+      "googleNoToken": "認証トークンを受け取れませんでした。再試行してください。",
+      "genericError": "エラーが発生しました。再試行してください。"
+    },
+    "register": {
+      "title": "アカウント作成",
+      "subtitle": "Magic Mirrorに参加してパーソナライズされたスタイルアドバイスを受けましょう",
+      "nameLabel": "氏名",
+      "namePlaceholder": "氏名を入力",
+      "emailLabel": "メールアドレス",
+      "emailPlaceholder": "メールアドレスを入力",
+      "passwordLabel": "パスワード",
+      "passwordPlaceholder": "パスワードを作成",
+      "confirmPasswordLabel": "パスワードの確認",
+      "confirmPasswordPlaceholder": "パスワードを確認",
+      "showConfirmPassword": "確認パスワードを表示",
+      "hideConfirmPassword": "確認パスワードを隠す",
+      "genderLabel": "性別",
+      "genderMale": "男性",
+      "genderFemale": "女性",
+      "genderOther": "その他",
+      "genderPreferNot": "回答しない",
+      "registerButton": "アカウント作成",
+      "haveAccount": "すでにアカウントをお持ちですか？",
+      "signIn": "サインイン",
+      "termsPrefix": "アカウントを作成することで、",
+      "termsLink": "利用規約",
+      "termsAnd": "および",
+      "privacyLink": "プライバシーポリシー",
+      "passwordStrengthWeak": "弱",
+      "passwordStrengthMedium": "中",
+      "passwordStrengthStrong": "強",
+      "passwordStrengthLabel": "パスワード強度：",
+      "errors": {
+        "fillAllFields": "すべての必須項目を入力してください",
+        "networkError": "ネットワークエラーです。接続を確認して再試行してください。",
+        "registrationFailed": "登録に失敗しました",
+        "validationError": "入力エラー",
+        "fixErrors": "以下のエラーを修正して再試行してください"
+      }
+    },
+    "forgotPassword": {
+      "title": "パスワードをお忘れですか",
+      "instructions": "メールアドレスを入力してください。パスワードリセットのリンクをお送りします。",
+      "sendButton": "リセットリンクを送信",
+      "backToLogin": "ログインに戻る"
+    },
+    "resetPassword": {
+      "title": "パスワードのリセット",
+      "newPasswordLabel": "新しいパスワード",
+      "confirmPasswordLabel": "パスワードの確認",
+      "resetButton": "パスワードをリセット"
+    },
+    "emailVerification": {
+      "title": "メールアドレスの確認",
+      "instructions": "確認リンクをメールに送りました。受信トレイを確認してください。",
+      "resendButton": "メールを再送信",
+      "backToLogin": "ログインに戻る"
+    }
+  },
+  "validation": {
+    "nameRequired": "名前は必須です",
+    "nameTooShort": "名前は2文字以上必要です",
+    "nameTooLong": "名前は50文字以内にしてください",
+    "nameInvalidChars": "名前には文字、スペース、ハイフン、アポストロフィのみ使用できます",
+    "emailRequired": "メールアドレスは必須です",
+    "emailTooLong": "メールアドレスが長すぎます",
+    "emailInvalid": "有効なメールアドレスを入力してください",
+    "passwordRequired": "パスワードは必須です",
+    "passwordTooShort": "パスワードは8文字以上必要です",
+    "passwordTooLong": "パスワードは100文字以内にしてください",
+    "passwordNoLower": "パスワードに小文字を1文字以上含めてください",
+    "passwordNoUpper": "パスワードに大文字を1文字以上含めてください",
+    "passwordNoNumber": "パスワードに数字を1文字以上含めてください",
+    "confirmPasswordRequired": "パスワードを確認してください",
+    "passwordsMismatch": "パスワードが一致しません",
+    "genderRequired": "性別を選択してください",
+    "genderInvalid": "有効な性別オプションを選択してください"
+  },
+  "camera": {
+    "permissions": {
+      "initializingTitle": "カメラを初期化中",
+      "initializingText": "カメラを準備しています。しばらくお待ちください...",
+      "accessRequiredTitle": "カメラへのアクセスが必要です",
+      "accessRequiredText": "Magic Mirror はコーデを分析してスタイルの提案をするためにカメラへのアクセスが必要です。",
+      "privacyNote": "写真はプライベートに保たれ、コーデ分析にのみ使用されます。",
+      "allowButton": "カメラへのアクセスを許可",
+      "galleryPermissionDenied": "画像を選択するにはフォトライブラリへのアクセスを許可してください",
+      "takePictureFailed": "写真の撮影に失敗しました",
+      "galleryPickFailed": "ギャラリーからの画像選択に失敗しました"
+    },
+    "saveToCameraRollTitle": "カメラロールに保存しますか？",
+    "saveToCameraRollBody": "魔法の鏡はコーデ写真をカメラロールに保存できます。アプリを再インストールしても閲覧可能です。",
+    "noThanks": "いいえ",
+    "yesSavePhotos": "はい、保存する",
+    "preview": {
+      "title": "プレビュー",
+      "noPhotoAvailable": "利用可能な写真がありません",
+      "occasionTitle": "シーン",
+      "occasionSubtitle": "より正確な分析のためにシーンを選択してください",
+      "casual": "カジュアル",
+      "business": "ビジネス",
+      "formal": "フォーマル",
+      "athletic": "スポーツ",
+      "analyzeButton": "コーデを分析",
+      "quickScoreButton": "クイックスコア",
+      "talkToMirrorButton": "鏡に話しかける",
+      "retakeButton": "撮り直す",
+      "analyzing": "コーデを分析中...",
+      "analyzingSubtext": "AIでスタイル・色・柄を識別中",
+      "progressComplete": "% 完了"
+    },
+    "errors": {
+      "noPhoto": "分析できる写真がありません",
+      "authRequired": "認証が必要です",
+      "loginToAnalyze": "コーデを分析するにはログインしてください。",
+      "loginToQuickScore": "クイックスコアを使うにはログインしてください。",
+      "loginToChat": "Mayaとチャットするにはログインしてください。",
+      "analysisFailed": "分析に失敗しました",
+      "analysisFailedBody": "コーデを分析できませんでした。画像に服が写っていることを確認して再試行してください。",
+      "chatLoadFailed": "チャット用の写真を読み込めませんでした。再試行してください。",
+      "logIn": "ログイン"
+    }
+  },
+  "analysis": {
+    "quickScore": {
+      "title": "クイックスコア",
+      "featureName": "クイックスコア",
+      "scoring": "コーデをスコアリング中...",
+      "overallScore": "総合スコア",
+      "outOf10": "/ 10",
+      "betterThan": "{{percentile}}% のコーデより上",
+      "breakdown": "詳細内訳",
+      "colorHarmony": "カラーハーモニー",
+      "styleMatch": "スタイルマッチ",
+      "fitProportion": "フィット＆プロポーション",
+      "detectedItems": "検出されたアイテム（{{count}}）",
+      "quickTips": "クイックアドバイス",
+      "saveToLookbook": "ルックブックに保存",
+      "saved": "保存しました！",
+      "savedBody": "コーデがルックブックに追加されました。",
+      "viewLookbook": "ルックブックを見る",
+      "errors": {
+        "analysisFailed": "分析に失敗しました。接続を確認して再試行してください。",
+        "saveFailed": "ルックブックへの保存に失敗しました。再試行してください。"
+      }
+    },
+    "detailed": {
+      "title": "詳細分析",
+      "featureName": "詳細分析",
+      "loading": "コーデを詳しく分析中...",
+      "save": "保存",
+      "share": "シェア",
+      "styleBreakdown": "スタイル分析",
+      "fitProportion": "フィット＆プロポーション",
+      "trendAlignment": "トレンド適合度",
+      "fashionForward": "最先端ファッション",
+      "timelessness": "タイムレス度",
+      "saved": "保存しました！",
+      "savedBody": "コーデがルックブックに追加されました。",
+      "viewLookbook": "ルックブックを見る",
+      "errors": {
+        "analysisFailed": "分析に失敗しました",
+        "somethingWrong": "エラーが発生しました。再試行してください。",
+        "unavailable": "分析が利用できません",
+        "aiUnavailable": "AIサービスがこのコーデを分析できませんでした。再試行してください。",
+        "saveFailed": "ルックブックへの保存に失敗しました。再試行してください。"
+      }
+    },
+    "errors": {
+      "noOutfitDetected": "写真にコーデが検出されませんでした",
+      "analysisFailed": "分析に失敗しました。再試行してください。",
+      "networkError": "ネットワークエラーです。接続を確認してください。"
+    }
+  },
+  "chat": {
+    "title": "鏡と話す",
+    "placeholder": "コーデについて何でも鏡に聞いてみましょう...",
+    "send": "送信",
+    "typing": "鏡が考えています...",
+    "suggestions": {
+      "colorChoices": "この色の組み合わせどう思いますか？",
+      "styleDifferently": "このコーデを別の着こなしに変えるなら？",
+      "accessories": "このコーデに合うアクセサリーは？",
+      "occasions": "このコーデはどんなシーンに向いていますか？"
+    },
+    "errors": {
+      "unavailable": "鏡は現在利用できません。再試行してください。",
+      "quotaExceeded": "本日のチャット上限に達しました。プレミアムにアップグレードして無制限チャットをお楽しみください。"
+    }
+  },
+  "home": {
+    "greeting": "こんにちは、{{name}}",
+    "recentOutfits": "最近のコーデ",
+    "styleInspiration": "スタイルインスピレーション",
+    "dailyTips": [
+      "なりたい自分のためにドレスアップしよう。",
+      "自信があなた最高のアクセサリー。",
+      "一つの主役アイテムがコーデを変える。",
+      "ブランドよりフィット感が大切。",
+      "ニュートラルカラーをベースに、色でアクセントを。",
+      "良い靴はどんなコーデも完成させる。",
+      "シンプルほど美しい——出かける前に引き算を。",
+      "ベーシックに投資して、トレンドで遊ぶ。",
+      "自分が強く感じられるものを着よう。",
+      "色をニュートラルに抑えると、素材感が映える。",
+      "きちんとしたクラシックは、乱れたトレンドより常に勝る。",
+      "コーデはあなたが口を開く前に語りかける。",
+      "ハイブランドとプチプラを組み合わせて——誰も気づかない。",
+      "自分のカラーパレットを知り、それに合わせて着る。",
+      "テーラリングこそ、スタイルの秘密の武器。"
+    ],
+    "privacyBanner": {
+      "title": "プライバシーを尊重し保護します",
+      "line1": "写真はデバイス内に保存されます。リモートサーバーには保存されません"
+    },
+    "quickActions": "クイックアクション",
+    "analyzeOutfit": "コーデを分析",
+    "viewLookbook": "ルックブックを見る",
+    "exploreStyles": "スタイルを探す",
+    "noOutfitsYet": "まだコーデがありません",
+    "startAnalyzing": "写真を撮って始めましょう",
+    "colorTrends": "カラートレンド",
+    "styleCategories": {
+      "minimalist": "ミニマリスト",
+      "bohemian": "ボヘミアン",
+      "streetwear": "ストリートウェア",
+      "classic": "クラシック",
+      "preppy": "プレッピー",
+      "vintage": "ヴィンテージ",
+      "athleisure": "アスレジャー",
+      "casualChic": "カジュアルシック",
+      "glam": "グラマラス",
+      "edgy": "エッジー",
+      "harajuku": "原宿",
+      "moriGirl": "森ガール",
+      "shibuya": "渋谷",
+      "wabisabi": "侘び寂び"
+    }
+  },
+  "profile": {
+    "title": "プロフィール",
+    "accountSection": "アカウント",
+    "nameLabel": "名前",
+    "emailLabel": "メールアドレス",
+    "subscriptionLabel": "サブスクリプション",
+    "stylePreferences": "スタイルの好み",
+    "notifications": "通知",
+    "darkMode": "ダークモード",
+    "language": "言語",
+    "logout": "ログアウト",
+    "logoutConfirm": "ログアウトしてもよいですか？",
+    "changePassword": "パスワードを変更",
+    "stats": {
+      "outfitsAnalyzed": "分析済みコーデ",
+      "savedOutfits": "保存済みコーデ",
+      "thisMonth": "今月"
+    },
+    "styleOptions": {
+      "casual": "カジュアル",
+      "formal": "フォーマル",
+      "minimalist": "ミニマリスト",
+      "bohemian": "ボヘミアン",
+      "streetwear": "ストリートウェア",
+      "athletic": "スポーツ",
+      "preppy": "プレッピー",
+      "vintage": "ヴィンテージ",
+      "business": "ビジネス",
+      "romantic": "ロマンティック",
+      "edgy": "エッジー",
+      "classic": "クラシック"
+    }
+  },
+  "subscription": {
+    "title": "プレミアム",
+    "upgradeToPremium": "プレミアムにアップグレード",
+    "alreadyPremium": "すでにプレミアム会員です！",
+    "monthly": "月払い",
+    "yearly": "年払い",
+    "perMonth": "/ 月",
+    "perYear": "/ 年",
+    "discount": "{{percent}} お得",
+    "subscribeButton": "今すぐ登録",
+    "manageSubscription": "サブスクリプションを管理",
+    "free": "無料",
+    "premium": "プレミアム",
+    "features": {
+      "unlimitedQuickScore": "無制限クイックスコア",
+      "unlimitedQuickScoreDesc": "毎日の上限なし、いつでもコーデをスコアリング",
+      "unlimitedDetailed": "無制限詳細分析",
+      "unlimitedDetailedDesc": "色・フィット・シーンをAIが全方位分析——好きなだけ",
+      "talkToMirror": "鏡と話す",
+      "talkToMirrorDesc": "AIスタイリストにコーデについて何でも聞ける",
+      "personalized": "パーソナライズされたスタイルアドバイス",
+      "personalizedDesc": "あなたのスタイルの好みに合わせたアドバイス",
+      "adFree": "広告なし体験",
+      "adFreeDesc": "広告なしでアプリを快適に利用"
+    },
+    "errors": {
+      "notAvailable": "サブスクリプション商品はまだ利用できません。後ほど再試行してください。",
+      "purchaseFailed": "購入に失敗しました"
+    }
+  },
+  "wardrobe": {
+    "title": "クローゼット",
+    "empty": "クローゼットが空です",
+    "addItems": "分析済みのコーデからアイテムを追加",
+    "filters": {
+      "all": "すべて",
+      "tops": "トップス",
+      "bottoms": "ボトムス",
+      "outerwear": "アウター",
+      "footwear": "シューズ",
+      "accessories": "アクセサリー"
+    }
+  },
+  "outfit": {
+    "title": "コーデ",
+    "lookbook": "ルックブック",
+    "noOutfits": "保存されたコーデはまだありません",
+    "deleteConfirm": "このコーデを削除しますか？",
+    "details": {
+      "title": "コーデ詳細",
+      "score": "スコア",
+      "occasion": "シーン",
+      "share": "シェア",
+      "analysis": "分析",
+      "garments": "アイテム",
+      "suggestions": "アドバイス",
+      "occasions": "シーン"
+    }
+  },
+  "search": {
+    "title": "スタイル検索",
+    "placeholder": "スタイル、シーンを検索...",
+    "outfitsPlaceholder": "コーデを検索...",
+    "noResults": "結果が見つかりません",
+    "trending": "トレンド",
+    "clearSearch": "検索をクリア",
+    "openFilters": "フィルターを開く",
+    "clearAllFilters": "すべてのフィルターをクリア",
+    "retrySearch": "再検索",
+    "loadMore": "もっと見る",
+    "loadMoreButton": "もっと読み込む",
+    "searching": "コーデを検索中...",
+    "noRecommendations": "おすすめがありません",
+    "noRecommendationsMessage": "コーデを探してパーソナライズされたおすすめを受けましょう！",
+    "exploreTrending": "トレンドを探す",
+    "retryRecommendations": "おすすめを再読み込み",
+    "exploreTrendingLabel": "トレンドのコーデを探す"
+  },
+  "history": {
+    "title": "履歴",
+    "empty": "分析履歴はありません"
+  },
+  "promotions": {
+    "default": {
+      "title": "プレミアムにアップグレード",
+      "description": "無制限のコーデ分析とパーソナライズされたスタイルアドバイスを受けましょう",
+      "buttonText": "アップグレード"
+    },
+    "welcome": {
+      "title": "ようこそ！",
+      "description": "プレミアムにアップグレードして無制限分析とパーソナライズされたスタイルアドバイスを解放しましょう。",
+      "buttonText": "アップグレード"
+    },
+    "summerSale": {
+      "title": "夏のセール：プレミアム30%オフ",
+      "description": "8月31日までの期間限定",
+      "buttonText": "オファーを取得"
+    },
+    "newFeatures": {
+      "title": "プレミアムの新機能",
+      "description": "高度なカラーマッチング技術を体験",
+      "buttonText": "詳細を見る"
+    },
+    "holidayOffer": {
+      "title": "ホリデーオファー：40%オフ",
+      "description": "プレミアムスタイルインサイトを自分へのギフトに",
+      "buttonText": "今すぐ取得"
+    }
+  },
+  "languagePicker": {
+    "title": "言語",
+    "languages": {
+      "en": "English",
+      "zh": "中文",
+      "fi": "Suomi",
+      "fr": "Français",
+      "es": "Español",
+      "si": "සිංහල",
+      "ja": "日本語",
+      "ko": "한국어"
+    }
+  },
+  "quota": {
+    "dailyLimitReached": "本日の上限に達しました",
+    "monthlyLimitReached": "今月の上限に達しました",
+    "upgradeForMore": "無制限利用はアップグレードを",
+    "usagesLeft": "本日残り {{count}} 回",
+    "unlimited": "無制限"
+  },
+  "legal": {
+    "termsOfService": "利用規約",
+    "privacyPolicy": "プライバシーポリシー"
+  },
+  "changePassword": {
+    "title": "パスワードを変更",
+    "currentPassword": "現在のパスワード",
+    "newPassword": "新しいパスワード",
+    "confirmPassword": "新しいパスワードを確認",
+    "saveButton": "パスワードを保存",
+    "success": "パスワードが正常に変更されました",
+    "errors": {
+      "incorrectCurrent": "現在のパスワードが正しくありません",
+      "mismatch": "新しいパスワードが一致しません",
+      "tooShort": "パスワードは8文字以上必要です"
+    }
+  }
+}

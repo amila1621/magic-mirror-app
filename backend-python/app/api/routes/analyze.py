@@ -43,7 +43,7 @@ from app.core.limiter import limiter
 def _get_language(request: Request) -> str:
     raw = request.headers.get("Accept-Language", "en")
     lang = raw.split(",")[0].split("-")[0].strip().lower()
-    return lang if lang in {"en", "zh", "fi", "fr", "es", "si"} else "en"
+    return lang if lang in {"en", "zh", "fi", "fr", "es", "si", "ja", "ko"} else "en"
 
 
 # Pydantic models for requests and responses

@@ -51,6 +51,39 @@ const STYLE_INSPIRATION_KEYS = [
   { id: '10', key: 'edgy' },
 ];
 
+const LOCALE_STYLE_KEYS = {
+  zh: [
+    { id: '11', key: 'hanfu' },
+    { id: '12', key: 'shanghaiChic' },
+    { id: '13', key: 'chinaStreet' },
+    { id: '14', key: 'guochao' },
+  ],
+  ja: [
+    { id: '11', key: 'harajuku' },
+    { id: '12', key: 'moriGirl' },
+    { id: '13', key: 'shibuya' },
+    { id: '14', key: 'wabisabi' },
+  ],
+  ko: [
+    { id: '11', key: 'kStreet' },
+    { id: '12', key: 'hanbokModern' },
+    { id: '13', key: 'kpop' },
+    { id: '14', key: 'seoulChic' },
+  ],
+  fr: [
+    { id: '11', key: 'parisian' },
+    { id: '12', key: 'hauteCouture' },
+  ],
+  es: [
+    { id: '11', key: 'latinVibes' },
+    { id: '12', key: 'iberianChic' },
+  ],
+  fi: [
+    { id: '11', key: 'nordic' },
+    { id: '12', key: 'scandinavian' },
+  ],
+};
+
 const COLOR_TRENDS = [
   { id: '1', name: 'Coral', color: LIGHT_THEME.primary },
   { id: '2', name: 'Mint', color: LIGHT_THEME.mint },
@@ -197,6 +230,24 @@ const STYLE_ACCENT_BY_KEY = {
   'casualChic':  '#E8967A',
   'glam':        '#C64B8C',
   'edgy':        '#3D3D3D',
+  'hanfu':        '#8B0000',
+  'shanghaiChic': '#C9813A',
+  'chinaStreet':  '#2D2D2D',
+  'guochao':      '#CC0000',
+  'harajuku':     '#FF69B4',
+  'moriGirl':     '#A8C5A0',
+  'shibuya':      '#7B68B0',
+  'wabisabi':     '#B5A99A',
+  'kStreet':      '#3A3A3A',
+  'hanbokModern': '#4A7B9D',
+  'kpop':         '#FF4081',
+  'seoulChic':    '#6C5CE7',
+  'parisian':     '#2C3E50',
+  'hauteCouture': '#C0A060',
+  'latinVibes':   '#E74C3C',
+  'iberianChic':  '#8E44AD',
+  'nordic':       '#4A90D9',
+  'scandinavian': '#98D7C2',
 };
 const STYLE_FALLBACK_COLOR = '#FF8370';
 
@@ -344,26 +395,19 @@ const bsStyles = StyleSheet.create({
   },
 });
 
-const PRIVACY_LINES = [
- 
-  'Your photos stay on your device. No images are stored on remote servers',
- 
-];
-
-const PrivacyBannerSlide = () => (
-  <View style={bsStyles.privacyBanner}>
-    <View style={bsStyles.privacyTop}>
-      
-      <Text style={bsStyles.privacyTitle}>We Respect & Protect Your Privacy</Text>
-    </View>
-    {PRIVACY_LINES.map((line, i) => (
-      <View key={i} style={bsStyles.privacyRow}>
-      
-        <Text style={bsStyles.privacyLine}>{line}</Text>
+const PrivacyBannerSlide = () => {
+  const { t } = useTranslation();
+  return (
+    <View style={bsStyles.privacyBanner}>
+      <View style={bsStyles.privacyTop}>
+        <Text style={bsStyles.privacyTitle}>{t('home.privacyBanner.title')}</Text>
       </View>
-    ))}
-  </View>
-);
+      <View style={bsStyles.privacyRow}>
+        <Text style={bsStyles.privacyLine}>{t('home.privacyBanner.line1')}</Text>
+      </View>
+    </View>
+  );
+};
 
 const SLIDE_COUNT = 2;
 
@@ -414,15 +458,30 @@ const BannerSlider = () => {
   );
 };
 
-const HomeScreen = ({ navigation }) => {
-  const { t } = useTranslation();
+const getDailyTip = (tips) => {
+  const dayOfYear = Math.floor((Date.now() - new Date(new Date().getFullYear(), 0, 0)) / 86400000);
+  return tips[dayOfYear % tips.length];
+};
 
-  const STYLE_INSPIRATION = STYLE_INSPIRATION_KEYS.map(({ id, key }) => ({
+const HomeScreen = ({ navigation }) => {
+  const { t, i18n } = useTranslation();
+
+  const localeExtras = (LOCALE_STYLE_KEYS[i18n.language] || []).map(({ id, key }) => ({
     id,
     key,
     title: t(`home.styleCategories.${key}`),
     image_url: null,
   }));
+
+  const STYLE_INSPIRATION = [
+    ...STYLE_INSPIRATION_KEYS.map(({ id, key }) => ({
+      id,
+      key,
+      title: t(`home.styleCategories.${key}`),
+      image_url: null,
+    })),
+    ...localeExtras,
+  ];
 
   const STYLE_CATEGORIES = STYLE_CATEGORY_KEYS.map(key => t(`home.styleCategories.${key}`));
 
@@ -856,16 +915,20 @@ const HomeScreen = ({ navigation }) => {
     </TouchableOpacity>
   ), [navigation]);
 
-  const renderStyleCard = useCallback(({ item }) => (
-    <StyleInspirationCard
-      item={item}
-      onPress={() => navigation.navigate(SCREENS.STYLE_INSPIRATION, {
-        styleId: item.id,
-        styleTitle: item.title,
-        unsplashLink: item.unsplashLink,
-      })}
-    />
-  ), [navigation]);
+  const renderStyleCard = useCallback(({ item }) => {
+    const isLocaleStyle = !!(LOCALE_STYLE_KEYS[i18n.language] || []).find(s => s.key === item.key);
+    return (
+      <StyleInspirationCard
+        item={item}
+        onPress={() => navigation.navigate(SCREENS.STYLE_INSPIRATION, {
+          styleId: item.id,
+          styleTitle: item.title,
+          unsplashLink: item.unsplashLink,
+          isLocaleStyle,
+        })}
+      />
+    );
+  }, [navigation, i18n.language]);
 
   const renderColorTrend = ({ item }) => (
     <TouchableOpacity 
@@ -1086,9 +1149,9 @@ const HomeScreen = ({ navigation }) => {
               <Text style={[dynamicStyles.greeting, {
                 fontSize: responsiveDims.greetingFontSize
               }]}>{t('home.greeting', { name: profile?.name || 'Fashion Lover' })}</Text>
-              <Text style={dynamicStyles.subGreeting}>{t('home.styleInspiration')}</Text>
+              <Text style={dynamicStyles.subGreeting}>{getDailyTip(t('home.dailyTips', { returnObjects: true }))}</Text>
             </View>
-            <TouchableOpacity
+            {/* <TouchableOpacity
               style={styles.profileButton}
               onPress={() => navigation.navigate(SCREENS.PROFILE)}
             >
@@ -1111,7 +1174,7 @@ const HomeScreen = ({ navigation }) => {
                   )}
                 </View>
               )}
-            </TouchableOpacity>
+            </TouchableOpacity> */}
           </View>
           
           {/* Quick Actions */}

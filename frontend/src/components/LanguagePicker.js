@@ -18,7 +18,10 @@ const LANGUAGES = [
   { code: 'fi',   label: 'Suomi',     native: 'Suomi',     active: true  },
   { code: 'fr',   label: 'Français',  native: 'Français',  active: true  },
   { code: 'es',   label: 'Español',   native: 'Español',   active: true  },
-  { code: 'si',   label: 'සිංහල',     native: 'සිංහල',     active: false  },
+  { code: 'ja',   label: '日本語',     native: '日本語',     active: true  },
+  { code: 'ko',   label: '한국어',     native: '한국어',     active: true  },
+  { code: 'si',   label: 'සිංහල',     native: 'සිංහල',     active: true },
+  
 ];
 
 export default function LanguagePicker() {
@@ -44,7 +47,7 @@ export default function LanguagePicker() {
         accessibilityRole="button"
         accessibilityLabel={`Language: ${currentLang.label}`}
       >
-        <Text style={styles.triggerLabel}>{t('languagePicker.title')}</Text>
+       
         <View style={styles.triggerRight}>
           <Text style={styles.triggerValue}>{currentLang.native}</Text>
           <Text style={styles.chevron}>›</Text>

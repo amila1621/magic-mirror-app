@@ -46,7 +46,7 @@
     },
     "register": {
       "title": "Create Account",
-      "subtitle": "Join Fashion Insight to get personalized outfit recommendations",
+      "subtitle": "Join Magic Mirror to get personalized outfit recommendations",
       "nameLabel": "Full Name",
       "namePlaceholder": "Enter your full name",
       "emailLabel": "Email",
@@ -125,7 +125,7 @@
       "initializingTitle": "Initializing Camera",
       "initializingText": "Please wait while we prepare the camera...",
       "accessRequiredTitle": "Camera Access Required",
-      "accessRequiredText": "Fashion Insight needs access to your camera to analyze your outfits and provide style recommendations.",
+      "accessRequiredText": "Magic Mirror needs access to your camera to analyze your outfits and provide style recommendations.",
       "privacyNote": "Your photos remain private and will only be used for outfit analysis.",
       "allowButton": "Allow Camera Access",
       "galleryPermissionDenied": "Please allow access to your photo library to select images",
@@ -133,7 +133,7 @@
       "galleryPickFailed": "Failed to select image from gallery"
     },
     "saveToCameraRollTitle": "Save to Camera Roll?",
-    "saveToCameraRollBody": "Mirror Mirror can save your outfit photos to your camera roll. This keeps them visible even if you reinstall the app.",
+    "saveToCameraRollBody": "Magic Mirror can save your outfit photos to your camera roll. This keeps them visible even if you reinstall the app.",
     "noThanks": "No thanks",
     "yesSavePhotos": "Yes, save photos",
     "preview": {
@@ -236,6 +236,27 @@
     "greeting": "Hi, {{name}}",
     "recentOutfits": "Recent Outfits",
     "styleInspiration": "Style Inspiration",
+    "dailyTips": [
+      "Dress for the day you want to have.",
+      "Confidence is your best accessory.",
+      "One statement piece can transform any outfit.",
+      "Fit matters more than the label.",
+      "Build around neutrals, accent with color.",
+      "Good shoes make any outfit look intentional.",
+      "Less is more — edit before you leave.",
+      "Invest in basics, play with trends.",
+      "Wear what makes you feel powerful.",
+      "Texture adds depth when color stays neutral.",
+      "A well-fitted classic always beats a trendy mess.",
+      "Your outfit sets the tone before you speak.",
+      "Mix high and low — nobody can tell.",
+      "Know your palette, dress within it.",
+      "Tailoring is the secret weapon of great style."
+    ],
+    "privacyBanner": {
+      "title": "We Respect & Protect Your Privacy",
+      "line1": "Your photos stay on your device. No images are stored on remote servers"
+    },
     "quickActions": "Quick Actions",
     "analyzeOutfit": "Analyze Outfit",
     "viewLookbook": "View Lookbook",
@@ -253,7 +274,25 @@
       "athleisure": "Athleisure",
       "casualChic": "Casual Chic",
       "glam": "Glam",
-      "edgy": "Edgy"
+      "edgy": "Edgy",
+      "hanfu": "Hanfu",
+      "shanghaiChic": "Shanghai Chic",
+      "chinaStreet": "China Street",
+      "guochao": "Guochao",
+      "harajuku": "Harajuku",
+      "moriGirl": "Mori Girl",
+      "shibuya": "Shibuya",
+      "wabisabi": "Wabi-Sabi",
+      "kStreet": "K-Street",
+      "hanbokModern": "Hanbok Modern",
+      "kpop": "K-Pop",
+      "seoulChic": "Seoul Chic",
+      "parisian": "Parisian",
+      "hauteCouture": "Haute Couture",
+      "latinVibes": "Latin Vibes",
+      "iberianChic": "Iberian Chic",
+      "nordic": "Nordic",
+      "scandinavian": "Scandinavian"
     }
   },
   "profile": {
@@ -406,7 +445,9 @@
       "fi": "Suomi",
       "fr": "Français",
       "es": "Español",
-      "si": "සිංහල"
+      "si": "සිංහල",
+      "ja": "日本語",
+      "ko": "한국어"
     }
   },
   "quota": {

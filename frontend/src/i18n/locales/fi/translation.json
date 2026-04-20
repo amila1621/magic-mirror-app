@@ -46,7 +46,7 @@
     },
     "register": {
       "title": "Luo tili",
-      "subtitle": "Liity Fashion Insightiin saadaksesi henkilökohtaisia asustussuosituksia",
+      "subtitle": "Liity Magic Mirroriin saadaksesi henkilökohtaisia asustussuosituksia",
       "nameLabel": "Koko nimi",
       "namePlaceholder": "Syötä koko nimesi",
       "emailLabel": "Sähköposti",
@@ -120,6 +120,17 @@
     "genderInvalid": "Valitse kelvollinen sukupuolivaihtoehto"
   },
   "camera": {
+    "permissions": {
+      "initializingTitle": "Kamera käynnistyy",
+      "initializingText": "Odota hetki, kun valmistamme kameran...",
+      "accessRequiredTitle": "Kameran käyttöoikeus vaaditaan",
+      "accessRequiredText": "Magic Mirror tarvitsee pääsyn kameraasi analysoidakseen asusi ja antaakseen tyylisuosituksia.",
+      "privacyNote": "Kuvasi pysyvät yksityisinä ja niitä käytetään vain asuanalyysiä varten.",
+      "allowButton": "Salli kameran käyttö",
+      "galleryPermissionDenied": "Salli pääsy kuvakirjastoosi valitaksesi kuvia",
+      "takePictureFailed": "Kuvan ottaminen epäonnistui",
+      "galleryPickFailed": "Kuvan valitseminen galleriasta epäonnistui"
+    },
     "saveToCameraRollTitle": "Tallennetaanko kamerakansioon?",
     "saveToCameraRollBody": "Taikapeili voi tallentaa asustekuvasi kamerakansioon. Ne pysyvät näkyvissä, vaikka asentaisit sovelluksen uudelleen.",
     "noThanks": "Ei kiitos",
@@ -224,6 +235,27 @@
     "greeting": "Hei, {{name}}",
     "recentOutfits": "Viimeisimmät asusteet",
     "styleInspiration": "Tyyli-inspiraatio",
+    "dailyTips": [
+      "Pukeudu päivään, jonka haluat kokea.",
+      "Itseluottamus on paras asusteesi.",
+      "Yksi näyttävä vaate voi muuttaa koko asun.",
+      "Istuvuus on tärkeämpää kuin merkki.",
+      "Rakenna neutraaleille, korosta väreillä.",
+      "Hyvät kengät tekevät mistä tahansa asusta harkitun.",
+      "Vähemmän on enemmän — muokkaa ennen lähtöä.",
+      "Investoi perusvaatteisiin, leiki trendeillä.",
+      "Käytä sitä, mikä saa sinut tuntemaan itsesi vahvaksi.",
+      "Tekstuuri lisää syvyyttä kun väri pysyy neutraalina.",
+      "Hyvin istuva klassikko päihittää aina trenditrenkan.",
+      "Asusi asettaa sävyn ennen kuin avaat suusi.",
+      "Yhdistele kalliita ja edullisia — kukaan ei erota.",
+      "Tunne väriskaalasi ja pukeudu sen mukaan.",
+      "Sovittaminen on hyvän tyylin salainen ase."
+    ],
+    "privacyBanner": {
+      "title": "Kunnioitamme ja suojaamme yksityisyyttäsi",
+      "line1": "Kuvasi pysyvät laitteellasi. Kuvia ei tallenneta etäpalvelimille"
+    },
     "quickActions": "Pikavalinnat",
     "analyzeOutfit": "Analysoi asuste",
     "viewLookbook": "Avaa lookbook",
@@ -241,7 +273,9 @@
       "athleisure": "Athleisure",
       "casualChic": "Rento chic",
       "glam": "Glam",
-      "edgy": "Edgy"
+      "edgy": "Edgy",
+      "nordic": "Pohjoismainen",
+      "scandinavian": "Skandinaavinen"
     }
   },
   "profile": {
@@ -394,7 +428,9 @@
       "fi": "Suomi",
       "fr": "Français",
       "es": "Español",
-      "si": "සිංහල"
+      "si": "සිංහල",
+      "ja": "日本語",
+      "ko": "한국어"
     }
   },
   "quota": {

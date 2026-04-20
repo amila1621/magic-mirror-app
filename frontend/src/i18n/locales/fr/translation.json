@@ -46,7 +46,7 @@
     },
     "register": {
       "title": "Créer un compte",
-      "subtitle": "Rejoignez Fashion Insight pour obtenir des recommandations de tenues personnalisées",
+      "subtitle": "Rejoignez Magic Mirror pour obtenir des recommandations de tenues personnalisées",
       "nameLabel": "Nom complet",
       "namePlaceholder": "Entrez votre nom complet",
       "emailLabel": "E-mail",
@@ -120,6 +120,17 @@
     "genderInvalid": "Veuillez sélectionner une option de genre valide"
   },
   "camera": {
+    "permissions": {
+      "initializingTitle": "Initialisation de la caméra",
+      "initializingText": "Veuillez patienter pendant la préparation de la caméra...",
+      "accessRequiredTitle": "Accès à la caméra requis",
+      "accessRequiredText": "Magic Mirror a besoin d'accéder à votre caméra pour analyser vos tenues et fournir des recommandations de style.",
+      "privacyNote": "Vos photos restent privées et ne seront utilisées que pour l'analyse de tenues.",
+      "allowButton": "Autoriser l'accès à la caméra",
+      "galleryPermissionDenied": "Veuillez autoriser l'accès à votre photothèque pour sélectionner des images",
+      "takePictureFailed": "Échec de la prise de photo",
+      "galleryPickFailed": "Échec de la sélection d'image dans la galerie"
+    },
     "saveToCameraRollTitle": "Enregistrer dans la pellicule ?",
     "saveToCameraRollBody": "Miroir Magique peut enregistrer vos photos de tenues dans votre pellicule. Elles resteront visibles même si vous réinstallez l'application.",
     "noThanks": "Non merci",
@@ -224,6 +235,27 @@
     "greeting": "Bonjour, {{name}}",
     "recentOutfits": "Tenues récentes",
     "styleInspiration": "Inspiration style",
+    "dailyTips": [
+      "Habillez-vous pour la journée que vous voulez vivre.",
+      "La confiance est votre meilleur accessoire.",
+      "Une pièce statement peut transformer n'importe quelle tenue.",
+      "La coupe compte plus que la marque.",
+      "Construisez autour des neutres, accentuez avec la couleur.",
+      "De bonnes chaussures rendent toute tenue intentionnelle.",
+      "Moins c'est plus — éditez avant de partir.",
+      "Investissez dans les basiques, jouez avec les tendances.",
+      "Portez ce qui vous fait vous sentir puissant.",
+      "La texture apporte de la profondeur quand la couleur reste neutre.",
+      "Un classique bien ajusté vaut mieux qu'une tenue tendance ratée.",
+      "Votre tenue donne le ton avant que vous ne parliez.",
+      "Mélangez haut de gamme et abordable — personne ne verra la différence.",
+      "Connaissez votre palette et habillez-vous en conséquence.",
+      "La coupe sur mesure est l'arme secrète du bon style."
+    ],
+    "privacyBanner": {
+      "title": "Nous respectons et protégeons votre vie privée",
+      "line1": "Vos photos restent sur votre appareil. Aucune image n'est stockée sur des serveurs distants"
+    },
     "quickActions": "Actions rapides",
     "analyzeOutfit": "Analyser la tenue",
     "viewLookbook": "Voir le lookbook",
@@ -241,7 +273,9 @@
       "athleisure": "Athleisure",
       "casualChic": "Casual chic",
       "glam": "Glam",
-      "edgy": "Edgy"
+      "edgy": "Edgy",
+      "parisian": "Parisien",
+      "hauteCouture": "Haute Couture"
     }
   },
   "profile": {
@@ -394,7 +428,9 @@
       "fi": "Suomi",
       "fr": "Français",
       "es": "Español",
-      "si": "සිංහල"
+      "si": "සිංහල",
+      "ja": "日本語",
+      "ko": "한국어"
     }
   },
   "quota": {

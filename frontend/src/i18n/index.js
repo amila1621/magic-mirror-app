@@ -8,8 +8,10 @@ import fi from './locales/fi/translation.json';
 import fr from './locales/fr/translation.json';
 import es from './locales/es/translation.json';
 import si from './locales/si/translation.json';
+import ja from './locales/ja/translation.json';
+import ko from './locales/ko/translation.json';
 
-export const SUPPORTED_LANGUAGES = ['en', 'zh', 'fi', 'fr', 'es', 'si'];
+export const SUPPORTED_LANGUAGES = ['en', 'zh', 'fi', 'fr', 'es', 'si', 'ja', 'ko'];
 
 const getInitialLanguage = () => {
   try {
@@ -30,6 +32,8 @@ i18n
       fr: { translation: fr },
       es: { translation: es },
       si: { translation: si },
+      ja: { translation: ja },
+      ko: { translation: ko },
     },
     lng: getInitialLanguage(),
     fallbackLng: 'en',
