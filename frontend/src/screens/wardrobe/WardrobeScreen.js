@@ -1,22 +1,25 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useCallback } from 'react';
 import {
   View,
   Text,
   StyleSheet,
   FlatList,
   TouchableOpacity,
-  Alert,
   RefreshControl,
-  ActivityIndicator
+  ActivityIndicator,
 } from 'react-native';
+import { useFocusEffect } from '@react-navigation/native';
 import { useTranslation } from 'react-i18next';
+import { MaterialCommunityIcons } from '@expo/vector-icons';
 import { COLORS } from '../../constants/colors';
 import { FilterIcon, GridIcon, ListIcon } from '../../utils/MaterialIcons';
+import { AppHeader } from '../../components/common';
 import wardrobeApi from '../../api/wardrobeApi';
 import WardrobeItem from '../../components/wardrobe/WardrobeItem';
 import WardrobeFilters from '../../components/wardrobe/WardrobeFilters';
 import WardrobeStats from '../../components/wardrobe/WardrobeStats';
-import AppHeader from '../../components/common/AppHeader';
+import WardrobeCharts from '../../components/wardrobe/WardrobeCharts';
+import WardrobeInsights from '../../components/wardrobe/WardrobeInsights';
 
 const WardrobeScreen = ({ navigation }) => {
   const { t } = useTranslation();
@@ -29,111 +32,82 @@ const WardrobeScreen = ({ navigation }) => {
   const [filters, setFilters] = useState({});
   const [error, setError] = useState(null);
 
-  useEffect(() => {
-    loadWardrobe();
-    loadStats();
-  }, []);
-
-  useEffect(() => {
-    if (Object.keys(filters).length > 0) {
-      loadWardrobe();
-    }
-  }, [filters]);
-
-  const loadWardrobe = async () => {
+  const loadWardrobe = useCallback(async (activeFilters = filters) => {
     try {
       setError(null);
-      const response = await wardrobeApi.getWardrobe(filters);
-      // The API returns paginated data: response.data.data contains the actual items
-      setWardrobeItems(response.data?.data || []);
-    } catch (error) {
-      console.error('Error loading wardrobe:', error);
-      // Handle 403 authentication errors gracefully - just show empty state
-      if (error.response?.status === 403) {
-        console.log('Wardrobe endpoint authentication issue - showing empty state');
-        setError(null); // Don't show error, just empty state
-      } else {
+      const response = await wardrobeApi.getWardrobe(activeFilters);
+      setWardrobeItems(response.data?.items || []);
+    } catch (err) {
+      console.error('Error loading wardrobe:', err);
+      setWardrobeItems([]);
+      if (err.response?.status !== 403) {
         setError('Failed to load wardrobe items');
       }
-      setWardrobeItems([]);
     } finally {
       setLoading(false);
       setRefreshing(false);
     }
-  };
+  }, [filters]);
 
-  const loadStats = async () => {
+  const loadStats = useCallback(async () => {
     try {
       const response = await wardrobeApi.getWardrobeStats();
-      setStats(response);
-    } catch (error) {
-      console.error('Error loading wardrobe stats:', error);
-      // Silently handle 422 errors (route conflict)
-      if (error.response?.status === 422) {
-        console.log('Wardrobe stats endpoint not available (route conflict)');
-        setStats({ total_items: 0, total_outfits: 0, favorite_items: 0 });
-      }
+      setStats(response.data);
+    } catch (err) {
+      console.error('Error loading wardrobe stats:', err);
     }
-  };
+  }, []);
+
+  // Refresh whenever the tab comes into focus
+  useFocusEffect(
+    useCallback(() => {
+      setLoading(true);
+      loadWardrobe(filters);
+      loadStats();
+    }, [])
+  );
 
   const onRefresh = () => {
     setRefreshing(true);
-    loadWardrobe();
+    loadWardrobe(filters);
     loadStats();
   };
 
   const toggleFavorite = async (item) => {
     try {
-      const newFavoriteStatus = !item.is_favorite;
-      await wardrobeApi.toggleFavorite(item.id, newFavoriteStatus);
-      
-      // Update local state
-      setWardrobeItems(prevItems =>
-        prevItems.map(wardrobeItem =>
-          wardrobeItem.id === item.id
-            ? { ...wardrobeItem, is_favorite: newFavoriteStatus }
-            : wardrobeItem
-        )
+      await wardrobeApi.toggleFavorite(item.id, !item.is_favorite);
+      setWardrobeItems(prev =>
+        prev.map(w => w.id === item.id ? { ...w, is_favorite: !w.is_favorite } : w)
       );
-    } catch (error) {
-      console.error('Error toggling favorite:', error);
-      Alert.alert('Error', 'Failed to update favorite status');
+    } catch (err) {
+      console.error('Toggle favorite error:', err);
     }
   };
 
   const deleteItem = async (item) => {
-    Alert.alert(
-      'Delete Item',
-      `Are you sure you want to remove this ${item.item_type} from your wardrobe?`,
-      [
-        { text: 'Cancel', style: 'cancel' },
-        {
-          text: 'Delete',
-          style: 'destructive',
-          onPress: async () => {
-            try {
-              await wardrobeApi.deleteWardrobeItem(item.id);
-              setWardrobeItems(prevItems =>
-                prevItems.filter(wardrobeItem => wardrobeItem.id !== item.id)
-              );
-              loadStats(); // Refresh stats
-            } catch (error) {
-              console.error('Error deleting item:', error);
-              Alert.alert('Error', 'Failed to delete item');
-            }
-          }
-        }
-      ]
-    );
+    try {
+      await wardrobeApi.deleteWardrobeItem(item.id);
+      setWardrobeItems(prev => prev.filter(w => w.id !== item.id));
+      loadStats();
+    } catch (err) {
+      console.error('Delete item error:', err);
+    }
+  };
+
+  const applyFilters = (newFilters) => {
+    setFilters(newFilters);
+    loadWardrobe(newFilters);
   };
 
   const clearFilters = () => {
     setFilters({});
+    loadWardrobe({});
   };
 
   const hasActiveFilters = Object.keys(filters).length > 0;
+  const activeFilterCount = Object.keys(filters).filter(k => filters[k]).length;
 
-  const renderWardrobeItem = ({ item }) => (
+  const renderItem = ({ item }) => (
     <WardrobeItem
       item={item}
       gridView={gridView}
@@ -144,97 +118,106 @@ const WardrobeScreen = ({ navigation }) => {
 
   const EmptyState = () => (
     <View style={styles.emptyState}>
+      <MaterialCommunityIcons name="hanger" size={72} color={COLORS.lightGray} />
       <Text style={styles.emptyTitle}>
-        {hasActiveFilters ? t('wardrobe.empty') : t('wardrobe.empty')}
+        {hasActiveFilters ? t('wardrobe.noFilterResults') : t('wardrobe.empty')}
       </Text>
       <Text style={styles.emptySubtitle}>
-        {hasActiveFilters
-          ? t('wardrobe.addItems')
-          : t('wardrobe.addItems')
-        }
+        {hasActiveFilters ? t('wardrobe.clearFilters') : t('wardrobe.addItems')}
       </Text>
       {hasActiveFilters && (
-        <TouchableOpacity style={styles.clearFiltersButton} onPress={clearFilters}>
-          <Text style={styles.clearFiltersText}>{t('common.back')}</Text>
+        <TouchableOpacity style={styles.clearBtn} onPress={clearFilters}>
+          <Text style={styles.clearBtnText}>{t('wardrobe.clearFilters')}</Text>
         </TouchableOpacity>
       )}
     </View>
   );
 
-  if (loading) {
-    return (
-      <View style={styles.loadingContainer}>
-        <ActivityIndicator size="large" color={COLORS.primary} />
-        <Text style={styles.loadingText}>{t('common.loading')}</Text>
-      </View>
-    );
-  }
-
-  // Header right component with filter and view toggle buttons
-  const HeaderRightComponent = () => (
+  const headerRight = (
     <View style={styles.headerActions}>
       <TouchableOpacity
-        style={styles.headerButton}
+        style={[styles.headerBtn, showFilters && styles.headerBtnActive]}
         onPress={() => setShowFilters(!showFilters)}
       >
-        <FilterIcon size={24} color={showFilters ? COLORS.primary : COLORS.white} />
+        <FilterIcon size={20} color={COLORS.white} />
+        {activeFilterCount > 0 && (
+          <View style={styles.filterBadge}>
+            <Text style={styles.filterBadgeText}>{activeFilterCount}</Text>
+          </View>
+        )}
       </TouchableOpacity>
       <TouchableOpacity
-        style={styles.headerButton}
+        style={styles.headerBtn}
         onPress={() => setGridView(!gridView)}
       >
-        {gridView ? (
-          <ListIcon size={24} color={COLORS.white} />
-        ) : (
-          <GridIcon size={24} color={COLORS.white} />
-        )}
+        {gridView
+          ? <ListIcon size={20} color={COLORS.white} />
+          : <GridIcon size={20} color={COLORS.white} />
+        }
       </TouchableOpacity>
     </View>
   );
 
+  if (loading) {
+    return (
+      <View style={styles.safeArea}>
+        <AppHeader title={t('wardrobe.title')} showBackButton={true}
+        onBackPress={() => navigation.goBack()} />
+        <View style={styles.centered}>
+          <ActivityIndicator size="large" color={COLORS.primary} />
+        </View>
+      </View>
+    );
+  }
+
   return (
-    <>
-      {/* App Header */}
+    <View style={styles.safeArea}>
       <AppHeader
         title={t('wardrobe.title')}
         showBackButton={true}
         onBackPress={() => navigation.goBack()}
-        rightComponent={<HeaderRightComponent />}
+        rightComponent={headerRight}
       />
-      
-      <View style={styles.container}>
-        {/* Stats */}
-       
 
-        {/* Filters */}
+      {/* Filters panel */}
       {showFilters && (
         <WardrobeFilters
           filters={filters}
-          onFiltersChange={setFilters}
+          onFiltersChange={applyFilters}
           onClose={() => setShowFilters(false)}
+          stats={stats}
         />
       )}
 
-      {/* Error Message */}
+      {/* Error banner */}
       {error && (
-        <View style={styles.errorContainer}>
+        <View style={styles.errorBanner}>
           <Text style={styles.errorText}>{error}</Text>
-          <TouchableOpacity style={styles.retryButton} onPress={loadWardrobe}>
+          <TouchableOpacity onPress={() => loadWardrobe(filters)}>
             <Text style={styles.retryText}>{t('common.retry')}</Text>
           </TouchableOpacity>
         </View>
       )}
 
-      {/* Wardrobe Items */}
       <FlatList
         data={wardrobeItems}
-        renderItem={renderWardrobeItem}
+        renderItem={renderItem}
         keyExtractor={(item) => item.id.toString()}
-        numColumns={gridView ? 2 : 1}
-        key={gridView ? 'grid' : 'list'} // Force re-render when view changes
+        numColumns={gridView ? 3 : 1}
+        key={gridView ? 'grid' : 'list'}
+        ListHeaderComponent={
+          wardrobeItems.length > 0 ? (
+            <>
+              {stats && <WardrobeStats stats={stats} />}
+              <WardrobeCharts stats={stats} items={wardrobeItems} />
+              <WardrobeInsights stats={stats} />
+            </>
+          ) : null
+        }
+        ListHeaderComponentStyle={styles.statsWrapper}
         contentContainerStyle={[
-          styles.listContainer,
-          wardrobeItems.length === 0 && styles.emptyListContainer
+          gridView ? styles.gridContainer : styles.listContainer,
+          wardrobeItems.length === 0 && styles.emptyContainer,
         ]}
         refreshControl={
           <RefreshControl
@@ -248,98 +231,130 @@ const WardrobeScreen = ({ navigation }) => {
         showsVerticalScrollIndicator={false}
       />
     </View>
-    </>
   );
 };
 
 const styles = StyleSheet.create({
-  container: {
+  safeArea: {
     flex: 1,
     backgroundColor: COLORS.background,
   },
-  loadingContainer: {
+  centered: {
     flex: 1,
-    justifyContent: 'center',
     alignItems: 'center',
-    backgroundColor: COLORS.background,
+    justifyContent: 'center',
   },
-  loadingText: {
-    marginTop: 16,
-    fontSize: 16,
-    color: COLORS.text.secondary,
-  },
+
+  // Header action buttons (right side of AppHeader)
   headerActions: {
     flexDirection: 'row',
-    alignItems: 'center',
     gap: 8,
   },
-  headerButton: {
-    padding: 6,
+  headerBtn: {
+    width: 34,
+    height: 34,
+    borderRadius: 17,
+    backgroundColor: 'rgba(255,255,255,0.2)',
+    alignItems: 'center',
+    justifyContent: 'center',
+    position: 'relative',
+  },
+  headerBtnActive: {
+    backgroundColor: 'rgba(255,255,255,0.35)',
+  },
+  filterBadge: {
+    position: 'absolute',
+    top: -2,
+    right: -2,
+    width: 14,
+    height: 14,
+    borderRadius: 7,
+    backgroundColor: COLORS.accent,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  filterBadgeText: {
+    fontSize: 9,
+    color: COLORS.white,
+    fontWeight: '700',
+  },
+
+  // Stats
+  statsWrapper: {
+    paddingBottom: 8,
+  },
+
+  // Lists
+  gridContainer: {
+    paddingHorizontal: 4,
+    paddingTop: 4,
+    paddingBottom: 20,
   },
   listContainer: {
     paddingHorizontal: 16,
-    paddingVertical: 16,
+    paddingTop: 8,
+    paddingBottom: 20,
   },
-  emptyListContainer: {
+  emptyContainer: {
     flexGrow: 1,
-    justifyContent: 'center',
   },
+
+  // Empty state
   emptyState: {
+    flex: 1,
     alignItems: 'center',
+    justifyContent: 'center',
     paddingHorizontal: 40,
-    paddingVertical: 60,
+    paddingVertical: 80,
   },
   emptyTitle: {
     fontSize: 20,
     fontWeight: '600',
     color: COLORS.text.primary,
     textAlign: 'center',
-    marginBottom: 12,
+    marginTop: 20,
+    marginBottom: 10,
   },
   emptySubtitle: {
-    fontSize: 16,
+    fontSize: 15,
     color: COLORS.text.secondary,
     textAlign: 'center',
-    lineHeight: 24,
+    lineHeight: 22,
     marginBottom: 24,
   },
-  clearFiltersButton: {
+  clearBtn: {
     backgroundColor: COLORS.primary,
-    paddingHorizontal: 24,
+    paddingHorizontal: 28,
     paddingVertical: 12,
     borderRadius: 24,
   },
-  clearFiltersText: {
+  clearBtnText: {
     color: COLORS.white,
-    fontSize: 16,
+    fontSize: 15,
     fontWeight: '600',
   },
-  errorContainer: {
-    backgroundColor: COLORS.error.background,
+
+  // Error
+  errorBanner: {
+    backgroundColor: '#FFF0F3',
     marginHorizontal: 16,
-    marginVertical: 8,
-    padding: 16,
-    borderRadius: 8,
+    marginTop: 8,
+    padding: 12,
+    borderRadius: 10,
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'center',
   },
   errorText: {
-    color: COLORS.error.text,
-    fontSize: 14,
+    fontSize: 13,
+    color: '#C0392B',
     flex: 1,
   },
-  retryButton: {
-    backgroundColor: COLORS.error.text,
-    paddingHorizontal: 16,
-    paddingVertical: 8,
-    borderRadius: 6,
-    marginLeft: 12,
-  },
   retryText: {
-    color: COLORS.white,
-    fontSize: 14,
+    fontSize: 13,
+    color: COLORS.primary,
     fontWeight: '600',
+    marginLeft: 12,
   },
 });
 

@@ -5,301 +5,364 @@ import {
   StyleSheet,
   TouchableOpacity,
   Alert,
-  Image
+  Dimensions,
+  Image,
 } from 'react-native';
+import { MaterialCommunityIcons } from '@expo/vector-icons';
 import { COLORS } from '../../constants/colors';
-import { HeartIcon, DeleteIcon, StarIcon } from '../../utils/MaterialIcons';
+import { HeartIcon, DeleteIcon } from '../../utils/MaterialIcons';
+import useWardrobeImageStore from '../../store/zustand/wardrobeImageStore';
+
+const { width } = Dimensions.get('window');
+const GRID_CARD_WIDTH = (width - 32) / 3;
+
+const ITEM_ICON_MAP = {
+  shirt: 'tshirt-crew-outline',
+  't-shirt': 'tshirt-crew-outline',
+  tshirt: 'tshirt-crew-outline',
+  blouse: 'tshirt-crew-outline',
+  top: 'tshirt-crew-outline',
+  tops: 'tshirt-crew-outline',
+  sweater: 'tshirt-crew-outline',
+  hoodie: 'tshirt-crew-outline',
+  dress: 'hanger',
+  skirt: 'hanger',
+  pants: 'hanger',
+  jeans: 'hanger',
+  shorts: 'hanger',
+  trousers: 'hanger',
+  leggings: 'hanger',
+  jacket: 'hanger',
+  coat: 'hanger',
+  blazer: 'hanger',
+  cardigan: 'hanger',
+  outerwear: 'hanger',
+  shoes: 'shoe-heel',
+  boots: 'shoe-heel',
+  sneakers: 'shoe-heel',
+  heels: 'shoe-heel',
+  sandals: 'shoe-heel',
+  footwear: 'shoe-heel',
+  hat: 'hat-fedora',
+  cap: 'hat-fedora',
+  sunglasses: 'sunglasses',
+  bag: 'bag-personal-outline',
+  handbag: 'bag-personal-outline',
+  accessories: 'necklace',
+  jewelry: 'necklace',
+  scarf: 'hanger',
+  belt: 'hanger',
+};
+
+function getClothingIcon(itemType) {
+  if (!itemType) return 'hanger';
+  const key = itemType.toLowerCase().trim();
+  return ITEM_ICON_MAP[key] || 'hanger';
+}
+
+function getCardColor(hex, name) {
+  if (hex && hex !== '#000000' && hex !== '#ffffff' && hex !== '#FFFFFF') {
+    return hex;
+  }
+  // Fallback palette for common color names
+  const fallbacks = {
+    black: '#2C2C2C',
+    white: '#E8E8E8',
+    navy: '#1B3A6B',
+    blue: '#4A90D9',
+    red: '#D94A4A',
+    green: '#4A9D5E',
+    yellow: '#E8C84A',
+    orange: '#E87E4A',
+    pink: '#E84A8F',
+    purple: '#7B4AE8',
+    brown: '#8B5E3C',
+    gray: '#8C8C8C',
+    grey: '#8C8C8C',
+    beige: '#C9AA82',
+    cream: '#E8DCC8',
+    khaki: '#A89A6B',
+  };
+  const key = (name || '').toLowerCase().trim();
+  return fallbacks[key] || COLORS.primary;
+}
+
+function isDarkColor(hex) {
+  if (!hex) return false;
+  const h = hex.replace('#', '');
+  const r = parseInt(h.substr(0, 2), 16);
+  const g = parseInt(h.substr(2, 2), 16);
+  const b = parseInt(h.substr(4, 2), 16);
+  const luminance = (0.299 * r + 0.587 * g + 0.114 * b) / 255;
+  return luminance < 0.55;
+}
 
 const WardrobeItem = ({ item, gridView, onToggleFavorite, onDelete }) => {
-  const getColorDisplay = (colorHex, colorName) => {
-    if (colorHex && colorHex !== '#000000') {
-      return (
-        <View style={styles.colorRow}>
-          <View style={[styles.colorSwatch, { backgroundColor: colorHex }]} />
-          <Text style={styles.colorText}>{colorName || 'Unknown'}</Text>
-        </View>
-      );
-    }
-    return (
-      <Text style={styles.colorText}>{colorName || 'Unknown color'}</Text>
-    );
-  };
-
-  const getOccasionText = (occasions) => {
-    if (!occasions || occasions.length === 0) return 'Any occasion';
-    if (typeof occasions === 'string') {
-      try {
-        occasions = JSON.parse(occasions);
-      } catch {
-        return occasions;
-      }
-    }
-    if (Array.isArray(occasions)) {
-      return occasions.slice(0, 2).join(', ') + (occasions.length > 2 ? '...' : '');
-    }
-    return 'Any occasion';
-  };
+  const localImage = useWardrobeImageStore(state => state.getImage(item.id));
+  const cardColor = getCardColor(item.primary_color_hex, item.primary_color);
+  const iconName = getClothingIcon(item.item_type);
+  const dark = isDarkColor(cardColor);
+  const iconColor = dark ? 'rgba(255,255,255,0.85)' : 'rgba(0,0,0,0.35)';
+  const overlayColor = dark ? 'rgba(0,0,0,0.18)' : 'rgba(255,255,255,0.25)';
 
   const handleDelete = () => {
     Alert.alert(
-      'Delete Item',
+      'Remove Item',
       `Remove this ${item.item_type} from your wardrobe?`,
       [
         { text: 'Cancel', style: 'cancel' },
-        { text: 'Delete', style: 'destructive', onPress: onDelete }
+        { text: 'Remove', style: 'destructive', onPress: onDelete },
       ]
     );
   };
 
-  const containerStyle = gridView ? styles.gridContainer : styles.listContainer;
-  const contentStyle = gridView ? styles.gridContent : styles.listContent;
+  const formattedType = item.item_type
+    ? item.item_type.charAt(0).toUpperCase() + item.item_type.slice(1)
+    : 'Item';
 
-  return (
-    <View style={containerStyle}>
-      <View style={contentStyle}>
-        {/* Header */}
-        <View style={styles.header}>
-          <View style={styles.headerInfo}>
-            <Text style={styles.itemType} numberOfLines={1}>
-              {item.item_type?.charAt(0).toUpperCase() + item.item_type?.slice(1) || 'Item'}
-            </Text>
-            {item.brand && (
-              <Text style={styles.brand} numberOfLines={1}>{item.brand}</Text>
-            )}
-          </View>
-          <View style={styles.actions}>
-            <TouchableOpacity
-              style={styles.actionButton}
-              onPress={onToggleFavorite}
-            >
-              <HeartIcon 
-                size={20} 
-                color={item.is_favorite ? COLORS.error.text : COLORS.text.secondary}
+  const formattedColor = item.primary_color
+    ? item.primary_color.charAt(0).toUpperCase() + item.primary_color.slice(1)
+    : '';
+
+  if (gridView) {
+    return (
+      <View style={[styles.gridCard, { width: GRID_CARD_WIDTH }]}>
+        {/* Visual block — photo if available, else color swatch */}
+        <View style={[styles.gridColorBlock, { backgroundColor: cardColor }]}>
+          {localImage ? (
+            <Image source={{ uri: localImage }} style={styles.gridImage} resizeMode="cover" />
+          ) : (
+            <>
+              <View style={[styles.colorBlockOverlay, { backgroundColor: overlayColor }]} />
+              <MaterialCommunityIcons name={iconName} size={38} color={iconColor} />
+            </>
+          )}
+          {/* Actions overlaid on visual block */}
+          <View style={styles.gridActions}>
+            <TouchableOpacity style={styles.iconBtn} onPress={onToggleFavorite} hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}>
+              <HeartIcon
+                size={18}
+                color={item.is_favorite ? '#FF4D6D' : 'rgba(255,255,255,0.85)'}
                 filled={item.is_favorite}
               />
             </TouchableOpacity>
-            <TouchableOpacity
-              style={styles.actionButton}
-              onPress={handleDelete}
-            >
-              <DeleteIcon size={18} color={COLORS.text.secondary} />
+            <TouchableOpacity style={styles.iconBtn} onPress={handleDelete} hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}>
+              <DeleteIcon size={16} color="rgba(255,255,255,0.75)" />
             </TouchableOpacity>
           </View>
         </View>
 
-        {/* Outfit Image */}
-        {item.outfit?.image_path && (
-          <View style={styles.imageContainer}>
-            <Image 
-              source={{ uri: item.outfit.image_path }}
-              style={[styles.outfitImage, gridView ? styles.gridImage : styles.listImage]}
-              resizeMode="cover"
-            />
-            <View style={styles.imageOverlay}>
-              <Text style={styles.imageLabel}>From outfit</Text>
-            </View>
-          </View>
-        )}
-
-        {/* Color */}
-        <View style={styles.section}>
-          {getColorDisplay(item.primary_color_hex, item.primary_color)}
-        </View>
-
         {/* Details */}
-        <View style={styles.details}>
-          {item.style_category && (
-            <View style={styles.tag}>
-              <Text style={styles.tagText}>{item.style_category}</Text>
-            </View>
-          )}
-          {item.formality_level && (
-            <View style={styles.tag}>
-              <Text style={styles.tagText}>{item.formality_level}</Text>
-            </View>
-          )}
+        <View style={styles.gridDetails}>
+          <Text style={styles.itemType}>{formattedType}</Text>
+          <View style={styles.tagsRow}>
+            {item.formality_level ? (
+              <View style={styles.tag}>
+                <Text style={styles.tagText}>{item.formality_level}</Text>
+              </View>
+            ) : null}
+            {item.pattern && item.pattern !== 'solid' ? (
+              <View style={[styles.tag, styles.tagAlt]}>
+                <Text style={[styles.tagText, styles.tagTextAlt]}>{item.pattern}</Text>
+              </View>
+            ) : null}
+          </View>
         </View>
+      </View>
+    );
+  }
 
-        {/* Occasions */}
-        <Text style={styles.occasions} numberOfLines={gridView ? 2 : 1}>
-          {getOccasionText(item.suitable_occasions)}
-        </Text>
-
-        {/* Footer */}
-        <View style={styles.footer}>
-          {item.pattern && item.pattern !== 'solid' && (
-            <Text style={styles.pattern}>{item.pattern}</Text>
-          )}
-          {item.material && (
-            <Text style={styles.material}>{item.material}</Text>
-          )}
+  // List view
+  return (
+    <View style={styles.listCard}>
+      <View style={[styles.listColorBlock, { backgroundColor: cardColor }]}>
+        {localImage ? (
+          <Image source={{ uri: localImage }} style={styles.listImage} resizeMode="cover" />
+        ) : (
+          <>
+            <View style={[styles.colorBlockOverlay, { backgroundColor: overlayColor }]} />
+            <MaterialCommunityIcons name={iconName} size={36} color={iconColor} />
+          </>
+        )}
+      </View>
+      <View style={styles.listDetails}>
+        <Text style={styles.itemType} numberOfLines={1}>{formattedType}</Text>
+        <View style={styles.colorRow}>
+          <View style={[styles.colorDot, { backgroundColor: cardColor }]} />
+          <Text style={styles.colorLabel}>{formattedColor}</Text>
+          {item.formality_level ? (
+            <Text style={styles.separator}> · </Text>
+          ) : null}
+          {item.formality_level ? (
+            <Text style={styles.colorLabel}>{item.formality_level}</Text>
+          ) : null}
         </View>
-
-        {/* Updated timestamp */}
-        <Text style={styles.timestamp}>
-          Added {new Date(item.created_at).toLocaleDateString()}
-        </Text>
+        {(item.material || item.pattern) ? (
+          <Text style={styles.subDetail} numberOfLines={1}>
+            {[item.material, item.pattern !== 'solid' ? item.pattern : null].filter(Boolean).join(' · ')}
+          </Text>
+        ) : null}
+      </View>
+      <View style={styles.listActions}>
+        <TouchableOpacity onPress={onToggleFavorite} hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}>
+          <HeartIcon
+            size={20}
+            color={item.is_favorite ? '#FF4D6D' : COLORS.text.secondary}
+            filled={item.is_favorite}
+          />
+        </TouchableOpacity>
+        <TouchableOpacity onPress={handleDelete} style={styles.deleteBtn} hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}>
+          <DeleteIcon size={18} color={COLORS.text.secondary} />
+        </TouchableOpacity>
       </View>
     </View>
   );
 };
 
 const styles = StyleSheet.create({
-  gridContainer: {
-    flex: 1,
-    margin: 8,
-  },
-  listContainer: {
-    marginVertical: 6,
-    marginHorizontal: 4,
-  },
-  gridContent: {
-    backgroundColor: COLORS.white,
+  // Grid card
+  gridCard: {
+    margin: 4,
     borderRadius: 12,
-    padding: 16,
+    backgroundColor: COLORS.white,
+    overflow: 'hidden',
     shadowColor: '#000',
     shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.1,
-    shadowRadius: 4,
+    shadowOpacity: 0.10,
+    shadowRadius: 6,
     elevation: 3,
-    minHeight: 280,
   },
-  listContent: {
-    backgroundColor: COLORS.white,
-    borderRadius: 12,
-    padding: 16,
-    shadowColor: '#000',
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.1,
-    shadowRadius: 4,
-    elevation: 3,
-    flexDirection: 'column',
-  },
-  header: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'flex-start',
-    marginBottom: 12,
-  },
-  headerInfo: {
-    flex: 1,
-    marginRight: 8,
-  },
-  itemType: {
-    fontSize: 18,
-    fontWeight: '600',
-    color: COLORS.text.primary,
-    marginBottom: 4,
-  },
-  brand: {
-    fontSize: 14,
-    color: COLORS.text.secondary,
-    fontStyle: 'italic',
-  },
-  actions: {
-    flexDirection: 'row',
-    gap: 8,
-  },
-  actionButton: {
-    padding: 4,
-  },
-  imageContainer: {
+  gridColorBlock: {
+    height: 100,
+    alignItems: 'center',
+    justifyContent: 'center',
     position: 'relative',
-    marginBottom: 12,
-    borderRadius: 8,
     overflow: 'hidden',
   },
-  outfitImage: {
-    borderRadius: 8,
-    backgroundColor: COLORS.lightGray,
+  colorBlockOverlay: {
+    ...StyleSheet.absoluteFillObject,
+  },
+  gridActions: {
+    position: 'absolute',
+    top: 5,
+    right: 5,
+    flexDirection: 'column',
+    gap: 4,
+  },
+  iconBtn: {
+    width: 24,
+    height: 24,
+    borderRadius: 12,
+    backgroundColor: 'rgba(0,0,0,0.22)',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  gridDetails: {
+    padding: 8,
+  },
+
+  // List card
+  listCard: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    backgroundColor: COLORS.white,
+    borderRadius: 14,
+    marginVertical: 5,
+    overflow: 'hidden',
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.09,
+    shadowRadius: 6,
+    elevation: 3,
+  },
+  listColorBlock: {
+    width: 80,
+    height: 80,
+    alignItems: 'center',
+    justifyContent: 'center',
+    position: 'relative',
+    overflow: 'hidden',
   },
   gridImage: {
-    width: '100%',
-    height: 120,
+    ...StyleSheet.absoluteFillObject,
   },
   listImage: {
-    width: '100%',
-    height: 100,
+    ...StyleSheet.absoluteFillObject,
   },
-  imageOverlay: {
-    position: 'absolute',
-    bottom: 4,
-    right: 4,
-    backgroundColor: 'rgba(0,0,0,0.7)',
-    paddingHorizontal: 6,
-    paddingVertical: 2,
-    borderRadius: 4,
+  listDetails: {
+    flex: 1,
+    paddingHorizontal: 14,
+    paddingVertical: 12,
   },
-  imageLabel: {
-    color: COLORS.white,
-    fontSize: 10,
-    fontWeight: '500',
+  listActions: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    paddingRight: 14,
+    gap: 12,
   },
-  section: {
-    marginBottom: 12,
+  deleteBtn: {
+    marginTop: 2,
+  },
+
+  // Shared detail styles
+  itemType: {
+    fontSize: 11,
+    fontWeight: '400',
+    color: COLORS.text.primary,
+    marginBottom: 2,
+    textTransform: 'capitalize',
   },
   colorRow: {
     flexDirection: 'row',
     alignItems: 'center',
     marginBottom: 4,
+    flexWrap: 'wrap',
   },
-  colorSwatch: {
-    width: 20,
-    height: 20,
-    borderRadius: 10,
-    marginRight: 8,
+  colorDot: {
+    width: 8,
+    height: 8,
+    borderRadius: 4,
+    marginRight: 4,
     borderWidth: 1,
-    borderColor: COLORS.lightGray,
+    borderColor: 'rgba(0,0,0,0.1)',
   },
-  colorText: {
-    fontSize: 16,
-    color: COLORS.text.primary,
-    fontWeight: '500',
+  colorLabel: {
+    fontSize: 11,
+    color: COLORS.text.secondary,
     textTransform: 'capitalize',
   },
-  details: {
+  separator: {
+    fontSize: 13,
+    color: COLORS.text.tertiary,
+  },
+  subDetail: {
+    fontSize: 12,
+    color: COLORS.text.tertiary,
+    textTransform: 'capitalize',
+  },
+  tagsRow: {
     flexDirection: 'row',
     flexWrap: 'wrap',
-    gap: 6,
-    marginBottom: 12,
+    gap: 3,
+    marginTop: 2,
   },
   tag: {
-    backgroundColor: COLORS.primary + '20',
-    paddingHorizontal: 8,
-    paddingVertical: 4,
-    borderRadius: 12,
+    backgroundColor: COLORS.primary + '22',
+    paddingHorizontal: 6,
+    paddingVertical: 2,
+    borderRadius: 8,
+  },
+  tagAlt: {
+    backgroundColor: COLORS.lightGray,
   },
   tagText: {
-    fontSize: 12,
+    fontSize: 10,
     color: COLORS.primary,
     fontWeight: '500',
     textTransform: 'capitalize',
   },
-  occasions: {
-    fontSize: 14,
+  tagTextAlt: {
     color: COLORS.text.secondary,
-    marginBottom: 12,
-    textTransform: 'capitalize',
-  },
-  footer: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    marginBottom: 8,
-  },
-  pattern: {
-    fontSize: 12,
-    color: COLORS.text.secondary,
-    textTransform: 'capitalize',
-  },
-  material: {
-    fontSize: 12,
-    color: COLORS.text.secondary,
-    textTransform: 'capitalize',
-  },
-  timestamp: {
-    fontSize: 11,
-    color: COLORS.text.tertiary,
-    marginTop: 'auto',
   },
 });
 

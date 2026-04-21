@@ -22,11 +22,12 @@ import { SCREENS } from '../constants/routes';
 import { useTheme } from '../utils/ThemeContext';
 import { useAuthStore } from '../store/zustand';
 import { useFocusEffect } from '@react-navigation/native';
-import { 
-  CameraIcon, 
-  LookbookIcon, 
+import {
+  CameraIcon,
+  LookbookIcon,
   StyleIcon,
-  ArrowRightIcon
+  ArrowRightIcon,
+  WardrobeIcon
 } from '../utils/Icons';
 import { fetchStyleInspiration } from '../services/unsplashService';
 import { PremiumBanner } from '../components/premium';
@@ -458,13 +459,20 @@ const BannerSlider = () => {
   );
 };
 
-const getDailyTip = (tips) => {
-  const dayOfYear = Math.floor((Date.now() - new Date(new Date().getFullYear(), 0, 0)) / 86400000);
-  return tips[dayOfYear % tips.length];
+
+const getGreetingKey = () => {
+  const hour = new Date().getHours();
+  if (hour >= 5 && hour < 12) return 'home.greetingMorning';
+  if (hour >= 12 && hour < 18) return 'home.greetingAfternoon';
+  return 'home.greetingEvening';
 };
 
 const HomeScreen = ({ navigation }) => {
   const { t, i18n } = useTranslation();
+  const [currentTip] = useState(() => {
+    const tips = t('home.dailyTips', { returnObjects: true });
+    return Array.isArray(tips) ? tips[Math.floor(Math.random() * tips.length)] : '';
+  });
 
   const localeExtras = (LOCALE_STYLE_KEYS[i18n.language] || []).map(({ id, key }) => ({
     id,
@@ -1148,8 +1156,8 @@ const HomeScreen = ({ navigation }) => {
             <View>
               <Text style={[dynamicStyles.greeting, {
                 fontSize: responsiveDims.greetingFontSize
-              }]}>{t('home.greeting', { name: profile?.name || 'Fashion Lover' })}</Text>
-              <Text style={dynamicStyles.subGreeting}>{getDailyTip(t('home.dailyTips', { returnObjects: true }))}</Text>
+              }]}>{t(getGreetingKey(), { name: profile?.name || 'Fashion Lover' })}</Text>
+              <Text style={dynamicStyles.subGreeting}>{currentTip}</Text>
             </View>
             {/* <TouchableOpacity
               style={styles.profileButton}
@@ -1213,7 +1221,7 @@ const HomeScreen = ({ navigation }) => {
                 <Text style={dynamicStyles.actionCardText}>{t('home.viewLookbook')}</Text>
               </TouchableOpacity>
               
-              <TouchableOpacity 
+              <TouchableOpacity
                 style={[dynamicStyles.actionCard, {
                   width: responsiveDims.actionCardWidth,
                   height: responsiveDims.actionCardHeight
@@ -1225,6 +1233,7 @@ const HomeScreen = ({ navigation }) => {
                 </View>
                 <Text style={dynamicStyles.actionCardText}>{t('home.exploreStyles')}</Text>
               </TouchableOpacity>
+
             </View>
           </View>
           

@@ -232,7 +232,9 @@
     }
   },
   "home": {
-    "greeting": "您好，{{name}}",
+    "greetingMorning": "早上好，{{name}}",
+    "greetingAfternoon": "下午好，{{name}}",
+    "greetingEvening": "晚上好，{{name}}",
     "recentOutfits": "近期穿搭",
     "styleInspiration": "风格灵感",
     "dailyTips": [

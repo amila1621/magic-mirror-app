@@ -4,8 +4,8 @@ import {
   Text,
   StyleSheet,
   TouchableOpacity,
-  SafeAreaView,
 } from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
 import { COLORS } from '../../constants/colors';
 import { BackIcon } from '../../utils/MaterialIcons';
 
@@ -22,7 +22,7 @@ const AppHeader = ({
 }) => {
 return (
     <SafeAreaView style={[styles.safeArea, { backgroundColor }, safeAreaStyle]}>
-        <View style={[styles.header, { backgroundColor, marginTop: 75 }, style]}>
+        <View style={[styles.header, { backgroundColor }, style]}>
             <View style={styles.leftSection}>
                 {showBackButton ? (
                     <TouchableOpacity 
@@ -56,6 +56,7 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
+    marginTop: 20,
     paddingHorizontal: 20,
     paddingBottom: 20,
     minHeight: 60,

@@ -14,7 +14,7 @@ from app.models.user import User
 from app.models.style_preference import StylePreference
 from app.models.outfit import Outfit
 from app.models.wardrobe_item import WardrobeItem
-from app.models.feature_quota import FeatureQuota
+from app.models.feature_quota import FeatureQuota, FeatureType
 from app.models.feature_usage import FeatureUsage, UsageStatus
 from app.models.outfit_combination import OutfitCombination
 from app.models.feedback import Feedback
@@ -555,6 +555,71 @@ async def get_activity_history(
 
     # Convert to response schema
     return [OutfitResponse.model_validate(outfit) for outfit in outfits]
+
+
+@router.get(
+    "/score-history",
+    response_model=Dict[str, Any],
+    summary="Get style score history",
+    description="Returns per-analysis style scores over time for charting"
+)
+async def get_score_history(
+    limit: int = Query(30, ge=1, le=100, description="Max data points to return"),
+    current_user: User = Depends(get_current_user),
+    db: AsyncSession = Depends(get_db)
+):
+    """Return style score history from completed analyses (oldest-first for charting)"""
+    from sqlalchemy import and_
+
+    stmt = (
+        select(FeatureUsage)
+        .where(
+            and_(
+                FeatureUsage.user_id == current_user.id,
+                FeatureUsage.status == UsageStatus.COMPLETED,
+                FeatureUsage.feature_type.in_([
+                    FeatureType.QUICK_SCORE,
+                    FeatureType.DETAILED_ANALYSIS,
+                ]),
+                FeatureUsage.output_data.isnot(None),
+            )
+        )
+        .order_by(desc(FeatureUsage.created_at))
+        .limit(limit)
+    )
+
+    result = await db.execute(stmt)
+    usages = result.scalars().all()
+
+    history = []
+    for usage in usages:
+        score = None
+        try:
+            data = usage.output_data or {}
+            if usage.feature_type == FeatureType.QUICK_SCORE:
+                score = data.get("scores", {}).get("overall", {}).get("value")
+            elif usage.feature_type == FeatureType.DETAILED_ANALYSIS:
+                score = (
+                    data.get("analysis", {})
+                        .get("overall_impression", {})
+                        .get("vibe_score")
+                )
+        except Exception:
+            pass
+
+        if score is not None:
+            wardrobe_item_ids = data.get("wardrobe_item_ids", [])
+            history.append({
+                "date": usage.created_at.strftime("%b %d"),
+                "score": round(float(score), 1),
+                "feature_type": usage.feature_type.value,
+                "wardrobe_item_ids": wardrobe_item_ids,
+                "ts": int(usage.created_at.timestamp() * 1000),
+            })
+
+    # Reverse so oldest entry is first (left side of chart)
+    history.reverse()
+    return {"history": history}
 
 
 

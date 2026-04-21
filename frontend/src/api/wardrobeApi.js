@@ -7,16 +7,15 @@ const wardrobeApi = {
       const queryParams = new URLSearchParams();
       
       // Add filters to query params
-      if (filters.type) queryParams.append('type', filters.type);
-      if (filters.color) queryParams.append('color', filters.color);
-      if (filters.style) queryParams.append('style', filters.style);
-      if (filters.occasion) queryParams.append('occasion', filters.occasion);
       if (filters.category) queryParams.append('category', filters.category);
-      if (filters.favorites) queryParams.append('favorites', 'true');
+      if (filters.item_type) queryParams.append('item_type', filters.item_type);
+      if (filters.color) queryParams.append('color', filters.color);
+      if (filters.formality_level) queryParams.append('formality_level', filters.formality_level);
+      if (filters.season) queryParams.append('season', filters.season);
       if (filters.per_page) queryParams.append('per_page', filters.per_page);
       
       const queryString = queryParams.toString();
-      const url = `/wardrobe${queryString ? `?${queryString}` : ''}`;
+      const url = `/wardrobe/${queryString ? `?${queryString}` : ''}`;
       
       const response = await apiClient.get(url);
       return response;
@@ -29,7 +28,7 @@ const wardrobeApi = {
   // Get wardrobe statistics
   getWardrobeStats: async () => {
     try {
-      const response = await apiClient.get('/wardrobe/stats');
+      const response = await apiClient.get('/wardrobe/stats/summary');
       return response;
     } catch (error) {
       console.error('Get wardrobe stats error:', error);

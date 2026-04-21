@@ -222,8 +222,7 @@ const SubscriptionScreen = ({ navigation }) => {
             </View>
 
             <Text style={styles.billingInfo}>
-              {/* TODO: add translation key for billing cycle info */}
-              You'll be billed {plans[selectedPlan].billingCycle}. Cancel anytime.
+              {t('subscription.billingCycle', { cycle: plans[selectedPlan].billingCycle })}
             </Text>
           </>
         )}
@@ -277,10 +276,10 @@ const SubscriptionScreen = ({ navigation }) => {
             </TouchableOpacity>
 
             <Text style={styles.termsText}>
-              {/* TODO: add translation key for subscription terms disclaimer */}
-              By subscribing, you agree to our {t('legal.termsOfService')} and {t('legal.privacyPolicy')}.
-              Your subscription will automatically renew unless canceled at least 24 hours
-              before the end of the current period.
+              {t('subscription.termsDisclaimer', {
+                terms: t('legal.termsOfService'),
+                privacy: t('legal.privacyPolicy'),
+              })}
             </Text>
           </>
         )}

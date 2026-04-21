@@ -33,6 +33,7 @@ const AIChatModal = ({
   const [loading, setLoading] = useState(false);
   const [quickSuggestions, setQuickSuggestions] = useState([]);
   const [isInitializing, setIsInitializing] = useState(false);
+  const [initFailed, setInitFailed] = useState(false);
   const scrollViewRef = useRef();
 
   // Photo preview mode: no outfit_id, using raw base64 image instead
@@ -42,33 +43,32 @@ const AIChatModal = ({
     if (visible && (outfitId || isPhotoMode)) {
       initializeChat();
     } else if (!visible) {
-      // Reset chat when modal closes
       setMessages([]);
       setInputText('');
       setQuickSuggestions([]);
+      setInitFailed(false);
     }
   }, [visible, outfitId, isPhotoMode]);
 
   const initializeChat = async () => {
     setIsInitializing(true);
+    setInitFailed(false);
     try {
       if (isPhotoMode) {
-        // Photo preview mode — no outfit_id yet, use friendly defaults
         setMessages([{
           role: 'assistant',
-          content: "Hey! I'm Mirror, your style advisor. I can see your photo. What would you like to know about this outfit?",
+          content: t('chat.welcome.photo'),
           timestamp: new Date()
         }]);
         setQuickSuggestions([
-          "Does this outfit suit me?",
-          "What occasion is this for?",
-          "How can I improve this look?",
-          "What accessories would work here?",
+          t('chat.photoSuggestions.suit'),
+          t('chat.photoSuggestions.occasion'),
+          t('chat.photoSuggestions.improve'),
+          t('chat.photoSuggestions.accessories'),
         ]);
         return;
       }
 
-      // Outfit mode — load personalized starter + suggestions from API
       const [starterResponse, suggestionsResponse] = await Promise.all([
         chatApi.getConversationStarter(outfitId),
         chatApi.getQuickSuggestions(outfitId)
@@ -87,14 +87,8 @@ const AIChatModal = ({
       }
     } catch (error) {
       console.error('Failed to initialize chat:', error);
-      console.log('Error response data:', error.responseData);
-      console.log('Error response status:', error.status);
-      // Set default welcome message with persona
-      setMessages([{
-        role: 'assistant',
-        content: "Hey! I'm Mirror, your personal style advisor. I've just finished analyzing your outfit. What would you like to know?",
-        timestamp: new Date()
-      }]);
+      setInitFailed(true);
+      setMessages([]);
     } finally {
       setIsInitializing(false);
     }
@@ -155,18 +149,18 @@ const AIChatModal = ({
       console.log('Error response status:', error.status);
       console.log('Request was sent to:', `/chat/discuss with outfit_id: ${outfitId}`);
       
-      let errorContent = 'Something went wrong. Please try again.';
+      let errorContent = t('chat.errors.generic');
 
       if (error.status === 422) {
-        errorContent = 'Something seems off with that request. Try refreshing and asking again.';
+        errorContent = t('chat.errors.validation');
       } else if (error.status === 500) {
-        errorContent = 'Having some technical issues right now. Give me a moment and try again.';
+        errorContent = t('chat.errors.server');
       } else if (error.status === 401) {
-        errorContent = 'You need to be logged in to chat. Please log in and try again.';
+        errorContent = t('chat.errors.auth');
       } else if (!error.response && !error.responseData) {
-        errorContent = 'Cannot reach the server right now. Check your connection and try again.';
+        errorContent = t('chat.errors.network');
       }
-      
+
       const errorMessage = {
         role: 'assistant',
         content: errorContent,
@@ -174,10 +168,10 @@ const AIChatModal = ({
         isError: true
       };
       setMessages(prev => [...prev, errorMessage]);
-      
+
       Alert.alert(
-        'Mirror Cannot Connect',
-        'Mirror is having trouble connecting right now. Check your internet and we will get back to chatting about your style!'
+        t('chat.errors.connectionTitle'),
+        t('chat.errors.connectionBody')
       );
     } finally {
       setLoading(false);
@@ -211,13 +205,17 @@ const AIChatModal = ({
   };
 
   const resetChat = () => {
-    setMessages([{
-      role: 'assistant',
-      content: "Hey! Mirror here again. What would you like to know about your style?",
-      timestamp: new Date()
-    }]);
     setInputText('');
     setQuickSuggestions([]);
+    if (initFailed) {
+      initializeChat();
+    } else {
+      setMessages([{
+        role: 'assistant',
+        content: t('chat.welcome.reset'),
+        timestamp: new Date()
+      }]);
+    }
   };
 
   return (
@@ -247,7 +245,7 @@ const AIChatModal = ({
                 onPress={() => { onClose(); onAnalyse(); }}
               >
                 <MaterialCommunityIcons name="magnify-scan" size={15} color={COLORS.white} style={{ marginRight: 5 }} />
-                <Text style={styles.analyseButtonText}>Quick Score</Text>
+                <Text style={styles.analyseButtonText}>{t('chat.quickScore')}</Text>
               </TouchableOpacity>
             )}
             <TouchableOpacity
@@ -281,14 +279,21 @@ const AIChatModal = ({
                 style={styles.photoPreviewImage}
                 resizeMode="cover"
               />
-              <Text style={styles.photoPreviewLabel}>Your outfit</Text>
+              <Text style={styles.photoPreviewLabel}>{t('chat.yourOutfit')}</Text>
             </View>
           )}
 
           {isInitializing ? (
             <View style={styles.initializingContainer}>
               <ActivityIndicator size="small" color={COLORS.primary} />
-              <Text style={styles.initializingText}>Mirror is getting familiar with your style...</Text>
+              <Text style={styles.initializingText}>{t('chat.initializing')}</Text>
+            </View>
+          ) : initFailed ? (
+            <View style={styles.initializingContainer}>
+              <MaterialCommunityIcons name="wifi-off" size={24} color={COLORS.error} />
+              <Text style={[styles.initializingText, { color: COLORS.error, marginTop: 8 }]}>
+                {t('chat.errors.initFailed')}
+              </Text>
             </View>
           ) : (
             messages.map((message, index) => (
@@ -326,7 +331,7 @@ const AIChatModal = ({
             <View style={[styles.messageContainer, styles.aiMessage]}>
               <View style={[styles.messageBubble, styles.aiBubble, styles.loadingBubble]}>
                 <ActivityIndicator size="small" color={COLORS.primary} />
-                <Text style={styles.loadingText}>Mirror is thinking...</Text>
+                <Text style={styles.loadingText}>{t('chat.typing')}</Text>
               </View>
             </View>
           )}
@@ -335,7 +340,7 @@ const AIChatModal = ({
         {/* Quick Suggestions */}
         {quickSuggestions.length > 0 && messages.length <= 2 && !loading && (
           <View style={styles.suggestionsContainer}>
-            <Text style={styles.suggestionsTitle}>Mirror suggests asking:</Text>
+            <Text style={styles.suggestionsTitle}>{t('chat.suggestionsTitle')}</Text>
             <ScrollView horizontal showsHorizontalScrollIndicator={false}>
               {quickSuggestions.map((suggestion, index) => (
                 <TouchableOpacity
@@ -359,7 +364,7 @@ const AIChatModal = ({
               style={styles.textInput}
               value={inputText}
               onChangeText={setInputText}
-              placeholder="Ask Mirror anything about your style..."
+              placeholder={t('chat.placeholder')}
               placeholderTextColor={COLORS.text.secondary}
               multiline
               maxLength={1000}
@@ -465,15 +470,16 @@ const styles = StyleSheet.create({
     backgroundColor: COLORS.white,
   },
   initializingContainer: {
-    flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
-    paddingVertical: 20,
+    paddingVertical: 40,
+    paddingHorizontal: 24,
   },
   initializingText: {
-    marginLeft: 12,
+    marginTop: 12,
     fontSize: 14,
     color: COLORS.text.secondary,
+    textAlign: 'center',
   },
   messageContainer: {
     marginBottom: 16,

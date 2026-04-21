@@ -182,7 +182,7 @@ const ColorTrendsScreen = ({ route, navigation }) => {
         ) : (
           <>
             <Text style={styles.title}>{t('home.colorTrends')}</Text>
-            <Text style={styles.subtitle}>{/* TODO: add translation key for color trends subtitle */}Tap a color to view inspiration photos</Text>
+            <Text style={styles.subtitle}>{t('colorTrends.subtitle')}</Text>
             <FlatList
               data={colorTrends}
               renderItem={renderColorItem}

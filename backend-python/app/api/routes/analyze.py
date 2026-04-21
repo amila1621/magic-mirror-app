@@ -22,6 +22,7 @@ from app.core.database import get_db
 from app.api.dependencies.auth import get_current_user
 from app.models.user import User
 from app.models.outfit import Outfit
+from app.models.wardrobe_item import WardrobeItem
 from app.models.feature_quota import FeatureType, FeatureQuota
 from app.models.feature_usage import FeatureUsage, UsageStatus
 from app.services.feature_router import (
@@ -397,7 +398,62 @@ async def detailed_analysis(
                 processing_time,
                 results.get("confidence_score")
             )
-            
+
+            # Persist wardrobe items extracted by Claude
+            def _trunc(val, max_len):
+                return str(val)[:max_len] if val else None
+
+            wardrobe_items = results.get("wardrobe_items", [])
+            saved_wardrobe_ids = []
+            db_items = []
+            for item_data in wardrobe_items:
+                raw_type = item_data.get("type") or item_data.get("item_type")
+                if not raw_type:
+                    continue
+                raw_pattern = item_data.get("pattern", "solid") or "solid"
+                simple_pattern = raw_pattern.split()[0].rstrip(",;—-").lower() if raw_pattern else "solid"
+                wardrobe_item = WardrobeItem(
+                    user_id=current_user.id,
+                    item_type=_trunc(raw_type, 100),
+                    item_category=_trunc(item_data.get("category", "other"), 100),
+                    primary_color=_trunc(item_data.get("color", "unknown"), 50),
+                    primary_color_hex=_trunc(item_data.get("color_hex"), 7),
+                    pattern=_trunc(simple_pattern, 50),
+                    material=_trunc(item_data.get("material_estimate") or item_data.get("material"), 100),
+                    formality_level=_trunc(item_data.get("formality", "casual"), 50),
+                    fit_style=_trunc(item_data.get("fit_style", "regular"), 50),
+                    ai_attributes={"confidence": item_data.get("confidence", 0.8)},
+                )
+                db.add(wardrobe_item)
+                db_items.append(wardrobe_item)
+            if db_items:
+                try:
+                    await db.flush()  # assigns IDs without committing
+                    saved_wardrobe_ids = [item.id for item in db_items]
+                    await db.commit()
+                except Exception as save_err:
+                    logger.warning("Failed to save wardrobe items for user %s: %s", current_user.id, save_err)
+                    await db.rollback()
+                    saved_wardrobe_ids = []
+            # Pass item IDs back so frontend can link its local image
+            results["wardrobe_item_ids"] = saved_wardrobe_ids
+
+            # Patch output_data retroactively — mark_usage_completed ran before IDs were known
+            try:
+                usage_stmt = select(FeatureUsage).where(
+                    FeatureUsage.id == routing_result.usage_record.id
+                )
+                usage_res = await db.execute(usage_stmt)
+                usage_rec = usage_res.scalar_one_or_none()
+                if usage_rec and isinstance(usage_rec.output_data, dict):
+                    usage_rec.output_data = {
+                        **usage_rec.output_data,
+                        "wardrobe_item_ids": saved_wardrobe_ids,
+                    }
+                    await db.commit()
+            except Exception as patch_err:
+                logger.warning("Failed to patch wardrobe_item_ids in output_data: %s", patch_err)
+
             return AnalysisResponse(
                 request_id=request_id,
                 feature_type="detailed_analysis",

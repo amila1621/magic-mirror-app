@@ -23,6 +23,8 @@ class WardrobeItemResponse(BaseModel):
     season: Optional[str]
     user_notes: Optional[str]
     ai_attributes: Optional[Dict[str, Any]]
+    is_favorite: bool = False
+    wear_count: int = 0
     created_at: datetime
     updated_at: datetime
 
@@ -84,6 +86,13 @@ class WardrobeStatsResponse(BaseModel):
     most_common_type: str = Field(..., description="Most common item type")
     least_common_category: str = Field(..., description="Least common category")
     color_diversity_score: float = Field(..., ge=0.0, le=1.0, description="Color diversity score (0-1)")
+    # Smart wardrobe fields
+    outfit_combinations: int = Field(default=0, description="Possible outfit combinations (tops × bottoms × footwear)")
+    color_palette: List[Dict[str, str]] = Field(default=[], description="Unique color swatches [{hex, name}]")
+    never_worn_count: int = Field(default=0, description="Items with wear_count = 0")
+    forgotten_count: int = Field(default=0, description="Items worn before but not in 30+ days")
+    season_breakdown: Dict[str, int] = Field(default={}, description="Count of items by season")
+    wardrobe_health_score: int = Field(default=0, ge=0, le=100, description="Composite wardrobe health score 0-100")
 
     model_config = ConfigDict(
         json_schema_extra={

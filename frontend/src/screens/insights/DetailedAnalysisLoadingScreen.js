@@ -1,9 +1,11 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { View, Text, StyleSheet, ActivityIndicator, SafeAreaView } from 'react-native';
 import { useTranslation } from 'react-i18next';
+import * as FileSystem from 'expo-file-system';
 import { COLORS } from '../../constants/colors';
 import multiAIAnalysisApi from '../../api/multiAIAnalysisApi';
 import { SCREENS } from '../../constants/routes';
+import useWardrobeImageStore from '../../store/zustand/wardrobeImageStore';
 
 const MESSAGES = [
   'Analyzing your outfit...',
@@ -23,6 +25,7 @@ const MESSAGES = [
 const DetailedAnalysisLoadingScreen = ({ navigation, route }) => {
   const { t } = useTranslation();
   const { imageUri, mmfashionContext, userContext } = route.params || {};
+  const saveImages = useWardrobeImageStore(state => state.saveImages);
   const [msgIndex, setMsgIndex] = useState(0);
   const intervalRef = useRef(null);
   const didNavigate = useRef(false);
@@ -39,6 +42,19 @@ const DetailedAnalysisLoadingScreen = ({ navigation, route }) => {
     return () => clearInterval(intervalRef.current);
   }, []);
 
+  const persistImageLocally = async (sourceUri, itemIds, ts) => {
+    try {
+      if (!sourceUri) return;
+      const dir = `${FileSystem.documentDirectory}wardrobe/`;
+      await FileSystem.makeDirectoryAsync(dir, { intermediates: true });
+      const dest = `${dir}${Date.now()}.jpg`;
+      await FileSystem.copyAsync({ from: sourceUri, to: dest });
+      saveImages(itemIds || [], dest, ts);
+    } catch (e) {
+      // Non-critical — wardrobe still shows color cards as fallback
+    }
+  };
+
   const runDetailedAnalysis = async () => {
     try {
       const res = await multiAIAnalysisApi.detailedAnalysis(
@@ -50,9 +66,14 @@ const DetailedAnalysisLoadingScreen = ({ navigation, route }) => {
       didNavigate.current = true;
       clearInterval(intervalRef.current);
 
+      const result = res?.data || res;
+      const itemIds = result?.results?.wardrobe_item_ids || [];
+      await persistImageLocally(imageUri, itemIds, Date.now());
+
       navigation.replace(SCREENS.DETAILED_ANALYSIS, {
         imageUri,
-        result: res?.data || res,
+        mmfashionContext,
+        result,
       });
     } catch (err) {
       if (didNavigate.current) return;
@@ -61,6 +82,7 @@ const DetailedAnalysisLoadingScreen = ({ navigation, route }) => {
 
       navigation.replace(SCREENS.DETAILED_ANALYSIS, {
         imageUri,
+        mmfashionContext,
         error: err,
       });
     }

@@ -232,7 +232,9 @@
     }
   },
   "home": {
-    "greeting": "හෙලෝ, {{name}}",
+    "greetingMorning": "සුභ උදෑසනක්, {{name}}",
+    "greetingAfternoon": "සුභ දහවලක්, {{name}}",
+    "greetingEvening": "සුභ සැන්දෑවක්, {{name}}",
     "recentOutfits": "Recent Outfits",
     "styleInspiration": "Style Inspiration",
     "dailyTips": [

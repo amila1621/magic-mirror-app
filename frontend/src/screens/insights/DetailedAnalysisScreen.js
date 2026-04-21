@@ -29,7 +29,8 @@ import ShareCard from '../../components/ShareCard';
 
 const DetailedAnalysisScreen = ({ navigation, route }) => {
   const { t } = useTranslation();
-  const { result, imageUri, error: routeError } = route.params || {};
+  const { result, imageUri, mmfashionContext, error: routeError } = route.params || {};
+  const handleRetry = () => navigation.replace(SCREENS.DETAILED_ANALYSIS_LOADING, { imageUri, mmfashionContext });
   const { user } = useAuthStore();
   const [saving, setSaving] = useState(false);
   const [sharing, setSharing] = useState(false);
@@ -162,6 +163,9 @@ const DetailedAnalysisScreen = ({ navigation, route }) => {
             <Text style={styles.errorSubtext}>
               {routeError?.message || t('analysis.detailed.errors.somethingWrong')}
             </Text>
+            <TouchableOpacity style={styles.retryButton} onPress={handleRetry}>
+              <Text style={styles.retryButtonText}>{t('common.retry')}</Text>
+            </TouchableOpacity>
           </View>
         </SafeAreaView>
       </ErrorBoundary>
@@ -204,6 +208,9 @@ const DetailedAnalysisScreen = ({ navigation, route }) => {
             <Text style={styles.errorSubtext}>
               {t('analysis.detailed.errors.aiUnavailable')}
             </Text>
+            <TouchableOpacity style={styles.retryButton} onPress={handleRetry}>
+              <Text style={styles.retryButtonText}>{t('common.retry')}</Text>
+            </TouchableOpacity>
           </View>
         </SafeAreaView>
       </ErrorBoundary>
@@ -391,9 +398,11 @@ const styles = StyleSheet.create({
   keywordChip:  { backgroundColor: '#F0F0F0', paddingHorizontal: 10, paddingVertical: 4, borderRadius: 10 },
   keywordText:  { fontSize: 12, color: COLORS.text?.secondary || '#757575', textTransform: 'capitalize' },
   bodyText:     { fontSize: 13, color: COLORS.text?.secondary || '#757575', lineHeight: 19 },
-  errorIcon:    { fontSize: 48, marginBottom: 16 },
-  errorTitle:   { fontSize: 18, fontWeight: '700', color: COLORS.text?.primary || '#333333', marginBottom: 8 },
-  errorSubtext: { fontSize: 14, color: COLORS.text?.secondary || '#757575', textAlign: 'center' },
+  errorIcon:       { fontSize: 48, marginBottom: 16 },
+  errorTitle:      { fontSize: 18, fontWeight: '700', color: COLORS.text?.primary || '#333333', marginBottom: 8 },
+  errorSubtext:    { fontSize: 14, color: COLORS.text?.secondary || '#757575', textAlign: 'center', marginBottom: 24 },
+  retryButton:     { backgroundColor: COLORS.primary || '#FF8370', paddingHorizontal: 28, paddingVertical: 12, borderRadius: 20 },
+  retryButtonText: { color: '#FFFFFF', fontWeight: '600', fontSize: 15 },
   thumbnailCard:   { backgroundColor: '#FFFFFF', borderRadius: 16, overflow: 'hidden', marginBottom: 12, shadowColor: '#000', shadowOpacity: 0.06, shadowRadius: 8, shadowOffset: { width: 0, height: 2 }, elevation: 2 },
   thumbnail:       { width: '100%', height: 260 },
   buttonRow:       { flexDirection: 'row', gap: 10, padding: 12 },

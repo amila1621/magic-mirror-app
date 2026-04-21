@@ -117,8 +117,7 @@ const ChangePasswordScreen = ({ navigation }) => {
       >
         <ScrollView contentContainerStyle={styles.content}>
           <Text style={styles.subtitle}>
-            {/* TODO: add translation key for this subtitle */}
-            Enter your current password and choose a new password to update your account security.
+            {t('changePassword.subtitle')}
           </Text>
 
           <View style={styles.inputContainer}>
