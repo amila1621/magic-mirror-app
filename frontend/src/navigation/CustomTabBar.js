@@ -5,7 +5,7 @@ import { COLORS } from '../constants/colors';
 import { HomeIcon, CameraIcon, InsightsIcon, ProfileIcon, WardrobeIcon } from '../utils/MaterialIcons';
 
 const CAMERA_SIZE = 56;
-const TAB_BAR_HEIGHT = 68;
+export const TAB_BAR_HEIGHT = 68;
 
 const TABS = [
   { name: 'Home',     label: 'Home',     Icon: HomeIcon },
@@ -33,6 +33,8 @@ export default function CustomTabBar({ state, navigation }) {
 
   const cameraIdx = TABS.findIndex(t => t.isCenter);
   const isCameraFocused = state.index === cameraIdx;
+
+  if (isCameraFocused) return null;
 
   return (
     <View style={[styles.wrapper, { paddingBottom: insets.bottom }]}>

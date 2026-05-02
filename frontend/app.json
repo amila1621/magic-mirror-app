@@ -106,7 +106,16 @@
           "mode": "production"
         }
       ],
-      "expo-build-properties",
+      [
+        "expo-build-properties",
+        {
+          "android": {
+            "blockedPermissions": [
+              "android.permission.READ_MEDIA_VIDEO"
+            ]
+          }
+        }
+      ],
       [
         "@react-native-google-signin/google-signin",
         {

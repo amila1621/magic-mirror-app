@@ -129,6 +129,7 @@ class QuotaStatusResponse(BaseModel):
     quotas: List[Dict[str, Any]]
     total_cost_today: float
     requests_today: int
+    is_premium: bool = False
 
 
 @router.post(
@@ -869,7 +870,7 @@ async def get_quota_status(
         requests_today = len(today_usage)
         
         # Sync quota limits against current tier for all feature types
-        is_premium = getattr(current_user, 'subscription_tier', 'free') == 'premium'
+        is_premium = bool(getattr(current_user, 'is_premium', False))
         for feature_type in FeatureType:
             await feature_router._get_or_create_quota(db, current_user.id, feature_type, is_premium)
 
@@ -898,7 +899,8 @@ async def get_quota_status(
             user_id=current_user.id,
             quotas=quota_data,
             total_cost_today=total_cost_today,
-            requests_today=requests_today
+            requests_today=requests_today,
+            is_premium=is_premium
         )
         
     except Exception as e:
