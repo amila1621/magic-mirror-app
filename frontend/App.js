@@ -1,6 +1,8 @@
 import './src/i18n'; // must be first — initializes i18next
 import React from 'react';
+import { StatusBar } from 'react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
+import { COLORS } from './src/constants/colors';
 import { StripeProvider } from '@stripe/stripe-react-native';
 import IconProvider from './src/utils/IconProvider';
 import AuthProvider from './src/utils/AuthProvider';
@@ -28,6 +30,7 @@ export default function App() {
 
   return (
     <ErrorBoundary>
+      <StatusBar barStyle="dark-content" backgroundColor={COLORS.background} />
       <I18nextProvider i18n={i18n}>
         <SinhalaFontLoader>
           <FocusProvider>

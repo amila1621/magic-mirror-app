@@ -6,7 +6,7 @@
   <title>Contact Us — Magic Mirror</title>
   <meta name="description" content="Get in touch with the Magic Mirror team. Questions, feedback, partnership inquiries, or GDPR data requests — we'd love to hear from you.">
   <meta name="robots" content="index, follow">
-  <meta name="theme-color" content="#FF8370">
+  <meta name="theme-color" content="#0C0910">
   <link rel="canonical" href="https://magicmirror.live/contact.html">
 
   <meta property="og:type" content="website">
@@ -20,7 +20,83 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,400;0,600;0,700;0,900;1,400;1,600&family=DM+Sans:opsz,wght@9..40,300;9..40,400;9..40,500;9..40,600&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="styles.css?v=1">
+  <link rel="stylesheet" href="styles.css?v=2">
+
+  <style>
+    /* ═══════════════════════════════════════════════════════
+       MAGIC MIRROR — Dark Editorial Oracle Theme
+    ═══════════════════════════════════════════════════════ */
+    :root {
+      --ink:       #0C0910;
+      --ink-2:     #17112A;
+      --ink-3:     #211838;
+      --mauve:     #B87EA8;
+      --mauve-dim: rgba(184,126,168,0.13);
+      --burg:      #7B2D42;
+      --white-w:   #FAF7F3;
+      --muted-w:   rgba(250,247,243,0.44);
+      --bd:        rgba(255,255,255,0.07);
+    }
+
+    body { background: #EDD5E6; color: var(--ink); }
+
+    /* NAV — stays dark glass for brand consistency */
+    .site-nav { background: rgba(12,9,16,0.92); backdrop-filter: blur(20px); -webkit-backdrop-filter: blur(20px); box-shadow: 0 1px 0 rgba(255,255,255,0.07); }
+    .nav-logo-text, .nav-link { color: rgba(250,247,243,0.6); }
+    .nav-link:hover, .nav-link.active { color: var(--mauve); }
+    .nav-link::after, .nav-link.active::after { background: var(--mauve); }
+    .nav-link.active::after { width: 100%; }
+    .nav-cta { background: var(--burg); color: #FAF7F3; border-radius: 8px; padding: 0.625rem 1.25rem; font-size: 0.875rem; font-weight: 600; transition: background 0.2s; }
+    .nav-cta:hover { background: #943350; }
+    .nav-toggle span { background: #FAF7F3; }
+    .nav-drawer { background: var(--ink-2); border-top: 1px solid rgba(255,255,255,0.07); box-shadow: 0 20px 60px rgba(0,0,0,0.5); }
+    .nav-drawer .nav-link { color: rgba(250,247,243,0.6); border-color: rgba(255,255,255,0.07); }
+    .nav-drawer .btn { background: var(--burg); }
+
+    /* PAGE HERO — dark for dramatic brand entrance */
+    .page-hero { background: var(--ink-2); border-bottom: 1px solid rgba(255,255,255,0.06); }
+    .page-hero::before { inset: auto; opacity: 0; }
+    .page-hero-title { color: #FAF7F3; }
+    .page-hero-sub { color: rgba(250,247,243,0.55); }
+    .badge--white { background: rgba(184,126,168,0.12); color: var(--mauve); border: 1px solid rgba(184,126,168,0.25); }
+
+    /* CONTACT SECTION — light cream */
+    .contact-section { background: #EDD5E6; }
+    .contact-form-wrap { background: #F3E4EF; border: 1px solid rgba(123,45,66,0.1); box-shadow: 0 4px 24px rgba(123,45,66,0.06); }
+    .form-title { color: var(--ink); }
+    .form-label { color: rgba(12,9,16,0.65); }
+    .form-input, .form-select, .form-textarea { background: #EDD5E6; border-color: rgba(123,45,66,0.15); color: var(--ink); }
+    .form-input::placeholder, .form-textarea::placeholder { color: rgba(12,9,16,0.35); }
+    .form-select option { background: #EDD5E6; color: var(--ink); }
+    .form-input:focus, .form-select:focus, .form-textarea:focus { border-color: var(--mauve); box-shadow: 0 0 0 3px rgba(184,126,168,0.15); }
+    .form-submit { background: var(--burg); box-shadow: 0 4px 16px rgba(123,45,66,0.25); color: #FAF7F3; }
+    .form-submit:hover { background: #943350; transform: translateY(-2px); box-shadow: 0 8px 32px rgba(123,45,66,0.35); }
+    .success-title { color: var(--ink); }
+    .success-body { color: rgba(12,9,16,0.65); }
+    .success-icon { background: rgba(184,126,168,0.12); color: var(--mauve); }
+
+    /* INFO CARDS */
+    .info-card { background: #F3E4EF; border: 1px solid rgba(123,45,66,0.1); box-shadow: none; }
+    .info-icon, .info-icon--teal, .info-icon--coral, .info-icon--mulberry { background: rgba(184,126,168,0.1) !important; color: var(--burg) !important; }
+    .info-label { color: rgba(12,9,16,0.45); }
+    .info-value { color: var(--ink); }
+    .info-value a { color: var(--burg); }
+    .info-note { color: rgba(12,9,16,0.6); }
+    .info-note a { color: var(--burg); }
+    .info-note strong { color: var(--ink); font-weight: 600; }
+
+    /* FOOTER — stays dark */
+    .site-footer { background: #07050D; border-top: 1px solid rgba(255,255,255,0.06); }
+    .footer-tagline { color: rgba(250,247,243,0.44); }
+    .footer-col-title { color: rgba(250,247,243,0.35); }
+    .footer-links a { color: rgba(250,247,243,0.44); }
+    .footer-links a:hover { color: #FAF7F3; }
+    .footer-bottom { border-top-color: rgba(255,255,255,0.07); }
+    .footer-copy { color: rgba(250,247,243,0.25); }
+    .social-link { color: rgba(250,247,243,0.44); }
+    .social-link:hover { color: var(--mauve); }
+    .nav-logo-text { color: #FAF7F3; }
+  </style>
 </head>
 <body>
 
@@ -278,7 +354,7 @@
         </div>
       </div>
       <div class="footer-bottom">
-        <p class="footer-copy">© 2025 Magic Mirror. All rights reserved.</p>
+        <p class="footer-copy">© 2026 Magic Mirror. All rights reserved.</p>
       </div>
     </div>
   </footer>

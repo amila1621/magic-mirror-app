@@ -17,6 +17,7 @@ celery_app = Celery(
         "app.tasks.image_processing",
         "app.tasks.email_tasks",
         "app.tasks.cleanup",
+        "app.tasks.style_profile",
     ]
 )
 

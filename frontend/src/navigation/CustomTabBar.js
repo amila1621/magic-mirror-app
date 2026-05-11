@@ -38,7 +38,7 @@ export default function CustomTabBar({ state, navigation }) {
 
   return (
     <View style={[styles.wrapper, { paddingBottom: insets.bottom }]}>
-      {/* Camera FAB — sits above the bar */}
+      {/* Camera FAB — burgundy, sits above the bar as the primary action */}
       <View style={styles.fabAnchor} pointerEvents="box-none">
         <TouchableOpacity
           onPress={() => handlePress('Camera', cameraIdx)}
@@ -46,7 +46,6 @@ export default function CustomTabBar({ state, navigation }) {
         >
           <Animated.View style={[
             styles.cameraFab,
-            isCameraFocused && styles.cameraFabFocused,
             { transform: [{ scale: scales[cameraIdx] }] },
           ]}>
             <CameraIcon size={26} color={COLORS.white} />
@@ -75,9 +74,13 @@ export default function CustomTabBar({ state, navigation }) {
               activeOpacity={0.85}
             >
               <Animated.View
-                style={[styles.iconWrap, isFocused && styles.iconWrapActive, { transform: [{ scale: scales[index] }] }]}
+                style={[
+                  styles.iconWrap,
+                  isFocused && styles.iconWrapActive,
+                  { transform: [{ scale: scales[index] }] },
+                ]}
               >
-                <TabIcon size={22} color={isFocused ? COLORS.primary : '#BBBBBB'} />
+                <TabIcon size={22} color={isFocused ? COLORS.primary : COLORS.muted} />
               </Animated.View>
               <Text style={[styles.label, isFocused && styles.labelActive]}>
                 {tab.label}
@@ -110,32 +113,27 @@ const styles = StyleSheet.create({
     width: CAMERA_SIZE,
     height: CAMERA_SIZE,
     borderRadius: CAMERA_SIZE / 2,
-    backgroundColor: COLORS.primary,
+    backgroundColor: COLORS.accent,         // Burgundy — action color
     alignItems: 'center',
     justifyContent: 'center',
     borderWidth: 3,
-    borderColor: '#FFFFFF',
-    shadowColor: COLORS.primary,
+    borderColor: COLORS.background,         // Ivory border matches the bar bg
+    shadowColor: COLORS.accent,             // Burgundy shadow
     shadowOffset: { width: 0, height: 4 },
-    shadowOpacity: 0.45,
+    shadowOpacity: 0.40,
     shadowRadius: 12,
     elevation: 12,
-  },
-  cameraFabFocused: {
-    shadowOpacity: 0.65,
-    shadowRadius: 18,
-    elevation: 16,
   },
   bar: {
     flexDirection: 'row',
     alignItems: 'center',
     height: TAB_BAR_HEIGHT,
-    backgroundColor: '#FFFFFF',
+    backgroundColor: COLORS.background,     // Warm ivory
     borderTopWidth: 1,
-    borderTopColor: '#EFEFEF',
-    shadowColor: '#000',
-    shadowOffset: { width: 0, height: -3 },
-    shadowOpacity: 0.07,
+    borderTopColor: COLORS.lightGray,       // Mauve-tinted border
+    shadowColor: COLORS.deep,
+    shadowOffset: { width: 0, height: -2 },
+    shadowOpacity: 0.06,
     shadowRadius: 8,
     elevation: 12,
     paddingHorizontal: 4,
@@ -156,16 +154,16 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   iconWrapActive: {
-    backgroundColor: COLORS.primary + '1A',
+    backgroundColor: COLORS.primaryPale,    // Mauve pale tint behind active icon
   },
   label: {
     fontSize: 11,
     fontWeight: '500',
-    color: '#BBBBBB',
+    color: COLORS.muted,
     letterSpacing: 0.1,
   },
   labelActive: {
-    color: COLORS.primary,
+    color: COLORS.primary,                  // Mauve for active label
     fontWeight: '600',
   },
   centerSlot: {

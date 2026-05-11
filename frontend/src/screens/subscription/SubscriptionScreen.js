@@ -103,13 +103,13 @@ const SubscriptionScreen = ({ navigation }) => {
         return;
       }
 
-      const { customerInfo } = await Purchases.purchasePackage(pkg);
+      await Purchases.purchasePackage(pkg);
 
-      if (customerInfo.entitlements.active['premium']) {
-        updateSubscription('premium');
-        Alert.alert(t('subscription.alreadyPremium'), t('subscription.alreadyPremium'));
-        navigation.goBack();
-      }
+      // Purchase succeeded — update local state and navigate back immediately.
+      // Don't gate on entitlement key from customerInfo: the purchase throwing is
+      // the authoritative signal of failure; if we reach here it succeeded.
+      updateSubscription('premium');
+      navigation.goBack();
     } catch (e) {
       if (!e.userCancelled) {
         Logger.error('Purchase failed:', e);

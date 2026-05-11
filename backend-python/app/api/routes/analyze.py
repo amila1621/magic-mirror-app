@@ -39,6 +39,33 @@ logger = logging.getLogger(__name__)
 router = APIRouter()
 
 from app.core.limiter import limiter
+from sqlalchemy import func
+
+
+async def _maybe_trigger_style_profile(db, user_id: int):
+    """Enqueue style profile generation every 5th completed analysis."""
+    try:
+        stmt = (
+            select(func.count(FeatureUsage.id))
+            .where(
+                and_(
+                    FeatureUsage.user_id == user_id,
+                    FeatureUsage.status == UsageStatus.COMPLETED,
+                    FeatureUsage.feature_type.in_([
+                        FeatureType.QUICK_SCORE,
+                        FeatureType.DETAILED_ANALYSIS,
+                    ]),
+                )
+            )
+        )
+        result = await db.execute(stmt)
+        total = result.scalar_one()
+        if total >= 5 and total % 5 == 0:
+            from app.tasks.style_profile import generate_style_profile
+            generate_style_profile.delay(user_id)
+            logger.info("Enqueued style profile generation for user %s (total=%d)", user_id, total)
+    except Exception as e:
+        logger.warning("style profile trigger failed for user %s: %s", user_id, e)
 
 
 def _get_language(request: Request) -> str:
@@ -228,7 +255,9 @@ async def quick_score_analysis(
                 results.get("confidence_score"),
                 results.get("quality_score")
             )
-            
+
+            await _maybe_trigger_style_profile(db, current_user.id)
+
             return AnalysisResponse(
                 request_id=request_id,
                 feature_type="quick_score",
@@ -399,6 +428,8 @@ async def detailed_analysis(
                 processing_time,
                 results.get("confidence_score")
             )
+
+            await _maybe_trigger_style_profile(db, current_user.id)
 
             # Persist wardrobe items extracted by Claude
             def _trunc(val, max_len):

@@ -193,6 +193,17 @@ const ProfileScreen = () => {
         try {
           if (!authUser?.id) return;
 
+          // Refresh subscription status from backend so premium badge reflects
+          // any purchases made since this screen was first mounted.
+          const profileData = await userApi.getProfile();
+          const profilePayload = profileData.data || profileData;
+          const freshSubscription = profilePayload.is_premium ? 'premium' : 'free';
+          setUser(prevUser => ({
+            ...prevUser,
+            subscription: freshSubscription,
+          }));
+          updateUser({ ...profilePayload, subscription: freshSubscription });
+
           const [activityData, statsData] = await Promise.all([
             userApi.getUserActivity(),
             userApi.getUserStats(),
