@@ -176,10 +176,12 @@ const useAuthStore = create(
           Logger.error('Auth store rehydration error:', error);
         } else {
           Logger.debug('Auth store rehydrated successfully');
-          // Always reset transient UI state on app start — never persist loading/error
           if (state) {
             state.isLoading = false;
             state.error = null;
+            if (state.language) {
+              i18n.changeLanguage(state.language);
+            }
           }
         }
       },

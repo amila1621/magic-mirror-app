@@ -232,7 +232,9 @@
     }
   },
   "home": {
-    "greeting": "こんにちは、{{name}}",
+    "greetingMorning": "おはようございます、{{name}}",
+    "greetingAfternoon": "こんにちは、{{name}}",
+    "greetingEvening": "こんばんは、{{name}}",
     "recentOutfits": "最近のコーデ",
     "styleInspiration": "スタイルインスピレーション",
     "dailyTips": [

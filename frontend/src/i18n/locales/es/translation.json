@@ -232,7 +232,9 @@
     }
   },
   "home": {
-    "greeting": "Hola, {{name}}",
+    "greetingMorning": "Buenos días, {{name}}",
+    "greetingAfternoon": "Buenas tardes, {{name}}",
+    "greetingEvening": "Buenas noches, {{name}}",
     "recentOutfits": "Outfits recientes",
     "styleInspiration": "Inspiración de estilo",
     "dailyTips": [

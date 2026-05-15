@@ -114,7 +114,7 @@ def get_password_hash(password: str) -> str:
 
 def create_refresh_token(subject: Union[str, Any]) -> str:
     """Create a refresh token (longer expiration)"""
-    expire = datetime.now(timezone.utc) + timedelta(days=7)
+    expire = datetime.now(timezone.utc) + timedelta(days=settings.REFRESH_TOKEN_EXPIRE_DAYS)
     to_encode = {"exp": expire, "sub": str(subject), "type": "refresh"}
     encoded_jwt = jwt.encode(
         to_encode, 

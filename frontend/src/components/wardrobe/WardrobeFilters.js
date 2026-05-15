@@ -5,54 +5,37 @@ import {
   StyleSheet,
   TouchableOpacity,
   ScrollView,
-  Modal
+  Modal,
+  TouchableWithoutFeedback,
 } from 'react-native';
 import { COLORS } from '../../constants/colors';
 import { CloseIcon } from '../../utils/MaterialIcons';
 
-const WardrobeFilters = ({ filters, onFiltersChange, onClose }) => {
+const FORMALITY_OPTIONS = ['casual', 'smart casual', 'business', 'formal'];
+const SEASON_OPTIONS = ['spring', 'summer', 'autumn', 'winter'];
+
+const WardrobeFilters = ({ filters, onFiltersChange, onClose, stats }) => {
   const [localFilters, setLocalFilters] = useState(filters);
 
-  const filterOptions = {
-    category: [
-      'tops', 'bottoms', 'outerwear', 'dresses', 'shoes', 'accessories', 'underwear'
-    ],
-    type: [
-      'shirt', 'blouse', 't-shirt', 'sweater', 'hoodie', 'jacket', 'coat',
-      'jeans', 'pants', 'shorts', 'skirt', 'dress', 'shoes', 'sneakers'
-    ],
-    color: [
-      'black', 'white', 'gray', 'navy', 'blue', 'red', 'pink', 'green',
-      'yellow', 'orange', 'purple', 'brown', 'beige'
-    ],
-    style: [
-      'casual', 'formal', 'business', 'sporty', 'elegant', 'trendy',
-      'classic', 'vintage', 'bohemian', 'minimalist'
-    ],
-    occasion: [
-      'work', 'casual', 'formal', 'party', 'date', 'sports', 'travel',
-      'business meetings', 'interviews', 'wedding'
-    ]
-  };
+  // Derive categories and colors from actual wardrobe stats
+  const categoryOptions = stats?.items_by_category
+    ? Object.keys(stats.items_by_category).sort()
+    : ['tops', 'bottoms', 'outerwear', 'dresses', 'footwear', 'accessories'];
+
+  const colorOptions = stats?.items_by_color
+    ? Object.keys(stats.items_by_color).sort()
+    : [];
 
   const toggleFilter = (filterType, value) => {
     setLocalFilters(prev => ({
       ...prev,
-      [filterType]: prev[filterType] === value ? undefined : value
-    }));
-  };
-
-  const toggleFavorites = () => {
-    setLocalFilters(prev => ({
-      ...prev,
-      favorites: !prev.favorites
+      [filterType]: prev[filterType] === value ? undefined : value,
     }));
   };
 
   const applyFilters = () => {
-    // Remove undefined values
     const cleanFilters = Object.fromEntries(
-      Object.entries(localFilters).filter(([_, value]) => value !== undefined)
+      Object.entries(localFilters).filter(([_, v]) => v !== undefined)
     );
     onFiltersChange(cleanFilters);
     onClose();
@@ -64,206 +47,189 @@ const WardrobeFilters = ({ filters, onFiltersChange, onClose }) => {
     onClose();
   };
 
-  const renderFilterSection = (title, filterType, options) => (
-    <View style={styles.filterSection}>
-      <Text style={styles.filterTitle}>{title}</Text>
-      <View style={styles.filterOptions}>
-        {options.map((option) => (
-          <TouchableOpacity
-            key={option}
-            style={[
-              styles.filterOption,
-              localFilters[filterType] === option && styles.filterOptionActive
-            ]}
-            onPress={() => toggleFilter(filterType, option)}
-          >
-            <Text
-              style={[
-                styles.filterOptionText,
-                localFilters[filterType] === option && styles.filterOptionTextActive
-              ]}
+  const activeCount = Object.values(localFilters).filter(Boolean).length;
+
+  const renderSection = (title, filterType, options) => (
+    <View style={styles.section}>
+      <Text style={styles.sectionTitle}>{title}</Text>
+      <View style={styles.pills}>
+        {options.map(opt => {
+          const active = localFilters[filterType] === opt;
+          return (
+            <TouchableOpacity
+              key={opt}
+              style={[styles.pill, active && styles.pillActive]}
+              onPress={() => toggleFilter(filterType, opt)}
             >
-              {option.charAt(0).toUpperCase() + option.slice(1)}
-            </Text>
-          </TouchableOpacity>
-        ))}
+              <Text style={[styles.pillText, active && styles.pillTextActive]}>
+                {opt.charAt(0).toUpperCase() + opt.slice(1)}
+              </Text>
+            </TouchableOpacity>
+          );
+        })}
       </View>
     </View>
   );
 
   return (
-    <View style={styles.container}>
-      {/* Header */}
-      <View style={styles.header}>
-        <Text style={styles.title}>Filter Wardrobe</Text>
-        <TouchableOpacity style={styles.closeButton} onPress={onClose}>
-          <CloseIcon size={24} color={COLORS.text.secondary} />
-        </TouchableOpacity>
-      </View>
+    <Modal
+      visible
+      transparent
+      animationType="slide"
+      onRequestClose={onClose}
+    >
+      <TouchableWithoutFeedback onPress={onClose}>
+        <View style={styles.backdrop} />
+      </TouchableWithoutFeedback>
 
-      <ScrollView style={styles.content} showsVerticalScrollIndicator={false}>
-        {/* Favorites Toggle */}
-        <View style={styles.filterSection}>
-          <TouchableOpacity
-            style={[
-              styles.favoritesToggle,
-              localFilters.favorites && styles.favoritesToggleActive
-            ]}
-            onPress={toggleFavorites}
-          >
-            <Text
-              style={[
-                styles.favoritesToggleText,
-                localFilters.favorites && styles.favoritesToggleTextActive
-              ]}
-            >
-              ❤️ Favorites Only
-            </Text>
+      <View style={styles.sheet}>
+        {/* Handle bar */}
+        <View style={styles.handle} />
+
+        {/* Header */}
+        <View style={styles.header}>
+          <Text style={styles.headerTitle}>Filter Wardrobe</Text>
+          <TouchableOpacity onPress={onClose} style={styles.closeBtn}>
+            <CloseIcon size={22} color={COLORS.text.secondary} />
           </TouchableOpacity>
         </View>
 
-        {/* Filter Sections */}
-        {renderFilterSection('Category', 'category', filterOptions.category)}
-        {renderFilterSection('Item Type', 'type', filterOptions.type)}
-        {renderFilterSection('Color', 'color', filterOptions.color)}
-        {renderFilterSection('Style', 'style', filterOptions.style)}
-        {renderFilterSection('Occasion', 'occasion', filterOptions.occasion)}
-      </ScrollView>
+        <ScrollView style={styles.body} showsVerticalScrollIndicator={false}>
+          {renderSection('Category', 'category', categoryOptions)}
+          {colorOptions.length > 0 && renderSection('Color', 'color', colorOptions)}
+          {renderSection('Formality', 'formality_level', FORMALITY_OPTIONS)}
+          {renderSection('Season', 'season', SEASON_OPTIONS)}
+        </ScrollView>
 
-      {/* Footer */}
-      <View style={styles.footer}>
-        <TouchableOpacity style={styles.clearButton} onPress={clearAllFilters}>
-          <Text style={styles.clearButtonText}>Clear All</Text>
-        </TouchableOpacity>
-        <TouchableOpacity style={styles.applyButton} onPress={applyFilters}>
-          <Text style={styles.applyButtonText}>Apply Filters</Text>
-        </TouchableOpacity>
+        {/* Footer */}
+        <View style={styles.footer}>
+          <TouchableOpacity style={styles.clearBtn2} onPress={clearAllFilters}>
+            <Text style={styles.clearBtnText}>Clear All</Text>
+          </TouchableOpacity>
+          <TouchableOpacity style={styles.applyBtn} onPress={applyFilters}>
+            <Text style={styles.applyBtnText}>
+              Apply{activeCount > 0 ? ` (${activeCount})` : ''}
+            </Text>
+          </TouchableOpacity>
+        </View>
       </View>
-    </View>
+    </Modal>
   );
 };
 
+export default WardrobeFilters;
+
 const styles = StyleSheet.create({
-  container: {
-    backgroundColor: COLORS.white,
-    marginHorizontal: 16,
-    marginVertical: 8,
-    borderRadius: 12,
-    maxHeight: '70%',
-    shadowColor: '#000',
-    shadowOffset: { width: 0, height: 4 },
-    shadowOpacity: 0.15,
-    shadowRadius: 8,
-    elevation: 6,
+  backdrop: {
+    flex: 1,
+    backgroundColor: 'rgba(0,0,0,0.35)',
+  },
+  sheet: {
+    backgroundColor: '#FFFFFF',
+    borderTopLeftRadius: 20,
+    borderTopRightRadius: 20,
+    maxHeight: '75%',
+    paddingBottom: 24,
+  },
+  handle: {
+    width: 36,
+    height: 4,
+    borderRadius: 2,
+    backgroundColor: '#E0E0E0',
+    alignSelf: 'center',
+    marginTop: 10,
+    marginBottom: 4,
   },
   header: {
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'center',
-    padding: 20,
+    paddingHorizontal: 20,
+    paddingVertical: 14,
     borderBottomWidth: 1,
-    borderBottomColor: COLORS.lightGray,
+    borderBottomColor: '#F0F0F0',
   },
-  title: {
-    fontSize: 20,
-    fontWeight: '600',
-    color: COLORS.text.primary,
+  headerTitle: {
+    fontSize: 17,
+    fontWeight: '700',
+    color: COLORS.text?.primary || '#333333',
   },
-  closeButton: {
+  closeBtn: {
     padding: 4,
   },
-  content: {
-    flex: 1,
-    padding: 20,
+  body: {
+    paddingHorizontal: 20,
+    paddingTop: 4,
   },
-  filterSection: {
-    marginBottom: 24,
+  section: {
+    marginTop: 18,
+    marginBottom: 4,
   },
-  filterTitle: {
-    fontSize: 16,
-    fontWeight: '600',
-    color: COLORS.text.primary,
-    marginBottom: 12,
+  sectionTitle: {
+    fontSize: 13,
+    fontWeight: '700',
+    color: COLORS.text?.secondary || '#757575',
+    textTransform: 'uppercase',
+    letterSpacing: 0.6,
+    marginBottom: 10,
   },
-  filterOptions: {
+  pills: {
     flexDirection: 'row',
     flexWrap: 'wrap',
     gap: 8,
   },
-  filterOption: {
-    backgroundColor: COLORS.background,
-    paddingHorizontal: 16,
-    paddingVertical: 8,
+  pill: {
+    paddingHorizontal: 14,
+    paddingVertical: 7,
     borderRadius: 20,
     borderWidth: 1,
-    borderColor: COLORS.lightGray,
+    borderColor: '#E0E0E0',
+    backgroundColor: '#FAFAFA',
   },
-  filterOptionActive: {
+  pillActive: {
     backgroundColor: COLORS.primary,
     borderColor: COLORS.primary,
   },
-  filterOptionText: {
-    fontSize: 14,
-    color: COLORS.text.secondary,
+  pillText: {
+    fontSize: 13,
+    color: COLORS.text?.secondary || '#757575',
     fontWeight: '500',
   },
-  filterOptionTextActive: {
-    color: COLORS.white,
-  },
-  favoritesToggle: {
-    backgroundColor: COLORS.background,
-    paddingHorizontal: 20,
-    paddingVertical: 12,
-    borderRadius: 24,
-    borderWidth: 1,
-    borderColor: COLORS.lightGray,
-    alignSelf: 'flex-start',
-  },
-  favoritesToggleActive: {
-    backgroundColor: COLORS.error.background,
-    borderColor: COLORS.error.text,
-  },
-  favoritesToggleText: {
-    fontSize: 16,
-    color: COLORS.text.secondary,
-    fontWeight: '500',
-  },
-  favoritesToggleTextActive: {
-    color: COLORS.error.text,
+  pillTextActive: {
+    color: '#FFFFFF',
+    fontWeight: '600',
   },
   footer: {
     flexDirection: 'row',
     gap: 12,
-    padding: 20,
+    paddingHorizontal: 20,
+    paddingTop: 16,
     borderTopWidth: 1,
-    borderTopColor: COLORS.lightGray,
+    borderTopColor: '#F0F0F0',
   },
-  clearButton: {
+  clearBtn2: {
     flex: 1,
-    backgroundColor: COLORS.background,
-    paddingVertical: 12,
-    borderRadius: 8,
+    paddingVertical: 13,
+    borderRadius: 10,
     alignItems: 'center',
     borderWidth: 1,
-    borderColor: COLORS.lightGray,
+    borderColor: '#E0E0E0',
   },
-  clearButtonText: {
-    fontSize: 16,
+  clearBtnText: {
+    fontSize: 15,
     fontWeight: '600',
-    color: COLORS.text.secondary,
+    color: COLORS.text?.secondary || '#757575',
   },
-  applyButton: {
+  applyBtn: {
     flex: 2,
     backgroundColor: COLORS.primary,
-    paddingVertical: 12,
-    borderRadius: 8,
+    paddingVertical: 13,
+    borderRadius: 10,
     alignItems: 'center',
   },
-  applyButtonText: {
-    fontSize: 16,
+  applyBtnText: {
+    fontSize: 15,
     fontWeight: '600',
-    color: COLORS.white,
+    color: '#FFFFFF',
   },
 });
-
-export default WardrobeFilters;

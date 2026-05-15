@@ -6,31 +6,25 @@ import {
   ScrollView,
   TouchableOpacity,
   FlatList,
-  SafeAreaView,
   StatusBar,
   ActivityIndicator,
-  Linking,
   Dimensions,
   RefreshControl,
   Image,
-  Animated,
 } from 'react-native';
+import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
+import { MaterialCommunityIcons } from '@expo/vector-icons';
 import { useTranslation } from 'react-i18next';
 import AsyncStorage from '@react-native-async-storage/async-storage';
-import { LIGHT_THEME } from '../constants/colors';
+import { LIGHT_THEME, COLORS } from '../constants/colors';
 import { SCREENS } from '../constants/routes';
 import { useTheme } from '../utils/ThemeContext';
 import { useAuthStore } from '../store/zustand';
 import { useFocusEffect } from '@react-navigation/native';
-import { 
-  CameraIcon, 
-  LookbookIcon, 
-  StyleIcon,
-  ArrowRightIcon
-} from '../utils/Icons';
+import { CameraIcon } from '../utils/Icons';
 import { fetchStyleInspiration } from '../services/unsplashService';
-import { PremiumBanner } from '../components/premium';
 import outfitApi from '../api/outfitApi';
+import apiClient from '../api/apiClient';
 import OptimizedImage from '../components/OptimizedImage';
 import OptimizedFlatList from '../components/OptimizedFlatList';
 import { useMemoizedCallback, prefetchImages } from '../utils/memoization';
@@ -85,18 +79,18 @@ const LOCALE_STYLE_KEYS = {
 };
 
 const COLOR_TRENDS = [
-  { id: '1', name: 'Coral', color: LIGHT_THEME.primary },
-  { id: '2', name: 'Mint', color: LIGHT_THEME.mint },
-  { id: '3', name: 'Periwinkle', color: LIGHT_THEME.periwinkle },
-  { id: '4', name: 'Mulberry', color: LIGHT_THEME.accent },
-  { id: '5', name: 'Deep Teal', color: LIGHT_THEME.deepTeal }
+  { id: '1', name: 'Mauve',    color: LIGHT_THEME.primary },
+  { id: '2', name: 'Gold',     color: LIGHT_THEME.gold },
+  { id: '3', name: 'Burgundy', color: LIGHT_THEME.accent },
+  { id: '4', name: 'Plum',     color: LIGHT_THEME.deep },
+  { id: '5', name: 'Ivory',    color: '#C4B8CC' },
 ];
 
 const STYLE_CATEGORY_KEYS = ['minimalist', 'bohemian', 'streetwear', 'classic', 'preppy',
                              'vintage', 'athleisure', 'casualChic', 'glam', 'edgy'];
 
 // Palette for outfit cards when no photo is available
-const OUTFIT_PALETTE = ['#FF8370', '#C64B8C', '#006D77', '#98D7C2', '#E8967A', '#7B68B0', '#D4A373'];
+const OUTFIT_PALETTE = ['#B87EA8', '#7B2D42', '#3A2E4A', '#C9A870', '#9A6890', '#5A4E6A', '#C4607A'];
 
 const OutfitThumbnailCard = React.memo(({ item, onPress }) => {
   const [imgError, setImgError] = useState(false);
@@ -143,13 +137,15 @@ const OutfitThumbnailCard = React.memo(({ item, onPress }) => {
 
 const thumbStyles = StyleSheet.create({
   card: {
-    width: 160,
+    width: 165,
     marginRight: 12,
     borderRadius: 16,
-    backgroundColor: '#fff',
+    backgroundColor: COLORS.surface,
     overflow: 'hidden',
-    shadowColor: '#000',
-    shadowOpacity: 0.1,
+    borderWidth: 1,
+    borderColor: COLORS.lightGray,
+    shadowColor: COLORS.deep,
+    shadowOpacity: 0.07,
     shadowRadius: 8,
     shadowOffset: { width: 0, height: 2 },
     elevation: 3,
@@ -192,7 +188,7 @@ const thumbStyles = StyleSheet.create({
   scoreText: {
     fontSize: 11,
     fontWeight: '700',
-    color: '#006D77',
+    color: COLORS.deep,
   },
   savedDot: {
     position: 'absolute',
@@ -201,7 +197,7 @@ const thumbStyles = StyleSheet.create({
     width: 8,
     height: 8,
     borderRadius: 4,
-    backgroundColor: '#FF8370',
+    backgroundColor: COLORS.primary,
   },
   textRow: {
     padding: 10,
@@ -220,15 +216,15 @@ const thumbStyles = StyleSheet.create({
 
 // Per-style accent colours used when Unsplash image is unavailable (keyed by i18n key)
 const STYLE_ACCENT_BY_KEY = {
-  'minimalist':  '#006D77',
+  'minimalist':  '#1C1428',
   'bohemian':    '#C9813A',
   'streetwear':  '#2D2D2D',
   'classic':     '#8B7DB8',
   'preppy':      '#4A90D9',
   'vintage':     '#B87333',
-  'athleisure':  '#98D7C2',
+  'athleisure':  '#9A8AA8',
   'casualChic':  '#E8967A',
-  'glam':        '#C64B8C',
+  'glam':        '#7B2D42',
   'edgy':        '#3D3D3D',
   'hanfu':        '#8B0000',
   'shanghaiChic': '#C9813A',
@@ -247,9 +243,9 @@ const STYLE_ACCENT_BY_KEY = {
   'latinVibes':   '#E74C3C',
   'iberianChic':  '#8E44AD',
   'nordic':       '#4A90D9',
-  'scandinavian': '#98D7C2',
+  'scandinavian': '#9A8AA8',
 };
-const STYLE_FALLBACK_COLOR = '#FF8370';
+const STYLE_FALLBACK_COLOR = '#B87EA8';
 
 const StyleInspirationCard = React.memo(({ item, onPress }) => {
   const [imgError, setImgError] = useState(false);
@@ -320,151 +316,199 @@ const inspStyles = StyleSheet.create({
 const bsStyles = StyleSheet.create({
   wrapper: {
     marginHorizontal: 20,
-    marginVertical: 16,
+    marginBottom: 20,
   },
-  slideContainer: {
-    position: 'relative',
-  },
-  slideAbsolute: {
-    position: 'absolute',
-    top: 0,
-    left: 0,
-    right: 0,
-  },
-  // Privacy card — prominent dark banner
-  privacyBanner: {
-    borderRadius: 12,
-    padding: 16,
-    backgroundColor: '#1E3A5F',
+  // Premium banner — burgundy
+  premiumBanner: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    borderRadius: 16,
+    padding: 14,
+    backgroundColor: COLORS.accent,
     elevation: 4,
-    shadowColor: '#1E3A5F',
+    shadowColor: COLORS.accent,
     shadowOffset: { width: 0, height: 4 },
-    shadowOpacity: 0.3,
+    shadowOpacity: 0.28,
     shadowRadius: 8,
   },
-  privacyTop: {
+  // Privacy banner — ivory surface with border
+  privacyBanner: {
     flexDirection: 'row',
     alignItems: 'center',
-    marginBottom: 10,
+    borderRadius: 16,
+    padding: 14,
+    backgroundColor: COLORS.surface,
+    borderWidth: 1,
+    borderColor: COLORS.border,
+    elevation: 2,
+    shadowColor: COLORS.deep,
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.08,
+    shadowRadius: 6,
   },
-  privacyEmoji: {
-    fontSize: 30,
-    marginRight: 10,
+  bannerIconWrap: {
+    width: 40,
+    height: 40,
+    borderRadius: 12,
+    backgroundColor: 'rgba(255,255,255,0.18)',
+    justifyContent: 'center',
+    alignItems: 'center',
+    marginRight: 12,
   },
-  privacyTitle: {
-    fontSize: 17,
-    fontWeight: '800',
-    color: '#fff',
-    letterSpacing: 0.2,
+  bannerBody: {
     flex: 1,
   },
-  privacyRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    marginBottom: 5,
+  bannerEyebrow: {
+    fontSize: 10,
+    fontWeight: '700',
+    letterSpacing: 0.8,
+    color: COLORS.white,
+    textTransform: 'uppercase',
+    marginBottom: 2,
+    opacity: 0.85,
   },
-  privacyDot: {
-    width: 5,
-    height: 5,
-    borderRadius: 3,
-    backgroundColor: 'rgba(255,255,255,0.55)',
+  premiumTitle: {
+    fontSize: 14,
+    fontWeight: '700',
+    color: COLORS.white,
+    letterSpacing: -0.1,
+  },
+  privacyTitle: {
+    fontSize: 14,
+    fontWeight: '600',
+    color: COLORS.deep,
+    letterSpacing: -0.1,
+  },
+  premiumCta: {
+    backgroundColor: COLORS.white,
+    paddingHorizontal: 14,
+    paddingVertical: 7,
+    borderRadius: 10,
     marginRight: 8,
-    marginTop: 1,
   },
-  privacyLine: {
+  premiumCtaText: {
     fontSize: 13,
-    color: 'rgba(255,255,255,0.85)',
-    lineHeight: 18,
+    fontWeight: '700',
+    color: COLORS.accent,
   },
-  // Dot indicators
-  dots: {
-    flexDirection: 'row',
+  privacyCta: {
+    paddingHorizontal: 10,
+    paddingVertical: 7,
+    marginRight: 4,
+  },
+  privacyCtaText: {
+    fontSize: 13,
+    fontWeight: '600',
+    color: COLORS.primary,
+  },
+  dismissBtn: {
+    width: 28,
+    height: 28,
     justifyContent: 'center',
-    marginTop: 10,
-  },
-  dot: {
-    width: 6,
-    height: 6,
-    borderRadius: 3,
-    backgroundColor: '#ccc',
-    marginHorizontal: 3,
-  },
-  dotActive: {
-    width: 16,
-    backgroundColor: '#1E3A5F',
+    alignItems: 'center',
   },
 });
 
-const PrivacyBannerSlide = () => {
-  const { t } = useTranslation();
-  return (
-    <View style={bsStyles.privacyBanner}>
-      <View style={bsStyles.privacyTop}>
-        <Text style={bsStyles.privacyTitle}>{t('home.privacyBanner.title')}</Text>
-      </View>
-      <View style={bsStyles.privacyRow}>
-        <Text style={bsStyles.privacyLine}>{t('home.privacyBanner.line1')}</Text>
-      </View>
-    </View>
-  );
-};
+const PREMIUM_BANNER_KEY = 'premium_banner_dismissals';
 
-const SLIDE_COUNT = 2;
+const PRIVACY_BANNER_KEY = 'privacy_banner_dismissals';
 
-const BannerSlider = () => {
-  const [activeIndex, setActiveIndex] = useState(0);
-  const opacityA = useRef(new Animated.Value(1)).current; // privacy (index 0)
-  const opacityB = useRef(new Animated.Value(0)).current; // premium (index 1)
+const SmartBanner = ({ isPremium, onNavigate }) => {
+  const [dismissCount, setDismissCount] = useState(null);
+  const [privacyDismissed, setPrivacyDismissed] = useState(null);
+  const [dismissed, setDismissed] = useState(false);
 
   useEffect(() => {
-    const interval = setInterval(() => {
-      setActiveIndex(prev => {
-        const next = (prev + 1) % SLIDE_COUNT;
-        // Crossfade: fade out current, fade in next
-        const outAnim = next === 1 ? opacityA : opacityB;
-        const inAnim  = next === 1 ? opacityB : opacityA;
-        Animated.parallel([
-          Animated.timing(outAnim, { toValue: 0, duration: 500, useNativeDriver: true }),
-          Animated.timing(inAnim,  { toValue: 1, duration: 500, useNativeDriver: true }),
-        ]).start();
-        return next;
-      });
-    }, 8000);
-    return () => clearInterval(interval);
-  }, [opacityA, opacityB]);
+    Promise.all([
+      AsyncStorage.getItem(PREMIUM_BANNER_KEY).then(v => parseInt(v || '0', 10)),
+      AsyncStorage.getItem(PRIVACY_BANNER_KEY).then(v => parseInt(v || '0', 10)),
+    ])
+      .then(([p, pv]) => { setDismissCount(p); setPrivacyDismissed(pv); })
+      .catch(() => { setDismissCount(0); setPrivacyDismissed(0); });
+  }, []);
 
+  if (dismissed || dismissCount === null) return null;
+
+  const handleDismissPremium = async () => {
+    const next = dismissCount + 1;
+    setDismissCount(next);
+    await AsyncStorage.setItem(PREMIUM_BANNER_KEY, String(next));
+  };
+
+  const handleDismissPrivacy = async () => {
+    const next = (privacyDismissed || 0) + 1;
+    setDismissed(true);
+    await AsyncStorage.setItem(PRIVACY_BANNER_KEY, String(next));
+  };
+
+  // Premium upgrade banner — only for non-premium users, up to 3 times
+  if (!isPremium && dismissCount < 3) {
+    return (
+      <View style={bsStyles.wrapper}>
+        <View style={bsStyles.premiumBanner}>
+          <View style={bsStyles.bannerIconWrap}>
+            <MaterialCommunityIcons name="crown-outline" size={22} color={COLORS.gold} />
+          </View>
+          <View style={bsStyles.bannerBody}>
+            <Text style={bsStyles.bannerEyebrow}>Mirror Pro</Text>
+            <Text style={bsStyles.premiumTitle}>Unlock unlimited analyses</Text>
+          </View>
+          <TouchableOpacity style={bsStyles.premiumCta} onPress={() => onNavigate(SCREENS.SUBSCRIPTION)}>
+            <Text style={bsStyles.premiumCtaText}>Upgrade</Text>
+          </TouchableOpacity>
+          <TouchableOpacity style={bsStyles.dismissBtn} onPress={handleDismissPremium} hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}>
+            <MaterialCommunityIcons name="close" size={16} color={COLORS.white} />
+          </TouchableOpacity>
+        </View>
+      </View>
+    );
+  }
+
+  // Privacy banner — shown for everyone (premium + non-premium after 3 upgrade dismissals)
+  // Has its own separate dismissal counter
+  if ((privacyDismissed || 0) >= 5) return null; // hide after 5 dismissals
   return (
     <View style={bsStyles.wrapper}>
-      {/* Fixed-height container so absolute slides don't collapse */}
-      <View style={[bsStyles.slideContainer, { height: 118 }]}>
-        {/* Slide 0 — Privacy (primary, shown first) */}
-        <Animated.View style={[bsStyles.slideAbsolute, { opacity: opacityA }]} pointerEvents={activeIndex === 0 ? 'auto' : 'none'}>
-          <PrivacyBannerSlide />
-        </Animated.View>
-
-        {/* Slide 1 — Premium Banner */}
-        <Animated.View style={[bsStyles.slideAbsolute, { opacity: opacityB }]} pointerEvents={activeIndex === 1 ? 'auto' : 'none'}>
-          <PremiumBanner style={{ marginHorizontal: 0, marginVertical: 0 }} />
-        </Animated.View>
-      </View>
-
-      {/* Pagination dots */}
-      <View style={bsStyles.dots}>
-        {[0, 1].map(i => (
-          <View key={i} style={[bsStyles.dot, i === activeIndex && bsStyles.dotActive]} />
-        ))}
+      <View style={bsStyles.privacyBanner}>
+        <View style={[bsStyles.bannerIconWrap, { backgroundColor: COLORS.primaryPale }]}>
+          <MaterialCommunityIcons name="shield-lock-outline" size={22} color={COLORS.primary} />
+        </View>
+        <View style={bsStyles.bannerBody}>
+          <Text style={[bsStyles.bannerEyebrow, { color: COLORS.primary }]}>Privacy</Text>
+          <Text style={bsStyles.privacyTitle}>Your photos stay on your device</Text>
+        </View>
+        <TouchableOpacity style={bsStyles.privacyCta} onPress={() => onNavigate(SCREENS.PRIVACY_POLICY)}>
+          <Text style={bsStyles.privacyCtaText}>Learn more</Text>
+        </TouchableOpacity>
+        <TouchableOpacity style={bsStyles.dismissBtn} onPress={handleDismissPrivacy} hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}>
+          <MaterialCommunityIcons name="close" size={16} color={COLORS.muted} />
+        </TouchableOpacity>
       </View>
     </View>
   );
 };
 
-const getDailyTip = (tips) => {
-  const dayOfYear = Math.floor((Date.now() - new Date(new Date().getFullYear(), 0, 0)) / 86400000);
-  return tips[dayOfYear % tips.length];
+
+const getGreetingKey = () => {
+  const hour = new Date().getHours();
+  if (hour >= 5 && hour < 12) return 'home.greetingMorning';
+  if (hour >= 12 && hour < 18) return 'home.greetingAfternoon';
+  return 'home.greetingEvening';
+};
+
+const getGreetingLabel = () => {
+  const hour = new Date().getHours();
+  if (hour >= 5 && hour < 12) return 'GOOD MORNING';
+  if (hour >= 12 && hour < 18) return 'GOOD AFTERNOON';
+  return 'GOOD EVENING';
 };
 
 const HomeScreen = ({ navigation }) => {
   const { t, i18n } = useTranslation();
+  const [currentTip] = useState(() => {
+    const tips = t('home.dailyTips', { returnObjects: true });
+    return Array.isArray(tips) ? tips[Math.floor(Math.random() * tips.length)] : '';
+  });
 
   const localeExtras = (LOCALE_STYLE_KEYS[i18n.language] || []).map(({ id, key }) => ({
     id,
@@ -491,6 +535,7 @@ const HomeScreen = ({ navigation }) => {
   const token = useAuthStore((state) => state.token);
   const { theme, isDarkMode } = useTheme();
   const { isReduceMotion } = useAccessibility();
+  const insets = useSafeAreaInsets();
   
   // Debug: Check auth token state on mount
   useEffect(() => {
@@ -563,13 +608,35 @@ const HomeScreen = ({ navigation }) => {
   const [loadingSaved, setLoadingSaved] = useState(true);
   const [outfitsError, setOutfitsError] = useState(null);
   const [savedOutfitsError, setSavedOutfitsError] = useState(null);
+  const [styleScore, setStyleScore] = useState(null); // null = no score yet / loading
+  const [styleDNA, setStyleDNA] = useState(undefined); // undefined = loading, null = no profile yet
   const ITEMS_PER_PAGE = 4;
+
+  const fetchStyleScore = useCallback(async () => {
+    try {
+      const res = await apiClient.get('/user/style-score');
+      setStyleScore(res.data || null);
+    } catch {
+      // fail silently — score card shows empty state
+    }
+  }, []);
+
+  const fetchStyleDNA = useCallback(async () => {
+    try {
+      const res = await apiClient.get('/user/style-profile');
+      setStyleDNA(res.data?.profile || null);
+    } catch {
+      setStyleDNA(null);
+    }
+  }, []);
 
   useEffect(() => {
     // Load initial data
     if (isLoggedIn) {
       fetchUserOutfits();
       fetchSavedOutfits();
+      fetchStyleScore();
+      fetchStyleDNA();
     } else {
       // Set empty state when not authenticated
       setFeaturedOutfits([]);
@@ -760,7 +827,9 @@ const HomeScreen = ({ navigation }) => {
       if (isLoggedIn) {
         await Promise.all([
           fetchSavedOutfits(),
-          loadStyleInspirationData(1, true) // true for refresh
+          fetchStyleScore(),
+          fetchStyleDNA(),
+          loadStyleInspirationData(1, true),
         ]);
       } else {
         await loadStyleInspirationData(1, true); // Only refresh style inspiration when not authenticated
@@ -968,14 +1037,16 @@ const HomeScreen = ({ navigation }) => {
       color: theme.text.secondary,
     },
     greeting: {
-      fontSize: 24,
-      fontWeight: 'bold',
-      color: theme.text.primary,
+      fontSize: 26,
+      fontWeight: '700',
+      color: COLORS.deep,
       marginBottom: 4,
+      letterSpacing: -0.5,
     },
     subGreeting: {
-      fontSize: 16,
-      color: theme.text.secondary,
+      fontSize: 13,
+      color: COLORS.muted,
+      letterSpacing: 0.1,
     },
     avatar: {
       height: 44,
@@ -1023,8 +1094,8 @@ const HomeScreen = ({ navigation }) => {
       justifyContent: 'center',
     },
     primaryActionCard: {
-      backgroundColor: theme.primary,
-      shadowColor: theme.primary,
+      backgroundColor: COLORS.accent,       // Burgundy — it's an action, not a brand moment
+      shadowColor: COLORS.accent,
       shadowOffset: { width: 0, height: 4 },
       shadowOpacity: 0.3,
       shadowRadius: 8,
@@ -1116,120 +1187,123 @@ const HomeScreen = ({ navigation }) => {
     );
   }
 
+  const firstName = profile?.name?.split(' ')[0] || 'You';
+  const isPremium = !!profile?.is_premium;
+  const todayStr = new Date().toLocaleDateString(i18n.language, { weekday: 'long', month: 'long', day: 'numeric' });
+
   return (
-    <SafeAreaView style={dynamicStyles.container}>
+    <SafeAreaView style={dynamicStyles.container} edges={['bottom', 'left', 'right']}>
       <StatusBar barStyle={isDarkMode ? "light-content" : "dark-content"} backgroundColor={theme.background} />
-      
-      <ScrollView 
+
+      <ScrollView
         showsVerticalScrollIndicator={false}
         refreshControl={
-          <RefreshControl 
-            refreshing={refreshing} 
+          <RefreshControl
+            refreshing={refreshing}
             onRefresh={onRefresh}
             colors={[theme.primary]}
             tintColor={theme.primary}
           />
         }
         onScroll={({ nativeEvent }) => {
-          // Check if we've scrolled near the bottom
           const { layoutMeasurement, contentOffset, contentSize } = nativeEvent;
-          const paddingToBottom = 20;
-          if (layoutMeasurement.height + contentOffset.y >= contentSize.height - paddingToBottom) {
+          if (layoutMeasurement.height + contentOffset.y >= contentSize.height - 20) {
             loadMoreStylesOnScroll();
           }
         }}
-        scrollEventThrottle={isReduceMotion ? 100 : 400} // Adjust throttling based on accessibility
+        scrollEventThrottle={isReduceMotion ? 100 : 400}
       >
-        {/* Header */}
-          <View style={[styles.header, { 
-            marginTop: 40,
-            paddingHorizontal: responsiveDims.horizontalPadding 
-          }]}>
-            <View>
-              <Text style={[dynamicStyles.greeting, {
-                fontSize: responsiveDims.greetingFontSize
-              }]}>{t('home.greeting', { name: profile?.name || 'Fashion Lover' })}</Text>
-              <Text style={dynamicStyles.subGreeting}>{getDailyTip(t('home.dailyTips', { returnObjects: true }))}</Text>
-            </View>
-            {/* <TouchableOpacity
-              style={styles.profileButton}
-              onPress={() => navigation.navigate(SCREENS.PROFILE)}
-            >
-              {profile?.avatarEmoji ? (
-                <View style={dynamicStyles.avatar}>
-                  <Text style={styles.avatarEmoji}>{profile.avatarEmoji}</Text>
+        {/* ── Header ── */}
+        <View style={[styles.header, { paddingHorizontal: responsiveDims.horizontalPadding, paddingTop: insets.top + 16 }]}>
+          <View style={{ flex: 1 }}>
+            <Text style={styles.headerEyebrow}>{getGreetingLabel()}</Text>
+            <Text style={styles.headerName}>{firstName} <Text style={styles.headerStar}>✦</Text></Text>
+            <Text style={styles.headerDate}>{todayStr}</Text>
+          </View>
+          <TouchableOpacity
+            style={styles.bellBtn}
+            onPress={() => navigation.navigate(SCREENS.PROFILE)}
+            hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
+          >
+            <MaterialCommunityIcons name="bell-outline" size={24} color={COLORS.deep} />
+          </TouchableOpacity>
+        </View>
+
+        {/* ── Style DNA Hero Card ── */}
+        <View style={[styles.scoreSection, { paddingHorizontal: responsiveDims.horizontalPadding }]}>
+          {styleDNA ? (
+            // Full DNA profile — dark hero card with score badge
+            <View style={styles.dnaHeroCard}>
+              <View style={styles.dnaHeroTop}>
+                <View style={styles.dnaHeroIconWrap}>
+                  <MaterialCommunityIcons name="dna" size={18} color={COLORS.gold} />
                 </View>
-              ) : profile?.profileImage ? (
-                <Image source={{ uri: profile.profileImage }} style={dynamicStyles.avatarImage} />
-              ) : (
-                <View style={dynamicStyles.avatar}>
-                  {profile?.gender === 'male' ? (
-                    <Text style={styles.avatarEmoji}>🔥</Text>
-                  ) : profile?.gender === 'female' ? (
-                    <Text style={styles.avatarEmoji}>❤️</Text>
-                  ) : profile?.gender === 'other' ? (
-                    <Text style={styles.avatarEmoji}>⭐</Text>
-                  ) : (
-                    <Text style={dynamicStyles.avatarText}>{profile?.name?.charAt(0) || 'U'}</Text>
+                <View style={{ flex: 1 }}>
+                  <Text style={styles.dnaHeroEyebrow}>YOUR STYLE DNA</Text>
+                  <Text style={styles.dnaHeroArchetype} numberOfLines={1}>{styleDNA.style_archetype}</Text>
+                </View>
+                {styleScore?.score != null && (
+                  <View style={styles.dnaHeroScoreBadge}>
+                    <Text style={styles.dnaHeroScoreNum}>{styleScore.score}</Text>
+                    <Text style={styles.dnaHeroScoreLabel}>score</Text>
+                  </View>
+                )}
+              </View>
+              <Text style={styles.dnaHeroSense}>{styleDNA.fashion_sense}</Text>
+             
+            </View>
+          ) : styleScore?.score != null ? (
+            // Score exists, DNA not yet generated — show score card
+            <View style={styles.scoreCard}>
+              <View style={styles.scoreLeft}>
+                <Text style={styles.scoreEyebrow}>YOUR STYLE SCORE</Text>
+                <Text style={styles.scoreNumber}>{styleScore.score}</Text>
+                <View style={styles.scoreMetaRow}>
+                  {styleScore.trend_direction !== 'stable' && (
+                    <MaterialCommunityIcons
+                      name={styleScore.trend_direction === 'up' ? 'trending-up' : 'trending-down'}
+                      size={16}
+                      color={styleScore.trend_direction === 'up' ? COLORS.success : COLORS.error}
+                    />
                   )}
+                  <Text style={styles.scoreConfidence}>{styleScore.confidence} confidence</Text>
                 </View>
-              )}
-            </TouchableOpacity> */}
-          </View>
-          
-          {/* Quick Actions */}
-          <View style={[styles.quickActionsSection, { 
-            marginHorizontal: responsiveDims.horizontalPadding,
-            marginBottom: responsiveDims.sectionSpacing 
-          }]}>
-            <Text style={[dynamicStyles.quickActionsTitle, {
-              fontSize: responsiveDims.quickActionTitleSize
-            }]}>{t('home.quickActions')}</Text>
-            <View style={styles.quickActionsGrid}>
-              <TouchableOpacity 
-                style={[dynamicStyles.actionCard, dynamicStyles.primaryActionCard, {
-                  width: responsiveDims.actionCardWidth,
-                  height: responsiveDims.actionCardHeight
-                }]}
-                onPress={() => navigation.navigate(SCREENS.CAMERA)}
-              >
-                <View style={[styles.actionIconContainer, styles.primaryAction]}>
-                  <CameraIcon size={28} color={theme.white} />
-                </View>
-                <Text style={[dynamicStyles.actionCardText, dynamicStyles.primaryActionText]}>{t('home.analyzeOutfit')}</Text>
-               
-              </TouchableOpacity>
-              
-              <TouchableOpacity 
-                style={[dynamicStyles.actionCard, {
-                  width: responsiveDims.actionCardWidth,
-                  height: responsiveDims.actionCardHeight
-                }]}
-                onPress={() => navigation.navigate(SCREENS.LOOKBOOK)}
-              >
-                <View style={[styles.actionIconContainer, styles.secondaryAction]}>
-                  <LookbookIcon />
-                </View>
-                <Text style={dynamicStyles.actionCardText}>{t('home.viewLookbook')}</Text>
-              </TouchableOpacity>
-              
-              <TouchableOpacity 
-                style={[dynamicStyles.actionCard, {
-                  width: responsiveDims.actionCardWidth,
-                  height: responsiveDims.actionCardHeight
-                }]}
-                onPress={() => navigation.navigate(SCREENS.GENERAL_INSIGHTS)}
-              >
-                <View style={[styles.actionIconContainer, styles.tertiaryAction]}>
-                  <StyleIcon />
-                </View>
-                <Text style={dynamicStyles.actionCardText}>{t('home.exploreStyles')}</Text>
-              </TouchableOpacity>
+              </View>
+              <View style={styles.scoreRight}>
+                <Text style={styles.scoreSamples}>{styleScore.sample_size}</Text>
+                <Text style={styles.scoreSamplesLabel}>looks analysed</Text>
+              </View>
             </View>
+          ) : (
+            // Nothing yet — teaser
+            <View style={styles.scoreEmptyCard}>
+              <MaterialCommunityIcons name="dna" size={24} color={COLORS.muted} style={{ marginBottom: 8 }} />
+              <Text style={styles.scoreEmptyTitle}>Your Style DNA</Text>
+              <Text style={styles.scoreEmptyBody}>Analyse 5 looks to unlock your personal style profile</Text>
+              <View style={styles.scoreDotsRow}>
+                {[0,1,2,3,4].map(i => (
+                  <View key={i} style={[styles.scoreDot, { backgroundColor: i < (styleScore?.sample_size || 0) ? COLORS.primary : COLORS.border }]} />
+                ))}
+              </View>
+            </View>
+          )}
+        </View>
+
+        {/* ── Analyse CTA ── */}
+        <TouchableOpacity
+          style={[styles.analyzeCtaCard, { marginHorizontal: responsiveDims.horizontalPadding }]}
+          onPress={() => navigation.navigate(SCREENS.CAMERA)}
+          activeOpacity={0.88}
+        >
+          <View style={styles.analyzeCtaIcon}>
+            <MaterialCommunityIcons name="camera-plus-outline" size={24} color={COLORS.white} />
           </View>
-          
-          {/* Banner Slider — Premium + Privacy */}
-          <BannerSlider />
+          <View style={styles.analyzeCtaBody}>
+            <Text style={styles.analyzeCtaTitle}>{t('home.analyzeOutfit')}</Text>
+            <Text style={styles.analyzeCtaSub}>Get instant feedback on your look</Text>
+          </View>
+          <MaterialCommunityIcons name="chevron-right" size={22} color="rgba(255,255,255,0.7)" />
+        </TouchableOpacity>
 
           {/* Your Outfits Section */}
         {/* <View style={styles.section}>
@@ -1281,31 +1355,26 @@ const HomeScreen = ({ navigation }) => {
           )}
         </View> */}
         
-        {/* Saved Outfits Section */}
-        <View style={[styles.section, { marginBottom: responsiveDims.sectionSpacing }]}>
-          <View style={[styles.sectionHeader, {
-            paddingHorizontal: responsiveDims.horizontalPadding
-          }]}>
-            <Text style={[dynamicStyles.sectionTitle, {
-              fontSize: responsiveDims.sectionTitleSize
-            }]}>{t('home.recentOutfits')}</Text>
-            <TouchableOpacity 
+        {/* ── Recent Looks ── */}
+        <View style={[styles.section, { marginBottom: 20 }]}>
+          <View style={[styles.sectionHeader, { paddingHorizontal: responsiveDims.horizontalPadding }]}>
+            <Text style={styles.sectionTitle}>{t('home.recentOutfits')}</Text>
+            <TouchableOpacity
               style={styles.seeAllButton}
               onPress={() => navigation.navigate(SCREENS.LOOKBOOK, { filter: 'saved' })}
             >
-              <Text style={dynamicStyles.seeAllText}>See All</Text>
-              <ArrowRightIcon size={16} color={theme.primary} />
+              <Text style={styles.seeAllText}>View all →</Text>
             </TouchableOpacity>
           </View>
-          
+
           {loadingSaved ? (
             <View style={styles.loadingOutfitsContainer}>
               {[1, 2, 3].map((i) => (
                 <View key={`sk-${i}`} style={[thumbStyles.card, { marginLeft: i === 1 ? responsiveDims.horizontalPadding : 0 }]}>
-                  <View style={[thumbStyles.visual, { backgroundColor: '#eee' }]} />
+                  <View style={[thumbStyles.visual, { backgroundColor: COLORS.lightGray }]} />
                   <View style={{ padding: 10 }}>
-                    <View style={{ height: 12, backgroundColor: '#eee', borderRadius: 6, marginBottom: 6 }} />
-                    <View style={{ height: 10, backgroundColor: '#f4f4f4', borderRadius: 6, width: '60%' }} />
+                    <View style={{ height: 12, backgroundColor: COLORS.lightGray, borderRadius: 6, marginBottom: 6 }} />
+                    <View style={{ height: 10, backgroundColor: COLORS.primaryPale, borderRadius: 6, width: '60%' }} />
                   </View>
                 </View>
               ))}
@@ -1324,34 +1393,31 @@ const HomeScreen = ({ navigation }) => {
               showsHorizontalScrollIndicator={false}
               contentContainerStyle={{ paddingHorizontal: responsiveDims.horizontalPadding, paddingVertical: 4 }}
               ListEmptyComponent={
-                <View style={[styles.emptyListContainer, { paddingHorizontal: responsiveDims.horizontalPadding }]}>
-                  <Text style={dynamicStyles.emptyListText}>{t('home.noOutfitsYet')}</Text>
-                  <TouchableOpacity
-                    style={dynamicStyles.emptyListButton}
-                    onPress={() => navigation.navigate(SCREENS.CAMERA)}
-                  >
-                    <Text style={dynamicStyles.emptyListButtonText}>{t('home.startAnalyzing')}</Text>
-                  </TouchableOpacity>
-                </View>
+                <TouchableOpacity
+                  style={[styles.recentEmptyCard, { marginLeft: responsiveDims.horizontalPadding }]}
+                  onPress={() => navigation.navigate(SCREENS.CAMERA)}
+                  activeOpacity={0.85}
+                >
+                  <MaterialCommunityIcons name="camera-outline" size={28} color={COLORS.muted} />
+                  <Text style={styles.recentEmptyText}>Your looks appear here</Text>
+                </TouchableOpacity>
               }
             />
           )}
         </View>
+
+        {/* ── Smart Banner ── */}
+        <SmartBanner isPremium={isPremium} onNavigate={(screen) => navigation.navigate(screen)} />
         
-        {/* Style Inspiration Section */}
-        <View style={[styles.section, { marginBottom: responsiveDims.sectionSpacing }]}>
-          <View style={[styles.sectionHeader, {
-            paddingHorizontal: responsiveDims.horizontalPadding
-          }]}>
-            <Text style={[dynamicStyles.sectionTitle, {
-              fontSize: responsiveDims.sectionTitleSize
-            }]}>{t('home.styleInspiration')}</Text>
-            <TouchableOpacity 
+        {/* ── Style Inspiration ── */}
+        <View style={[styles.section, { marginBottom: 20 }]}>
+          <View style={[styles.sectionHeader, { paddingHorizontal: responsiveDims.horizontalPadding }]}>
+            <Text style={styles.sectionTitle}>{t('home.styleInspiration')}</Text>
+            <TouchableOpacity
               style={styles.seeAllButton}
               onPress={() => navigation.navigate(SCREENS.STYLE_INSPIRATION, { styleTitle: 'Fashion' })}
             >
-              <Text style={dynamicStyles.seeAllText}>{t('home.exploreStyles')}</Text>
-              <ArrowRightIcon size={16} color={theme.primary} />
+              <Text style={styles.seeAllText}>{t('home.exploreStyles')} →</Text>
             </TouchableOpacity>
           </View>
           
@@ -1396,28 +1462,7 @@ const HomeScreen = ({ navigation }) => {
           )}
         </View>
         
-        {/* Color Trends Section */}
-        {/* <View style={[styles.section, styles.lastSection]}>
-          <View style={styles.sectionHeader}>
-            <Text style={styles.sectionTitle}>Trending Colors</Text>
-            <TouchableOpacity 
-              style={styles.seeAllButton}
-              onPress={() => navigation.navigate(SCREENS.COLOR_TRENDS)}
-            >
-              <Text style={dynamicStyles.seeAllText}>See All</Text>
-              <ArrowRightIcon size={16} color={COLORS.primary} />
-            </TouchableOpacity>
-          </View>
-          
-          <FlatList
-            data={COLOR_TRENDS}
-            keyExtractor={(item) => item.id}
-            renderItem={renderColorTrend}
-            horizontal
-            showsHorizontalScrollIndicator={false}
-            contentContainerStyle={styles.colorTrendsList}
-          />
-        </View> */}
+        <View style={{ height: 88 }} />
       </ScrollView>
     </SafeAreaView>
   );
@@ -1439,13 +1484,188 @@ const styles = StyleSheet.create({
     fontSize: 16,
     color: LIGHT_THEME.text.secondary,
   },
+  // ── v5 Header ──
   header: {
     flexDirection: 'row',
-    justifyContent: 'space-between',
     alignItems: 'center',
-    paddingHorizontal: 20,
-    paddingTop: 20,
-    paddingBottom: 16,
+    paddingBottom: 20,
+  },
+  headerEyebrow: {
+    fontSize: 10,
+    fontWeight: '600',
+    letterSpacing: 1.2,
+    color: COLORS.muted,
+    textTransform: 'uppercase',
+    marginBottom: 4,
+  },
+  headerName: {
+    fontSize: 27,
+    fontWeight: '700',
+    color: COLORS.deep,
+    letterSpacing: -0.5,
+  },
+  headerStar: {
+    color: COLORS.primary,
+    fontSize: 20,
+  },
+  headerDate: {
+    fontSize: 12,
+    color: COLORS.muted,
+    marginTop: 4,
+    letterSpacing: 0.1,
+  },
+  bellBtn: {
+    width: 44,
+    height: 44,
+    justifyContent: 'center',
+    alignItems: 'center',
+  },
+  // ── Score Card ──
+  scoreSection: {
+    marginBottom: 20,
+  },
+  scoreCard: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    backgroundColor: COLORS.surface,
+    borderRadius: 20,
+    padding: 20,
+    borderWidth: 1,
+    borderColor: COLORS.border,
+    shadowColor: COLORS.deep,
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.07,
+    shadowRadius: 8,
+    elevation: 3,
+  },
+  scoreLeft: {
+    flex: 1,
+  },
+  scoreEyebrow: {
+    fontSize: 10,
+    fontWeight: '700',
+    letterSpacing: 1,
+    color: COLORS.muted,
+    textTransform: 'uppercase',
+    marginBottom: 4,
+  },
+  scoreNumber: {
+    fontSize: 56,
+    fontWeight: '800',
+    color: COLORS.deep,
+    lineHeight: 60,
+    letterSpacing: -2,
+  },
+  scoreMetaRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 4,
+    marginTop: 4,
+  },
+  scoreConfidence: {
+    fontSize: 12,
+    color: COLORS.muted,
+  },
+  scoreRight: {
+    alignItems: 'center',
+    paddingLeft: 16,
+  },
+  scoreSamples: {
+    fontSize: 32,
+    fontWeight: '700',
+    color: COLORS.primary,
+    letterSpacing: -1,
+  },
+  scoreSamplesLabel: {
+    fontSize: 11,
+    color: COLORS.muted,
+    textAlign: 'center',
+    marginTop: 2,
+  },
+  scoreEmptyCard: {
+    backgroundColor: COLORS.surface,
+    borderRadius: 20,
+    padding: 20,
+    borderWidth: 1,
+    borderColor: COLORS.border,
+    alignItems: 'flex-start',
+  },
+  scoreEmptyTitle: {
+    fontSize: 16,
+    fontWeight: '700',
+    color: COLORS.deep,
+    marginBottom: 6,
+  },
+  scoreEmptyBody: {
+    fontSize: 13,
+    color: COLORS.muted,
+    lineHeight: 18,
+    marginBottom: 16,
+  },
+  scoreDotsRow: {
+    flexDirection: 'row',
+    gap: 8,
+  },
+  scoreDot: {
+    width: 10,
+    height: 10,
+    borderRadius: 5,
+  },
+  // ── Analyze CTA ──
+  analyzeCtaCard: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    backgroundColor: COLORS.accent,
+    borderRadius: 18,
+    padding: 18,
+    marginBottom: 20,
+    shadowColor: COLORS.accent,
+    shadowOffset: { width: 0, height: 6 },
+    shadowOpacity: 0.32,
+    shadowRadius: 12,
+    elevation: 8,
+  },
+  analyzeCtaIcon: {
+    width: 48,
+    height: 48,
+    borderRadius: 14,
+    backgroundColor: 'rgba(255,255,255,0.18)',
+    justifyContent: 'center',
+    alignItems: 'center',
+    marginRight: 14,
+  },
+  analyzeCtaBody: {
+    flex: 1,
+  },
+  analyzeCtaTitle: {
+    fontSize: 17,
+    fontWeight: '700',
+    color: COLORS.white,
+    letterSpacing: -0.3,
+    marginBottom: 3,
+  },
+  analyzeCtaSub: {
+    fontSize: 12,
+    color: 'rgba(255,255,255,0.75)',
+  },
+  // ── Recent Looks empty state ──
+  recentEmptyCard: {
+    width: 165,
+    height: 200,
+    borderRadius: 16,
+    borderWidth: 1.5,
+    borderStyle: 'dashed',
+    borderColor: COLORS.lightGray,
+    backgroundColor: COLORS.surface,
+    justifyContent: 'center',
+    alignItems: 'center',
+    gap: 8,
+  },
+  recentEmptyText: {
+    fontSize: 12,
+    color: COLORS.muted,
+    textAlign: 'center',
+    paddingHorizontal: 10,
   },
   greeting: {
     fontSize: 24,
@@ -1550,8 +1770,8 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   primaryActionCard: {
-    backgroundColor: LIGHT_THEME.primary,
-    shadowColor: LIGHT_THEME.primary,
+    backgroundColor: COLORS.accent,
+    shadowColor: COLORS.accent,
     shadowOffset: { width: 0, height: 4 },
     shadowOpacity: 0.3,
     shadowRadius: 8,
@@ -1573,13 +1793,13 @@ const styles = StyleSheet.create({
     borderWidth: 1,
   },
   secondaryAction: {
-    backgroundColor: LIGHT_THEME.mint + '20',
-    borderColor: LIGHT_THEME.mint + '30',
+    backgroundColor: COLORS.goldPale,
+    borderColor: COLORS.gold + '40',
     borderWidth: 1,
   },
   tertiaryAction: {
-    backgroundColor: LIGHT_THEME.periwinkle + '20',
-    borderColor: LIGHT_THEME.periwinkle + '30',
+    backgroundColor: COLORS.primaryPale,
+    borderColor: COLORS.primary + '30',
     borderWidth: 1,
   },
   actionCardText: {
@@ -1615,21 +1835,22 @@ const styles = StyleSheet.create({
     justifyContent: 'space-between',
     alignItems: 'center',
     paddingHorizontal: 20,
-    marginBottom: 16,
+    marginBottom: 12,
   },
   sectionTitle: {
-    fontSize: 20,
-    fontWeight: 'bold',
-    color: LIGHT_THEME.text.primary,
+    fontSize: 19,
+    fontWeight: '600',
+    color: COLORS.deep,
+    letterSpacing: -0.3,
   },
   seeAllButton: {
     flexDirection: 'row',
     alignItems: 'center',
   },
   seeAllText: {
-    fontSize: 14,
-    fontWeight: '600',
-    color: LIGHT_THEME.primary,
+    fontSize: 13,
+    fontWeight: '500',
+    color: COLORS.primary,
     marginRight: 4,
   },
   outfitList: {
@@ -1654,7 +1875,10 @@ const styles = StyleSheet.create({
     marginRight: 16,
     overflow: 'hidden',
     elevation: 3,
-    boxShadow: '0px 1px 2.22px rgba(0, 0, 0, 0.22)',
+    shadowColor: '#000',
+    shadowOpacity: 0.1,
+    shadowOffset: { width: 0, height: 1 },
+    shadowRadius: 2,
   },
   outfitImage: {
     width: '100%',
@@ -1665,13 +1889,13 @@ const styles = StyleSheet.create({
     position: 'absolute',
     top: 10,
     right: 10,
-    backgroundColor: LIGHT_THEME.primary,
+    backgroundColor: COLORS.primary,
     paddingHorizontal: 10,
     paddingVertical: 5,
     borderRadius: 12,
     elevation: 3,
-    shadowColor: '#000',
-    shadowOpacity: 0.2,
+    shadowColor: COLORS.deep,
+    shadowOpacity: 0.15,
     shadowOffset: { width: 0, height: 2 },
     shadowRadius: 4,
   },
@@ -1695,7 +1919,7 @@ const styles = StyleSheet.create({
     marginBottom: 8,
   },
   matchScoreContainer: {
-    backgroundColor: LIGHT_THEME.mint + '30', // 30% opacity
+    backgroundColor: COLORS.goldPale,
     alignSelf: 'flex-start',
     paddingHorizontal: 8,
     paddingVertical: 4,
@@ -1704,7 +1928,7 @@ const styles = StyleSheet.create({
   matchScoreText: {
     fontSize: 12,
     fontWeight: '600',
-    color: LIGHT_THEME.deepTeal,
+    color: COLORS.deep,
   },
   styleCard: {
     width: 160,
@@ -1776,7 +2000,9 @@ const styles = StyleSheet.create({
     fontSize: 14,
     fontWeight: '600',
     color: LIGHT_THEME.white,
-    textShadow: '0px 1px 2px rgba(0, 0, 0, 0.25)',
+    textShadowColor: 'rgba(0,0,0,0.25)',
+    textShadowOffset: { width: 0, height: 1 },
+    textShadowRadius: 2,
   },
   emptyListContainer: {
     width: 280,
@@ -1878,13 +2104,95 @@ const styles = StyleSheet.create({
     marginVertical: 16,
     fontSize: 14,
   },
-  styleLoadingFooter: {
+  // ── Style DNA hero card ──
+  dnaHeroCard: {
+    backgroundColor: COLORS.surface,
+    borderRadius: 20,
+    padding: 20,
+    borderWidth: 1,
+    borderColor: COLORS.border,
+    shadowColor: COLORS.deep,
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.07,
+    shadowRadius: 8,
+    elevation: 3,
+  },
+  dnaHeroTop: {
     flexDirection: 'row',
+    alignItems: 'center',
+    marginBottom: 12,
+  },
+  dnaHeroIconWrap: {
+    width: 34,
+    height: 34,
+    borderRadius: 10,
+    backgroundColor: COLORS.goldPale,
     justifyContent: 'center',
     alignItems: 'center',
-    paddingVertical: 16,
-    width: '100%',
+    marginRight: 10,
+  },
+  dnaHeroEyebrow: {
+    fontSize: 9,
+    fontWeight: '700',
+    letterSpacing: 1.2,
+    color: COLORS.muted,
+    textTransform: 'uppercase',
+    marginBottom: 2,
+  },
+  dnaHeroArchetype: {
+    fontSize: 18,
+    fontWeight: '700',
+    color: COLORS.deep,
+    letterSpacing: -0.4,
+  },
+  dnaHeroScoreBadge: {
+    alignItems: 'center',
+    backgroundColor: COLORS.primaryPale,
+    borderRadius: 12,
+    paddingHorizontal: 12,
+    paddingVertical: 6,
+    borderWidth: 1,
+    borderColor: COLORS.border,
+    marginLeft: 10,
+  },
+  dnaHeroScoreNum: {
+    fontSize: 22,
+    fontWeight: '700',
+    color: COLORS.deep,
+    letterSpacing: -0.5,
+  },
+  dnaHeroScoreLabel: {
+    fontSize: 9,
+    color: COLORS.muted,
+    textTransform: 'uppercase',
+    letterSpacing: 0.5,
+    marginTop: 1,
+  },
+  dnaHeroSense: {
+    fontSize: 13,
+    color: COLORS.muted,
+    lineHeight: 19,
+    marginBottom: 14,
+  },
+  dnaHeroChips: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: 8,
+  },
+  dnaHeroChip: {
+    backgroundColor: COLORS.primaryPale,
+    borderRadius: 20,
+    paddingHorizontal: 12,
+    paddingVertical: 5,
+    borderWidth: 1,
+    borderColor: COLORS.border,
+  },
+  dnaHeroChipText: {
+    fontSize: 12,
+    color: COLORS.deep,
+    fontWeight: '500',
   },
 });
+
 
 export default HomeScreen;

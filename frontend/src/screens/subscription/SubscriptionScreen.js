@@ -103,13 +103,13 @@ const SubscriptionScreen = ({ navigation }) => {
         return;
       }
 
-      const { customerInfo } = await Purchases.purchasePackage(pkg);
+      await Purchases.purchasePackage(pkg);
 
-      if (customerInfo.entitlements.active['premium']) {
-        updateSubscription('premium');
-        Alert.alert(t('subscription.alreadyPremium'), t('subscription.alreadyPremium'));
-        navigation.goBack();
-      }
+      // Purchase succeeded — update local state and navigate back immediately.
+      // Don't gate on entitlement key from customerInfo: the purchase throwing is
+      // the authoritative signal of failure; if we reach here it succeeded.
+      updateSubscription('premium');
+      navigation.goBack();
     } catch (e) {
       if (!e.userCancelled) {
         Logger.error('Purchase failed:', e);
@@ -222,8 +222,7 @@ const SubscriptionScreen = ({ navigation }) => {
             </View>
 
             <Text style={styles.billingInfo}>
-              {/* TODO: add translation key for billing cycle info */}
-              You'll be billed {plans[selectedPlan].billingCycle}. Cancel anytime.
+              {t('subscription.billingCycle', { cycle: plans[selectedPlan].billingCycle })}
             </Text>
           </>
         )}
@@ -277,10 +276,10 @@ const SubscriptionScreen = ({ navigation }) => {
             </TouchableOpacity>
 
             <Text style={styles.termsText}>
-              {/* TODO: add translation key for subscription terms disclaimer */}
-              By subscribing, you agree to our {t('legal.termsOfService')} and {t('legal.privacyPolicy')}.
-              Your subscription will automatically renew unless canceled at least 24 hours
-              before the end of the current period.
+              {t('subscription.termsDisclaimer', {
+                terms: t('legal.termsOfService'),
+                privacy: t('legal.privacyPolicy'),
+              })}
             </Text>
           </>
         )}

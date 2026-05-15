@@ -193,6 +193,17 @@ const ProfileScreen = () => {
         try {
           if (!authUser?.id) return;
 
+          // Refresh subscription status from backend so premium badge reflects
+          // any purchases made since this screen was first mounted.
+          const profileData = await userApi.getProfile();
+          const profilePayload = profileData.data || profileData;
+          const freshSubscription = profilePayload.is_premium ? 'premium' : 'free';
+          setUser(prevUser => ({
+            ...prevUser,
+            subscription: freshSubscription,
+          }));
+          updateUser({ ...profilePayload, subscription: freshSubscription });
+
           const [activityData, statsData] = await Promise.all([
             userApi.getUserActivity(),
             userApi.getUserStats(),
@@ -697,7 +708,7 @@ const ProfileScreen = () => {
                   {isComingSoon ? (
                     <View style={styles.quotaCardLockRow}>
                       <MaterialCommunityIcons name="clock-outline" size={12} color={LIGHT_THEME.text.secondary} />
-                      <Text style={styles.quotaCardLockLabel}> {/* TODO: add translation key for coming soon */}Coming Soon</Text>
+                      <Text style={styles.quotaCardLockLabel}> {t('profile.comingSoon')}</Text>
                     </View>
                   ) : isLocked ? (
                     <View style={styles.quotaCardLockRow}>
@@ -725,7 +736,7 @@ const ProfileScreen = () => {
                         />
                       </View>
                       <Text style={styles.quotaCardReset}>
-                        {timeLeft ? `Resets in ${timeLeft}` : `Per ${feature.period}`}{/* TODO: add translation keys for quota reset/period labels */}
+                        {timeLeft ? t('profile.resetsIn', { timeLeft }) : t('profile.perPeriod', { period: feature.period })}
                       </Text>
                     </>
                   )}
@@ -824,14 +835,14 @@ const ProfileScreen = () => {
             style={dynamicStyles.settingButton}
             onPress={handleExportData}
           >
-            <Text style={dynamicStyles.settingButtonText}>{/* TODO: add translation key for export data */}Export My Data</Text>
+            <Text style={dynamicStyles.settingButtonText}>{t('profile.exportData')}</Text>
           </TouchableOpacity>
 
           <TouchableOpacity
             style={[dynamicStyles.settingButton, { borderBottomWidth: 0 }]}
             onPress={handleDeleteAccount}
           >
-            <Text style={[dynamicStyles.settingButtonText, { color: '#FF3B30' }]}>{/* TODO: add translation key for delete account */}Delete Account</Text>
+            <Text style={[dynamicStyles.settingButtonText, { color: '#FF3B30' }]}>{t('profile.deleteAccount')}</Text>
           </TouchableOpacity>
         </View>
         
@@ -858,7 +869,7 @@ const ProfileScreen = () => {
         />
         <View style={styles.emojiPickerSheet}>
           <View style={styles.emojiPickerHandle} />
-          <Text style={styles.emojiPickerTitle}>Choose your avatar{/* TODO: add translation key for avatar picker title */}</Text>
+          <Text style={styles.emojiPickerTitle}>{t('profile.chooseAvatar')}</Text>
           <FlatList
             data={AVATAR_EMOJIS}
             keyExtractor={(item) => item}

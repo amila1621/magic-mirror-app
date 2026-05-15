@@ -6,6 +6,7 @@ from fastapi import APIRouter, Depends, HTTPException, status, Query
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy import select, desc, and_, or_
 from typing import List, Optional, Dict, Any
+from datetime import datetime, timezone, timedelta
 
 from app.core.database import get_db
 from app.api.dependencies.auth import get_current_user
@@ -156,42 +157,107 @@ async def get_wardrobe_stats(
             least_common_category="",
             color_diversity_score=0.0
         )
-    
-    # Calculate statistics
+
     total_items = len(items)
-    
-    # Group by category
-    items_by_category = {}
+    now = datetime.now(timezone.utc)
+    forgotten_cutoff = now - timedelta(days=30)
+
+    # Category, color, formality, type counts
+    items_by_category: Dict[str, int] = {}
+    items_by_color: Dict[str, int] = {}
+    items_by_formality: Dict[str, int] = {}
+    type_counts: Dict[str, int] = {}
+    season_breakdown: Dict[str, int] = {}
+    color_hex_map: Dict[str, str] = {}
+
+    # Smart wardrobe accumulators
+    never_worn_count = 0
+    forgotten_count = 0
+    tops_count = 0
+    bottoms_count = 0
+    footwear_count = 0
+
     for item in items:
-        category = item.item_category or "unknown"
-        items_by_category[category] = items_by_category.get(category, 0) + 1
-    
-    # Group by color
-    items_by_color = {}
-    for item in items:
+        cat = item.item_category or "unknown"
+        items_by_category[cat] = items_by_category.get(cat, 0) + 1
+
         color = item.primary_color or "unknown"
         items_by_color[color] = items_by_color.get(color, 0) + 1
-    
-    # Group by formality
-    items_by_formality = {}
-    for item in items:
+        if item.primary_color_hex and color not in color_hex_map:
+            color_hex_map[color] = item.primary_color_hex
+
         formality = item.formality_level or "casual"
         items_by_formality[formality] = items_by_formality.get(formality, 0) + 1
-    
-    # Find most common type
-    type_counts = {}
-    for item in items:
-        item_type = item.item_type or "unknown"
-        type_counts[item_type] = type_counts.get(item_type, 0) + 1
-    
-    most_common_type = max(type_counts.keys(), key=lambda k: type_counts[k]) if type_counts else ""
-    
-    # Find least common category
-    least_common_category = min(items_by_category.keys(), key=lambda k: items_by_category[k]) if items_by_category else ""
-    
-    # Calculate color diversity (number of unique colors / total items)
-    color_diversity_score = len(items_by_color) / total_items if total_items > 0 else 0.0
-    
+
+        itype = item.item_type or "unknown"
+        type_counts[itype] = type_counts.get(itype, 0) + 1
+
+        # Season breakdown
+        season_val = (item.season or "").lower()
+        if season_val:
+            for s in ["spring", "summer", "autumn", "winter", "all-season", "fall"]:
+                if s in season_val:
+                    key = "autumn" if s == "fall" else s
+                    season_breakdown[key] = season_breakdown.get(key, 0) + 1
+                    break
+            else:
+                season_breakdown[season_val] = season_breakdown.get(season_val, 0) + 1
+
+        # Outfit combination counts
+        if cat in ("tops", "shirts", "blouses"):
+            tops_count += 1
+        if cat == "bottoms":
+            bottoms_count += 1
+        if cat in ("footwear", "shoes"):
+            footwear_count += 1
+
+        # Wear stats
+        if item.wear_count == 0:
+            never_worn_count += 1
+        elif item.last_worn_date:
+            last_worn = item.last_worn_date
+            if last_worn.tzinfo is None:
+                last_worn = last_worn.replace(tzinfo=timezone.utc)
+            if last_worn < forgotten_cutoff:
+                forgotten_count += 1
+
+    most_common_type = max(type_counts, key=lambda k: type_counts[k]) if type_counts else ""
+    least_common_category = min(items_by_category, key=lambda k: items_by_category[k]) if items_by_category else ""
+    color_diversity_score = min(len(items_by_color) / total_items, 1.0) if total_items > 0 else 0.0
+
+    # Outfit combinations: tops × bottoms × max(footwear, 1)
+    outfit_combinations = tops_count * max(bottoms_count, 1) * max(footwear_count, 1)
+
+    # Color palette — top 10 colors with hex codes
+    color_palette = [
+        {"name": c, "hex": color_hex_map.get(c, ""), "count": str(cnt)}
+        for c, cnt in sorted(items_by_color.items(), key=lambda x: -x[1])[:10]
+    ]
+
+    # Wardrobe health score (0-100)
+    # 1. Wear rate (items worn at least once) — 30 pts
+    worn_count = total_items - never_worn_count
+    wear_rate_score = int((worn_count / total_items) * 30) if total_items > 0 else 0
+
+    # 2. Category variety (tops+bottoms+footwear coverage) — 25 pts
+    has_tops = tops_count > 0
+    has_bottoms = bottoms_count > 0
+    has_footwear = footwear_count > 0
+    cat_score = int(((has_tops + has_bottoms + has_footwear) / 3) * 25)
+
+    # 3. Color diversity — 20 pts
+    diversity_score = int(min(color_diversity_score * 2, 1.0) * 20)
+
+    # 4. Low forgotten rate — 15 pts
+    forgotten_rate = forgotten_count / total_items if total_items > 0 else 0
+    forgotten_score = int((1 - min(forgotten_rate, 1.0)) * 15)
+
+    # 5. Season coverage (has items for 2+ seasons) — 10 pts
+    season_count = len([s for s in season_breakdown if s != "all-season"])
+    season_score = min(season_count * 5, 10)
+
+    wardrobe_health_score = wear_rate_score + cat_score + diversity_score + forgotten_score + season_score
+
     return WardrobeStatsResponse(
         total_items=total_items,
         items_by_category=items_by_category,
@@ -199,7 +265,13 @@ async def get_wardrobe_stats(
         items_by_formality=items_by_formality,
         most_common_type=most_common_type,
         least_common_category=least_common_category,
-        color_diversity_score=round(color_diversity_score, 2)
+        color_diversity_score=round(color_diversity_score, 2),
+        outfit_combinations=outfit_combinations,
+        color_palette=color_palette,
+        never_worn_count=never_worn_count,
+        forgotten_count=forgotten_count,
+        season_breakdown=season_breakdown,
+        wardrobe_health_score=wardrobe_health_score,
     )
 
 

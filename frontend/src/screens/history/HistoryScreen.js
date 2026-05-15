@@ -187,7 +187,7 @@ const HistoryScreen = ({ navigation }) => {
               filter === 'week' && styles.filterTextActive
             ]}
           >
-            {/* TODO: add translation key for "This Week" filter */}This Week
+            {t('history.thisWeek')}
           </Text>
         </TouchableOpacity>
 
@@ -201,7 +201,7 @@ const HistoryScreen = ({ navigation }) => {
               filter === 'month' && styles.filterTextActive
             ]}
           >
-            {/* TODO: add translation key for "This Month" filter */}This Month
+            {t('history.thisMonth')}
           </Text>
         </TouchableOpacity>
       </View>

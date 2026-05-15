@@ -232,7 +232,9 @@
     }
   },
   "home": {
-    "greeting": "Hei, {{name}}",
+    "greetingMorning": "Hyvää huomenta, {{name}}",
+    "greetingAfternoon": "Hyvää iltapäivää, {{name}}",
+    "greetingEvening": "Hyvää iltaa, {{name}}",
     "recentOutfits": "Viimeisimmät asusteet",
     "styleInspiration": "Tyyli-inspiraatio",
     "dailyTips": [

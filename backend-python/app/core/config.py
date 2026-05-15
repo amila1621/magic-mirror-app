@@ -19,6 +19,7 @@ class Settings(BaseSettings):
     SECRET_KEY: str = Field(..., description="Secret key for JWT token signing")
     ALGORITHM: str = Field(default="HS256", description="JWT algorithm")
     ACCESS_TOKEN_EXPIRE_MINUTES: int = Field(default=30, description="Token expiration time")
+    REFRESH_TOKEN_EXPIRE_DAYS: int = Field(default=60, description="Refresh token expiration in days")
     
     # AI Services
     CLAUDE_API_KEY: str = Field(..., description="Claude AI API key")

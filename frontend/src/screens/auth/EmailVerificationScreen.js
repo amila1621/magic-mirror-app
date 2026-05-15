@@ -6,7 +6,6 @@ import {
   TouchableOpacity,
   Alert,
   ActivityIndicator,
-  ScrollView,
   KeyboardAvoidingView,
   Platform,
   SafeAreaView
@@ -101,10 +100,7 @@ const EmailVerificationScreen = ({ navigation, route }) => {
         style={styles.container}
         behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
       >
-        <ScrollView
-          contentContainerStyle={styles.scrollContent}
-          keyboardShouldPersistTaps="handled"
-        >
+        <View style={styles.scrollContent}>
           <View style={styles.header}>
             <Text style={styles.title}>{t('auth.emailVerification.title')}</Text>
             <Text style={styles.subtitle}>
@@ -165,7 +161,7 @@ const EmailVerificationScreen = ({ navigation, route }) => {
               </Text>
             </TouchableOpacity>
           </View>
-        </ScrollView>
+        </View>
       </KeyboardAvoidingView>
     </SafeAreaView>
   );
@@ -181,7 +177,7 @@ const styles = StyleSheet.create({
     backgroundColor: COLORS.background,
   },
   scrollContent: {
-    flexGrow: 1,
+    flex: 1,
     paddingHorizontal: 24,
     paddingTop: 60,
     paddingBottom: 40,

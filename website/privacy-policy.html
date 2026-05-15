@@ -6,14 +6,82 @@
   <title>Privacy Policy — Magic Mirror</title>
   <meta name="description" content="Read how Magic Mirror collects, uses, and protects your personal data. Privacy-first architecture — your photos stay on your device.">
   <meta name="robots" content="noindex, follow">
-  <meta name="theme-color" content="#FF8370">
+  <meta name="theme-color" content="#0C0910">
   <link rel="canonical" href="https://magicmirror.live/privacy-policy.html">
   <link rel="icon" type="image/png" href="assets/favicon.png">
   <link rel="apple-touch-icon" href="assets/icon.png">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,400;0,600;0,700;0,900;1,400;1,600&family=DM+Sans:opsz,wght@9..40,300;9..40,400;9..40,500;9..40,600&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="styles.css?v=1">
+  <link rel="stylesheet" href="styles.css?v=2">
+
+  <style>
+    /* ═══════════════════════════════════════════════════════
+       MAGIC MIRROR — Dark Editorial Oracle Theme
+    ═══════════════════════════════════════════════════════ */
+    :root {
+      --ink:       #0C0910;
+      --ink-2:     #17112A;
+      --ink-3:     #211838;
+      --mauve:     #B87EA8;
+      --mauve-dim: rgba(184,126,168,0.13);
+      --burg:      #7B2D42;
+      --white-w:   #FAF7F3;
+      --muted-w:   rgba(250,247,243,0.44);
+      --bd:        rgba(255,255,255,0.07);
+    }
+
+    body { background: #EDD5E6; color: var(--ink); }
+
+    /* NAV — stays dark glass */
+    .site-nav { background: rgba(12,9,16,0.92); backdrop-filter: blur(20px); -webkit-backdrop-filter: blur(20px); box-shadow: 0 1px 0 rgba(255,255,255,0.07); }
+    .nav-logo-text, .nav-link { color: rgba(250,247,243,0.6); }
+    .nav-link:hover, .nav-link.active { color: var(--mauve); }
+    .nav-link::after, .nav-link.active::after { background: var(--mauve); }
+    .nav-link.active::after { width: 100%; }
+    .nav-toggle span { background: #FAF7F3; }
+    .nav-drawer { background: var(--ink-2); border-top: 1px solid rgba(255,255,255,0.07); box-shadow: 0 20px 60px rgba(0,0,0,0.5); }
+    .nav-drawer .nav-link { color: rgba(250,247,243,0.6); border-color: rgba(255,255,255,0.07); }
+
+    /* PAGE HERO — dark brand entrance */
+    .page-hero { background: var(--ink-2); border-bottom: 1px solid rgba(255,255,255,0.06); }
+    .page-hero::before { inset: auto; opacity: 0; }
+    .page-hero-title { color: #FAF7F3; }
+    .page-hero-sub { color: rgba(250,247,243,0.55); }
+
+    /* LEGAL SECTION — cream/white for readability */
+    .legal-section { background: #EDD5E6; }
+    .legal-toc { background: #F3E4EF; border: 1px solid rgba(123,45,66,0.1); box-shadow: none; }
+    .legal-toc-title { color: rgba(12,9,16,0.45); }
+    .legal-toc-list a { color: rgba(12,9,16,0.65); }
+    .legal-toc-list a:hover { background: rgba(12,9,16,0.04); color: var(--burg); }
+    .legal-content h2 { color: var(--ink); border-left-color: var(--mauve); }
+    .legal-content h3 { color: var(--ink); }
+    .legal-content p { color: rgba(12,9,16,0.72); }
+    .legal-content li { color: rgba(12,9,16,0.72); }
+    .legal-content ul li::before { background: var(--mauve); }
+    .legal-content a { color: var(--burg); }
+    .legal-content a:hover { color: var(--ink); }
+    .last-updated { color: rgba(12,9,16,0.4); }
+
+    /* Privacy-first highlight box */
+    .legal-content > div[style] {
+      background: rgba(184,126,168,0.07) !important;
+      border-color: rgba(184,126,168,0.22) !important;
+    }
+    .legal-content > div[style] p:first-child { color: var(--burg) !important; }
+    .legal-content > div[style] p:last-child { color: rgba(12,9,16,0.65) !important; }
+
+    /* FOOTER — stays dark */
+    .site-footer { background: #07050D; border-top: 1px solid rgba(255,255,255,0.06); }
+    .footer-tagline { color: rgba(250,247,243,0.44); }
+    .footer-col-title { color: rgba(250,247,243,0.35); }
+    .footer-links a { color: rgba(250,247,243,0.44); }
+    .footer-links a:hover { color: #FAF7F3; }
+    .footer-bottom { border-top-color: rgba(255,255,255,0.07); }
+    .footer-copy { color: rgba(250,247,243,0.25); }
+    .nav-logo-text { color: #FAF7F3; }
+  </style>
 </head>
 <body>
 
@@ -215,7 +283,7 @@
         </div>
       </div>
       <div class="footer-bottom">
-        <p class="footer-copy">© 2025 Magic Mirror. All rights reserved.</p>
+        <p class="footer-copy">© 2026 Magic Mirror. All rights reserved.</p>
       </div>
     </div>
   </footer>

@@ -361,6 +361,16 @@ const userApi = {
     }
   },
 
+  getScoreHistory: async (limit = 30) => {
+    try {
+      const response = await apiClient.get(`/user/score-history?limit=${limit}`);
+      return response;
+    } catch (error) {
+      console.error('Get score history error:', error);
+      throw error;
+    }
+  },
+
 };
 
 export default userApi;

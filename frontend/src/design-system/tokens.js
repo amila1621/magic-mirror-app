@@ -7,71 +7,79 @@
 export const BASE_UNIT = 4;
 export const SPACING_UNIT = 8;
 
-// Colors
+// Colors — Mirror Mirror v5 palette
 export const COLORS = {
-  // Primary colors
-  primary: '#8B5CF6',
-  primaryLight: '#A78BFA',
-  primaryDark: '#7C3AED',
-  
-  // Secondary colors
-  secondary: '#EC4899',
-  secondaryLight: '#F472B6',
-  secondaryDark: '#DB2777',
-  
-  // Neutral colors
-  white: '#FFFFFF',
-  black: '#000000',
+  // Brand
+  primary:      '#B87EA8',   // Mauve
+  primaryLight: '#C99ABD',
+  primaryDark:  '#9A6890',
+  primaryPale:  '#F5EDF3',
+
+  accent:       '#7B2D42',   // Burgundy (CTAs, buttons, FAB)
+  accentLight:  '#C4607A',
+  accentDark:   '#5A1E30',
+  accentPale:   '#F5E6EA',
+
+  gold:         '#C9A870',   // Gold (premium, streaks)
+  goldLight:    '#DDB87C',
+  goldPale:     '#FBF0DC',
+
+  deep:         '#1C1428',   // Plum (ink, dark surfaces)
+  muted:        '#9A8AA8',   // Muted mauve (secondary labels)
+
+  // Neutral
+  white:        '#FFFFFF',
+  black:        '#000000',
   gray: {
-    50: '#F9FAFB',
-    100: '#F3F4F6',
-    200: '#E5E7EB',
-    300: '#D1D5DB',
-    400: '#9CA3AF',
-    500: '#6B7280',
-    600: '#4B5563',
-    700: '#374151',
-    800: '#1F2937',
-    900: '#111827',
+    50:  '#FAF7F3',   // Warm Ivory
+    100: '#F5EDF3',   // Mauve pale
+    200: '#F0E8F0',   // Subtle border
+    300: '#E8DDE8',   // Hard border
+    400: '#C4B8CC',
+    500: '#9A8AA8',   // Muted
+    600: '#7A6A88',
+    700: '#5A4E6A',
+    800: '#3A2E4A',
+    900: '#1C1428',   // Plum/ink
   },
-  
-  // Semantic colors
-  success: '#10B981',
-  successLight: '#34D399',
-  successDark: '#059669',
-  
-  warning: '#F59E0B',
-  warningLight: '#FBBF24',
-  warningDark: '#D97706',
-  
-  error: '#EF4444',
-  errorLight: '#F87171',
-  errorDark: '#DC2626',
-  
-  info: '#3B82F6',
-  infoLight: '#60A5FA',
-  infoDark: '#2563EB',
-  
-  // Background colors
-  background: '#F9FAFB',
-  surface: '#FFFFFF',
-  overlay: 'rgba(0, 0, 0, 0.5)',
-  
-  // Text colors
+
+  // Semantic
+  success:      '#5A9E7A',
+  successLight: '#7BC4A8',
+  successDark:  '#3A7A5A',
+
+  warning:      '#C9A870',
+  warningLight: '#DDB87C',
+  warningDark:  '#A88050',
+
+  error:        '#C0392B',
+  errorLight:   '#E55A6A',
+  errorDark:    '#9A2020',
+
+  info:         '#B87EA8',
+  infoLight:    '#C99ABD',
+  infoDark:     '#9A6890',
+
+  // Surfaces
+  background:   '#FAF7F3',   // Warm Ivory
+  surface:      '#FFFFFF',   // Pure white cards on ivory base
+  overlay:      'rgba(28, 20, 40, 0.6)',
+
+  // Text
   text: {
-    primary: '#111827',
-    secondary: '#6B7280',
-    tertiary: '#9CA3AF',
-    disabled: '#D1D5DB',
-    inverse: '#FFFFFF',
+    primary:    '#1C1428',   // Plum/ink
+    secondary:  '#9A8AA8',   // Muted mauve
+    tertiary:   '#C4B8CC',
+    disabled:   '#E8DDE8',
+    inverse:    '#FFFFFF',
   },
-  
-  // Border colors
+
+  // Borders
   border: {
-    primary: '#E5E7EB',
-    secondary: '#D1D5DB',
-    focus: '#8B5CF6',
-    error: '#EF4444',
+    primary:    '#F0E8F0',   // Subtle
+    secondary:  '#E8DDE8',   // Hard
+    focus:      '#B87EA8',   // Mauve focus ring
+    error:      '#C0392B',
   },
 };
 

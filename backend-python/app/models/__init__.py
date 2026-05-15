@@ -11,15 +11,16 @@ from .tag import Tag
 from .feedback import Feedback
 from .feature_quota import FeatureQuota, FeatureType, QuotaPeriod
 from .feature_usage import FeatureUsage, UsageStatus, AIModel
+from .style_profile import StyleProfile
 
 # Import Base for migrations
 from app.core.database import Base
 
 __all__ = [
     "Base",
-    "User", 
+    "User",
     "Outfit",
-    "WardrobeItem", 
+    "WardrobeItem",
     "OutfitCombination",
     "StylePreference",
     "Tag",
@@ -27,9 +28,10 @@ __all__ = [
     "FeatureQuota",
     "FeatureUsage",
     "FeatureType",
-    "QuotaPeriod", 
+    "QuotaPeriod",
     "UsageStatus",
     "AIModel",
+    "StyleProfile",
     "outfit_tags",
     "combination_items",
 ]

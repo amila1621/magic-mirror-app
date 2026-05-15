@@ -23,6 +23,8 @@ import UpgradePromptBanner from '../../components/UpgradePromptBanner';
 import QuotaStatusBar from '../../components/QuotaStatusBar';
 import QuotaExceededState from '../../components/QuotaExceededState';
 import multiAIAnalysisApi from '../../api/multiAIAnalysisApi';
+import * as FileSystem from 'expo-file-system';
+import useWardrobeImageStore from '../../store/zustand/wardrobeImageStore';
 
 const QuickScoreScreen = ({ navigation, route }) => {
   const { t } = useTranslation();
@@ -36,6 +38,7 @@ const QuickScoreScreen = ({ navigation, route }) => {
   const [quotaInfo, setQuotaInfo]           = useState(null);
   const [quotaExceeded, setQuotaExceeded]   = useState(null);
   const [saving, setSaving]                 = useState(false);
+  const saveImages = useWardrobeImageStore(state => state.saveImages);
 
   useEffect(() => {
     fetchQuotaStatus();
@@ -73,8 +76,17 @@ const QuickScoreScreen = ({ navigation, route }) => {
       setLoading(true);
       setError(null);
       setQuotaExceeded(null);
+      const ts = Date.now();
       const res = await multiAIAnalysisApi.quickScore(imageUri, {});
       setResult(res?.data || res);
+      // Save image locally so Top Rated card can show it
+      try {
+        const dir = `${FileSystem.documentDirectory}wardrobe/`;
+        await FileSystem.makeDirectoryAsync(dir, { intermediates: true });
+        const dest = `${dir}${ts}.jpg`;
+        await FileSystem.copyAsync({ from: imageUri, to: dest });
+        saveImages([], dest, ts);
+      } catch (_) {}
     } catch (err) {
       if (err.response?.status === 429) {
         const detail = err.response.data?.detail || err.response.data;
@@ -164,7 +176,14 @@ const QuickScoreScreen = ({ navigation, route }) => {
 
         <ScrollView contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
 
-          {error && <Text style={styles.error}>{error}</Text>}
+          {error && (
+            <View style={styles.errorContainer}>
+              <Text style={styles.error}>{error}</Text>
+              <TouchableOpacity style={styles.retryButton} onPress={runQuickScore}>
+                <Text style={styles.retryButtonText}>{t('common.retry')}</Text>
+              </TouchableOpacity>
+            </View>
+          )}
 
           {/* ── Photo thumbnail ── */}
           {imageUri && (
@@ -294,7 +313,10 @@ const styles = StyleSheet.create({
   centered:     { flex: 1, justifyContent: 'center', alignItems: 'center', backgroundColor: COLORS.background || '#FFFFFF' },
   content:      { padding: 16, paddingBottom: 40 },
   loadingText:  { marginTop: 14, fontSize: 15, color: COLORS.text?.secondary || '#757575' },
-  error:        { color: COLORS.error || '#C64B8C', textAlign: 'center', marginVertical: 16, fontSize: 14 },
+  errorContainer: { alignItems: 'center', marginVertical: 16 },
+  error:        { color: COLORS.error || '#C64B8C', textAlign: 'center', fontSize: 14, marginBottom: 12 },
+  retryButton:  { backgroundColor: COLORS.primary || '#FF8370', paddingHorizontal: 24, paddingVertical: 10, borderRadius: 20 },
+  retryButtonText: { color: '#FFFFFF', fontWeight: '600', fontSize: 14 },
   card:         { backgroundColor: '#FFFFFF', borderRadius: 16, padding: 18, marginBottom: 12, shadowColor: '#000', shadowOpacity: 0.06, shadowRadius: 8, shadowOffset: { width: 0, height: 2 }, elevation: 2 },
   cardTitle:    { fontSize: 15, fontWeight: '700', color: COLORS.text?.primary || '#333333', marginBottom: 14 },
   overallRow:   { alignItems: 'center', marginBottom: 14 },

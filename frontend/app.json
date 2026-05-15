@@ -75,7 +75,7 @@
           ]
         }
       ],
-      "versionCode": 4
+      "versionCode": 7
     },
     "web": {
       "favicon": "./assets/favicon.png",
@@ -106,7 +106,16 @@
           "mode": "production"
         }
       ],
-      "expo-build-properties",
+      [
+        "expo-build-properties",
+        {
+          "android": {
+            "blockedPermissions": [
+              "android.permission.READ_MEDIA_VIDEO"
+            ]
+          }
+        }
+      ],
       [
         "@react-native-google-signin/google-signin",
         {

@@ -103,8 +103,10 @@ const useQuotaStore = create(
             };
           }
 
+          const isPremium = statusData?.is_premium === true;
           set({
             quotas: updatedQuotas,
+            subscriptionTier: isPremium ? 'premium' : 'free',
             isLoading: false,
             lastUpdated: Date.now()
           });

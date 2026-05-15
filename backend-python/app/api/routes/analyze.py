@@ -22,6 +22,7 @@ from app.core.database import get_db
 from app.api.dependencies.auth import get_current_user
 from app.models.user import User
 from app.models.outfit import Outfit
+from app.models.wardrobe_item import WardrobeItem
 from app.models.feature_quota import FeatureType, FeatureQuota
 from app.models.feature_usage import FeatureUsage, UsageStatus
 from app.services.feature_router import (
@@ -38,6 +39,33 @@ logger = logging.getLogger(__name__)
 router = APIRouter()
 
 from app.core.limiter import limiter
+from sqlalchemy import func
+
+
+async def _maybe_trigger_style_profile(db, user_id: int):
+    """Enqueue style profile generation every 5th completed analysis."""
+    try:
+        stmt = (
+            select(func.count(FeatureUsage.id))
+            .where(
+                and_(
+                    FeatureUsage.user_id == user_id,
+                    FeatureUsage.status == UsageStatus.COMPLETED,
+                    FeatureUsage.feature_type.in_([
+                        FeatureType.QUICK_SCORE,
+                        FeatureType.DETAILED_ANALYSIS,
+                    ]),
+                )
+            )
+        )
+        result = await db.execute(stmt)
+        total = result.scalar_one()
+        if total >= 5 and total % 5 == 0:
+            from app.tasks.style_profile import generate_style_profile
+            generate_style_profile.delay(user_id)
+            logger.info("Enqueued style profile generation for user %s (total=%d)", user_id, total)
+    except Exception as e:
+        logger.warning("style profile trigger failed for user %s: %s", user_id, e)
 
 
 def _get_language(request: Request) -> str:
@@ -128,6 +156,7 @@ class QuotaStatusResponse(BaseModel):
     quotas: List[Dict[str, Any]]
     total_cost_today: float
     requests_today: int
+    is_premium: bool = False
 
 
 @router.post(
@@ -226,7 +255,9 @@ async def quick_score_analysis(
                 results.get("confidence_score"),
                 results.get("quality_score")
             )
-            
+
+            await _maybe_trigger_style_profile(db, current_user.id)
+
             return AnalysisResponse(
                 request_id=request_id,
                 feature_type="quick_score",
@@ -397,7 +428,64 @@ async def detailed_analysis(
                 processing_time,
                 results.get("confidence_score")
             )
-            
+
+            await _maybe_trigger_style_profile(db, current_user.id)
+
+            # Persist wardrobe items extracted by Claude
+            def _trunc(val, max_len):
+                return str(val)[:max_len] if val else None
+
+            wardrobe_items = results.get("wardrobe_items", [])
+            saved_wardrobe_ids = []
+            db_items = []
+            for item_data in wardrobe_items:
+                raw_type = item_data.get("type") or item_data.get("item_type")
+                if not raw_type:
+                    continue
+                raw_pattern = item_data.get("pattern", "solid") or "solid"
+                simple_pattern = raw_pattern.split()[0].rstrip(",;—-").lower() if raw_pattern else "solid"
+                wardrobe_item = WardrobeItem(
+                    user_id=current_user.id,
+                    item_type=_trunc(raw_type, 100),
+                    item_category=_trunc(item_data.get("category", "other"), 100),
+                    primary_color=_trunc(item_data.get("color", "unknown"), 50),
+                    primary_color_hex=_trunc(item_data.get("color_hex"), 7),
+                    pattern=_trunc(simple_pattern, 50),
+                    material=_trunc(item_data.get("material_estimate") or item_data.get("material"), 100),
+                    formality_level=_trunc(item_data.get("formality", "casual"), 50),
+                    fit_style=_trunc(item_data.get("fit_style", "regular"), 50),
+                    ai_attributes={"confidence": item_data.get("confidence", 0.8)},
+                )
+                db.add(wardrobe_item)
+                db_items.append(wardrobe_item)
+            if db_items:
+                try:
+                    await db.flush()  # assigns IDs without committing
+                    saved_wardrobe_ids = [item.id for item in db_items]
+                    await db.commit()
+                except Exception as save_err:
+                    logger.warning("Failed to save wardrobe items for user %s: %s", current_user.id, save_err)
+                    await db.rollback()
+                    saved_wardrobe_ids = []
+            # Pass item IDs back so frontend can link its local image
+            results["wardrobe_item_ids"] = saved_wardrobe_ids
+
+            # Patch output_data retroactively — mark_usage_completed ran before IDs were known
+            try:
+                usage_stmt = select(FeatureUsage).where(
+                    FeatureUsage.id == routing_result.usage_record.id
+                )
+                usage_res = await db.execute(usage_stmt)
+                usage_rec = usage_res.scalar_one_or_none()
+                if usage_rec and isinstance(usage_rec.output_data, dict):
+                    usage_rec.output_data = {
+                        **usage_rec.output_data,
+                        "wardrobe_item_ids": saved_wardrobe_ids,
+                    }
+                    await db.commit()
+            except Exception as patch_err:
+                logger.warning("Failed to patch wardrobe_item_ids in output_data: %s", patch_err)
+
             return AnalysisResponse(
                 request_id=request_id,
                 feature_type="detailed_analysis",
@@ -813,7 +901,7 @@ async def get_quota_status(
         requests_today = len(today_usage)
         
         # Sync quota limits against current tier for all feature types
-        is_premium = getattr(current_user, 'subscription_tier', 'free') == 'premium'
+        is_premium = bool(getattr(current_user, 'is_premium', False))
         for feature_type in FeatureType:
             await feature_router._get_or_create_quota(db, current_user.id, feature_type, is_premium)
 
@@ -842,7 +930,8 @@ async def get_quota_status(
             user_id=current_user.id,
             quotas=quota_data,
             total_cost_today=total_cost_today,
-            requests_today=requests_today
+            requests_today=requests_today,
+            is_premium=is_premium
         )
         
     except Exception as e:

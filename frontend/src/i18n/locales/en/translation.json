@@ -221,6 +221,22 @@
     "placeholder": "Ask Mirror anything about your outfit...",
     "send": "Send",
     "typing": "Mirror is thinking...",
+    "initializing": "Mirror is getting familiar with your style...",
+    "suggestionsTitle": "Mirror suggests asking:",
+    "yourOutfit": "Your outfit",
+    "quickScore": "Quick Score",
+    "retry": "Tap to retry",
+    "welcome": {
+      "photo": "Hey! I'm Mirror, your style advisor. I can see your photo. What would you like to know about this outfit?",
+      "outfit": "Hey! I'm Mirror, your personal style advisor. I've just finished analyzing your outfit. What would you like to know?",
+      "reset": "Hey! Mirror here again. What would you like to know about your style?"
+    },
+    "photoSuggestions": {
+      "suit": "Does this outfit suit me?",
+      "occasion": "What occasion is this for?",
+      "improve": "How can I improve this look?",
+      "accessories": "What accessories would work here?"
+    },
     "suggestions": {
       "colorChoices": "What do you think of my color choice?",
       "styleDifferently": "How would you style this differently?",
@@ -229,11 +245,21 @@
     },
     "errors": {
       "unavailable": "Mirror is unavailable right now. Please try again.",
-      "quotaExceeded": "Daily chat limit reached. Upgrade to premium for unlimited chats."
+      "quotaExceeded": "Daily chat limit reached. Upgrade to premium for unlimited chats.",
+      "initFailed": "Mirror couldn't connect to analyze your outfit. Tap the refresh button to try again.",
+      "generic": "Something went wrong. Please try again.",
+      "validation": "Something seems off with that request. Try refreshing and asking again.",
+      "server": "Having some technical issues right now. Give me a moment and try again.",
+      "auth": "You need to be logged in to chat. Please log in and try again.",
+      "network": "Cannot reach the server right now. Check your connection and try again.",
+      "connectionTitle": "Mirror Cannot Connect",
+      "connectionBody": "Mirror is having trouble connecting right now. Check your internet and we will get back to chatting about your style!"
     }
   },
   "home": {
-    "greeting": "Hi, {{name}}",
+    "greetingMorning": "Good morning, {{name}}",
+    "greetingAfternoon": "Good afternoon, {{name}}",
+    "greetingEvening": "Good evening, {{name}}",
     "recentOutfits": "Recent Outfits",
     "styleInspiration": "Style Inspiration",
     "dailyTips": [
@@ -263,6 +289,7 @@
     "exploreStyles": "Explore Styles",
     "noOutfitsYet": "No outfits yet",
     "startAnalyzing": "Take a photo to get started",
+    "myWardrobe": "My Wardrobe",
     "colorTrends": "Color Trends",
     "styleCategories": {
       "minimalist": "Minimalist",
@@ -308,6 +335,12 @@
     "logout": "Log Out",
     "logoutConfirm": "Are you sure you want to log out?",
     "changePassword": "Change Password",
+    "comingSoon": "Coming Soon",
+    "resetsIn": "Resets in {{timeLeft}}",
+    "perPeriod": "Per {{period}}",
+    "exportData": "Export My Data",
+    "deleteAccount": "Delete Account",
+    "chooseAvatar": "Choose your avatar",
     "stats": {
       "outfitsAnalyzed": "Outfits Analyzed",
       "savedOutfits": "Saved Outfits",
@@ -353,6 +386,8 @@
       "adFree": "Ad-free experience",
       "adFreeDesc": "Enjoy the app without any advertisements"
     },
+    "billingCycle": "You'll be billed {{cycle}}. Cancel anytime.",
+    "termsDisclaimer": "By subscribing, you agree to our {{terms}} and {{privacy}}. Your subscription will automatically renew unless canceled at least 24 hours before the end of the current period.",
     "errors": {
       "notAvailable": "Subscription products are not available yet. Please try again later.",
       "purchaseFailed": "Purchase Failed"
@@ -361,7 +396,9 @@
   "wardrobe": {
     "title": "Wardrobe",
     "empty": "Your wardrobe is empty",
-    "addItems": "Add items from analyzed outfits",
+    "addItems": "Analyze an outfit to automatically add items here",
+    "noFilterResults": "No items match your filters",
+    "clearFilters": "Clear Filters",
     "filters": {
       "all": "All",
       "tops": "Tops",
@@ -408,7 +445,9 @@
   },
   "history": {
     "title": "History",
-    "empty": "No analysis history yet"
+    "empty": "No analysis history yet",
+    "thisWeek": "This Week",
+    "thisMonth": "This Month"
   },
   "promotions": {
     "default": {
@@ -457,12 +496,16 @@
     "usagesLeft": "{{count}} uses left today",
     "unlimited": "Unlimited"
   },
+  "colorTrends": {
+    "subtitle": "Tap a color to view inspiration photos"
+  },
   "legal": {
     "termsOfService": "Terms of Service",
     "privacyPolicy": "Privacy Policy"
   },
   "changePassword": {
     "title": "Change Password",
+    "subtitle": "Enter your current password and choose a new password to update your account security.",
     "currentPassword": "Current Password",
     "newPassword": "New Password",
     "confirmPassword": "Confirm New Password",

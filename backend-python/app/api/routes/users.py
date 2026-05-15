@@ -14,7 +14,7 @@ from app.models.user import User
 from app.models.style_preference import StylePreference
 from app.models.outfit import Outfit
 from app.models.wardrobe_item import WardrobeItem
-from app.models.feature_quota import FeatureQuota
+from app.models.feature_quota import FeatureQuota, FeatureType
 from app.models.feature_usage import FeatureUsage, UsageStatus
 from app.models.outfit_combination import OutfitCombination
 from app.models.feedback import Feedback
@@ -29,6 +29,7 @@ from app.schemas.outfit import OutfitResponse
 from app.services.token_blacklist_service import token_blacklist_service
 from app.services import email_service
 from app.core.limiter import limiter
+from app.models.style_profile import StyleProfile
 
 router = APIRouter()
 
@@ -557,6 +558,187 @@ async def get_activity_history(
     return [OutfitResponse.model_validate(outfit) for outfit in outfits]
 
 
+@router.get(
+    "/score-history",
+    response_model=Dict[str, Any],
+    summary="Get style score history",
+    description="Returns per-analysis style scores over time for charting"
+)
+async def get_score_history(
+    limit: int = Query(30, ge=1, le=100, description="Max data points to return"),
+    current_user: User = Depends(get_current_user),
+    db: AsyncSession = Depends(get_db)
+):
+    """Return style score history from completed analyses (oldest-first for charting)"""
+    from sqlalchemy import and_
+
+    stmt = (
+        select(FeatureUsage)
+        .where(
+            and_(
+                FeatureUsage.user_id == current_user.id,
+                FeatureUsage.status == UsageStatus.COMPLETED,
+                FeatureUsage.feature_type.in_([
+                    FeatureType.QUICK_SCORE,
+                    FeatureType.DETAILED_ANALYSIS,
+                ]),
+                FeatureUsage.output_data.isnot(None),
+            )
+        )
+        .order_by(desc(FeatureUsage.created_at))
+        .limit(limit)
+    )
+
+    result = await db.execute(stmt)
+    usages = result.scalars().all()
+
+    history = []
+    for usage in usages:
+        score = None
+        try:
+            data = usage.output_data or {}
+            if usage.feature_type == FeatureType.QUICK_SCORE:
+                score = data.get("scores", {}).get("overall", {}).get("value")
+            elif usage.feature_type == FeatureType.DETAILED_ANALYSIS:
+                score = (
+                    data.get("analysis", {})
+                        .get("overall_impression", {})
+                        .get("vibe_score")
+                )
+        except Exception:
+            pass
+
+        if score is not None:
+            wardrobe_item_ids = data.get("wardrobe_item_ids", [])
+            history.append({
+                "date": usage.created_at.strftime("%b %d"),
+                "score": round(float(score), 1),
+                "feature_type": usage.feature_type.value,
+                "wardrobe_item_ids": wardrobe_item_ids,
+                "ts": int(usage.created_at.timestamp() * 1000),
+            })
+
+    # Reverse so oldest entry is first (left side of chart)
+    history.reverse()
+    return {"history": history}
+
+
+@router.get(
+    "/style-score",
+    response_model=Dict[str, Any],
+    summary="Get style score",
+    description="Get the user's running style score calculated via EWMA over their last 30 analyses"
+)
+@limiter.limit("30/minute")
+async def get_style_score(
+    request: Request,
+    current_user: User = Depends(get_current_user),
+    db: AsyncSession = Depends(get_db)
+):
+    """Calculate the user's EWMA style score from their last 30 completed analyses."""
+    from sqlalchemy import and_
+
+    PERIOD_DAYS = 30
+    LAMBDA = 0.3
+    MIN_ANALYSES = 5
+
+    stmt = (
+        select(FeatureUsage)
+        .where(
+            and_(
+                FeatureUsage.user_id == current_user.id,
+                FeatureUsage.status == UsageStatus.COMPLETED,
+                FeatureUsage.feature_type.in_([
+                    FeatureType.QUICK_SCORE,
+                    FeatureType.DETAILED_ANALYSIS,
+                ]),
+                FeatureUsage.output_data.isnot(None),
+            )
+        )
+        .order_by(desc(FeatureUsage.created_at))
+        .limit(PERIOD_DAYS)
+    )
+    result = await db.execute(stmt)
+    usages = result.scalars().all()
+
+    scored: list[tuple[float, datetime]] = []
+    for usage in usages:
+        score = None
+        try:
+            data = usage.output_data or {}
+            if usage.feature_type == FeatureType.QUICK_SCORE:
+                score = data.get("scores", {}).get("overall", {}).get("value")
+            elif usage.feature_type == FeatureType.DETAILED_ANALYSIS:
+                score = (
+                    data.get("analysis", {})
+                        .get("overall_impression", {})
+                        .get("vibe_score")
+                )
+        except Exception:
+            pass
+
+        if score is not None:
+            try:
+                scored.append((float(score), usage.created_at))
+            except (TypeError, ValueError):
+                pass
+
+    sample_size = len(scored)
+
+    if sample_size < MIN_ANALYSES:
+        return {
+            "score": None,
+            "sample_size": sample_size,
+            "confidence": "insufficient",
+        }
+
+    if sample_size >= 25:
+        confidence = "high"
+    elif sample_size >= 10:
+        confidence = "medium"
+    else:
+        confidence = "low"
+
+    scores_oldest_first = [s for s, _ in reversed(scored)]
+    ewma = scores_oldest_first[0]
+    for s in scores_oldest_first[1:]:
+        ewma = (1 - LAMBDA) * ewma + LAMBDA * s
+    final_score = round(ewma)
+
+    now = datetime.now(timezone.utc)
+    cutoff_recent = now - timedelta(days=7)
+    cutoff_prev = now - timedelta(days=14)
+
+    def _aware(ts: datetime) -> datetime:
+        return ts.replace(tzinfo=timezone.utc) if ts.tzinfo is None else ts
+
+    recent_scores = [s for s, ts in scored if ts is not None and _aware(ts) >= cutoff_recent]
+    prev_scores = [
+        s for s, ts in scored
+        if ts is not None and cutoff_prev <= _aware(ts) < cutoff_recent
+    ]
+
+    if recent_scores and prev_scores:
+        trend = round(sum(recent_scores) / len(recent_scores) - sum(prev_scores) / len(prev_scores))
+    else:
+        trend = 0
+
+    if trend > 0:
+        trend_direction = "up"
+    elif trend < 0:
+        trend_direction = "down"
+    else:
+        trend_direction = "stable"
+
+    return {
+        "score": final_score,
+        "trend": trend,
+        "trend_direction": trend_direction,
+        "confidence": confidence,
+        "sample_size": sample_size,
+        "period_days": PERIOD_DAYS,
+    }
+
 
 @router.get(
     "/preferences/recommendations",
@@ -593,3 +775,25 @@ async def get_recommendation_preferences(
         "style_preferences": preferences.preferred_styles,
         "color_preferences": preferences.favorite_colors
     }
+
+
+@router.get(
+    "/style-profile",
+    response_model=Dict[str, Any],
+    summary="Get style DNA profile",
+    description="Returns the cached AI-generated personal style profile for the current user"
+)
+@limiter.limit("30/minute")
+async def get_style_profile(
+    request: Request,
+    current_user: User = Depends(get_current_user),
+    db: AsyncSession = Depends(get_db)
+):
+    """Return the user's Style DNA profile (null if not yet generated)."""
+    result = await db.execute(
+        select(StyleProfile).where(StyleProfile.user_id == current_user.id)
+    )
+    profile = result.scalar_one_or_none()
+    if not profile:
+        return {"profile": None}
+    return {"profile": profile.to_dict()}

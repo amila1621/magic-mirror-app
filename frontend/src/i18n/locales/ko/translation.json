@@ -232,7 +232,9 @@
     }
   },
   "home": {
-    "greeting": "안녕하세요, {{name}}",
+    "greetingMorning": "좋은 아침이에요, {{name}}",
+    "greetingAfternoon": "좋은 오후예요, {{name}}",
+    "greetingEvening": "좋은 저녁이에요, {{name}}",
     "recentOutfits": "최근 코디",
     "styleInspiration": "스타일 인스피레이션",
     "dailyTips": [
