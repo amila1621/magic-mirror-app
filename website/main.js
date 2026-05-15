@@ -19,41 +19,55 @@
   }
 
   /* ===== MOBILE MENU ===== */
-  const toggle = document.querySelector('.nav-toggle');
-  const drawer = document.querySelector('.nav-drawer');
-  if (toggle && drawer) {
+  const toggle  = document.querySelector('.nav-toggle');
+  const overlay = document.querySelector('.nav-overlay') || document.querySelector('.nav-drawer');
+  if (toggle && overlay) {
+    const isOverlay = overlay.classList.contains('nav-overlay');
+
     toggle.addEventListener('click', () => {
-      const open = drawer.classList.toggle('open');
+      const open = overlay.classList.toggle('open');
       toggle.classList.toggle('open', open);
-      document.body.style.overflow = open ? 'hidden' : '';
       toggle.setAttribute('aria-expanded', open);
+      document.body.style.overflow = open ? 'hidden' : '';
     });
 
-    // Close on outside click
-    document.addEventListener('click', (e) => {
-      if (drawer.classList.contains('open') && !nav.contains(e.target)) {
-        drawer.classList.remove('open');
-        toggle.classList.remove('open');
-        document.body.style.overflow = '';
-        toggle.setAttribute('aria-expanded', 'false');
-      }
-    });
+    // Close on backdrop / outside click
+    if (isOverlay) {
+      overlay.addEventListener('click', (e) => {
+        if (e.target === overlay || e.target.classList.contains('nav-overlay-bg')) {
+          overlay.classList.remove('open');
+          toggle.classList.remove('open');
+          toggle.setAttribute('aria-expanded', 'false');
+          document.body.style.overflow = '';
+        }
+      });
+    } else {
+      document.addEventListener('click', (e) => {
+        if (overlay.classList.contains('open') && !nav.contains(e.target)) {
+          overlay.classList.remove('open');
+          toggle.classList.remove('open');
+          toggle.setAttribute('aria-expanded', 'false');
+          document.body.style.overflow = '';
+        }
+      });
+    }
 
     // Close on Escape
     document.addEventListener('keydown', (e) => {
-      if (e.key === 'Escape' && drawer.classList.contains('open')) {
-        drawer.classList.remove('open');
+      if (e.key === 'Escape' && overlay.classList.contains('open')) {
+        overlay.classList.remove('open');
         toggle.classList.remove('open');
-        document.body.style.overflow = '';
         toggle.setAttribute('aria-expanded', 'false');
+        document.body.style.overflow = '';
       }
     });
 
-    // Close when a drawer link is clicked
-    drawer.querySelectorAll('a').forEach((a) => {
+    // Close when a link is clicked
+    overlay.querySelectorAll('a').forEach((a) => {
       a.addEventListener('click', () => {
-        drawer.classList.remove('open');
+        overlay.classList.remove('open');
         toggle.classList.remove('open');
+        toggle.setAttribute('aria-expanded', 'false');
         document.body.style.overflow = '';
       });
     });
@@ -179,6 +193,7 @@
       const email   = emailGroup.querySelector('input').value.trim();
       const message = msgGroup.querySelector('textarea').value.trim();
       const subject = subjectEl ? subjectEl.options[subjectEl.selectedIndex].text : 'General Inquiry';
+      const honeypotVal = form.querySelector('[name="honeypot"]')?.value || '';
 
       if (!name)                           { showError(nameGroup,  'Please enter your name.');                    valid = false; }
       if (!email || !validateEmail(email)) { showError(emailGroup, 'Please enter a valid email address.');        valid = false; }
@@ -191,27 +206,31 @@
       submitBtn.textContent = 'Sending…';
 
       try {
+        const controller = new AbortController();
+        const timeoutId = setTimeout(() => controller.abort(), 10000);
+
         const res = await fetch('https://api.magicmirror.live/api/v1/contact/', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ name, email, subject, message, honeypot: '' }),
+          body: JSON.stringify({ name, email, subject, message, honeypot: honeypotVal }),
+          signal: controller.signal,
         });
 
+        clearTimeout(timeoutId);
+
         if (!res.ok) {
-          const data = await res.json().catch(() => ({}));
-          throw new Error(data.detail || 'Something went wrong. Please try again.');
+          throw new Error('Unable to send your message right now. Please try again later.');
         }
 
-        // Success
-        form.style.display = 'none';
-        if (successEl) {
-          successEl.classList.add('visible');
-          successEl.style.display = 'block';
-        }
+        // Success — redirect to thank-you page
+        window.location.href = 'thank-you.html';
       } catch (err) {
         submitBtn.disabled = false;
         submitBtn.textContent = 'Send Message';
-        showError(msgGroup, err.message || 'Unable to send right now. Email us directly at contact@magicmirror.live');
+        const msg = err.name === 'AbortError'
+          ? 'Request timed out. Please check your connection and try again.'
+          : err.message || 'Unable to send right now. Email us directly at contact@magicmirror.live';
+        showError(msgGroup, msg);
       }
     });
   }

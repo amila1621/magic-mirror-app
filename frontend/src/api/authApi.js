@@ -136,6 +136,27 @@ const authApi = {
     }
   },
 
+  // Fetch fresh user profile from backend and sync premium status
+  fetchMe: async () => {
+    try {
+      const response = await apiClient.get('/auth/me');
+      const user = response.data?.user || response.data;
+      if (user) {
+        useAuthStore.getState().updateUser({
+          ...user,
+          subscription: user.is_premium ? 'premium' : 'free',
+        });
+        const tier = user.is_premium ? 'premium' : 'free';
+        const useQuotaStore = require('../store/zustand/quotaStore').default;
+        useQuotaStore.getState().updateSubscriptionTier(tier);
+      }
+      return user;
+    } catch (error) {
+      Logger.error('Fetch me error:', error);
+      throw error;
+    }
+  },
+
   // Send forgot password email
   forgotPassword: async (email) => {
     try {
