@@ -33,6 +33,7 @@ import {
 } from '../../utils/MaterialIcons';
 import { AppHeader } from '../../components';
 import LanguagePicker from '../../components/LanguagePicker';
+import StyleLevelBadge from '../../components/common/StyleLevelBadge';
 
 // better-icons suggestions (mdi collection) mapped to MaterialCommunityIcons
 const FEATURE_ICONS = {
@@ -74,6 +75,7 @@ const ProfileScreen = () => {
   
   const [showEmojiPicker, setShowEmojiPicker] = useState(false);
   const [avatarEmoji, setAvatarEmoji] = useState(authUser?.avatarEmoji || null);
+  const [averageScore, setAverageScore] = useState(0);
 
   const handleSelectEmoji = (emoji) => {
     setAvatarEmoji(emoji);
@@ -131,6 +133,7 @@ const ProfileScreen = () => {
           ]);
           const activityStats = activityData.data || activityData;
           const stats = statsData.data || statsData;
+          setAverageScore(stats.average_score || 0);
 
           setUser(prevUser => ({
             ...prevUser,
@@ -616,7 +619,7 @@ const ProfileScreen = () => {
           <Text style={dynamicStyles.userEmail}>{user.email}</Text>
           
           <View style={[
-            styles.subscriptionBadge, 
+            styles.subscriptionBadge,
             { backgroundColor: user.subscription === 'premium' ? '#FFD700' : theme.lightGray }
           ]}>
             <Text style={[
@@ -626,7 +629,8 @@ const ProfileScreen = () => {
               {user.subscription === 'premium' ? t('subscription.premium') : t('subscription.free')}
             </Text>
           </View>
-          
+          <StyleLevelBadge averageScore={averageScore} showProgress={true} />
+
           {user.subscription === 'premium' ? (
             <TouchableOpacity
               style={dynamicStyles.upgradeButton}
@@ -809,6 +813,13 @@ const ProfileScreen = () => {
             <Text style={dynamicStyles.settingLabel}>{t('profile.language')}</Text>
             <LanguagePicker />
           </View>
+
+          <TouchableOpacity
+            style={dynamicStyles.settingButton}
+            onPress={() => navigation.getParent()?.navigate(SCREENS.WEEKLY_REPORT)}
+          >
+            <Text style={dynamicStyles.settingButtonText}>Weekly Style Report</Text>
+          </TouchableOpacity>
 
           <TouchableOpacity
             style={dynamicStyles.settingButton}

@@ -30,6 +30,7 @@ export const SCREENS = {
     INSIGHT_DETAILS: 'InsightDetails',
     GENERAL_INSIGHTS: 'GeneralInsights',
     TREND_REPORTS: 'TrendReports',
+    WEEKLY_REPORT: 'WeeklyReport',
     
     // Saved outfits and history
     LOOKBOOK: 'Lookbook',

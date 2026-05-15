@@ -10,6 +10,7 @@ import { CheckIcon, SparkleIcon, MessageCircleIcon } from '../../utils/Icons';
 import { CommonActions } from '@react-navigation/native';
 import outfitApi from '../../api/outfitApi';
 import useAuthStore from '../../store/zustand/authStore';
+import useStreakStore from '../../store/zustand/streakStore';
 import { AppHeader } from '../../components/common';
 import { localPhotoStorage } from '../../services/localPhotoStorage';
 import ErrorHandler from '../../utils/errorHandler';
@@ -181,7 +182,12 @@ const PhotoPreviewScreen = ({ route, navigation }) => {
       if (isSuccess) {
         // Extract the analysis results - handle both response formats
         const analysisData = response.data || response;
-        
+
+        const streakData = analysisData?.streak;
+        if (streakData) {
+          useStreakStore.getState().setStreakData(streakData);
+        }
+
         // Complete progress animation when done
         setAnalysisProgress(100);
         

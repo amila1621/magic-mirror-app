@@ -17,15 +17,18 @@ import analyzeApi from '../../api/analyzeApi';
 import { COLORS } from '../../constants/colors';
 import { SCREENS } from '../../constants/routes';
 import { useAuthStore } from '../../store/zustand';
+import { MaterialCommunityIcons } from '@expo/vector-icons';
 import { AppHeader } from '../../components';
 import ErrorBoundary from '../../components/ErrorBoundary';
-import OverallImpressionCard from '../../components/OverallImpressionCard';
 import SuggestionsSection from '../../components/SuggestionsSection';
 import ColorPaletteDisplay from '../../components/ColorPaletteDisplay';
 import OccasionScoreList from '../../components/OccasionScoreList';
 import ScoreProgressBar from '../../components/ScoreProgressBar';
 import QuotaExceededState from '../../components/QuotaExceededState';
 import ShareCard from '../../components/ShareCard';
+import ShareableScoreCard from '../../components/analysis/ShareableScoreCard';
+import { AIChatModal } from '../../components/chat';
+import { getLevelFromScore } from '../../utils/styleLevel';
 
 const DetailedAnalysisScreen = ({ navigation, route }) => {
   const { t } = useTranslation();
@@ -34,7 +37,22 @@ const DetailedAnalysisScreen = ({ navigation, route }) => {
   const { user } = useAuthStore();
   const [saving, setSaving] = useState(false);
   const [sharing, setSharing] = useState(false);
+  const [showChat, setShowChat] = useState(false);
+  const [sharingScore, setSharingScore] = useState(false);
   const shareCardRef = useRef();
+  const scoreCardRef = useRef();
+
+  const handleShareScore = async () => {
+    if (!scoreCardRef.current) return;
+    setSharingScore(true);
+    try {
+      await scoreCardRef.current.triggerShare();
+    } catch {
+      // dismissed or failed — non-critical
+    } finally {
+      setSharingScore(false);
+    }
+  };
 
   const handleSaveToLookbook = async () => {
     setSaving(true);
@@ -95,7 +113,7 @@ const DetailedAnalysisScreen = ({ navigation, route }) => {
       .slice(0, 8)
       .join(' ');
 
-    let text = score != null ? `✨ Outfit rated ${score}/10` : '✨ Outfit of the day';
+    let text = score != null ? `Outfit rated ${score}/10` : 'Outfit of the day';
     if (quote) text += `\n\nToday's my outfit ${quote}`;
     text += `\n\n${hashtags}`;
     return text;
@@ -173,6 +191,7 @@ const DetailedAnalysisScreen = ({ navigation, route }) => {
   }
 
   const analysis = result?.analysis || result?.results?.analysis || result?.results || {};
+  const level = getLevelFromScore(analysis.overall_impression?.vibe_score ?? 0);
 
   // Create outfit object for ShareCard from detailed analysis
   const outfitForShare = {
@@ -236,63 +255,113 @@ const DetailedAnalysisScreen = ({ navigation, route }) => {
 
         <ScrollView contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
 
-          {/* ── Model badge ── */}
-          {result?.model_used && (
-            <View style={styles.modelBadge}>
-              <Text style={styles.modelBadgeText}>✨ {result.model_used}</Text>
-              {result.processing_time_ms && (
-                <Text style={styles.modelBadgeTime}>{(result.processing_time_ms / 1000).toFixed(1)}s</Text>
-              )}
-            </View>
-          )}
-
-          {/* ── Photo thumbnail + save/share ── */}
+          {/* ── Hero Zone: photo (top) + solid dark info panel (bottom) ── */}
           {imageUri && (
-            <View style={styles.thumbnailCard}>
-              <Image source={{ uri: imageUri }} style={styles.thumbnail} resizeMode="cover" />
-              <View style={styles.buttonRow}>
-                <TouchableOpacity
-                  style={[styles.btn, styles.saveBtnStyle, (saving || sharing) && styles.btnDisabled]}
-                  onPress={handleSaveToLookbook}
-                  disabled={saving || sharing}
-                >
-                  <Text style={styles.btnText}>
-                    {saving ? t('common.saving') : t('analysis.detailed.save')}
+            <View style={styles.heroContainer}>
+              {/* Photo — full bleed, no text over it */}
+              <View style={styles.heroPhotoWrap}>
+                <Image source={{ uri: imageUri }} style={styles.heroImage} resizeMode="cover" />
+                {/* Action buttons — small dark circles, always visible */}
+                <View style={styles.heroActionRow}>
+                  <TouchableOpacity
+                    style={[styles.heroIconBtn, (saving || sharing) && styles.heroIconBtnDisabled]}
+                    onPress={handleSaveToLookbook}
+                    disabled={saving || sharing}
+                  >
+                    <MaterialCommunityIcons
+                      name={saving ? 'bookmark-check' : 'bookmark-outline'}
+                      size={20}
+                      color="#FFFFFF"
+                    />
+                  </TouchableOpacity>
+                  <TouchableOpacity
+                    style={[styles.heroIconBtn, (saving || sharing) && styles.heroIconBtnDisabled]}
+                    onPress={handleShare}
+                    disabled={saving || sharing}
+                  >
+                    <MaterialCommunityIcons
+                      name={sharing ? 'check' : 'share-variant-outline'}
+                      size={20}
+                      color="#FFFFFF"
+                    />
+                  </TouchableOpacity>
+                </View>
+              </View>
+
+              {/* Info panel — solid plum, always readable */}
+              <View style={styles.heroInfoPanel}>
+                <View style={styles.heroScoreRow}>
+                  <Text style={styles.heroScoreNumber}>
+                    {overallImpression.vibe_score != null ? Number(overallImpression.vibe_score).toFixed(1) : '—'}
                   </Text>
-                </TouchableOpacity>
+                  <View style={styles.heroScoreRight}>
+                    <Text style={styles.heroScoreDenom}>/10</Text>
+                    <View style={styles.heroLevelBadge}>
+                      <Text style={styles.heroLevelText}>{level.name}</Text>
+                    </View>
+                  </View>
+                  {result?.model_used && (
+                    <View style={styles.modelPill}>
+                      <MaterialCommunityIcons name="brain" size={11} color={COLORS.primary} />
+                      <Text style={styles.modelPillText}>{result.model_used}</Text>
+                    </View>
+                  )}
+                </View>
+
+                {overallImpression.text ? (
+                  <Text style={styles.heroQuote}>
+                    "{overallImpression.text}"
+                  </Text>
+                ) : null}
+
+                {(overallImpression.tone || []).length > 0 && (
+                  <View style={styles.heroToneRow}>
+                    {(overallImpression.tone || []).slice(0, 3).map((tone, i) => (
+                      <View key={i} style={styles.heroToneChip}>
+                        <Text style={styles.heroToneChipText}>{tone}</Text>
+                      </View>
+                    ))}
+                  </View>
+                )}
+
+                {/* Share score button */}
                 <TouchableOpacity
-                  style={[styles.btn, styles.shareBtnStyle, (saving || sharing) && styles.btnDisabled]}
-                  onPress={handleShare}
-                  disabled={saving || sharing}
+                  style={[styles.shareScoreBtn, sharingScore && styles.shareScoreBtnDisabled]}
+                  onPress={handleShareScore}
+                  disabled={sharingScore}
                 >
-                  <Text style={styles.btnText}>
-                    {sharing ? t('common.sharing') : t('analysis.detailed.share')}
+                  <MaterialCommunityIcons name="share-variant-outline" size={15} color={COLORS.gold} />
+                  <Text style={styles.shareScoreBtnText}>
+                    {sharingScore ? 'Preparing…' : 'Share Score Card'}
                   </Text>
                 </TouchableOpacity>
               </View>
             </View>
           )}
 
-          {/* ── Overall Impression ── */}
-          <OverallImpressionCard
-            text={overallImpression.text}
-            tone={overallImpression.tone || []}
-            vibeScore={overallImpression.vibe_score}
-          />
 
           {/* ── Style Breakdown ── */}
           {styleBreakdown.primary_category && (
             <View style={styles.card}>
-              <Text style={styles.cardTitle}>{t('analysis.detailed.styleBreakdown')}</Text>
-              <View style={styles.categoryChip}>
-                <Text style={styles.categoryText}>{styleBreakdown.primary_category}</Text>
+              <View style={styles.sectionHeaderRow}>
+                <MaterialCommunityIcons name="hanger" size={15} color={COLORS.primary} />
+                <Text style={styles.sectionTitle}>{t('analysis.detailed.styleBreakdown')}</Text>
               </View>
-              {(styleBreakdown.style_elements || []).map((el, i) => (
-                <View key={i} style={styles.bulletRow}>
-                  <Text style={styles.bullet}>•</Text>
-                  <Text style={styles.bulletText}>{el}</Text>
+              <Text style={styles.primaryCategory}>{styleBreakdown.primary_category}</Text>
+              {styleBreakdown.style_elements?.length > 0 && (
+                <View style={styles.elementRow}>
+                  {styleBreakdown.style_elements.slice(0, 5).map((el, i) => (
+                    <View key={i} style={styles.elementChip}>
+                      <Text style={styles.elementChipText}>{el}</Text>
+                    </View>
+                  ))}
+                  {styleBreakdown.style_elements.length > 5 && (
+                    <View style={styles.elementChipMore}>
+                      <Text style={styles.elementChipMoreText}>+{styleBreakdown.style_elements.length - 5}</Text>
+                    </View>
+                  )}
                 </View>
-              ))}
+              )}
               {styleBreakdown.aesthetic_keywords?.length > 0 && (
                 <View style={styles.keywordRow}>
                   {styleBreakdown.aesthetic_keywords.map((kw, i) => (
@@ -305,6 +374,33 @@ const DetailedAnalysisScreen = ({ navigation, route }) => {
             </View>
           )}
 
+           {/* ── Trend Alignment ── */}
+          {(trendAlignment.fashion_forward_score != null || trendAlignment.longevity_score != null) && (
+            <View style={styles.card}>
+              <View style={styles.sectionHeaderRow}>
+                <MaterialCommunityIcons name="trending-up" size={15} color={COLORS.primary} />
+                <Text style={styles.sectionTitle}>{t('analysis.detailed.trendAlignment')}</Text>
+              </View>
+              {trendAlignment.fashion_forward_score != null && (
+                <ScoreProgressBar
+                  label={t('analysis.detailed.fashionForward')}
+                  score={trendAlignment.fashion_forward_score}
+                  color={COLORS.accent}
+                  animated
+                />
+              )}
+              {trendAlignment.longevity_score != null && (
+                <ScoreProgressBar
+                  label={t('analysis.detailed.timelessness')}
+                  score={trendAlignment.longevity_score}
+                  color={COLORS.deep}
+                  animated
+                />
+              )}
+            </View>
+          )}
+
+         
           {/* ── Color Analysis ── */}
           {(palette.colors?.length > 0 || colorAnalysis.colors?.length > 0) && (
             <ColorPaletteDisplay
@@ -318,48 +414,18 @@ const DetailedAnalysisScreen = ({ navigation, route }) => {
           {/* ── Fit & Proportion ── */}
           {fitProportion.silhouette && (
             <View style={styles.card}>
-              <Text style={styles.cardTitle}>{t('analysis.detailed.fitProportion')}</Text>
-              <View style={styles.categoryChip}>
-                <Text style={styles.categoryText}>{fitProportion.silhouette}</Text>
+              <View style={styles.sectionHeaderRow}>
+                <MaterialCommunityIcons name="human" size={15} color={COLORS.primary} />
+                <Text style={styles.sectionTitle}>{t('analysis.detailed.fitProportion')}</Text>
+              </View>
+              <View style={styles.fitRow}>
+                
+                <Text style={styles.fitSilhouetteText}>{fitProportion.silhouette}</Text>
               </View>
               {fitProportion.analysis ? (
-                <Text style={styles.bodyText}>{fitProportion.analysis}</Text>
+                <Text style={styles.fitAnalysisText}>{fitProportion.analysis}</Text>
               ) : null}
             </View>
-          )}
-
-          {/* ── Trend Alignment ── */}
-          {(trendAlignment.fashion_forward_score || trendAlignment.longevity_score) && (
-            <View style={styles.card}>
-              <Text style={styles.cardTitle}>{t('analysis.detailed.trendAlignment')}</Text>
-              {trendAlignment.fashion_forward_score != null && (
-                <ScoreProgressBar
-                  label={t('analysis.detailed.fashionForward')}
-                  score={trendAlignment.fashion_forward_score}
-                  color={COLORS.accent}
-                  animated
-                />
-              )}
-              {trendAlignment.longevity_score != null && (
-                <ScoreProgressBar
-                  label={t('analysis.detailed.timelessness')}
-                  score={trendAlignment.longevity_score}
-                  color={COLORS.deepTeal}
-                  animated
-                />
-              )}
-              {(trendAlignment.timeless_elements || []).map((el, i) => (
-                <View key={i} style={styles.bulletRow}>
-                  <Text style={styles.bullet}>•</Text>
-                  <Text style={styles.bulletText}>{el}</Text>
-                </View>
-              ))}
-            </View>
-          )}
-
-          {/* ── Suggestions ── */}
-          {suggestions.length > 0 && (
-            <SuggestionsSection suggestions={suggestions} />
           )}
 
           {/* ── Occasions ── */}
@@ -367,50 +433,129 @@ const DetailedAnalysisScreen = ({ navigation, route }) => {
             <OccasionScoreList occasions={occasions} />
           )}
 
+
+          {/* ── Suggestions ── */}
+          {suggestions.length > 0 && (
+            <SuggestionsSection suggestions={suggestions} />
+          )}
+
+          
+
+          {/* ── Ask the Mirror ── */}
+          <TouchableOpacity style={styles.askMirrorCTA} onPress={() => setShowChat(true)}>
+            <View style={styles.askMirrorInner}>
+              <MaterialCommunityIcons name="mirror" size={20} color={COLORS.gold} />
+              <View style={styles.askMirrorTextWrap}>
+                <Text style={styles.askMirrorLabel}>Ask the Mirror</Text>
+                <Text style={styles.askMirrorSub}>
+                  {(overallImpression.vibe_score || 0) < 7
+                    ? 'Not happy with your score? Get personal tips'
+                    : 'Want more style wisdom?'}
+                </Text>
+              </View>
+              <MaterialCommunityIcons name="chevron-right" size={20} color={COLORS.muted} />
+            </View>
+          </TouchableOpacity>
+
         </ScrollView>
 
-        {/* Off-screen share card — captured by view-shot on share tap */}
-        {imageUri && (
-          <View style={{ position: 'absolute', opacity: 0, pointerEvents: 'none' }}>
-            <ShareCard ref={shareCardRef} outfit={outfitForShare} />
-          </View>
-        )}
+        {/* Off-screen capture cards */}
+        <View style={{ position: 'absolute', opacity: 0, pointerEvents: 'none' }}>
+          {imageUri && <ShareCard ref={shareCardRef} outfit={outfitForShare} />}
+          <ShareableScoreCard
+            ref={scoreCardRef}
+            analysisResults={{
+              overall_score: overallImpression.vibe_score,
+              colors: { harmony_rating: colorAnalysis?.palette?.harmony_score },
+              style: { category: styleBreakdown.primary_category },
+              tone: overallImpression.tone || [],
+              keywords: styleBreakdown.aesthetic_keywords || [],
+              occasion: typeof occasions[0] === 'string' ? occasions[0] : occasions[0]?.name || null,
+            }}
+          />
+        </View>
+
+        {/* Ask the Mirror Chat Modal */}
+        <AIChatModal
+          visible={showChat}
+          onClose={() => setShowChat(false)}
+          outfitData={{
+            overall_score: overallImpression.vibe_score,
+            style: styleBreakdown,
+            colors: colorAnalysis,
+          }}
+        />
       </SafeAreaView>
     </ErrorBoundary>
   );
 };
 
 const styles = StyleSheet.create({
-  container:    { flex: 1, backgroundColor: COLORS.background || '#FFFFFF' },
-  centered:     { flex: 1, justifyContent: 'center', alignItems: 'center', padding: 32 },
-  content:      { padding: 16, paddingBottom: 48 },
-  modelBadge:   { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 12 },
-  modelBadgeText: { fontSize: 12, color: COLORS.text?.secondary || '#757575', fontWeight: '500' },
-  modelBadgeTime: { fontSize: 12, color: COLORS.text?.secondary || '#757575' },
-  card:         { backgroundColor: '#FFFFFF', borderRadius: 16, padding: 18, marginBottom: 12, shadowColor: '#000', shadowOpacity: 0.06, shadowRadius: 8, shadowOffset: { width: 0, height: 2 }, elevation: 2 },
-  cardTitle:    { fontSize: 15, fontWeight: '700', color: COLORS.text?.primary || '#333333', marginBottom: 12 },
-  categoryChip: { alignSelf: 'flex-start', backgroundColor: COLORS.primary + '22' || '#FFE4E0', paddingHorizontal: 12, paddingVertical: 5, borderRadius: 12, marginBottom: 12 },
-  categoryText: { fontSize: 13, fontWeight: '600', color: COLORS.primary || '#FF8370' },
-  bulletRow:    { flexDirection: 'row', marginBottom: 6 },
-  bullet:       { fontSize: 14, color: COLORS.primary || '#FF8370', marginRight: 8 },
-  bulletText:   { flex: 1, fontSize: 13, color: COLORS.text?.primary || '#333333', lineHeight: 19 },
-  keywordRow:   { flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginTop: 8 },
-  keywordChip:  { backgroundColor: '#F0F0F0', paddingHorizontal: 10, paddingVertical: 4, borderRadius: 10 },
-  keywordText:  { fontSize: 12, color: COLORS.text?.secondary || '#757575', textTransform: 'capitalize' },
-  bodyText:     { fontSize: 13, color: COLORS.text?.secondary || '#757575', lineHeight: 19 },
-  errorIcon:       { fontSize: 48, marginBottom: 16 },
-  errorTitle:      { fontSize: 18, fontWeight: '700', color: COLORS.text?.primary || '#333333', marginBottom: 8 },
-  errorSubtext:    { fontSize: 14, color: COLORS.text?.secondary || '#757575', textAlign: 'center', marginBottom: 24 },
-  retryButton:     { backgroundColor: COLORS.primary || '#FF8370', paddingHorizontal: 28, paddingVertical: 12, borderRadius: 20 },
-  retryButtonText: { color: '#FFFFFF', fontWeight: '600', fontSize: 15 },
-  thumbnailCard:   { backgroundColor: '#FFFFFF', borderRadius: 16, overflow: 'hidden', marginBottom: 12, shadowColor: '#000', shadowOpacity: 0.06, shadowRadius: 8, shadowOffset: { width: 0, height: 2 }, elevation: 2 },
-  thumbnail:       { width: '100%', height: 260 },
-  buttonRow:       { flexDirection: 'row', gap: 10, padding: 12 },
-  btn:             { flex: 1, borderRadius: 10, paddingVertical: 12, alignItems: 'center', justifyContent: 'center' },
-  saveBtnStyle:    { backgroundColor: COLORS.deepTeal || '#006D77' },
-  shareBtnStyle:   { backgroundColor: COLORS.primary || '#FF8370', borderWidth: 1.5, borderColor: (COLORS.primary || '#FF8370') + '40' },
-  btnDisabled:     { opacity: 0.6 },
-  btnText:         { color: '#FFFFFF', fontWeight: '600', fontSize: 15 },
+  // ── Layout ──────────────────────────────────────────────────────────────────
+  container:           { flex: 1, backgroundColor: COLORS.background || '#FAF7F3' },
+  centered:            { flex: 1, justifyContent: 'center', alignItems: 'center', padding: 32 },
+  content:             { paddingBottom: 48 },
+
+  // ── Hero Zone ───────────────────────────────────────────────────────────────
+  heroContainer:       { marginBottom: 16 },
+  heroPhotoWrap:       { position: 'relative' },
+  heroImage:           { width: '100%', height: 340, resizeMode: 'cover' },
+  heroActionRow:       { position: 'absolute', top: 14, right: 14, flexDirection: 'row', gap: 8 },
+  heroIconBtn:         { width: 38, height: 38, borderRadius: 19, backgroundColor: 'rgba(28,20,40,0.62)', alignItems: 'center', justifyContent: 'center', borderWidth: 1, borderColor: 'rgba(255,255,255,0.22)' },
+  heroIconBtnDisabled: { opacity: 0.5 },
+  shareScoreBtn:       { flexDirection: 'row', alignItems: 'center', gap: 7, alignSelf: 'flex-start', marginTop: 14, backgroundColor: COLORS.gold + '18', borderWidth: 1, borderColor: COLORS.gold + '50', borderRadius: 20, paddingHorizontal: 14, paddingVertical: 8 },
+  shareScoreBtnText:   { fontSize: 13, color: COLORS.gold, fontWeight: '600' },
+  shareScoreBtnDisabled: { opacity: 0.5 },
+  heroInfoPanel:       { backgroundColor: COLORS.deep, paddingHorizontal: 20, paddingTop: 18, paddingBottom: 20 },
+  heroScoreRow:        { flexDirection: 'row', alignItems: 'flex-end', gap: 10, marginBottom: 12 },
+  heroScoreNumber:     { fontSize: 68, fontWeight: '900', color: COLORS.gold, lineHeight: 72, letterSpacing: -2 },
+  heroScoreRight:      { flexDirection: 'column', alignItems: 'flex-start', gap: 5, marginBottom: 6 },
+  heroScoreDenom:      { fontSize: 17, color: 'rgba(255,255,255,0.4)', fontWeight: '600' },
+  heroLevelBadge:      { backgroundColor: COLORS.gold + '22', borderWidth: 1, borderColor: COLORS.gold + '55', borderRadius: 12, paddingHorizontal: 8, paddingVertical: 3 },
+  heroLevelText:       { fontSize: 11, color: COLORS.gold, fontWeight: '700' },
+  modelPill:           { flex: 1, flexDirection: 'row', alignItems: 'center', justifyContent: 'flex-end', gap: 5, marginBottom: 6 },
+  modelPillText:       { fontSize: 11, color: COLORS.primary, fontWeight: '600', letterSpacing: 0.2 },
+  heroQuote:           { fontSize: 14, color: 'rgba(250,247,243,0.80)', fontStyle: 'italic', lineHeight: 21, marginBottom: 12 },
+  heroToneRow:         { flexDirection: 'row', gap: 6, flexWrap: 'wrap' },
+  heroToneChip:        { backgroundColor: COLORS.primary + '22', borderWidth: 1, borderColor: COLORS.primary + '55', borderRadius: 12, paddingHorizontal: 10, paddingVertical: 4 },
+  heroToneChipText:    { fontSize: 12, color: COLORS.primary, fontWeight: '500', textTransform: 'capitalize' },
+
+  // ── Cards ───────────────────────────────────────────────────────────────────
+  card:                { backgroundColor: '#FFFFFF', borderRadius: 16, padding: 18, marginBottom: 12, marginHorizontal: 16, shadowColor: '#000', shadowOpacity: 0.06, shadowRadius: 8, shadowOffset: { width: 0, height: 2 }, elevation: 2 },
+
+  // ── Section headers ─────────────────────────────────────────────────────────
+  sectionHeaderRow:    { flexDirection: 'row', alignItems: 'center', gap: 8, marginBottom: 14},
+  sectionTitle:        { fontSize: 16, fontWeight: '700', color: COLORS.text?.primary || '#1C1428', letterSpacing: 0.1 },
+
+  // ── Style Breakdown ─────────────────────────────────────────────────────────
+  primaryCategory:     { fontSize: 19, fontWeight: '700', color: COLORS.text?.primary || '#1C1428', letterSpacing: -0.3, marginBottom: 12 },
+  elementRow:          { flexDirection: 'row', flexWrap: 'wrap', gap: 6, marginBottom: 10 },
+  elementChip:         { paddingHorizontal: 0, paddingVertical: 5, borderRadius: 20 },
+  elementChipText:     { fontSize: 13, color: COLORS.text?.secondary || '#1C1428', fontWeight: '500' },
+  elementChipMore:     { backgroundColor: COLORS.lightGray, paddingHorizontal: 10, paddingVertical: 5, borderRadius: 20 },
+  elementChipMoreText: { fontSize: 12, color: COLORS.muted },
+  keywordRow:          { flexDirection: 'row', flexWrap: 'wrap', gap: 6 },
+  keywordChip:         { backgroundColor: COLORS.primaryPale, paddingHorizontal: 10, paddingVertical: 4, borderRadius: 20 },
+  keywordText:         { fontSize: 12, color: COLORS.primary, fontWeight: '500', textTransform: 'capitalize' },
+
+  // ── Fit & Proportion ────────────────────────────────────────────────────────
+  fitRow:              { flexDirection: 'row', alignItems: 'center', gap: 10, marginBottom: 8 },
+  fitSilhouetteText:   { fontSize: 18, fontWeight: '700', color: COLORS.text?.primary || '#1C1428', textTransform: 'capitalize' },
+  fitAnalysisText:     { fontSize: 14, color: COLORS.text?.secondary || '#9A8AA8', lineHeight: 21 },
+
+  // ── Ask the Mirror ──────────────────────────────────────────────────────────
+  askMirrorCTA:        { backgroundColor: '#FFFFFF', borderRadius: 16, marginBottom: 12, marginHorizontal: 16, borderWidth: 1, borderColor: COLORS.border || '#F0E8F0', shadowColor: COLORS.deep, shadowOpacity: 0.07, shadowRadius: 8, shadowOffset: { width: 0, height: 2 }, elevation: 2 },
+  askMirrorInner:      { flexDirection: 'row', alignItems: 'center', gap: 14, padding: 18 },
+  askMirrorTextWrap:   { flex: 1 },
+  askMirrorLabel:      { fontSize: 15, fontWeight: '700', color: COLORS.text?.primary || '#1C1428' },
+  askMirrorSub:        { fontSize: 12, color: COLORS.muted, marginTop: 2 },
+
+  // ── Error states ────────────────────────────────────────────────────────────
+  errorIcon:           { fontSize: 48, marginBottom: 16 },
+  errorTitle:          { fontSize: 18, fontWeight: '700', color: COLORS.text?.primary || '#333333', marginBottom: 8 },
+  errorSubtext:        { fontSize: 14, color: COLORS.text?.secondary || '#757575', textAlign: 'center', marginBottom: 24 },
+  retryButton:         { backgroundColor: COLORS.primary || '#B87EA8', paddingHorizontal: 28, paddingVertical: 12, borderRadius: 20 },
+  retryButtonText:     { color: '#FFFFFF', fontWeight: '600', fontSize: 15 },
 });
 
 export default DetailedAnalysisScreen;

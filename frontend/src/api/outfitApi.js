@@ -1151,7 +1151,10 @@ const outfitApi = {
       Logger.error('Failed to get thumbnail:', error);
       return { uri: imageUri, fromCache: false, error: error.message };
     }
-  }
+  },
+
+  getScoreContext: (outfitId) =>
+    apiClient.get(`/analyze/score-context/${outfitId}`),
 };
 
 export default outfitApi;

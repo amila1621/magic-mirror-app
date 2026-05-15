@@ -244,6 +244,18 @@ class NotificationService {
         // Navigate to promotions/subscription
         Logger.log('🔔 Navigate to promotions');
         break;
+      case 'daily_reminder':
+        Logger.log('🔔 Navigate to Camera for daily reminder');
+        if (this.navigationRef?.current) {
+          this.navigationRef.current.navigate('Camera');
+        }
+        break;
+      case 'weekly_report':
+        Logger.log('🔔 Navigate to Weekly Report');
+        if (this.navigationRef?.current) {
+          this.navigationRef.current.navigate('WeeklyReport');
+        }
+        break;
       default:
         Logger.log('🔔 Default notification handling');
     }

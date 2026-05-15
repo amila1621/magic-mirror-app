@@ -59,10 +59,10 @@ const ScoreProgressBar = ({
 
 const styles = StyleSheet.create({
   container: { flexDirection: 'row', alignItems: 'center', marginBottom: 10 },
-  label:     { flex: 1.2, fontSize: 13, color: COLORS.text?.secondary || '#757575', marginRight: 8 },
-  track:     { flex: 2, height: 8, backgroundColor: COLORS.lightGray || '#F5F5F5', borderRadius: 4, overflow: 'hidden' },
-  fill:      { height: '100%', borderRadius: 4 },
-  value:     { width: 34, textAlign: 'right', fontSize: 13, color: COLORS.text?.primary || '#333333', fontWeight: '600', marginLeft: 8 },
+  label:     { flex: 1.2, fontSize: 14, color: COLORS.text?.secondary || '#757575', marginRight: 8 },
+  track:     { flex: 2, height: 10, backgroundColor: COLORS.lightGray || '#F5F5F5', borderRadius: 5, overflow: 'hidden' },
+  fill:      { height: '100%', borderRadius: 5 },
+  value:     { width: 34, textAlign: 'right', fontSize: 14, color: COLORS.text?.primary || '#333333', fontWeight: '700', marginLeft: 8 },
 });
 
 export default ScoreProgressBar;

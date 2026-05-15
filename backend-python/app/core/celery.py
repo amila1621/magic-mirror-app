@@ -3,6 +3,7 @@ Celery configuration for background task processing
 """
 
 from celery import Celery
+from celery.schedules import crontab
 from app.core.config import get_settings
 
 settings = get_settings()
@@ -18,6 +19,7 @@ celery_app = Celery(
         "app.tasks.email_tasks",
         "app.tasks.cleanup",
         "app.tasks.style_profile",
+        "app.tasks.push_tasks",
     ]
 )
 
@@ -50,8 +52,16 @@ celery_app.conf.beat_schedule = {
         "schedule": 3600.0,  # Run every hour
     },
     "cleanup-old-images": {
-        "task": "app.tasks.cleanup.cleanup_old_images", 
+        "task": "app.tasks.cleanup.cleanup_old_images",
         "schedule": 86400.0,  # Run daily
+    },
+    "daily-outfit-reminder": {
+        "task": "push_tasks.send_daily_outfit_reminders",
+        "schedule": crontab(hour=8, minute=0),
+    },
+    "weekly-style-summary": {
+        "task": "push_tasks.send_weekly_style_summary",
+        "schedule": crontab(hour=9, minute=0, day_of_week=0),
     },
 }
 

@@ -51,6 +51,12 @@ class User(Base):
     subscription_tier: Mapped[str] = mapped_column(String(20), nullable=False, default="free")
     subscription_status: Mapped[str] = mapped_column(String(20), nullable=False, default="none")
 
+    # Streak tracking
+    current_streak: Mapped[int] = mapped_column(sa.Integer, nullable=False, default=0)
+    longest_streak: Mapped[int] = mapped_column(sa.Integer, nullable=False, default=0)
+    last_analysis_date: Mapped[Optional[sa.Date]] = mapped_column(sa.Date, nullable=True)
+    total_analyses_count: Mapped[int] = mapped_column(sa.Integer, nullable=False, default=0)
+
     # Role-based access control
     role: Mapped[str] = mapped_column(String(20), nullable=False, server_default='user')
 
@@ -59,7 +65,11 @@ class User(Base):
     
     # Privacy settings
     privacy_settings: Mapped[Optional[dict]] = mapped_column(JSON, nullable=True)
-    
+
+    # Push notifications
+    push_token: Mapped[Optional[str]] = mapped_column(String(512), nullable=True)
+    push_notifications_enabled: Mapped[bool] = mapped_column(Boolean, default=False, nullable=False)
+
     # Timestamps (inherited from Base: created_at, updated_at)
     
     # Relationships

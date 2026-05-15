@@ -27,7 +27,9 @@ const ColorPaletteDisplay = ({ colors = [], scheme, psychology = {}, explanation
 
   return (
     <View style={[styles.card, style]}>
-      <Text style={styles.sectionTitle}>Color Palette</Text>
+      <View style={styles.sectionHeaderRow}>
+        <Text style={styles.sectionTitle}>Color Palette</Text>
+      </View>
 
       <View style={styles.swatchRow}>
         {colors.map((item, i) => {
@@ -44,6 +46,7 @@ const ColorPaletteDisplay = ({ colors = [], scheme, psychology = {}, explanation
                 isLight && styles.swatchBorder,
               ]} />
               <Text style={styles.swatchLabel}>{colorName}</Text>
+              <Text style={styles.swatchHex}>{hex !== '#CCCCCC' ? hex.toUpperCase() : ''}</Text>
             </View>
           );
         })}
@@ -80,18 +83,20 @@ const ColorPaletteDisplay = ({ colors = [], scheme, psychology = {}, explanation
 };
 
 const styles = StyleSheet.create({
-  card:                { backgroundColor: '#FFFFFF', borderRadius: 16, padding: 18, marginBottom: 12, shadowColor: '#000', shadowOpacity: 0.06, shadowRadius: 8, shadowOffset: { width: 0, height: 2 }, elevation: 2 },
-  sectionTitle:        { fontSize: 15, fontWeight: '700', color: COLORS.text?.primary || '#333333', marginBottom: 14 },
-  swatchRow:           { flexDirection: 'row', flexWrap: 'wrap', gap: 12, marginBottom: 12 },
+  card:                { backgroundColor: '#FFFFFF', borderRadius: 16, padding: 18, marginBottom: 12, marginHorizontal: 16, shadowColor: '#000', shadowOpacity: 0.06, shadowRadius: 8, shadowOffset: { width: 0, height: 2 }, elevation: 2 },
+  sectionHeaderRow:    { flexDirection: 'row', alignItems: 'center', gap: 8, marginBottom: 14 },
+  sectionTitle:        { fontSize: 16, fontWeight: '700', color: COLORS.text?.primary || '#333333', letterSpacing: 0.1 },
+  swatchRow:           { flexDirection: 'row', flexWrap: 'wrap', gap: 14, marginBottom: 12 },
   swatchItem:          { alignItems: 'center' },
-  swatch:              { width: 44, height: 44, borderRadius: 22, marginBottom: 4 },
+  swatch:              { width: 54, height: 54, borderRadius: 27, marginBottom: 4 },
   swatchBorder:        { borderWidth: 1, borderColor: '#E0E0E0' },
   swatchLabel:         { fontSize: 11, color: COLORS.text?.secondary || '#757575', textTransform: 'capitalize' },
-  schemeChip:          { alignSelf: 'flex-start', backgroundColor: '#F0F0F0', paddingHorizontal: 12, paddingVertical: 4, borderRadius: 10, marginBottom: 10 },
-  schemeText:          { fontSize: 12, color: COLORS.text?.secondary || '#757575', textTransform: 'capitalize' },
+  swatchHex:           { fontSize: 10, color: COLORS.muted, letterSpacing: 0.3 },
+  schemeChip:          { alignSelf: 'flex-start', paddingHorizontal: 0, paddingVertical: 4, marginBottom: 10, lineHeight:30, },
+  schemeText:          { fontSize: 13, color: COLORS.primary, textTransform: 'capitalize', fontWeight: '500' },
   explanation:         { fontSize: 13, color: COLORS.text?.secondary || '#757575', lineHeight: 19, marginBottom: 10 },
   expandBtn:           { paddingVertical: 6 },
-  expandText:          { fontSize: 13, color: COLORS.deepTeal || '#006D77', fontWeight: '500' },
+  expandText:          { fontSize: 13, color: COLORS.primary, fontWeight: '500' },
   psychologyContainer: { marginTop: 8, gap: 6 },
   psychologyRow:       { flexDirection: 'row', flexWrap: 'wrap', marginBottom: 4 },
   psychologyColor:     { fontSize: 13, fontWeight: '600', color: COLORS.text?.primary || '#333333', marginRight: 6, textTransform: 'capitalize' },
