@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import {
   View,
   Text,
@@ -9,6 +9,7 @@ import {
   Image,
   TouchableOpacity,
   Alert,
+  Animated,
 } from 'react-native';
 import { useTranslation } from 'react-i18next';
 import outfitApi from '../../api/outfitApi';
@@ -25,6 +26,18 @@ import QuotaExceededState from '../../components/QuotaExceededState';
 import multiAIAnalysisApi from '../../api/multiAIAnalysisApi';
 import * as FileSystem from 'expo-file-system';
 import useWardrobeImageStore from '../../store/zustand/wardrobeImageStore';
+import { MaterialCommunityIcons } from '@expo/vector-icons';
+import { sanitizeError } from '../../utils/errorUtils';
+import ThinkIcon from '../../components/icons/ThinkIcon';
+import fashionTipsApi from '../../api/fashionTipsApi';
+
+const FALLBACK_MESSAGES = [
+  'Analyzing your outfit...',
+  'Scanning style elements...',
+  'Detecting colors and patterns...',
+  'Calculating your score...',
+  'Almost done...',
+];
 
 const QuickScoreScreen = ({ navigation, route }) => {
   const { t } = useTranslation();
@@ -38,12 +51,81 @@ const QuickScoreScreen = ({ navigation, route }) => {
   const [quotaInfo, setQuotaInfo]           = useState(null);
   const [quotaExceeded, setQuotaExceeded]   = useState(null);
   const [saving, setSaving]                 = useState(false);
+  const [tips, setTips] = useState([]);
+  const [tipsReady, setTipsReady] = useState(false);
+  const abortRef = useRef(null);
+  const tipsAbortRef = useRef(null);
+  const pulseAnim = useRef(new Animated.Value(1)).current;
+  const fadeAnim = useRef(new Animated.Value(1)).current;
+  const [msgIndex, setMsgIndex] = useState(0);
   const saveImages = useWardrobeImageStore(state => state.saveImages);
 
   useEffect(() => {
     fetchQuotaStatus();
     if (imageUri) runQuickScore();
   }, [imageUri]);
+
+  // Fetch fashion tips from backend, fall back to hardcoded messages
+  useEffect(() => {
+    const tipsController = new AbortController();
+    tipsAbortRef.current = tipsController;
+    (async () => {
+      try {
+        const fetched = await fashionTipsApi.getRandomTips('loading', 6, {
+          signal: tipsController.signal,
+        });
+        if (fetched.length > 0 && !tipsController.signal.aborted) {
+          setTips(fetched);
+        }
+      } catch (_) {
+        // Fall through to FALLBACK_MESSAGES
+      } finally {
+        if (!tipsController.signal.aborted) {
+          setTipsReady(true);
+        }
+      }
+    })();
+    return () => tipsController.abort();
+  }, []);
+
+  // Gentle pulse on the cat icon
+  useEffect(() => {
+    const loop = Animated.loop(
+      Animated.sequence([
+        Animated.timing(pulseAnim, { toValue: 1.08, duration: 1400, useNativeDriver: true }),
+        Animated.timing(pulseAnim, { toValue: 1, duration: 1400, useNativeDriver: true }),
+      ])
+    );
+    loop.start();
+    return () => loop.stop();
+  }, [pulseAnim]);
+
+  const displayMessages = tips.length > 0 ? tips : FALLBACK_MESSAGES;
+
+  // Fade-out → change text → fade-in every 4s
+  useEffect(() => {
+    if (!tipsReady || displayMessages.length === 0) return;
+    const interval = setInterval(() => {
+      Animated.timing(fadeAnim, {
+        toValue: 0,
+        duration: 300,
+        useNativeDriver: true,
+      }).start(() => {
+        setMsgIndex(i => (i + 1) % displayMessages.length);
+        Animated.timing(fadeAnim, {
+          toValue: 1,
+          duration: 300,
+          useNativeDriver: true,
+        }).start();
+      });
+    }, 4000);
+    return () => clearInterval(interval);
+  }, [tipsReady, displayMessages.length, fadeAnim]);
+
+  // Reset message index when display messages change (tips loaded)
+  useEffect(() => {
+    setMsgIndex(0);
+  }, [displayMessages]);
 
   const fetchQuotaStatus = async () => {
     try {
@@ -72,12 +154,14 @@ const QuickScoreScreen = ({ navigation, route }) => {
 
   const runQuickScore = async () => {
     if (!imageUri) return;
+    const controller = new AbortController();
+    abortRef.current = controller;
     try {
       setLoading(true);
       setError(null);
       setQuotaExceeded(null);
       const ts = Date.now();
-      const res = await multiAIAnalysisApi.quickScore(imageUri, {});
+      const res = await multiAIAnalysisApi.quickScore(imageUri, { signal: controller.signal });
       setResult(res?.data || res);
       // Save image locally so Top Rated card can show it
       try {
@@ -88,6 +172,7 @@ const QuickScoreScreen = ({ navigation, route }) => {
         saveImages([], dest, ts);
       } catch (_) {}
     } catch (err) {
+      if (err?.name === 'CanceledError' || err?.name === 'AbortError') return;
       if (err.response?.status === 429) {
         const detail = err.response.data?.detail || err.response.data;
         setQuotaExceeded({
@@ -135,12 +220,29 @@ const QuickScoreScreen = ({ navigation, route }) => {
     }
   };
 
+  const handleCancel = () => {
+    if (abortRef.current) abortRef.current.abort();
+    if (tipsAbortRef.current) tipsAbortRef.current.abort();
+    navigation.goBack();
+  };
+
   // ─── Loading ───────────────────────────────────────────────────────────────
   if (loading) {
     return (
       <SafeAreaView style={styles.centered}>
-        <ActivityIndicator size="large" color={COLORS.primary} />
+        <Animated.View style={{ transform: [{ scale: pulseAnim }] }}>
+          <ThinkIcon size={90} />
+        </Animated.View>
+        {tipsReady && (
+          <Animated.Text style={[styles.tipText, { opacity: fadeAnim }]}>
+            {displayMessages[msgIndex]}
+          </Animated.Text>
+        )}
         <Text style={styles.loadingText}>{t('analysis.quickScore.scoring')}</Text>
+        <TouchableOpacity style={styles.cancelButton} onPress={handleCancel}>
+          <MaterialCommunityIcons name="close" size={20} color={COLORS.text?.secondary || '#757575'} />
+          <Text style={styles.cancelText}>{t('analysis.quickScore.cancel')}</Text>
+        </TouchableOpacity>
       </SafeAreaView>
     );
   }
@@ -275,7 +377,7 @@ const QuickScoreScreen = ({ navigation, route }) => {
                   {insights.map((tip, i) => (
                     <View key={i} style={styles.tipRow}>
                       <Text style={styles.tipBullet}>•</Text>
-                      <Text style={styles.tipText}>{tip}</Text>
+                      <Text style={styles.QuicktipText}>{tip}</Text>
                     </View>
                   ))}
                 </View>
@@ -325,7 +427,40 @@ const styles = StyleSheet.create({
   percentile:   { fontSize: 13, color: COLORS.text?.secondary || '#757575', marginTop: 4 },
   tipRow:       { flexDirection: 'row', marginBottom: 6 },
   tipBullet:    { fontSize: 14, color: COLORS.primary || '#FF8370', marginRight: 8, marginTop: 1 },
-  tipText:      { flex: 1, fontSize: 14, color: COLORS.text?.primary || '#333333', lineHeight: 20 },
+  tipText: {
+    fontSize: 18,
+    fontWeight: '600',
+    color: COLORS.text?.primary || '#333333',
+    textAlign: 'center',
+    marginTop: 28,
+    marginBottom: 10,
+    paddingHorizontal: 32,
+  },
+  QuicktipText: {
+    fontSize: 14,
+    fontWeight: '400',
+    color: COLORS.text?.primary,
+    textAlign: 'left',
+   
+  },
+  cancelButton: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    paddingVertical: 14,
+    paddingHorizontal: 24,
+    marginTop: 32,
+    borderRadius: 12,
+    backgroundColor: COLORS.surface || '#FFFFFF',
+    borderWidth: 1,
+    borderColor: COLORS.border || '#F0E8F0',
+  },
+  cancelText: {
+    fontSize: 15,
+    fontWeight: '500',
+    color: COLORS.text?.secondary || '#757575',
+    marginLeft: 8,
+  },
   quotaBar:     { marginVertical: 4 },
   thumbnailCard:   { backgroundColor: '#FFFFFF', borderRadius: 16, overflow: 'hidden', marginBottom: 12, shadowColor: '#000', shadowOpacity: 0.06, shadowRadius: 8, shadowOffset: { width: 0, height: 2 }, elevation: 2 },
   thumbnail:       { width: '100%', height: 220 },

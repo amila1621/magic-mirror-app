@@ -182,6 +182,8 @@
       "saved": "Tallennettu!",
       "savedBody": "Asuste lisätty lookbookiisi.",
       "viewLookbook": "Avaa lookbook",
+      "cancel": "Peruuta",
+      "fetchingTips": "Haetaan tyylivinkkejä...",
       "errors": {
         "analysisFailed": "Analyysi epäonnistui. Tarkista yhteys ja yritä uudelleen.",
         "saveFailed": "Tallentaminen lookbookiin epäonnistui. Yritä uudelleen."
@@ -201,6 +203,8 @@
       "saved": "Tallennettu!",
       "savedBody": "Asuste lisätty lookbookiisi.",
       "viewLookbook": "Avaa lookbook",
+      "cancel": "Peruuta",
+      "fetchingTips": "Haetaan tyylivinkkejä...",
       "errors": {
         "analysisFailed": "Analyysi epäonnistui",
         "somethingWrong": "Jotain meni pieleen. Yritä uudelleen.",

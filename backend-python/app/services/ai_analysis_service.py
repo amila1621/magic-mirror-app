@@ -233,22 +233,20 @@ class AIAnalysisService:
         """
         Analyze outfit using Claude AI with enhanced prompting
         """
-        # Encode image to base64
         base64_image = base64.b64encode(image_data).decode('utf-8')
-
-        # Build personalized prompt
         prompt = self._build_analysis_prompt(user_preferences, language)
-        
+
         try:
-            # Rate limiting
             await self._enforce_rate_limit()
-            
-            # Make API request with retry logic
-            response = await self._make_claude_request(base64_image, prompt)
-            
-            # Parse and validate response
-            return self._parse_claude_response(response)
-            
+            response = await self._make_claude_request(base64_image, prompt, max_tokens=4096)
+            data = self._parse_claude_response(response)
+
+            # Fill any missing fit_proportion fields from silhouette text — no extra API call
+            if "fit_proportion" in data:
+                data["fit_proportion"] = self._fill_fit_proportion(data["fit_proportion"])
+
+            return data
+
         except Exception as e:
             logger.error(f"Claude API error: {str(e)}")
             raise
@@ -302,8 +300,16 @@ Return ONLY a single valid JSON object — no markdown, no extra text — with E
     }}
   }},
   "fit_proportion": {{
-    "silhouette": "e.g. relaxed / fitted / oversized / loose on top and fitted below",
-    "analysis": "2 sentences describing how the clothes fit and how the proportions work together — keep it clear and helpful, e.g. 'The oversized top balances well with the slim trousers. This contrast creates a nice shape overall.'"
+    "silhouette": "overall silhouette in plain english, e.g. 'loose on top and fitted below'",
+    "top_descriptor": "one word for the top half, e.g. oversized / loose / fitted / cropped / structured",
+    "bottom_descriptor": "one word for the bottom half, e.g. slim / wide / fitted / relaxed / straight",
+    "top_volume": 0.75,
+    "bottom_volume": 0.45,
+    "balance": "one of: top-heavy / bottom-heavy / balanced / uniform",
+    "length_notes": "one sentence on length proportions, e.g. 'Cropped top with full-length trousers creates strong contrast' — null if nothing notable",
+    "fit_highlights": ["what is working well about the fit, e.g. 'Volume contrast between top and bottom creates a flattering shape'", "a second highlight if applicable"],
+    "fit_watch": "one specific fit issue to flag, e.g. 'Shoulder seams sitting slightly off-point — consider sizing down' — null if no issues",
+    "analysis": "2 sentences on how the clothes fit and how proportions work together"
   }},
   "trend_alignment": {{
     "fashion_forward_score": 7.5,
@@ -340,9 +346,11 @@ Return ONLY a single valid JSON object — no markdown, no extra text — with E
 Rules:
 - vibe_score, fashion_forward_score, longevity_score: floats 0-10
 - occasions scores: floats 0-10
+- top_volume and bottom_volume are REQUIRED floats 0.0–1.0. Estimate based on actual garment volume you see: 0.0 = skin-tight, 0.3–0.45 = slim/fitted, 0.55–0.65 = regular/straight, 0.75–0.85 = loose/relaxed/wide, 0.9–1.0 = very oversized/voluminous. Always provide both values — never omit them
+- top_descriptor and bottom_descriptor are REQUIRED single words describing the fit of each half. Choose from: oversized / loose / relaxed / regular / straight / fitted / slim / tight / cropped / structured / flowy / wide / tailored
 - Be specific to what you actually see in the image — no generic answers
 - Keep expert accuracy but write ALL text in plain, friendly language — avoid unexplained jargon. If you must use a fashion term, briefly explain it in the same sentence
-- Tone words should be simple and expressive: e.g. "cool", "relaxed", "polished", "bold", "clean", "casual" — not overly formal
+- Tone words should be simple and expressive: e.g. “cool”, “relaxed”, “polished”, “bold”, “clean”, “casual” — not overly formal
 - Suggestions must feel like warm, practical advice from a friend who knows fashion — not a formal critique
 - NEVER mention image quality, lighting conditions, or visibility limitations in any field — analyse what you can see and fill every field confidently
 - Only set outfit_detected to false if there is literally no clothing visible at all
@@ -476,6 +484,52 @@ Rules:
             logger.error(f"Response parsing error: {e}")
             raise
     
+    def _fill_fit_proportion(self, fit: dict) -> dict:
+        """Infer missing volume/descriptor fields from silhouette text — no extra API call needed."""
+        if not fit:
+            return fit
+
+        DESCRIPTOR_VOLUME = {
+            "oversized": 0.85, "loose": 0.78, "relaxed": 0.72, "flowy": 0.78,
+            "wide": 0.80, "voluminous": 0.88, "regular": 0.58, "straight": 0.55,
+            "fitted": 0.42, "slim": 0.38, "tight": 0.28, "tailored": 0.40,
+            "structured": 0.45, "cropped": 0.50,
+        }
+
+        sil = (fit.get("silhouette") or "").lower()
+
+        def infer_descriptor(text, half):
+            for word in DESCRIPTOR_VOLUME:
+                if word in text:
+                    return word
+            if half == "top":
+                if any(w in text for w in ["fitted", "close", "tight", "defined", "structured"]):
+                    return "fitted"
+                if any(w in text for w in ["loose", "oversized", "baggy", "relaxed"]):
+                    return "loose"
+            if half == "bottom":
+                if any(w in text for w in ["wide", "full", "flowy", "voluminous", "airy", "skirt"]):
+                    return "wide"
+                if any(w in text for w in ["slim", "skinny", "straight", "fitted", "narrow"]):
+                    return "slim"
+            return "regular"
+
+        if not fit.get("top_descriptor"):
+            top_text = sil.split("top")[0] if "top" in sil else sil
+            fit["top_descriptor"] = infer_descriptor(top_text, "top")
+
+        if not fit.get("bottom_descriptor"):
+            bottom_text = sil.split("top")[-1] if "top" in sil else sil
+            fit["bottom_descriptor"] = infer_descriptor(bottom_text, "bottom")
+
+        if fit.get("top_volume") is None:
+            fit["top_volume"] = DESCRIPTOR_VOLUME.get(fit["top_descriptor"], 0.58)
+
+        if fit.get("bottom_volume") is None:
+            fit["bottom_volume"] = DESCRIPTOR_VOLUME.get(fit["bottom_descriptor"], 0.58)
+
+        return fit
+
     def _extract_wardrobe_items(self, analysis_result: Dict[str, Any]) -> list:
         """Extract individual wardrobe items from analysis"""
         garments = analysis_result.get('garments', [])

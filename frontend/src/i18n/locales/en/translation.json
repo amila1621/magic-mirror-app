@@ -183,6 +183,8 @@
       "saved": "Saved!",
       "savedBody": "Outfit added to your lookbook.",
       "viewLookbook": "View Lookbook",
+      "cancel": "Cancel",
+      "fetchingTips": "Fetching style wisdom...",
       "errors": {
         "analysisFailed": "Analysis failed. Please check your connection and try again.",
         "saveFailed": "Could not save to lookbook. Please try again."
@@ -202,6 +204,8 @@
       "saved": "Saved!",
       "savedBody": "Outfit added to your lookbook.",
       "viewLookbook": "View Lookbook",
+      "cancel": "Cancel",
+      "fetchingTips": "Fetching style wisdom...",
       "errors": {
         "analysisFailed": "Analysis failed",
         "somethingWrong": "Something went wrong. Please try again.",

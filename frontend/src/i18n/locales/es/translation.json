@@ -182,6 +182,8 @@
       "saved": "¡Guardado!",
       "savedBody": "Outfit añadido a tu lookbook.",
       "viewLookbook": "Ver lookbook",
+      "cancel": "Cancelar",
+      "fetchingTips": "Obteniendo consejos de estilo...",
       "errors": {
         "analysisFailed": "Error en el análisis. Por favor verifica tu conexión e inténtalo de nuevo.",
         "saveFailed": "No se pudo guardar en el lookbook. Por favor inténtalo de nuevo."
@@ -201,6 +203,8 @@
       "saved": "¡Guardado!",
       "savedBody": "Outfit añadido a tu lookbook.",
       "viewLookbook": "Ver lookbook",
+      "cancel": "Cancelar",
+      "fetchingTips": "Obteniendo consejos de estilo...",
       "errors": {
         "analysisFailed": "Error en el análisis",
         "somethingWrong": "Algo salió mal. Por favor inténtalo de nuevo.",

@@ -182,6 +182,8 @@
       "saved": "Enregistré !",
       "savedBody": "Tenue ajoutée à votre lookbook.",
       "viewLookbook": "Voir le lookbook",
+      "cancel": "Annuler",
+      "fetchingTips": "Recherche de conseils de mode...",
       "errors": {
         "analysisFailed": "Analyse échouée. Vérifiez votre connexion et réessayez.",
         "saveFailed": "Impossible d'enregistrer dans le lookbook. Veuillez réessayer."
@@ -201,6 +203,8 @@
       "saved": "Enregistré !",
       "savedBody": "Tenue ajoutée à votre lookbook.",
       "viewLookbook": "Voir le lookbook",
+      "cancel": "Annuler",
+      "fetchingTips": "Recherche de conseils de mode...",
       "errors": {
         "analysisFailed": "Analyse échouée",
         "somethingWrong": "Quelque chose s'est mal passé. Veuillez réessayer.",

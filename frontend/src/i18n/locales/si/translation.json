@@ -182,6 +182,8 @@
       "saved": "Save වෙලා!",
       "savedBody": "Outfit ඔබේ Lookbook ට add කරා.",
       "viewLookbook": "Lookbook බලන්න",
+      "cancel": "අවලංගු කරන්න",
+      "fetchingTips": "විලාසිතා උපදෙස් ලබා ගනිමින්...",
       "errors": {
         "analysisFailed": "Analysis fail වෙලා. Connection check කර නැවත try කරන්න.",
         "saveFailed": "Lookbook ට save කරන්න බෑ. නැවත try කරන්න."
@@ -201,6 +203,8 @@
       "saved": "Save වෙලා!",
       "savedBody": "Outfit ඔබේ Lookbook ට add කරා.",
       "viewLookbook": "Lookbook බලන්න",
+      "cancel": "අවලංගු කරන්න",
+      "fetchingTips": "විලාසිතා උපදෙස් ලබා ගනිමින්...",
       "errors": {
         "analysisFailed": "Analysis fail වෙලා",
         "somethingWrong": "මොකක් හරි wrong වෙලා. නැවත try කරන්න.",

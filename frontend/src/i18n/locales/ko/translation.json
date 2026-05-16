@@ -182,6 +182,8 @@
       "saved": "저장됐습니다!",
       "savedBody": "코디가 룩북에 추가됐습니다.",
       "viewLookbook": "룩북 보기",
+      "cancel": "취소",
+      "fetchingTips": "스타일 팁을 가져오는 중...",
       "errors": {
         "analysisFailed": "분석에 실패했습니다. 연결을 확인하고 다시 시도하세요.",
         "saveFailed": "룩북 저장에 실패했습니다. 다시 시도하세요."
@@ -201,6 +203,8 @@
       "saved": "저장됐습니다!",
       "savedBody": "코디가 룩북에 추가됐습니다.",
       "viewLookbook": "룩북 보기",
+      "cancel": "취소",
+      "fetchingTips": "스타일 팁을 가져오는 중...",
       "errors": {
         "analysisFailed": "분석에 실패했습니다",
         "somethingWrong": "오류가 발생했습니다. 다시 시도하세요.",

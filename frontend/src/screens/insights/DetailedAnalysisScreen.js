@@ -30,6 +30,8 @@ import ShareableScoreCard from '../../components/analysis/ShareableScoreCard';
 import { AIChatModal } from '../../components/chat';
 import { getLevelFromScore } from '../../utils/styleLevel';
 
+
+
 const DetailedAnalysisScreen = ({ navigation, route }) => {
   const { t } = useTranslation();
   const { result, imageUri, mmfashionContext, error: routeError } = route.params || {};
@@ -114,7 +116,7 @@ const DetailedAnalysisScreen = ({ navigation, route }) => {
       .join(' ');
 
     let text = score != null ? `Outfit rated ${score}/10` : 'Outfit of the day';
-    if (quote) text += `\n\nToday's my outfit ${quote}`;
+    if (quote) text += `\n\n"${quote}"`;
     text += `\n\n${hashtags}`;
     return text;
   };
@@ -138,14 +140,17 @@ const DetailedAnalysisScreen = ({ navigation, route }) => {
       const uri = await captureRef(shareCardRef, { format: 'png', quality: 0.9 });
       let text;
       try {
-        const result = await analyzeApi.generateCaption(buildCaptionPayload(analysis));
-        text = result.caption;
+        const captionResult = await analyzeApi.generateCaption(buildCaptionPayload(analysis));
+        text = captionResult.caption;
       } catch {
         text = buildShareText(analysis);
       }
       await RNShare.open({ url: uri, message: text, type: 'image/png' });
     } catch (e) {
-      // user dismissed or share failed — non-critical
+      const dismissed = e?.message?.toLowerCase?.().includes('dismiss') || e?.message?.toLowerCase?.().includes('did not share') || e?.error === 'User did not share';
+      if (!dismissed) {
+        Alert.alert('Share Failed', 'Could not share your outfit. Please try again.');
+      }
     } finally {
       setSharing(false);
     }
@@ -211,7 +216,7 @@ const DetailedAnalysisScreen = ({ navigation, route }) => {
       ].filter(Boolean),
     },
     occasion: analysis.occasions_suited?.[0],
-    overall_score: analysis.overall_impression?.vibe_score ? (analysis.overall_impression.vibe_score * 10) : null,
+    overall_score: analysis.overall_impression?.vibe_score ?? null,
   };
 
   // If analysis has no useful data (Claude call failed silently), treat as error
@@ -240,6 +245,14 @@ const DetailedAnalysisScreen = ({ navigation, route }) => {
   const styleBreakdown    = analysis.style_breakdown    || {};
   const colorAnalysis     = analysis.color_analysis     || {};
   const fitProportion     = analysis.fit_proportion     || {};
+  const fitTop            = fitProportion.top_descriptor    || null;
+  const fitBottom         = fitProportion.bottom_descriptor || null;
+  const fitTopVol         = fitProportion.top_volume    != null ? Math.min(Math.max(fitProportion.top_volume, 0), 1)    : null;
+  const fitBottomVol      = fitProportion.bottom_volume != null ? Math.min(Math.max(fitProportion.bottom_volume, 0), 1) : null;
+  const fitBalance        = fitProportion.balance       || null;
+  const fitHighlights     = fitProportion.fit_highlights || [];
+  const fitWatch          = fitProportion.fit_watch      || null;
+  const fitLengthNotes    = fitProportion.length_notes   || null;
   const trendAlignment    = analysis.trend_alignment    || {};
   const suggestions       = analysis.suggestions        || [];
   const occasions         = analysis.occasions_suited   || [];
@@ -418,13 +431,79 @@ const DetailedAnalysisScreen = ({ navigation, route }) => {
                 <MaterialCommunityIcons name="human" size={15} color={COLORS.primary} />
                 <Text style={styles.sectionTitle}>{t('analysis.detailed.fitProportion')}</Text>
               </View>
-              <View style={styles.fitRow}>
-                
-                <Text style={styles.fitSilhouetteText}>{fitProportion.silhouette}</Text>
+
+              {/* Silhouette + balance badge */}
+              <View style={styles.fitTopRow}>
+                <View style={styles.fitSilhouetteBox}>
+                  <Text style={styles.fitSilhouetteMeta}>SILHOUETTE</Text>
+                  <Text style={styles.fitSilhouetteText}>{fitProportion.silhouette}</Text>
+                  {fitBalance && (
+                    <View style={styles.fitBalanceBadge}>
+                      <Text style={styles.fitBalanceText}>{fitBalance.replace(/-/g, ' ')}</Text>
+                    </View>
+                  )}
+                </View>
               </View>
-              {fitProportion.analysis ? (
-                <Text style={styles.fitAnalysisText}>{fitProportion.analysis}</Text>
-              ) : null}
+
+              {/* Proportion bars */}
+              {(fitTop || fitBottom) && (
+                <View style={styles.fitBarsWrap}>
+                  <Text style={styles.fitBarsTitle}>VOLUME DISTRIBUTION</Text>
+                  {fitTop && fitTopVol !== null && (
+                    <View style={styles.fitBarRow}>
+                      <Text style={styles.fitBarLabel}>TOP</Text>
+                      <View style={styles.fitBarTrack}>
+                        <View style={[styles.fitBarFill, { width: `${Math.round(fitTopVol * 100)}%` }]} />
+                      </View>
+                      <Text style={styles.fitBarDesc}>{fitTop}</Text>
+                    </View>
+                  )}
+                  {fitBottom && fitBottomVol !== null && (
+                    <View style={styles.fitBarRow}>
+                      <Text style={styles.fitBarLabel}>BTM</Text>
+                      <View style={styles.fitBarTrack}>
+                        <View style={[styles.fitBarFill, { width: `${Math.round(fitBottomVol * 100)}%` }]} />
+                      </View>
+                      <Text style={styles.fitBarDesc}>{fitBottom}</Text>
+                    </View>
+                  )}
+                </View>
+              )}
+
+              {/* Length notes */}
+              {fitLengthNotes && (
+                <View style={styles.fitLengthRow}>
+                  <MaterialCommunityIcons name="ruler" size={13} color={COLORS.muted} />
+                  <Text style={styles.fitLengthText}>{fitLengthNotes}</Text>
+                </View>
+              )}
+
+              {/* What's working */}
+              {fitHighlights.length > 0 && (
+                <View style={styles.fitHighlightsWrap}>
+                  {fitHighlights.map((h, i) => (
+                    <View key={i} style={styles.fitHighlightRow}>
+                      <MaterialCommunityIcons name="check-circle-outline" size={14} color={COLORS.primary} />
+                      <Text style={styles.fitHighlightText}>{h}</Text>
+                    </View>
+                  ))}
+                </View>
+              )}
+
+              {/* Fit watch — issue to flag */}
+              {fitWatch && (
+                <View style={styles.fitWatchRow}>
+                  <MaterialCommunityIcons name="alert-circle-outline" size={14} color={COLORS.gold} />
+                  <Text style={styles.fitWatchText}>{fitWatch}</Text>
+                </View>
+              )}
+
+              {/* Analysis quote */}
+              {fitProportion.analysis && (
+                <View style={styles.fitAnalysisWrap}>
+                  <Text style={styles.fitAnalysisText}>{fitProportion.analysis}</Text>
+                </View>
+              )}
             </View>
           )}
 
@@ -530,7 +609,7 @@ const styles = StyleSheet.create({
   // ── Style Breakdown ─────────────────────────────────────────────────────────
   primaryCategory:     { fontSize: 19, fontWeight: '700', color: COLORS.text?.primary || '#1C1428', letterSpacing: -0.3, marginBottom: 12 },
   elementRow:          { flexDirection: 'row', flexWrap: 'wrap', gap: 6, marginBottom: 10 },
-  elementChip:         { paddingHorizontal: 0, paddingVertical: 5, borderRadius: 20 },
+  elementChip:         { paddingHorizontal: 10, paddingVertical: 5, borderRadius: 20 },
   elementChipText:     { fontSize: 13, color: COLORS.text?.secondary || '#1C1428', fontWeight: '500' },
   elementChipMore:     { backgroundColor: COLORS.lightGray, paddingHorizontal: 10, paddingVertical: 5, borderRadius: 20 },
   elementChipMoreText: { fontSize: 12, color: COLORS.muted },
@@ -539,9 +618,28 @@ const styles = StyleSheet.create({
   keywordText:         { fontSize: 12, color: COLORS.primary, fontWeight: '500', textTransform: 'capitalize' },
 
   // ── Fit & Proportion ────────────────────────────────────────────────────────
-  fitRow:              { flexDirection: 'row', alignItems: 'center', gap: 10, marginBottom: 8 },
-  fitSilhouetteText:   { fontSize: 18, fontWeight: '700', color: COLORS.text?.primary || '#1C1428', textTransform: 'capitalize' },
-  fitAnalysisText:     { fontSize: 14, color: COLORS.text?.secondary || '#9A8AA8', lineHeight: 21 },
+  fitTopRow:           { flexDirection: 'row', alignItems: 'flex-start', gap: 14, marginBottom: 16 },
+  fitSilhouetteBox:    { flex: 1, gap: 6 },
+  fitSilhouetteMeta:   { fontSize: 10, color: COLORS.muted, fontWeight: '700', letterSpacing: 0.8 },
+  fitSilhouetteText:   { fontSize: 15, fontWeight: '700', color: COLORS.text?.primary || '#1C1428', lineHeight: 21, textTransform: 'capitalize' },
+  fitBalanceBadge:     { alignSelf: 'flex-start', backgroundColor: COLORS.primaryPale, borderRadius: 10, paddingHorizontal: 8, paddingVertical: 3, borderWidth: 1, borderColor: COLORS.primary + '40' },
+  fitBalanceText:      { fontSize: 10, color: COLORS.primary, fontWeight: '700', textTransform: 'capitalize', letterSpacing: 0.3 },
+  fitBarsWrap:         { gap: 10, marginBottom: 12, backgroundColor: COLORS.background || '#FAF7F3', borderRadius: 10, padding: 12 },
+  fitBarsTitle:        { fontSize: 9, fontWeight: '700', color: COLORS.muted, letterSpacing: 0.8, marginBottom: 4 },
+  fitBarRow:           { flexDirection: 'row', alignItems: 'center', gap: 8 },
+  fitBarLabel:         { fontSize: 9, fontWeight: '700', color: COLORS.muted, letterSpacing: 0.8, width: 28 },
+  fitBarTrack:         { flex: 1, height: 8, backgroundColor: COLORS.lightGray || '#EDE8F0', borderRadius: 4, overflow: 'hidden' },
+  fitBarFill:          { height: '100%', borderRadius: 4, backgroundColor: COLORS.primary },
+  fitBarDesc:          { fontSize: 11, color: COLORS.text?.primary || '#1C1428', fontWeight: '600', textTransform: 'capitalize', width: 64 },
+  fitLengthRow:        { flexDirection: 'row', alignItems: 'flex-start', gap: 7, marginBottom: 10 },
+  fitLengthText:       { fontSize: 12, color: COLORS.muted, lineHeight: 17, flex: 1 },
+  fitHighlightsWrap:   { gap: 7, marginBottom: 10 },
+  fitHighlightRow:     { flexDirection: 'row', alignItems: 'flex-start', gap: 7 },
+  fitHighlightText:    { fontSize: 13, color: COLORS.text?.primary || '#1C1428', lineHeight: 19, flex: 1 },
+  fitWatchRow:         { flexDirection: 'row', alignItems: 'flex-start', gap: 7, backgroundColor: COLORS.gold + '14', borderRadius: 8, padding: 10, marginBottom: 10 },
+  fitWatchText:        { fontSize: 12, color: COLORS.text?.primary || '#1C1428', lineHeight: 18, flex: 1 },
+  fitAnalysisWrap:     { backgroundColor: COLORS.background || '#FAF7F3', borderRadius: 10, padding: 12 },
+  fitAnalysisText:     { fontSize: 13, color: COLORS.text?.secondary || '#9A8AA8', lineHeight: 20, fontStyle: 'italic' },
 
   // ── Ask the Mirror ──────────────────────────────────────────────────────────
   askMirrorCTA:        { backgroundColor: '#FFFFFF', borderRadius: 16, marginBottom: 12, marginHorizontal: 16, borderWidth: 1, borderColor: COLORS.border || '#F0E8F0', shadowColor: COLORS.deep, shadowOpacity: 0.07, shadowRadius: 8, shadowOffset: { width: 0, height: 2 }, elevation: 2 },

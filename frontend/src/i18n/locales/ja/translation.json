@@ -182,6 +182,8 @@
       "saved": "保存しました！",
       "savedBody": "コーデがルックブックに追加されました。",
       "viewLookbook": "ルックブックを見る",
+      "cancel": "キャンセル",
+      "fetchingTips": "スタイルアドバイスを取得中...",
       "errors": {
         "analysisFailed": "分析に失敗しました。接続を確認して再試行してください。",
         "saveFailed": "ルックブックへの保存に失敗しました。再試行してください。"
@@ -201,6 +203,8 @@
       "saved": "保存しました！",
       "savedBody": "コーデがルックブックに追加されました。",
       "viewLookbook": "ルックブックを見る",
+      "cancel": "キャンセル",
+      "fetchingTips": "スタイルアドバイスを取得中...",
       "errors": {
         "analysisFailed": "分析に失敗しました",
         "somethingWrong": "エラーが発生しました。再試行してください。",
