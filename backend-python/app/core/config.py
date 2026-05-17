@@ -26,8 +26,10 @@ class Settings(BaseSettings):
     CLAUDE_MODEL: str = Field(default="claude-sonnet-4-6", description="Claude model")
     
     # AI Model Configuration
-    FASHIONCLIP_ENDPOINT: str = Field(default="http://localhost:8002", description="FashionCLIP model endpoint")
+    FASHIONCLIP_ENDPOINT: str = Field(default="http://localhost:8001", description="FashionCLIP model endpoint")
     CATVTON_ENDPOINT: str = Field(default="http://localhost:8003", description="CatVTON model endpoint")
+    FASHION_ANALYSIS_ENDPOINT: str = Field(default="http://localhost:8001", description="Fashion Analysis microservice endpoint (YOLOv8 + CLIP + color theory)")
+    FASHION_ANALYSIS_TIMEOUT: int = Field(default=30, description="Fashion Analysis microservice HTTP timeout in seconds")
 
     # Model Availability
     ENABLE_FASHIONCLIP: bool = Field(default=True, description="Enable FashionCLIP model")

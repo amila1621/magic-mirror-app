@@ -38,9 +38,11 @@ const AIChatModal = ({
 
   // Photo preview mode: no outfit_id, using raw base64 image instead
   const isPhotoMode = !outfitId && !!photoBase64;
+  // Data-only mode: no outfit_id and no photo — use outfitData for context (e.g. DetailedAnalysisScreen)
+  const isDataMode = !outfitId && !photoBase64 && !!outfitData;
 
   useEffect(() => {
-    if (visible && (outfitId || isPhotoMode)) {
+    if (visible && (outfitId || isPhotoMode || isDataMode)) {
       initializeChat();
     } else if (!visible) {
       setMessages([]);
@@ -48,24 +50,48 @@ const AIChatModal = ({
       setQuickSuggestions([]);
       setInitFailed(false);
     }
-  }, [visible, outfitId, isPhotoMode]);
+  }, [visible, outfitId, isPhotoMode, isDataMode]);
 
   const initializeChat = async () => {
     setIsInitializing(true);
     setInitFailed(false);
     try {
       if (isPhotoMode) {
+        // When outfitData is also provided (e.g. DetailedAnalysisScreen), use analysis-aware welcome
+        if (outfitData) {
+          const score = outfitData?.overall_score ?? outfitData?.vibe_score ?? null;
+          const welcome = score != null && score < 7
+            ? "I've reviewed your outfit analysis and I can see your photo. Not happy with the score? Ask me about your colors, fit, or how to elevate this look."
+            : "I've reviewed your full analysis and I can see your photo. Looking great! Ask me anything — styling tips, occasions, or how to build on this look.";
+          setMessages([{ role: 'assistant', content: welcome, timestamp: new Date() }]);
+          setQuickSuggestions(chatApi.generateQuickSuggestions(outfitData));
+        } else {
+          setMessages([{
+            role: 'assistant',
+            content: t('chat.welcome.photo'),
+            timestamp: new Date()
+          }]);
+          setQuickSuggestions([
+            t('chat.photoSuggestions.suit'),
+            t('chat.photoSuggestions.occasion'),
+            t('chat.photoSuggestions.improve'),
+            t('chat.photoSuggestions.accessories'),
+          ]);
+        }
+        return;
+      }
+
+      if (isDataMode) {
+        const score = outfitData?.overall_score ?? outfitData?.vibe_score ?? null;
+        const welcome = score != null && score < 7
+          ? "I've looked over your detailed analysis. Not where you want to be yet? Let's work on it — ask me about your colors, fit, or how to elevate this look."
+          : "I've reviewed your full style breakdown. Your outfit is looking great! Ask me anything — styling tips, occasions, or how to build on this look.";
         setMessages([{
           role: 'assistant',
-          content: t('chat.welcome.photo'),
+          content: welcome,
           timestamp: new Date()
         }]);
-        setQuickSuggestions([
-          t('chat.photoSuggestions.suit'),
-          t('chat.photoSuggestions.occasion'),
-          t('chat.photoSuggestions.improve'),
-          t('chat.photoSuggestions.accessories'),
-        ]);
+        setQuickSuggestions(chatApi.generateQuickSuggestions(outfitData));
         return;
       }
 
@@ -207,7 +233,7 @@ const AIChatModal = ({
   const resetChat = () => {
     setInputText('');
     setQuickSuggestions([]);
-    if (initFailed) {
+    if (initFailed || isDataMode || isPhotoMode) {
       initializeChat();
     } else {
       setMessages([{

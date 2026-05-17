@@ -511,11 +511,52 @@ async def detailed_analysis(
             )
             
         except Exception as analysis_error:
+            logger.error(f"Detailed analysis failed for request {request_id}: {analysis_error}")
+
             await feature_router.mark_usage_failed(
                 db,
                 routing_result.usage_record.id,
-                str(analysis_error)
+                str(analysis_error),
+                "ANALYSIS_ERROR"
             )
+
+            # Try fallback model for detailed analysis
+            fallback_result = await feature_router.get_fallback_model(
+                db,
+                routing_result.usage_record.id
+            )
+
+            if fallback_result:
+                try:
+                    logger.info(f"Attempting detailed analysis fallback for request {request_id}")
+                    fallback_results = await ai_service.detailed_analysis_with_claude(
+                        image_bytes,
+                        analysis_request.dict(),
+                        language=language
+                    )
+
+                    await feature_router.mark_usage_completed(
+                        db,
+                        fallback_result.usage_record.id,
+                        fallback_results
+                    )
+
+                    return AnalysisResponse(
+                        request_id=request_id,
+                        feature_type="detailed_analysis",
+                        model_used=fallback_result.selected_model.name + " (fallback)",
+                        status="completed",
+                        results=fallback_results,
+                        cost=fallback_result.estimated_cost,
+                        routing_info={
+                            "strategy": "fallback",
+                            "reason": fallback_result.routing_reason,
+                        },
+                        quota_remaining=fallback_result.quota.remaining_quota
+                    )
+                except Exception as fallback_err:
+                    logger.warning("Detailed analysis fallback also failed for request %s: %s", request_id, fallback_err)
+
             logger.exception("Detailed analysis failed for request %s, user %s", request_id, current_user.id)
             raise HTTPException(
                 status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,

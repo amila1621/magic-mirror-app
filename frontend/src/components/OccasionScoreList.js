@@ -1,7 +1,6 @@
 import React from 'react';
-import { View, Text, FlatList, StyleSheet } from 'react-native';
+import { View, Text, StyleSheet } from 'react-native';
 import { COLORS } from '../constants/colors';
-import { CalendarIcon } from '../utils/MaterialIcons';
 
 const scoreColor = (score) => {
   if (score >= 8.5) return COLORS.primary || '#B87EA8';
@@ -12,65 +11,56 @@ const scoreColor = (score) => {
 const formatOccasion = (str) =>
   str.replace(/_/g, ' ').replace(/\b\w/g, c => c.toUpperCase());
 
-/**
- * OccasionScoreList — Horizontal scrolling list of occasion compatibility scores
- * @param {Array} occasions - Array of {occasion: string, score: number}
- * @param {object} style - Optional container style override
- */
 const OccasionScoreList = ({ occasions = [], style }) => {
   if (occasions.length === 0) return null;
 
-  const renderItem = ({ item }) => {
-    const label = item.occasion || item.name || '';
-    const color = scoreColor(item.score);
-    const fillPct = `${Math.min((item.score / 10) * 100, 100)}%`;
-    return (
-      <View style={styles.item}>
-        <Text style={styles.occasionLabel} numberOfLines={2}>
-          {formatOccasion(label)}
-        </Text>
-        <View style={styles.scoreRow}>
-          <View style={styles.scoreTrack}>
-            <View style={[styles.scoreFill, { width: fillPct, backgroundColor: color }]} />
-          </View>
-          <Text style={[styles.scoreValue, { color }]}>{Number(item.score).toFixed(1)}</Text>
-        </View>
-      </View>
-    );
-  };
-
   return (
     <View style={[styles.container, style]}>
-      <View style={styles.card}>
-        <View style={styles.sectionHeaderRow}>
-          <CalendarIcon size={15} color={COLORS.primary} />
-          <Text style={styles.sectionTitle}>Occasion Suggestions</Text>
-        </View>
-        <FlatList
-          data={occasions}
-          renderItem={renderItem}
-          keyExtractor={(item, i) => `${item.occasion || item.name || i}-${i}`}
-          horizontal
-          showsHorizontalScrollIndicator={false}
-          contentContainerStyle={styles.listContent}
-        />
-      </View>
+      {occasions.slice(0, 6).map((item, i) => {
+        const label = item.occasion || item.name || '';
+        const color = scoreColor(item.score);
+        const isLast = i === Math.min(occasions.length, 6) - 1;
+        return (
+          <View key={i} style={[styles.row, !isLast && styles.rowDivider]}>
+            <Text style={styles.occasionName}>{formatOccasion(label)}</Text>
+            <Text style={[styles.occasionScore, { color }]}>
+              {Number(item.score).toFixed(1)}
+            </Text>
+          </View>
+        );
+      })}
     </View>
   );
 };
 
 const styles = StyleSheet.create({
-  container:       { marginBottom: 16, marginHorizontal: 16 },
-  card:            { backgroundColor: COLORS.surface || '#FFFFFF', borderRadius: 16, paddingTop: 18, paddingBottom: 6, shadowColor: '#1C1428', shadowOpacity: 0.06, shadowRadius: 8, shadowOffset: { width: 0, height: 2 }, elevation: 2 },
-  sectionHeaderRow:{ flexDirection: 'row', alignItems: 'center', gap: 8, marginBottom: 14, paddingHorizontal: 16 },
-  sectionTitle:    { fontSize: 16, fontWeight: '700', color: COLORS.text?.primary || '#333333', letterSpacing: 0.1 },
-  listContent:     { paddingHorizontal: 16, paddingBottom: 14 },
-  item:            { backgroundColor: COLORS.background || '#FAF7F3', borderRadius: 12, padding: 12, marginRight: 10, width: 128 },
-  occasionLabel:   { fontSize: 13, fontWeight: '700', color: COLORS.text?.primary || '#333333', marginBottom: 10, lineHeight: 17 },
-  scoreRow:        { flexDirection: 'row', alignItems: 'center' },
-  scoreTrack:      { flex: 1, height: 6, backgroundColor: COLORS.lightGray || '#F5F5F5', borderRadius: 3, overflow: 'hidden', marginRight: 6 },
-  scoreFill:       { height: '100%', borderRadius: 3 },
-  scoreValue:      { fontSize: 13, fontWeight: '700', width: 28 },
+  container: {
+    marginHorizontal: 16,
+    marginBottom: 12,
+    paddingVertical: 4,
+  },
+  row: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    paddingVertical: 16,
+  },
+  rowDivider: {
+    borderBottomWidth: 1,
+    borderBottomColor: COLORS.border || '#F0E8F0',
+  },
+  occasionName: {
+    flex: 1,
+    fontSize: 15,
+    fontWeight: '600',
+    color: COLORS.text?.primary || '#1C1428',
+    letterSpacing: -0.1,
+  },
+  occasionScore: {
+    fontSize: 26,
+    fontWeight: '900',
+    letterSpacing: -1,
+    lineHeight: 30,
+  },
 });
 
 export default OccasionScoreList;
