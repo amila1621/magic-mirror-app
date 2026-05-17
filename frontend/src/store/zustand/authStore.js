@@ -94,16 +94,17 @@ const useAuthStore = create(
       
       registerSuccess: (userData) => {
         Logger.auth('Auth store registerSuccess called', userData);
-        
+
         // Safely extract user data
         const user = userData?.user || userData || {};
-        
-        // Ensure token is a string
+
+        // Ensure tokens are strings
         const token = typeof userData?.token === 'string' ? userData.token : null;
+        const refreshToken = typeof userData?.refreshToken === 'string' ? userData.refreshToken : null;
         if (!token) {
           Logger.warn('Token is missing or not a string in registerSuccess');
         }
-        
+
         const mappedUser = {
           ...user,
           subscription: user?.is_premium ? 'premium' : 'free',
@@ -115,6 +116,7 @@ const useAuthStore = create(
           isLoggedIn: true,
           user: mappedUser,
           token: token,
+          refreshToken: refreshToken,
           error: null
         });
         Logger.debug('Auth state set successfully after registration');

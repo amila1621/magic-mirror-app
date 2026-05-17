@@ -17,11 +17,13 @@ import outfitApi from '../../api/outfitApi';
 import analyzeApi from '../../api/analyzeApi';
 import { getCurrentBaseUrl } from '../../api/apiClient';
 import { AppHeader } from '../../components';
+import ErrorBoundary from '../../components/ErrorBoundary';
 import { AIChatModal } from '../../components/chat';
 import { transformOutfitData } from '../../utils/outfitDataTransformer';
 import { captureRef } from 'react-native-view-shot';
 import RNShare from 'react-native-share';
 import ShareCard from '../../components/ShareCard';
+import * as FileSystem from 'expo-file-system';
 
 const OutfitDetailsScreen = ({ route, navigation }) => {
   const { t } = useTranslation();
@@ -35,7 +37,8 @@ const OutfitDetailsScreen = ({ route, navigation }) => {
   const [isFavorite, setIsFavorite] = useState(false);
   const [showTrendsModal, setShowTrendsModal] = useState(false);
   const [showChatModal, setShowChatModal] = useState(false);
-  const [sharing, setSharing] = useState(false);
+  const [sharing, setSharing]       = useState(false);
+  const [photoBase64, setPhotoBase64] = useState(null);
   const shareCardRef = useRef();
 
   const buildShareText = (o) => {
@@ -85,7 +88,7 @@ const OutfitDetailsScreen = ({ route, navigation }) => {
       null,
     style_elements: (o?.style?.elements || []).slice(0, 3),
     tones: [],
-    aesthetic_keywords: (o?.tags || []).slice(0, 3).map(t => t?.name || t).filter(Boolean),
+    aesthetic_keywords: (o?.tags || []).slice(0, 3).map(tag => tag?.name || tag).filter(Boolean),
   });
 
   const handleShare = async () => {
@@ -112,6 +115,15 @@ const OutfitDetailsScreen = ({ route, navigation }) => {
     fetchOutfitDetails();
   }, [outfitIdentifier]);
 
+  useEffect(() => {
+    if (!outfit) return;
+    const raw = outfit.thumbnail_url || outfit.local_photo_reference || outfit.image_url || outfit.image_path || outfit.image || outfit.imageUrl;
+    if (!raw || !raw.startsWith('file://')) return;
+    FileSystem.readAsStringAsync(raw, { encoding: FileSystem.EncodingType.Base64 })
+      .then(b64 => setPhotoBase64(b64))
+      .catch(() => {});
+  }, [outfit]);
+
   const fetchOutfitDetails = async () => {
     if (!outfitIdentifier) {
       setError('No outfit ID provided');
@@ -126,21 +138,14 @@ const OutfitDetailsScreen = ({ route, navigation }) => {
       // Get outfit passed from navigation params first if available
       const outfitParam = route.params?.outfit;
       if (outfitParam) {
-        console.log('Using outfit data from navigation params:', outfitParam);
-        
-        // Transform the data to ensure consistent structure
         const transformedOutfit = transformOutfitData(outfitParam, { source: 'details' });
-        console.log('Transformed outfit data:', transformedOutfit);
-        
         setOutfit(transformedOutfit);
         setIsFavorite(transformedOutfit.is_favorite);
         setLoading(false);
         return;
       }
-      
-      console.log('Fetching outfit details for ID:', outfitIdentifier);
+
       const response = await outfitApi.getOutfit(outfitIdentifier);
-      console.log('API response for outfit details:', response);
       
       if (response && (response.data || response)) {
         // Handle different API response formats
@@ -153,20 +158,13 @@ const OutfitDetailsScreen = ({ route, navigation }) => {
           outfitData = response;
         }
         
-        console.log('Parsed outfit data:', outfitData);
-        
-        // Transform the data to ensure consistent structure
         const transformedOutfit = transformOutfitData(outfitData, { source: 'details' });
-        console.log('Transformed outfit data:', transformedOutfit);
-        
         setOutfit(transformedOutfit);
         setIsFavorite(transformedOutfit.is_favorite);
       } else {
-        console.error('Invalid response format:', response);
         setError('Failed to load outfit details - invalid data format');
       }
     } catch (err) {
-      console.error('Error fetching outfit details:', err);
       setError('Failed to load outfit details. Please try again.');
     } finally {
       setLoading(false);
@@ -181,10 +179,8 @@ const OutfitDetailsScreen = ({ route, navigation }) => {
       await outfitApi.updateOutfit(outfitIdentifier, {
         is_favorite: updatedValue
       });
-    } catch (err) {
-      console.error('Error updating favorite status:', err);
-      setIsFavorite(isFavorite); // Revert on failure
-      // Could show an error toast here
+    } catch {
+      setIsFavorite(isFavorite);
     }
   };
 
@@ -227,6 +223,7 @@ const OutfitDetailsScreen = ({ route, navigation }) => {
   }
 
   return (
+    <ErrorBoundary>
     <SafeAreaView style={styles.container}>
      <AppHeader
        title={t('outfit.details.title')}
@@ -297,8 +294,7 @@ const OutfitDetailsScreen = ({ route, navigation }) => {
                 if (typeof insightsData === 'string') {
                   try {
                     insightsData = JSON.parse(insightsData);
-                  } catch (e) {
-                    console.log('Error parsing insights JSON:', e);
+                  } catch {
                     insightsData = null;
                   }
                 }
@@ -969,14 +965,10 @@ const OutfitDetailsScreen = ({ route, navigation }) => {
             {(() => {
               let insightsData = outfit.insights;
               if (typeof insightsData === 'string') {
-                try {
-                  insightsData = JSON.parse(insightsData);
-                } catch (e) {
-                  console.log('Error parsing insights JSON:', e);
-                }
+                try { insightsData = JSON.parse(insightsData); } catch { insightsData = null; }
               }
-              
-              return insightsData.trends && insightsData.trends.length > 0 ? (
+
+              return insightsData?.trends?.length > 0 ? (
                 <View style={styles.enhancedModalContent}>
                   {/* Trends Overview */}
                   <View style={styles.trendsOverview}>
@@ -1067,15 +1059,17 @@ const OutfitDetailsScreen = ({ route, navigation }) => {
         onClose={() => setShowChatModal(false)}
         outfitId={outfitIdentifier}
         outfitData={outfit}
+        photoBase64={photoBase64}
       />
 
       {/* Off-screen share card — captured by view-shot on share tap */}
       {outfit && (
-        <View style={{ position: 'absolute', opacity: 0, pointerEvents: 'none' }}>
+        <View pointerEvents="none" style={{ position: 'absolute', opacity: 0 }}>
           <ShareCard ref={shareCardRef} outfit={outfit} />
         </View>
       )}
     </SafeAreaView>
+    </ErrorBoundary>
   );
 };
 
@@ -1151,12 +1145,6 @@ const styles = StyleSheet.create({
   },
   section: {
     marginBottom: 24,
-  },
-  sectionTitle: {
-    fontSize: 18,
-    fontWeight: '600',
-    color: COLORS.text.primary,
-    marginBottom: 8,
   },
   summaryText: {
     fontSize: 16,
@@ -1447,11 +1435,6 @@ const styles = StyleSheet.create({
     backgroundColor: 'rgba(67, 160, 71, 0.15)',
     marginBottom: 12,
   },
-  harmonyAssessmentText: {
-    fontSize: 14,
-    color: COLORS.text.primary,
-    lineHeight: 20,
-  },
   colorItemContainer: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -1480,12 +1463,6 @@ const styles = StyleSheet.create({
     width: '50%',
     marginBottom: 8,
   },
-  colorName: {
-    fontSize: 14,
-    color: COLORS.text.primary,
-    marginLeft: 4,
-  },
-  
   // Style elements badges
   styleElementsContainer: {
     marginTop: 8,
@@ -1573,11 +1550,11 @@ const styles = StyleSheet.create({
   },
   colorAnalysisButton: {
     borderColor: '#E8F5E8',
-    backgroundColor: 'linear-gradient(135deg, #ffffff 0%, #f8fffe 100%)',
+    backgroundColor: '#f8fffe',
   },
   trendAnalysisButton: {
     borderColor: '#FFF4E6',
-    backgroundColor: 'linear-gradient(135deg, #ffffff 0%, #fffef8 100%)',
+    backgroundColor: '#fffef8',
   },
   analysisButtonContent: {
     flexDirection: 'row',
@@ -1588,7 +1565,7 @@ const styles = StyleSheet.create({
   },
   colorIconWrapper: {
     position: 'relative',
-    backgroundColor: 'linear-gradient(135deg, #4CAF50 0%, #45a049 100%)',
+    backgroundColor: '#4CAF50',
     width: 48,
     height: 48,
     borderRadius: 24,
@@ -1605,7 +1582,7 @@ const styles = StyleSheet.create({
   },
   trendIconWrapper: {
     position: 'relative',
-    backgroundColor: 'linear-gradient(135deg, #FF9800 0%, #f57c00 100%)',
+    backgroundColor: '#FF9800',
     width: 48,
     height: 48,
     borderRadius: 24,
@@ -1810,7 +1787,7 @@ const styles = StyleSheet.create({
   harmonyProgressBar: {
     height: '100%',
     borderRadius: 4,
-    backgroundColor: 'linear-gradient(90deg, #4CAF50 0%, #8BC34A 100%)',
+    backgroundColor: '#4CAF50',
   },
   harmonyAssessmentCard: {
     backgroundColor: '#F8FFF8',
@@ -2050,7 +2027,7 @@ const styles = StyleSheet.create({
   matchProgressBar: {
     height: '100%',
     borderRadius: 3,
-    backgroundColor: 'linear-gradient(90deg, #4CAF50 0%, #8BC34A 100%)',
+    backgroundColor: '#4CAF50',
   },
   trendDescriptionContainer: {
     backgroundColor: '#F8F9FA',

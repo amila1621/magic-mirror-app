@@ -149,6 +149,7 @@
       "quickScoreButton": "Quick Score",
       "talkToMirrorButton": "Ask the Mirror",
       "retakeButton": "Retake Photo",
+      "left": "left",
       "analyzing": "Analyzing your outfit...",
       "analyzingSubtext": "Using AI to identify style, colors, and patterns",
       "progressComplete": "% complete"
@@ -329,6 +330,8 @@
   "profile": {
     "title": "Profile",
     "accountSection": "Account",
+    "settingsSection": "Settings",
+    "stylePreferencesSubtitle": "Select the styles that best describe your aesthetic",
     "nameLabel": "Name",
     "emailLabel": "Email",
     "subscriptionLabel": "Subscription",
@@ -348,7 +351,8 @@
     "stats": {
       "outfitsAnalyzed": "Outfits Analyzed",
       "savedOutfits": "Saved Outfits",
-      "thisMonth": "This Month"
+      "thisMonth": "This Month",
+      "combinations": "Combinations"
     },
     "styleOptions": {
       "casual": "Casual",

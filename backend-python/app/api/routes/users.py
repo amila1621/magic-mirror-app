@@ -2,6 +2,7 @@
 User management endpoints
 """
 
+import json
 import logging
 from fastapi import APIRouter, Depends, HTTPException, Request, status, Query
 from pydantic import BaseModel, Field
@@ -506,25 +507,37 @@ async def get_user_stats(
     analysis_count_result = await db.execute(analysis_count_stmt)
     analysis_count_this_month = analysis_count_result.scalar() or 0
 
-    # Average score from last 10 analyses
-    recent_scores_stmt = (
-        select(Outfit.quick_score_results)
-        .where(
-            Outfit.user_id == current_user.id,
-            Outfit.quick_score_results.isnot(None)
-        )
+    # Average score from last 10 analyses — covers both quick score and detailed analysis
+    recent_outfits_stmt = (
+        select(Outfit.quick_score_results, Outfit.insights)
+        .where(Outfit.user_id == current_user.id)
         .order_by(desc(Outfit.created_at))
         .limit(10)
     )
-    recent_scores_result = await db.execute(recent_scores_stmt)
-    recent_score_rows = recent_scores_result.scalars().all()
+    recent_outfits_result = await db.execute(recent_outfits_stmt)
+    recent_outfit_rows = recent_outfits_result.all()
 
     scores = []
-    for row in recent_score_rows:
-        if isinstance(row, dict):
-            score = row.get('overall_score')
-            if score is not None:
+    for quick_results, insights in recent_outfit_rows:
+        score = None
+        try:
+            qr = json.loads(quick_results) if isinstance(quick_results, str) else quick_results
+            if isinstance(qr, dict):
+                score = qr.get('overall_score')
+        except Exception:
+            pass
+        if score is None:
+            try:
+                ins = json.loads(insights) if isinstance(insights, str) else insights
+                if isinstance(ins, dict):
+                    score = ins.get('overall_score')
+            except Exception:
+                pass
+        if score is not None:
+            try:
                 scores.append(float(score))
+            except (TypeError, ValueError):
+                pass
 
     average_score = round(sum(scores) / len(scores), 2) if scores else 0.0
 

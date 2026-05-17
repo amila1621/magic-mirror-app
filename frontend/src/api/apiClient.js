@@ -131,12 +131,16 @@ apiClient.interceptors.request.use(
       Logger.log('  - isLoggedIn:', isLoggedIn);
       Logger.log('  - token:', token ? `EXISTS (${token.substring(0, 20)}...)` : '❌ MISSING');
 
-      // Attach token from Zustand store (persisted to Keychain via secureZustandStorage)
-      if (token) {
+      // Skip attaching the access token to the refresh endpoint — the expired
+      // access token would cause the server to reject the request before it
+      // even reads the refresh token from the body.
+      const isRefreshCall = config.url?.includes('/auth/refresh');
+
+      if (token && !isRefreshCall) {
         config.headers.Authorization = `Bearer ${token}`;
         Logger.debug(' Token attached from Zustand store');
         Logger.network(' Authorization header:', `Bearer ${token.substring(0, 20)}...`);
-      } else {
+      } else if (!token && !isRefreshCall) {
         Logger.warn(' NO TOKEN FOUND - Request will be sent without authentication');
       }
 

@@ -148,6 +148,7 @@
       "quickScoreButton": "Pikaarvio",
       "talkToMirrorButton": "Kysy peililtä",
       "retakeButton": "Ota uusi kuva",
+      "left": "jäljellä",
       "analyzing": "Analysoidaan asustettasi...",
       "analyzingSubtext": "Tekoäly tunnistaa tyylin, värit ja kuviot",
       "progressComplete": "% valmis"
@@ -287,6 +288,8 @@
   "profile": {
     "title": "Profiili",
     "accountSection": "Tili",
+    "settingsSection": "Asetukset",
+    "stylePreferencesSubtitle": "Valitse tyylit, jotka kuvaavat parhaiten estetiikkaasi",
     "nameLabel": "Nimi",
     "emailLabel": "Sähköposti",
     "subscriptionLabel": "Tilaus",
@@ -300,7 +303,8 @@
     "stats": {
       "outfitsAnalyzed": "Analysoituja asusteita",
       "savedOutfits": "Tallennettuja asusteita",
-      "thisMonth": "Tässä kuussa"
+      "thisMonth": "Tässä kuussa",
+      "combinations": "Yhdistelmät"
     },
     "styleOptions": {
       "casual": "Rento",

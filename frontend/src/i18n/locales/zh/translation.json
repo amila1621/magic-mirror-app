@@ -148,6 +148,7 @@
       "quickScoreButton": "快速评分",
       "talkToMirrorButton": "问镜子",
       "retakeButton": "重拍",
+      "left": "剩余",
       "analyzing": "正在分析您的穿搭...",
       "analyzingSubtext": "使用AI识别风格、颜色和图案",
       "progressComplete": "% 完成"
@@ -289,6 +290,8 @@
   "profile": {
     "title": "个人资料",
     "accountSection": "账户",
+    "settingsSection": "设置",
+    "stylePreferencesSubtitle": "选择最能描述您风格的选项",
     "nameLabel": "姓名",
     "emailLabel": "电子邮件",
     "subscriptionLabel": "订阅",
@@ -302,7 +305,8 @@
     "stats": {
       "outfitsAnalyzed": "已分析穿搭",
       "savedOutfits": "已保存穿搭",
-      "thisMonth": "本月"
+      "thisMonth": "本月",
+      "combinations": "搭配总数"
     },
     "styleOptions": {
       "casual": "休闲",

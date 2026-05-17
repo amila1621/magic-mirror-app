@@ -148,6 +148,7 @@
       "quickScoreButton": "Score rapide",
       "talkToMirrorButton": "Demander au miroir",
       "retakeButton": "Reprendre la photo",
+      "left": "restants",
       "analyzing": "Analyse de votre tenue en cours...",
       "analyzingSubtext": "L'IA identifie le style, les couleurs et les motifs",
       "progressComplete": "% terminé"
@@ -287,6 +288,8 @@
   "profile": {
     "title": "Profil",
     "accountSection": "Compte",
+    "settingsSection": "Paramètres",
+    "stylePreferencesSubtitle": "Sélectionnez les styles qui décrivent le mieux votre esthétique",
     "nameLabel": "Nom",
     "emailLabel": "E-mail",
     "subscriptionLabel": "Abonnement",
@@ -300,7 +303,8 @@
     "stats": {
       "outfitsAnalyzed": "Tenues analysées",
       "savedOutfits": "Tenues enregistrées",
-      "thisMonth": "Ce mois-ci"
+      "thisMonth": "Ce mois-ci",
+      "combinations": "Combinaisons"
     },
     "styleOptions": {
       "casual": "Décontracté",

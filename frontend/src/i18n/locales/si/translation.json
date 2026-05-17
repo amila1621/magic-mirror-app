@@ -148,6 +148,7 @@
       "quickScoreButton": "Quick Score",
       "talkToMirrorButton": "Mirror එකෙන් අහන්න",
       "retakeButton": "නැවත Photo ගන්න",
+      "left": "ඉතිරි",
       "analyzing": "ඔබේ Outfit Analyse කරනවා...",
       "analyzingSubtext": "AI style, colors සහ patterns හඳුනාගනිමින්",
       "progressComplete": "% ඉවරයි"
@@ -285,6 +286,8 @@
   "profile": {
     "title": "Profile",
     "accountSection": "Account",
+    "settingsSection": "Settings",
+    "stylePreferencesSubtitle": "Select the styles that best describe your aesthetic",
     "nameLabel": "නම",
     "emailLabel": "Email",
     "subscriptionLabel": "Subscription",
@@ -298,7 +301,8 @@
     "stats": {
       "outfitsAnalyzed": "Analyse කළ Outfits",
       "savedOutfits": "Save කළ Outfits",
-      "thisMonth": "මේ මාසෙ"
+      "thisMonth": "මේ මාසෙ",
+      "combinations": "Combinations"
     },
     "styleOptions": {
       "casual": "Casual",

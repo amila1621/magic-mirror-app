@@ -26,10 +26,7 @@ import { authApi, userApi } from '../../api';
 import subscriptionApi from '../../api/subscriptionApi';
 import notificationService from '../../services/notificationService';
 import {
-  BackIcon,
   LogoutIcon,
-  SettingsIcon,
-  IDIcon
 } from '../../utils/MaterialIcons';
 import { AppHeader } from '../../components';
 import LanguagePicker from '../../components/LanguagePicker';
@@ -70,7 +67,7 @@ const ProfileScreen = () => {
   const { t } = useTranslation();
   const navigation = useNavigation();
   const { user: authUser, logout, updateUser } = useAuthStore();
-  const { theme, isDarkMode } = useTheme();
+  const { theme, isDarkMode, toggleTheme } = useTheme();
   const { quotas, getRemainingQuota, requiresUpgrade, getTimeUntilReset, refreshQuotas } = useQuotaStore();
   
   const [showEmojiPicker, setShowEmojiPicker] = useState(false);
@@ -90,7 +87,6 @@ const ProfileScreen = () => {
     profileImage: authUser?.profileImage || null,
     subscription: authUser?.subscription || 'free',
     notifications: authUser?.notifications !== undefined ? authUser.notifications : true,
-    darkMode: authUser?.darkMode !== undefined ? authUser.darkMode : false,
     analyzedOutfitsCount: authUser?.analyzedOutfitsCount || 0,
     savedOutfitsCount: authUser?.savedOutfitsCount || 0,
     totalCombinations: 0,
@@ -124,7 +120,7 @@ const ProfileScreen = () => {
           ...mappedUserData,
         }));
         updateUser(mappedUserData);
-        
+
         // Fetch fashion activity stats and user stats in parallel
         try {
           const [activityData, statsData] = await Promise.all([
@@ -266,7 +262,6 @@ const ProfileScreen = () => {
       try {
         if (newValue) {
           // Enable notifications
-          console.log('🔔 Enabling push notifications...');
           const success = await notificationService.enableNotifications();
           
           if (!success) {
@@ -290,7 +285,6 @@ const ProfileScreen = () => {
           );
         } else {
           // Disable notifications
-          console.log('🔔 Disabling push notifications...');
           await notificationService.disableNotifications();
           
           // Show confirmation message
@@ -605,7 +599,7 @@ const ProfileScreen = () => {
                   <Text style={styles.profileEmojiAvatar}>⭐</Text>
                 ) : (
                   <Text style={styles.profileInitials}>
-                    {user.name.split(' ').map(n => n[0]).join('')}
+                    {user.name ? user.name.split(' ').filter(Boolean).map(n => n[0]).join('').toUpperCase() : '?'}
                   </Text>
                 )}
               </View>
@@ -630,7 +624,6 @@ const ProfileScreen = () => {
             </Text>
           </View>
           <StyleLevelBadge averageScore={averageScore} showProgress={true} />
-
           {user.subscription === 'premium' ? (
             <TouchableOpacity
               style={dynamicStyles.upgradeButton}
@@ -641,7 +634,7 @@ const ProfileScreen = () => {
           ) : (
             <TouchableOpacity
               style={dynamicStyles.upgradeButton}
-              onPress={() => navigation.navigate(SCREENS.SUBSCRIPTION)}
+              onPress={() => navigation.getParent()?.navigate(SCREENS.SUBSCRIPTION)}
             >
               <Text style={dynamicStyles.upgradeButtonText}>{t('subscription.upgradeToPremium')}</Text>
             </TouchableOpacity>
@@ -677,13 +670,15 @@ const ProfileScreen = () => {
 
             <View style={styles.statItem}>
               <Text style={dynamicStyles.statNumber}>{user.totalCombinations}</Text>
-              <Text style={dynamicStyles.statLabel}>{t('profile.stats.thisMonth')}</Text>
+              <Text style={dynamicStyles.statLabel}>{t('profile.stats.combinations')}</Text>
             </View>
           </View>
 
           {/* Remaining Feature Usage */}
           <View style={styles.quotaSection}>
-            <Text style={styles.quotaSectionTitle}>{t('quota.upgradeForMore')}</Text>
+            <Text style={styles.quotaSectionTitle}>
+              {user.subscription === 'premium' ? t('quota.unlimited') : t('quota.upgradeForMore')}
+            </Text>
             <View style={styles.quotaGrid}>
             {Object.values(FEATURE_TYPES).map((feature) => {
               const isLocked = requiresUpgrade(feature.id);
@@ -703,7 +698,7 @@ const ProfileScreen = () => {
                   <MaterialCommunityIcons
                     name={featureIcon?.name ?? 'star-outline'}
                     size={24}
-                    color={(isLocked || isComingSoon) ? LIGHT_THEME.text.secondary : featureIcon?.color}
+                    color={(isLocked || isComingSoon) ? theme.text.secondary : featureIcon?.color}
                     style={styles.quotaCardIcon}
                   />
                   <Text style={[styles.quotaCardName, (isLocked || isComingSoon) && styles.quotaCardNameDim]} numberOfLines={1}>
@@ -711,12 +706,12 @@ const ProfileScreen = () => {
                   </Text>
                   {isComingSoon ? (
                     <View style={styles.quotaCardLockRow}>
-                      <MaterialCommunityIcons name="clock-outline" size={12} color={LIGHT_THEME.text.secondary} />
+                      <MaterialCommunityIcons name="clock-outline" size={12} color={theme.text.secondary} />
                       <Text style={styles.quotaCardLockLabel}> {t('profile.comingSoon')}</Text>
                     </View>
                   ) : isLocked ? (
                     <View style={styles.quotaCardLockRow}>
-                      <MaterialCommunityIcons name="lock-outline" size={12} color={LIGHT_THEME.text.secondary} />
+                      <MaterialCommunityIcons name="lock-outline" size={12} color={theme.text.secondary} />
                       <Text style={styles.quotaCardLockLabel}> {t('subscription.premium')}</Text>
                     </View>
                   ) : isUnlimited ? (
@@ -760,7 +755,7 @@ const ProfileScreen = () => {
             )}
           </View>
           <Text style={dynamicStyles.sectionSubtitle}>
-            {t('profile.stylePreferences')}
+            {t('profile.stylePreferencesSubtitle')}
           </Text>
 
           {stylePrefsLoading ? (
@@ -796,7 +791,7 @@ const ProfileScreen = () => {
         
         {/* Settings Section */}
         <View style={dynamicStyles.section}>
-          <Text style={dynamicStyles.sectionTitle}>{t('profile.accountSection')}</Text>
+          <Text style={dynamicStyles.sectionTitle}>{t('profile.settingsSection')}</Text>
 
           <View style={dynamicStyles.settingItem}>
             <Text style={dynamicStyles.settingLabel}>{t('profile.notifications')}</Text>
@@ -809,6 +804,17 @@ const ProfileScreen = () => {
             />
           </View>
           
+          <View style={dynamicStyles.settingItem}>
+            <Text style={dynamicStyles.settingLabel}>{t('profile.darkMode')}</Text>
+            <Switch
+              trackColor={{ false: theme.lightGray, true: theme.primary }}
+              thumbColor={theme.white}
+              ios_backgroundColor={theme.lightGray}
+              onValueChange={toggleTheme}
+              value={isDarkMode}
+            />
+          </View>
+
           <View style={dynamicStyles.settingItem}>
             <Text style={dynamicStyles.settingLabel}>{t('profile.language')}</Text>
             <LanguagePicker />
@@ -968,7 +974,7 @@ const styles = StyleSheet.create({
   profileInitials: {
     fontSize: 36,
     fontWeight: 'bold',
-    color: LIGHT_THEME.white,
+    color: LIGHT_THEME.text.primary,
   },
   editImageButton: {
     position: 'absolute',
