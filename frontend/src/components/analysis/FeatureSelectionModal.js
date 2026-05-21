@@ -331,17 +331,17 @@ const styles = StyleSheet.create({
     paddingHorizontal: 20,
     paddingTop: 60,
     paddingBottom: 20,
-    borderBottomWidth: 1,
+    borderBottomWidth: StyleSheet.hairlineWidth,
     borderBottomColor: 'rgba(0,0,0,0.1)'
   },
   title: {
-    fontSize: 24,
-    fontWeight: '700',
+    fontSize: 20,
+    fontWeight: '200',
+    letterSpacing: 1,
     color: COLORS.text,
   },
   closeButton: {
     padding: 8,
-    borderRadius: 20,
     backgroundColor: 'rgba(0,0,0,0.1)'
   },
   loadingContainer: {
@@ -363,13 +363,7 @@ const styles = StyleSheet.create({
   },
   featureCard: {
     marginBottom: 16,
-    borderRadius: 16,
     overflow: 'hidden',
-    elevation: 4,
-    shadowColor: '#000',
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.25,
-    shadowRadius: 4
   },
   featureGradient: {
     padding: 20
@@ -382,7 +376,6 @@ const styles = StyleSheet.create({
   featureIconContainer: {
     width: 48,
     height: 48,
-    borderRadius: 24,
     backgroundColor: 'rgba(255,255,255,0.2)',
     justifyContent: 'center',
     alignItems: 'center'
@@ -404,11 +397,11 @@ const styles = StyleSheet.create({
   tierBadge: {
     paddingHorizontal: 8,
     paddingVertical: 4,
-    borderRadius: 12
   },
   tierText: {
-    fontSize: 12,
-    fontWeight: '600',
+    fontSize: 9,
+    fontWeight: '800',
+    letterSpacing: 1.5,
     color: 'white'
   },
   featureDescription: {
@@ -421,14 +414,12 @@ const styles = StyleSheet.create({
     marginBottom: 16
   },
   quotaBar: {
-    height: 4,
+    height: 2,
     backgroundColor: 'rgba(255,255,255,0.3)',
-    borderRadius: 2,
     marginBottom: 8
   },
   quotaProgress: {
     height: '100%',
-    borderRadius: 2
   },
   quotaText: {
     fontSize: 12,
@@ -462,7 +453,6 @@ const styles = StyleSheet.create({
     backgroundColor: 'rgba(0,0,0,0.5)',
     justifyContent: 'center',
     alignItems: 'center',
-    borderRadius: 16
   },
   unavailableText: {
     color: 'white',
@@ -472,7 +462,6 @@ const styles = StyleSheet.create({
   },
   upgradeBanner: {
     marginTop: 20,
-    borderRadius: 16,
     overflow: 'hidden'
   },
   upgradeGradient: {

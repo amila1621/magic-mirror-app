@@ -164,19 +164,10 @@ const styles = StyleSheet.create({
     left: 0,
     right: 0,
     backgroundColor: '#fff',
-    borderTopLeftRadius: 20,
-    borderTopRightRadius: 20,
     paddingBottom: Platform.OS === 'ios' ? 34 : 20,
     maxHeight: '60%',
-    ...Platform.select({
-      android: { elevation: 24 },
-      ios: {
-        shadowColor: '#000',
-        shadowOffset: { width: 0, height: -4 },
-        shadowOpacity: 0.12,
-        shadowRadius: 12,
-      },
-    }),
+    borderTopWidth: StyleSheet.hairlineWidth,
+    borderTopColor: '#e5e5e5',
   },
   sheetHeader: {
     flexDirection: 'row',
@@ -189,8 +180,10 @@ const styles = StyleSheet.create({
     borderBottomColor: '#e5e5e5',
   },
   sheetTitle: {
-    fontSize: 17,
-    fontWeight: '600',
+    fontSize: 9,
+    fontWeight: '800',
+    letterSpacing: 2.5,
+    textTransform: 'uppercase',
     color: '#111',
   },
   sheetClose: {
@@ -230,14 +223,17 @@ const styles = StyleSheet.create({
   },
   comingSoonBadge: {
     backgroundColor: '#f0f0f0',
-    borderRadius: 10,
+    borderWidth: StyleSheet.hairlineWidth,
+    borderColor: '#ccc',
     paddingHorizontal: 8,
     paddingVertical: 2,
   },
   comingSoonText: {
-    fontSize: 11,
+    fontSize: 8,
     color: '#888',
-    fontWeight: '500',
+    fontWeight: '800',
+    letterSpacing: 1,
+    textTransform: 'uppercase',
   },
   checkmark: {
     fontSize: 16,

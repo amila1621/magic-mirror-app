@@ -14,15 +14,19 @@ import {
 } from 'react-native';
 import { useTranslation } from 'react-i18next';
 import Purchases from 'react-native-purchases';
-import { COLORS } from '../../constants/colors';
 import { CheckIcon } from '../../utils/Icons';
 import { AppHeader } from '../../components/common';
 import useAuthStore from '../../store/zustand/authStore';
 import authApi from '../../api/authApi';
 import Logger from '../../utils/logger';
+import { useTheme } from '../../utils/ThemeContext';
+import { makeEditorialStyles } from '../../design-system/editorial';
 
 const SubscriptionScreen = ({ navigation }) => {
   const { t } = useTranslation();
+  const { theme, isDarkMode } = useTheme();
+  const E = makeEditorialStyles(theme, isDarkMode);
+
   const [selectedPlan, setSelectedPlan] = useState('yearly');
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState(null);
@@ -112,8 +116,6 @@ const SubscriptionScreen = ({ navigation }) => {
       await Purchases.purchasePackage(pkg);
 
       // Purchase succeeded — update local state and navigate back immediately.
-      // Don't gate on entitlement key from customerInfo: the purchase throwing is
-      // the authoritative signal of failure; if we reach here it succeeded.
       updateSubscription('premium');
       navigation.goBack();
     } catch (e) {
@@ -138,63 +140,88 @@ const SubscriptionScreen = ({ navigation }) => {
     }
   };
 
+  const hairlineBorder = {
+    borderWidth: StyleSheet.hairlineWidth,
+    borderColor: isDarkMode ? 'rgba(255,255,255,0.12)' : 'rgba(0,0,0,0.10)',
+  };
+
+  const selectedPlanStyle = {
+    backgroundColor: theme.primary,
+    borderColor: theme.primary,
+    borderWidth: StyleSheet.hairlineWidth,
+  };
+
   return (
-    <SafeAreaView style={styles.container}>
+    <SafeAreaView style={{ flex: 1, backgroundColor: theme.background }}>
       <AppHeader
         title={t('subscription.title')}
         onBackPress={() => navigation.goBack()}
-        backgroundColor={COLORS.primary}
+        backgroundColor={theme.primary}
       />
 
       <ScrollView contentContainerStyle={styles.content}>
+        {/* Premium badge row */}
         <View style={styles.premiumBadge}>
           <Image
             source={require('../../assets/images/premium-badge.png')}
             style={styles.premiumIcon}
           />
-          <Text style={styles.premiumTitle}>{t('subscription.title')}</Text>
+          <Text style={[E.heading, { textAlign: 'center', marginLeft: 8 }]}>
+            {t('subscription.title').toUpperCase()}
+          </Text>
         </View>
 
-        <Text style={styles.tagline}>{t('subscription.upgradeToPremium')}</Text>
+        <Text style={[E.bodySmall, { textAlign: 'center', marginBottom: 24 }]}>
+          {t('subscription.upgradeToPremium')}
+        </Text>
 
         {error ? (
-          <Text style={styles.errorText}>{error}</Text>
+          <Text style={[E.inputErrorText, { textAlign: 'center', marginBottom: 16 }]}>{error}</Text>
         ) : null}
 
         {!isPremium && (
           <>
-            {/* Plan Selection */}
+            {/* Plan Selection — square panels */}
             <View style={styles.planSelectionContainer}>
               <TouchableOpacity
                 style={[
                   styles.planOption,
-                  selectedPlan === 'monthly' && styles.selectedPlan,
+                  hairlineBorder,
+                  { backgroundColor: isDarkMode ? 'rgba(255,255,255,0.03)' : '#FAFAFA' },
+                  selectedPlan === 'monthly' && selectedPlanStyle,
                 ]}
                 onPress={() => setSelectedPlan('monthly')}
                 activeOpacity={0.8}
               >
                 <Text
                   style={[
-                    styles.planTitle,
-                    selectedPlan === 'monthly' && styles.selectedPlanText,
+                    E.sectionTitle,
+                    { marginBottom: 8 },
+                    selectedPlan === 'monthly' && { color: theme.white },
                   ]}
                 >
-                  {t('subscription.monthly')}
+                  {t('subscription.monthly').toUpperCase()}
                 </Text>
                 <Text
                   style={[
-                    styles.planPrice,
-                    selectedPlan === 'monthly' && styles.selectedPlanText,
+                    E.displayNum,
+                    { fontSize: 20 },
+                    selectedPlan === 'monthly' && { color: theme.white },
                   ]}
                 >
-                  {plans.monthly.price}{t('subscription.perMonth')}
+                  {plans.monthly.price}
+                  <Text style={[E.caption, selectedPlan === 'monthly' && { color: theme.white }]}>
+                    {t('subscription.perMonth')}
+                  </Text>
                 </Text>
               </TouchableOpacity>
 
               <TouchableOpacity
                 style={[
                   styles.planOption,
-                  selectedPlan === 'yearly' && styles.selectedPlan,
+                  hairlineBorder,
+                  { backgroundColor: isDarkMode ? 'rgba(255,255,255,0.03)' : '#FAFAFA' },
+                  selectedPlan === 'yearly' && selectedPlanStyle,
                 ]}
                 onPress={() => setSelectedPlan('yearly')}
                 activeOpacity={0.8}
@@ -202,15 +229,16 @@ const SubscriptionScreen = ({ navigation }) => {
                 <View style={styles.planTitleContainer}>
                   <Text
                     style={[
-                      styles.planTitle,
-                      selectedPlan === 'yearly' && styles.selectedPlanText,
+                      E.sectionTitle,
+                      { marginBottom: 8 },
+                      selectedPlan === 'yearly' && { color: theme.white },
                     ]}
                   >
-                    {t('subscription.yearly')}
+                    {t('subscription.yearly').toUpperCase()}
                   </Text>
                   {plans.yearly.discount ? (
-                    <View style={styles.discountBadge}>
-                      <Text style={styles.discountText}>
+                    <View style={[styles.discountBadge, { backgroundColor: theme.primary + '22', borderWidth: StyleSheet.hairlineWidth, borderColor: theme.primary }]}>
+                      <Text style={[E.label, { color: selectedPlan === 'yearly' ? theme.white : theme.primary }]}>
                         {t('subscription.discount', { percent: plans.yearly.discount })}
                       </Text>
                     </View>
@@ -218,33 +246,39 @@ const SubscriptionScreen = ({ navigation }) => {
                 </View>
                 <Text
                   style={[
-                    styles.planPrice,
-                    selectedPlan === 'yearly' && styles.selectedPlanText,
+                    E.displayNum,
+                    { fontSize: 20 },
+                    selectedPlan === 'yearly' && { color: theme.white },
                   ]}
                 >
-                  {plans.yearly.price}{t('subscription.perYear')}
+                  {plans.yearly.price}
+                  <Text style={[E.caption, selectedPlan === 'yearly' && { color: theme.white }]}>
+                    {t('subscription.perYear')}
+                  </Text>
                 </Text>
               </TouchableOpacity>
             </View>
 
-            <Text style={styles.billingInfo}>
+            <Text style={[E.caption, { textAlign: 'center', marginBottom: 24, marginTop: 8 }]}>
               {t('subscription.billingCycle', { cycle: plans[selectedPlan].billingCycle })}
             </Text>
           </>
         )}
 
-        {/* Features List */}
-        <View style={styles.featuresContainer}>
-          <Text style={styles.featuresTitle}>{t('subscription.upgradeToPremium')}</Text>
+        {/* Features List — square panel with hairline border */}
+        <View style={[styles.featuresContainer, hairlineBorder, { backgroundColor: isDarkMode ? 'rgba(255,255,255,0.03)' : '#FAFAFA' }]}>
+          <Text style={[E.sectionTitle, { marginBottom: 16 }]}>
+            {t('subscription.upgradeToPremium').toUpperCase()}
+          </Text>
 
           {features.map((feature, index) => (
             <View key={index} style={styles.featureItem}>
-              <View style={styles.featureIconContainer}>
-                <CheckIcon size={16} color={COLORS.white} />
+              <View style={[styles.featureIconContainer, { backgroundColor: theme.primary }]}>
+                <CheckIcon size={12} color={theme.white} />
               </View>
               <View style={styles.featureTextContainer}>
-                <Text style={styles.featureTitle}>{feature.title}</Text>
-                <Text style={styles.featureDescription}>{feature.description}</Text>
+                <Text style={[E.body, { fontWeight: '500', marginBottom: 2 }]}>{feature.title}</Text>
+                <Text style={E.bodySmall}>{feature.description}</Text>
               </View>
             </View>
           ))}
@@ -252,36 +286,42 @@ const SubscriptionScreen = ({ navigation }) => {
 
         {isPremium ? (
           <>
-            <Text style={styles.billingInfo}>
+            <Text style={[E.bodySmall, { textAlign: 'center', marginBottom: 16 }]}>
               {t('subscription.alreadyPremium')}
             </Text>
             <TouchableOpacity
-              style={styles.subscribeButton}
+              style={[E.btnFilled, E.btnFullWidth, { marginBottom: 12 }]}
               onPress={handleManageSubscription}
               activeOpacity={0.8}
             >
-              <Text style={styles.subscribeButtonText}>{t('subscription.manageSubscription')}</Text>
+              <Text style={[E.btnText, { textTransform: 'uppercase' }]}>
+                {t('subscription.manageSubscription')}
+              </Text>
             </TouchableOpacity>
           </>
         ) : (
           <>
             <TouchableOpacity
               style={[
-                styles.subscribeButton,
-                loading && styles.subscribeButtonDisabled,
+                E.btnFilled,
+                E.btnFullWidth,
+                { marginBottom: 12 },
+                loading && { opacity: 0.6 },
               ]}
               onPress={handleSubscribe}
               disabled={loading}
               activeOpacity={0.8}
             >
               {loading ? (
-                <ActivityIndicator size="small" color={COLORS.white} />
+                <ActivityIndicator size="small" color={theme.white} />
               ) : (
-                <Text style={styles.subscribeButtonText}>{t('subscription.subscribeButton')}</Text>
+                <Text style={[E.btnText, { textTransform: 'uppercase' }]}>
+                  {t('subscription.subscribeButton')}
+                </Text>
               )}
             </TouchableOpacity>
 
-            <Text style={styles.termsText}>
+            <Text style={[E.caption, { textAlign: 'center', marginHorizontal: 20, marginBottom: 16, lineHeight: 18 }]}>
               {t('subscription.termsDisclaimer', {
                 terms: t('legal.termsOfService'),
                 privacy: t('legal.privacyPolicy'),
@@ -295,32 +335,6 @@ const SubscriptionScreen = ({ navigation }) => {
 };
 
 const styles = StyleSheet.create({
-  container: {
-    flex: 1,
-    backgroundColor: COLORS.background,
-  },
-  header: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    backgroundColor: COLORS.primary,
-    paddingTop: 50,
-    paddingBottom: 20,
-    paddingHorizontal: 20,
-  },
-  backButton: {
-    width: 30,
-  },
-  backButtonText: {
-    fontSize: 24,
-    color: COLORS.white,
-    fontWeight: 'bold',
-  },
-  headerTitle: {
-    fontSize: 18,
-    fontWeight: 'bold',
-    color: COLORS.white,
-  },
   content: {
     padding: 20,
     alignItems: 'center',
@@ -335,159 +349,49 @@ const styles = StyleSheet.create({
     height: 28,
     marginRight: 8,
   },
-  premiumTitle: {
-    fontSize: 24,
-    fontWeight: 'bold',
-    color: COLORS.text.primary,
-  },
-  tagline: {
-    fontSize: 16,
-    color: COLORS.text.secondary,
-    marginBottom: 24,
-    textAlign: 'center',
-  },
-  errorText: {
-    color: COLORS.error || '#E53935',
-    fontSize: 14,
-    textAlign: 'center',
-    marginBottom: 16,
-    paddingHorizontal: 8,
-  },
   planSelectionContainer: {
     flexDirection: 'row',
     justifyContent: 'space-between',
     width: '100%',
     marginBottom: 8,
+    gap: 8,
   },
   planOption: {
     flex: 1,
-    backgroundColor: COLORS.white,
-    borderRadius: 12,
     padding: 16,
-    marginHorizontal: 6,
     alignItems: 'center',
-    borderWidth: 2,
-    borderColor: COLORS.lightGray,
-    shadowColor: COLORS.black,
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.1,
-    shadowRadius: 4,
-    elevation: 2,
-  },
-  selectedPlan: {
-    borderColor: COLORS.primary,
-    backgroundColor: COLORS.primary,
   },
   planTitleContainer: {
     flexDirection: 'row',
     alignItems: 'center',
-    marginBottom: 8,
-  },
-  planTitle: {
-    fontSize: 16,
-    fontWeight: '600',
-    color: COLORS.text.primary,
-  },
-  selectedPlanText: {
-    color: COLORS.white,
-  },
-  planPrice: {
-    fontSize: 20,
-    fontWeight: 'bold',
-    color: COLORS.text.primary,
+    marginBottom: 0,
+    gap: 6,
   },
   discountBadge: {
-    backgroundColor: '#FFD700',
-    paddingHorizontal: 8,
-    paddingVertical: 4,
-    borderRadius: 12,
-    marginLeft: 8,
-  },
-  discountText: {
-    fontSize: 12,
-    fontWeight: 'bold',
-    color: '#000',
-  },
-  billingInfo: {
-    fontSize: 14,
-    color: COLORS.text.secondary,
-    marginBottom: 24,
-    textAlign: 'center',
+    paddingHorizontal: 6,
+    paddingVertical: 2,
+    marginLeft: 4,
   },
   featuresContainer: {
-    backgroundColor: COLORS.white,
-    borderRadius: 12,
     padding: 16,
     width: '100%',
     marginBottom: 24,
-    shadowColor: COLORS.black,
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.1,
-    shadowRadius: 4,
-    elevation: 2,
-  },
-  featuresTitle: {
-    fontSize: 18,
-    fontWeight: '600',
-    color: COLORS.text.primary,
-    marginBottom: 16,
   },
   featureItem: {
     flexDirection: 'row',
-    marginBottom: 16,
+    marginBottom: 14,
     alignItems: 'flex-start',
   },
   featureIconContainer: {
-    width: 24,
-    height: 24,
-    borderRadius: 12,
-    backgroundColor: COLORS.primary,
+    width: 20,
+    height: 20,
     justifyContent: 'center',
     alignItems: 'center',
     marginRight: 12,
     marginTop: 2,
   },
-  featureIcon: {
-    color: COLORS.white,
-    fontWeight: 'bold',
-  },
   featureTextContainer: {
     flex: 1,
-  },
-  featureTitle: {
-    fontSize: 16,
-    fontWeight: '500',
-    color: COLORS.text.primary,
-    marginBottom: 4,
-  },
-  featureDescription: {
-    fontSize: 14,
-    color: COLORS.text.secondary,
-    lineHeight: 20,
-  },
-  subscribeButton: {
-    backgroundColor: COLORS.primary,
-    borderRadius: 12,
-    paddingVertical: 16,
-    width: '100%',
-    alignItems: 'center',
-    marginBottom: 12,
-  },
-  subscribeButtonDisabled: {
-    opacity: 0.6,
-  },
-  subscribeButtonText: {
-    fontSize: 16,
-    fontWeight: 'bold',
-    color: COLORS.white,
-  },
-  termsText: {
-    fontSize: 12,
-    color: COLORS.text.secondary,
-    textAlign: 'center',
-    marginHorizontal: 20,
-    marginBottom: 16,
-    lineHeight: 18,
   },
 });
 

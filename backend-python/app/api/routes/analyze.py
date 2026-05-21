@@ -10,7 +10,7 @@ New endpoint structure:
 
 from fastapi import APIRouter, Depends, HTTPException, status, UploadFile, File, Form, Query, Request
 from sqlalchemy.ext.asyncio import AsyncSession
-from sqlalchemy import select, desc, and_
+from sqlalchemy import select, desc, and_, func
 from typing import Dict, Any, Optional, List
 import json
 import base64
@@ -40,7 +40,71 @@ logger = logging.getLogger(__name__)
 router = APIRouter()
 
 from app.core.limiter import limiter
-from sqlalchemy import func
+
+
+def _trunc(val, max_len):
+    return str(val)[:max_len] if val else None
+
+
+def _base_type(raw: str) -> str:
+    """Extract the core garment noun — last word of the AI description.
+    'Orange nike sneakers' → 'sneakers', 'slim fit jeans' → 'jeans'."""
+    words = (raw or "").lower().strip().split()
+    return words[-1] if words else "unknown"
+
+
+def _base_color(raw: str) -> str:
+    """Take the first color word to absorb 'bright orange' vs 'orange' variance."""
+    words = (raw or "").lower().strip().split()
+    return words[0] if words else "unknown"
+
+
+async def _upsert_wardrobe_item_analyze(
+    db: AsyncSession, user_id: int, item_data: dict
+) -> WardrobeItem:
+    """Find existing wardrobe item by fuzzy identity and increment wear_count, or create new.
+    Matches on category + base garment noun (last word of type) + base color (first word)."""
+    raw_type = item_data.get("type") or item_data.get("item_type")
+    if not raw_type:
+        return None
+    category = item_data.get("category", "other")
+    base_t = _base_type(raw_type)       # e.g. "sneakers"
+    base_c = _base_color(item_data.get("color") or "unknown")  # e.g. "orange"
+
+    # Match: same category + stored item_type ends with the base noun + stored color starts with base color
+    result = await db.execute(
+        select(WardrobeItem).where(
+            and_(
+                WardrobeItem.user_id == user_id,
+                WardrobeItem.item_category == category,
+                func.lower(WardrobeItem.item_type).like(f"%{base_t}"),
+                func.lower(WardrobeItem.primary_color).like(f"{base_c}%"),
+            )
+        ).limit(1)
+    )
+    existing = result.scalar_one_or_none()
+    if existing:
+        existing.wear_count = (existing.wear_count or 0) + 1
+        existing.last_worn_date = datetime.now(timezone.utc)
+        return existing
+    raw_pattern = item_data.get("pattern", "solid") or "solid"
+    simple_pattern = raw_pattern.split()[0].rstrip(",;—-").lower() if raw_pattern else "solid"
+    item = WardrobeItem(
+        user_id=user_id,
+        item_type=_trunc(raw_type, 100),
+        item_category=_trunc(category, 100),
+        primary_color=_trunc(item_data.get("color", "unknown"), 50),
+        primary_color_hex=_trunc(item_data.get("color_hex"), 7),
+        pattern=_trunc(simple_pattern, 50),
+        material=_trunc(item_data.get("material_estimate") or item_data.get("material"), 100),
+        formality_level=_trunc(item_data.get("formality", "casual"), 50),
+        fit_style=_trunc(item_data.get("fit_style", "regular"), 50),
+        ai_attributes={"confidence": item_data.get("confidence", 0.8)},
+        wear_count=1,
+        last_worn_date=datetime.now(timezone.utc),
+    )
+    db.add(item)
+    return item
 
 
 async def _maybe_trigger_style_profile(db, user_id: int):
@@ -438,33 +502,14 @@ async def detailed_analysis(
 
             streak_info = await StreakService.update_streak(current_user, db)
 
-            # Persist wardrobe items extracted by Claude
-            def _trunc(val, max_len):
-                return str(val)[:max_len] if val else None
-
+            # Persist wardrobe items — upsert so the same garment increments wear_count instead of creating duplicates
             wardrobe_items = results.get("wardrobe_items", [])
             saved_wardrobe_ids = []
             db_items = []
             for item_data in wardrobe_items:
-                raw_type = item_data.get("type") or item_data.get("item_type")
-                if not raw_type:
-                    continue
-                raw_pattern = item_data.get("pattern", "solid") or "solid"
-                simple_pattern = raw_pattern.split()[0].rstrip(",;—-").lower() if raw_pattern else "solid"
-                wardrobe_item = WardrobeItem(
-                    user_id=current_user.id,
-                    item_type=_trunc(raw_type, 100),
-                    item_category=_trunc(item_data.get("category", "other"), 100),
-                    primary_color=_trunc(item_data.get("color", "unknown"), 50),
-                    primary_color_hex=_trunc(item_data.get("color_hex"), 7),
-                    pattern=_trunc(simple_pattern, 50),
-                    material=_trunc(item_data.get("material_estimate") or item_data.get("material"), 100),
-                    formality_level=_trunc(item_data.get("formality", "casual"), 50),
-                    fit_style=_trunc(item_data.get("fit_style", "regular"), 50),
-                    ai_attributes={"confidence": item_data.get("confidence", 0.8)},
-                )
-                db.add(wardrobe_item)
-                db_items.append(wardrobe_item)
+                item = await _upsert_wardrobe_item_analyze(db, current_user.id, item_data)
+                if item:
+                    db_items.append(item)
             if db_items:
                 try:
                     await db.flush()  # assigns IDs without committing

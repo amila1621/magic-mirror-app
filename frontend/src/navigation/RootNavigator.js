@@ -1,6 +1,8 @@
-import React, { useRef, useEffect } from 'react';
+import React, { useRef, useEffect, useState } from 'react';
+import { View, DeviceEventEmitter } from 'react-native';
 import { NavigationContainer } from '@react-navigation/native';
 import { createNativeStackNavigator } from '@react-navigation/native-stack';
+import AsyncStorage from '@react-native-async-storage/async-storage';
 import { SCREENS } from '../constants/routes';
 import useAuthStore from '../store/zustand/authStore';
 import { linkingConfig, deepLinkManager } from '../utils/deepLinking';
@@ -21,30 +23,45 @@ import TermsOfServiceScreen from '../screens/profile/TermsOfServiceScreen';
 import SubscriptionScreen from '../screens/subscription/SubscriptionScreen';
 import GeneralInsightsScreen from '../screens/insights/GeneralInsightsScreen';
 import WeeklyReportScreen from '../screens/insights/WeeklyReportScreen';
-
-// Import test screens (development only)
-const ConnectionTestScreen = __DEV__
-  ? require('../screens/ConnectionTestScreen').default
-  : null;
+import OnboardingScreen from '../screens/auth/OnboardingScreen';
 
 const RootStack = createNativeStackNavigator();
+const LoadingScreen = () => <View style={{ flex: 1, backgroundColor: '#1C1428' }} />;
 
 const RootNavigator = () => {
   const isLoggedIn = useAuthStore(state => state.isLoggedIn);
   const navigationRef = useRef();
 
+  // null = still reading AsyncStorage, true/false = resolved
+  const [hasSeenOnboarding, setHasSeenOnboarding] = useState(null);
+
   useEffect(() => {
-    // Initialize deep linking
     deepLinkManager.initialize(navigationRef.current);
-    
-    // Cleanup on unmount
-    return () => {
-      deepLinkManager.cleanup();
-    };
+    return () => { deepLinkManager.cleanup(); };
+  }, []);
+
+  // Re-check onboarding flag every time login state changes
+  useEffect(() => {
+    if (!isLoggedIn) {
+      setHasSeenOnboarding(null);
+      return;
+    }
+    AsyncStorage.getItem('has_seen_onboarding').then(val => {
+      setHasSeenOnboarding(val === 'true');
+    }).catch(() => {
+      setHasSeenOnboarding(true); // fail-safe: don't block on error
+    });
+  }, [isLoggedIn]);
+
+  // Listen for onboarding completion signal from OnboardingScreen
+  useEffect(() => {
+    const sub = DeviceEventEmitter.addListener('onboarding_complete', () => {
+      setHasSeenOnboarding(true);
+    });
+    return () => sub.remove();
   }, []);
 
   const onNavigationReady = () => {
-    // Set navigation ready state for deep linking
     deepLinkManager.setReady(true);
   };
 
@@ -56,13 +73,22 @@ const RootNavigator = () => {
     >
       <RootStack.Navigator screenOptions={{ headerShown: false }}>
         {!isLoggedIn ? (
-          // Auth flow
+          // Not logged in — show auth stack
           <RootStack.Screen name="Auth" component={AuthStackNavigator} />
+        ) : hasSeenOnboarding === null ? (
+          // Logged in but still reading AsyncStorage — blank screen (splash covers it)
+          <RootStack.Screen name="Loading" component={LoadingScreen} />
+        ) : !hasSeenOnboarding ? (
+          // First-time user — show onboarding (privacy policy accessible from within)
+          <>
+            <RootStack.Screen name={SCREENS.ONBOARDING} component={OnboardingScreen} />
+            <RootStack.Screen name={SCREENS.PRIVACY_POLICY} component={PrivacyPolicyScreen} />
+          </>
         ) : (
-          // Main app flow
+          // Returning user — show main app
           <>
             <RootStack.Screen name="Main" component={TabNavigator} />
-            
+
             {/* Additional screens accessible from main app */}
             <RootStack.Screen name={SCREENS.OUTFIT_DETAILS} component={OutfitDetailsScreen} />
             <RootStack.Screen name={SCREENS.STYLE_INSPIRATION} component={StyleInspirationScreen} />
@@ -77,11 +103,7 @@ const RootNavigator = () => {
             <RootStack.Screen name={SCREENS.SUBSCRIPTION} component={SubscriptionScreen} />
           </>
         )}
-        
-        {/* Test screens - development only */}
-        {__DEV__ && ConnectionTestScreen && (
-          <RootStack.Screen name={SCREENS.CONNECTION_TEST} component={ConnectionTestScreen} />
-        )}
+
       </RootStack.Navigator>
     </NavigationContainer>
   );

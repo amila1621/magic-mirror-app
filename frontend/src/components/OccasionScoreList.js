@@ -45,19 +45,19 @@ const styles = StyleSheet.create({
     paddingVertical: 16,
   },
   rowDivider: {
-    borderBottomWidth: 1,
+    borderBottomWidth: StyleSheet.hairlineWidth,
     borderBottomColor: COLORS.border || '#F0E8F0',
   },
   occasionName: {
     flex: 1,
     fontSize: 15,
-    fontWeight: '600',
+    fontWeight: '500',
     color: COLORS.text?.primary || '#1C1428',
     letterSpacing: -0.1,
   },
   occasionScore: {
     fontSize: 26,
-    fontWeight: '900',
+    fontWeight: '200',
     letterSpacing: -1,
     lineHeight: 30,
   },

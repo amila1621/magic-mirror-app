@@ -101,8 +101,8 @@ async def delete_account(
     await db.execute(delete(FeatureQuota).where(FeatureQuota.user_id == user_id))
     await db.execute(delete(OutfitCombination).where(OutfitCombination.user_id == user_id))
     await db.execute(delete(Feedback).where(Feedback.user_id == user_id))
-    await db.execute(delete(Outfit).where(Outfit.user_id == user_id))
     await db.execute(delete(WardrobeItem).where(WardrobeItem.user_id == user_id))
+    await db.execute(delete(Outfit).where(Outfit.user_id == user_id))
     await db.execute(delete(StylePreference).where(StylePreference.user_id == user_id))
     await db.execute(delete(User).where(User.id == user_id))
     await db.commit()
@@ -507,32 +507,39 @@ async def get_user_stats(
     analysis_count_result = await db.execute(analysis_count_stmt)
     analysis_count_this_month = analysis_count_result.scalar() or 0
 
-    # Average score from last 10 analyses — covers both quick score and detailed analysis
-    recent_outfits_stmt = (
-        select(Outfit.quick_score_results, Outfit.insights)
-        .where(Outfit.user_id == current_user.id)
-        .order_by(desc(Outfit.created_at))
+    # Average score from last 10 completed analyses — reads from FeatureUsage to cover all routes
+    recent_usage_stmt = (
+        select(FeatureUsage.feature_type, FeatureUsage.output_data)
+        .where(
+            FeatureUsage.user_id == current_user.id,
+            FeatureUsage.status == UsageStatus.COMPLETED,
+            FeatureUsage.feature_type.in_([
+                FeatureType.QUICK_SCORE,
+                FeatureType.DETAILED_ANALYSIS,
+            ]),
+            FeatureUsage.output_data.isnot(None),
+        )
+        .order_by(desc(FeatureUsage.created_at))
         .limit(10)
     )
-    recent_outfits_result = await db.execute(recent_outfits_stmt)
-    recent_outfit_rows = recent_outfits_result.all()
+    recent_usage_result = await db.execute(recent_usage_stmt)
+    recent_usage_rows = recent_usage_result.all()
 
     scores = []
-    for quick_results, insights in recent_outfit_rows:
+    for feature_type, output_data in recent_usage_rows:
         score = None
         try:
-            qr = json.loads(quick_results) if isinstance(quick_results, str) else quick_results
-            if isinstance(qr, dict):
-                score = qr.get('overall_score')
+            data = output_data or {}
+            if feature_type == FeatureType.QUICK_SCORE:
+                score = data.get("scores", {}).get("overall", {}).get("value")
+            elif feature_type == FeatureType.DETAILED_ANALYSIS:
+                score = (
+                    data.get("analysis", {})
+                        .get("overall_impression", {})
+                        .get("vibe_score")
+                )
         except Exception:
             pass
-        if score is None:
-            try:
-                ins = json.loads(insights) if isinstance(insights, str) else insights
-                if isinstance(ins, dict):
-                    score = ins.get('overall_score')
-            except Exception:
-                pass
         if score is not None:
             try:
                 scores.append(float(score))
@@ -567,12 +574,19 @@ async def get_user_activity(
 ):
     """Get current user's activity data - used by frontend ProfileScreen"""
 
-    # Count total analyzed outfits
-    analyzed_outfits_stmt = select(func.count(Outfit.id)).where(Outfit.user_id == current_user.id)
-    analyzed_outfits_result = await db.execute(analyzed_outfits_stmt)
-    analyzed_outfits_count = analyzed_outfits_result.scalar() or 0
+    # Count total completed analyses across all routes (quick-score + detailed-analysis + legacy outfit analysis)
+    analyzed_stmt = select(func.count(FeatureUsage.id)).where(
+        FeatureUsage.user_id == current_user.id,
+        FeatureUsage.status == UsageStatus.COMPLETED,
+        FeatureUsage.feature_type.in_([
+            FeatureType.QUICK_SCORE,
+            FeatureType.DETAILED_ANALYSIS,
+        ]),
+    )
+    analyzed_result = await db.execute(analyzed_stmt)
+    analyzed_outfits_count = analyzed_result.scalar() or 0
 
-    # Count saved/favorite outfits
+    # Count saved/favorite outfits (still from Outfit table — only saved outfits are stored there)
     saved_outfits_stmt = select(func.count(Outfit.id)).where(
         Outfit.user_id == current_user.id,
         Outfit.is_favorite == True

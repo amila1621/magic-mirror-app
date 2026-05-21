@@ -190,8 +190,9 @@ const styles = StyleSheet.create({
     marginBottom: SPACING.xl,
   },
   title: {
-    fontSize: 24,
-    fontWeight: TYPOGRAPHY.fontWeight.bold,
+    fontSize: 22,
+    fontWeight: '200',
+    letterSpacing: 1,
     color: COLORS.primary,
     textAlign: 'center',
     marginBottom: SPACING.sm,
@@ -212,8 +213,7 @@ const styles = StyleSheet.create({
     padding: SPACING.lg,
     marginBottom: SPACING.md,
     backgroundColor: COLORS.gray[100],
-    borderRadius: 12,
-    borderWidth: 2,
+    borderWidth: StyleSheet.hairlineWidth,
     borderColor: COLORS.gray[200],
     position: 'relative',
   },
@@ -238,7 +238,6 @@ const styles = StyleSheet.create({
   checkmark: {
     width: 24,
     height: 24,
-    borderRadius: 12,
     backgroundColor: COLORS.primary,
     alignItems: 'center',
     justifyContent: 'center',
@@ -254,7 +253,6 @@ const styles = StyleSheet.create({
   continueButton: {
     backgroundColor: COLORS.primary,
     padding: SPACING.lg,
-    borderRadius: 12,
     alignItems: 'center',
     marginBottom: SPACING.md,
     minHeight: 50,
@@ -265,8 +263,10 @@ const styles = StyleSheet.create({
   },
   continueButtonText: {
     color: COLORS.white,
-    fontSize: 16,
-    fontWeight: TYPOGRAPHY.fontWeight.bold,
+    fontSize: 9,
+    fontWeight: '800',
+    letterSpacing: 2,
+    textTransform: 'uppercase',
   },
   skipButton: {
     padding: SPACING.md,

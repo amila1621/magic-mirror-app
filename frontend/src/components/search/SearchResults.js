@@ -368,7 +368,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: SPACING.md,
     paddingVertical: SPACING.sm,
     backgroundColor: COLORS.surface,
-    borderBottomWidth: 1,
+    borderBottomWidth: StyleSheet.hairlineWidth,
     borderBottomColor: COLORS.border.secondary,
   },
   
@@ -391,9 +391,9 @@ const styles = StyleSheet.create({
   
   outfitItem: {
     backgroundColor: COLORS.white,
-    borderRadius: RADIUS.lg,
-    ...SHADOWS.sm,
     overflow: 'hidden',
+    borderWidth: StyleSheet.hairlineWidth,
+    borderColor: COLORS.border?.secondary || '#e5e5e5',
   },
   
   outfitItemSelected: {
@@ -432,7 +432,6 @@ const styles = StyleSheet.create({
     right: SPACING.xs,
     paddingHorizontal: SPACING.xs,
     paddingVertical: 2,
-    borderRadius: RADIUS.sm,
     backgroundColor: COLORS.primary,
   },
   
@@ -459,7 +458,6 @@ const styles = StyleSheet.create({
     left: SPACING.xs,
     right: SPACING.xs,
     backgroundColor: 'rgba(0, 0, 0, 0.7)',
-    borderRadius: RADIUS.sm,
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
@@ -494,7 +492,6 @@ const styles = StyleSheet.create({
   
   tag: {
     backgroundColor: COLORS.gray[100],
-    borderRadius: RADIUS.xs,
     paddingHorizontal: SPACING.xs,
     paddingVertical: 2,
     marginRight: SPACING.xs,
@@ -543,7 +540,6 @@ const styles = StyleSheet.create({
   
   retryButton: {
     backgroundColor: COLORS.primary,
-    borderRadius: RADIUS.md,
     paddingHorizontal: SPACING.lg,
     paddingVertical: SPACING.sm,
   },

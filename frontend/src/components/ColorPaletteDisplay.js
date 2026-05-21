@@ -127,7 +127,6 @@ const styles = StyleSheet.create({
   },
   schemeChip: {
     backgroundColor: COLORS.primary + '18',
-    borderRadius: 6,
     paddingHorizontal: 9,
     paddingVertical: 4,
   },
@@ -147,7 +146,6 @@ const styles = StyleSheet.create({
   swatchTile: {
     width: 56,
     height: 72,
-    borderRadius: 10,
   },
   swatchTileBorder: {
     borderWidth: 1,
@@ -168,7 +166,6 @@ const styles = StyleSheet.create({
   colorDot: {
     flex: 1,
     height: 20,
-    borderRadius: 6,
   },
   colorDotBorder: {
     borderWidth: 1,

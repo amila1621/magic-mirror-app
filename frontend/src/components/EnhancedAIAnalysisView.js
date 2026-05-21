@@ -235,7 +235,8 @@ const styles = StyleSheet.create({
   },
   title: {
     fontSize: 24,
-    fontWeight: 'bold',
+    fontWeight: '200',
+    letterSpacing: 1,
     color: 'white',
   },
   closeButton: {
@@ -250,7 +251,7 @@ const styles = StyleSheet.create({
   },
   scoreValue: {
     fontSize: 32,
-    fontWeight: 'bold',
+    fontWeight: '200',
     color: 'white',
   },
   scoreLabel: {
@@ -262,17 +263,15 @@ const styles = StyleSheet.create({
     backgroundColor: 'white',
     margin: 16,
     padding: 20,
-    borderRadius: 12,
-    shadowColor: '#000',
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.1,
-    shadowRadius: 4,
-    elevation: 3,
+    borderWidth: StyleSheet.hairlineWidth,
+    borderColor: '#F0F0F0',
   },
   sectionTitle: {
-    fontSize: 20,
-    fontWeight: 'bold',
-    color: '#333',
+    fontSize: 9,
+    fontWeight: '800',
+    letterSpacing: 2.5,
+    textTransform: 'uppercase',
+    color: '#757575',
     marginBottom: 16,
   },
   primaryStyle: {
@@ -294,14 +293,12 @@ const styles = StyleSheet.create({
   },
   ratingBarContainer: {
     flex: 1,
-    height: 8,
+    height: 2,
     backgroundColor: '#e0e0e0',
-    borderRadius: 4,
     marginHorizontal: 12,
   },
   ratingBar: {
     height: '100%',
-    borderRadius: 4,
   },
   ratingValue: {
     fontSize: 14,
@@ -340,7 +337,6 @@ const styles = StyleSheet.create({
   colorChip: {
     paddingHorizontal: 12,
     paddingVertical: 6,
-    borderRadius: 16,
     minWidth: 60,
     alignItems: 'center',
   },
@@ -388,8 +384,7 @@ const styles = StyleSheet.create({
     backgroundColor: '#E3F2FD',
     paddingHorizontal: 12,
     paddingVertical: 6,
-    borderRadius: 16,
-    borderWidth: 1,
+    borderWidth: StyleSheet.hairlineWidth,
     borderColor: '#2196F3',
   },
   occasionText: {
@@ -401,9 +396,8 @@ const styles = StyleSheet.create({
   wardrobeItem: {
     backgroundColor: '#f8f9fa',
     padding: 16,
-    borderRadius: 8,
     marginBottom: 12,
-    borderLeftWidth: 4,
+    borderLeftWidth: 2,
     borderLeftColor: '#4CAF50',
   },
   itemHeader: {
@@ -421,7 +415,6 @@ const styles = StyleSheet.create({
   confidenceBadge: {
     paddingHorizontal: 8,
     paddingVertical: 4,
-    borderRadius: 12,
   },
   confidenceText: {
     color: 'white',
@@ -438,12 +431,10 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     backgroundColor: '#f8f9fa',
     padding: 16,
-    borderRadius: 8,
     marginBottom: 12,
   },
   priorityIndicator: {
-    width: 4,
-    borderRadius: 2,
+    width: 2,
     marginRight: 12,
   },
   suggestionContent: {

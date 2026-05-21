@@ -1,4 +1,4 @@
-import React, { useState, useRef, useCallback } from 'react';
+import React, { useState, useRef, useCallback, useEffect } from 'react';
 import * as FileSystem from 'expo-file-system';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import {
@@ -23,6 +23,8 @@ import analyzeApi from '../../api/analyzeApi';
 import { COLORS } from '../../constants/colors';
 import { SCREENS } from '../../constants/routes';
 import { useAuthStore } from '../../store/zustand';
+import { useTheme } from '../../utils/ThemeContext';
+import { makeEditorialStyles } from '../../design-system/editorial';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
 import { AppHeader } from '../../components';
 import ErrorBoundary from '../../components/ErrorBoundary';
@@ -65,9 +67,15 @@ const VolumeRing = ({ value = 0, color, label }) => {
   );
 };
 import { getLevelFromScore } from '../../utils/styleLevel';
+import AsyncStorage from '@react-native-async-storage/async-storage';
+import PushPermissionModal from '../../components/PushPermissionModal';
+import notificationService from '../../services/notificationService';
+import userApi from '../../api/userApi';
 
 const DetailedAnalysisScreen = ({ navigation, route }) => {
   const { t } = useTranslation();
+  const { theme, isDarkMode } = useTheme();
+  const E = makeEditorialStyles(theme, isDarkMode);
   const insets = useSafeAreaInsets();
   const { result, imageUri, mmfashionContext, error: routeError } = route.params || {};
   const handleRetry = () => navigation.replace(SCREENS.DETAILED_ANALYSIS_LOADING, { imageUri, mmfashionContext });
@@ -77,8 +85,31 @@ const DetailedAnalysisScreen = ({ navigation, route }) => {
   const [showChat, setShowChat]         = useState(false);
   const [chatImageBase64, setChatImageBase64] = useState(null);
   const [sharingScore, setSharingScore] = useState(false);
+  const [showPushPrompt, setShowPushPrompt] = useState(false);
   const shareCardRef = useRef();
   const scoreCardRef = useRef();
+
+  // Show push permission prompt once after a successful analysis result
+  useEffect(() => {
+    if (!result) return;
+    AsyncStorage.getItem('push_prompt_shown').then(shown => {
+      if (!shown) setShowPushPrompt(true);
+    }).catch(() => {});
+  }, [result]);
+
+  const handleEnablePush = async () => {
+    setShowPushPrompt(false);
+    await AsyncStorage.setItem('push_prompt_shown', 'true').catch(() => {});
+    try {
+      const token = await notificationService.registerForPushNotificationsAsync();
+      if (token) await userApi.updatePushToken(token);
+    } catch (_) {}
+  };
+
+  const handleDismissPush = async () => {
+    setShowPushPrompt(false);
+    await AsyncStorage.setItem('push_prompt_shown', 'true').catch(() => {});
+  };
 
   const openChat = useCallback(async () => {
     if (imageUri && !chatImageBase64) {
@@ -388,7 +419,7 @@ const DetailedAnalysisScreen = ({ navigation, route }) => {
 
               {/* Style elements as flowing prose */}
               {styleBreakdown.style_elements?.length > 0 && (
-                <Text style={styles.lookStyleDesc}>
+                <Text style={[E.body, { color: COLORS.text?.secondary || '#9A8AA8', marginBottom: 20, letterSpacing: 0.1 }]}>
                   {(() => {
                     const t = styleBreakdown.style_elements.slice(0, 5).map(e => e.toLowerCase()).join('  ·  ');
                     return t.charAt(0).toUpperCase() + t.slice(1);
@@ -512,7 +543,7 @@ const DetailedAnalysisScreen = ({ navigation, route }) => {
                     {fitHighlights.map((h, i) => (
                       <View key={i} style={styles.fitHighlightLine}>
                         <Text style={styles.fitHighlightDash}>—</Text>
-                        <Text style={styles.fitHighlightText}>{h}</Text>
+                        <Text style={[E.body, { flex: 1 }]}>{h}</Text>
                       </View>
                     ))}
                   </View>
@@ -523,7 +554,7 @@ const DetailedAnalysisScreen = ({ navigation, route }) => {
               {fitWatch && (
                 <View style={styles.fitWatchBlock}>
                   <Text style={styles.fitWatchLabel}>EDITOR'S NOTE</Text>
-                  <Text style={styles.fitWatchText}>{fitWatch}</Text>
+                  <Text style={E.body}>{fitWatch}</Text>
                 </View>
               )}
 
@@ -532,7 +563,7 @@ const DetailedAnalysisScreen = ({ navigation, route }) => {
                
                 <View style={styles.fitWatchBlock}>
                   <Text style={styles.fitMetaLabel}>LENGTH</Text>
-                   <Text style={styles.fitLengthText}>{fitLengthNotes}</Text>
+                   <Text style={[E.body, { flex: 1 }]}>{fitLengthNotes}</Text>
                 </View>
               )}
 
@@ -540,7 +571,7 @@ const DetailedAnalysisScreen = ({ navigation, route }) => {
               {fitProportion.analysis && (
                 <>
                   <View style={styles.fitDivider} />
-                  <Text style={styles.fitAnalysisText}>{fitProportion.analysis}</Text>
+                  <Text style={[E.body, { color: COLORS.text?.secondary || '#9A8AA8', fontStyle: 'italic' }]}>{fitProportion.analysis}</Text>
                 </>
               )}
 
@@ -571,10 +602,9 @@ const DetailedAnalysisScreen = ({ navigation, route }) => {
 
           {/* ── 10. ASK THE MIRROR — bottom CTA ── */}
           <TouchableOpacity style={styles.askMirrorFeatured} onPress={openChat} activeOpacity={0.85}>
-           
             <View style={styles.askMirrorBody}>
-              <Text style={styles.askMirrorHeadline}>Ask the Mirror</Text>
-              <Text style={styles.askMirrorSub}>
+              <Text style={[E.body, { color: '#FFFFFF', fontWeight: '700', marginBottom: 4 }]}>Ask the Mirror</Text>
+              <Text style={[E.bodySmall, { color: 'rgba(255,255,255,0.55)' }]}>
                 {(overallImpression.vibe_score || 0) < 7
                   ? 'Not happy with your score? Get personal styling advice'
                   : 'Want deeper style insights? Chat with your AI stylist'}
@@ -646,6 +676,11 @@ const DetailedAnalysisScreen = ({ navigation, route }) => {
         </View>
 
       </SafeAreaView>
+      <PushPermissionModal
+        visible={showPushPrompt}
+        onEnable={handleEnablePush}
+        onDismiss={handleDismissPush}
+      />
     </ErrorBoundary>
   );
 };
@@ -709,7 +744,7 @@ const styles = StyleSheet.create({
   // ── THE LOOK section ────────────────────────────────────────────────────────
   lookSection:      { marginHorizontal: 16, marginBottom: 20 },
   lookHeadline:     { fontSize: 32, fontWeight: '800', color: COLORS.text?.primary || '#1C1428', letterSpacing: -1, lineHeight: 36, marginBottom: 10, textTransform: 'capitalize' },
-  lookStyleDesc:    { fontSize: 16, color: COLORS.text?.secondary || '#6B5B7B', lineHeight: 24, marginBottom: 20, letterSpacing: 0.1 },
+  lookStyleDesc:    { color: COLORS.text?.secondary || '#6B5B7B', lineHeight: 24, marginBottom: 20, letterSpacing: 0.1 },
   lookStatsBar:     { flexDirection: 'row', alignItems: 'stretch', borderTopWidth: 1, borderTopColor: COLORS.border || '#F0E8F0', paddingTop: 16 },
   lookStat:         { flex: 1, gap: 4, paddingHorizontal: 4 },
   lookStatDivider:  { width: 1, backgroundColor: COLORS.border || '#F0E8F0', marginHorizontal: 4 },
@@ -720,15 +755,13 @@ const styles = StyleSheet.create({
 
   // ── Ask the Mirror — featured ────────────────────────────────────────────────
   askMirrorFeatured: { flexDirection: 'row', alignItems: 'center', marginHorizontal: 16, marginBottom: 12,
-                       backgroundColor: COLORS.deep || '#1C1428', borderRadius: 16, padding: 18,
+                       backgroundColor: COLORS.deep || '#1C1428', padding: 18,
                        borderWidth: 1, borderColor: COLORS.gold + '30',
                        shadowColor: COLORS.deep, shadowOpacity: 0.2, shadowRadius: 12, shadowOffset: { width: 0, height: 4 }, elevation: 4 },
   askMirrorIconWrap: { width: 48, height: 48, borderRadius: 24, backgroundColor: COLORS.gold + '18',
                        alignItems: 'center', justifyContent: 'center', borderWidth: 1, borderColor: COLORS.gold + '40', marginRight: 14 },
   askMirrorBody:    { flex: 1 },
-  askMirrorHeadline: { fontSize: 15, fontWeight: '700', color: '#FFFFFF', marginBottom: 3 },
-  askMirrorSub:     { fontSize: 12, color: 'rgba(255,255,255,0.55)', lineHeight: 17 },
-  askMirrorArrow:   { width: 32, height: 32, borderRadius: 16, backgroundColor: COLORS.gold + '18',
+  askMirrorArrow:   { width: 32, height: 32, backgroundColor: COLORS.gold + '18',
                       alignItems: 'center', justifyContent: 'center', borderWidth: 1, borderColor: COLORS.gold + '40' },
 
   // ── Generic card (kept for error states only) ────────────────────────────────
@@ -753,14 +786,14 @@ const styles = StyleSheet.create({
   fitHighlightsList:   { gap: 12 },
   fitHighlightLine:    { flexDirection: 'row', gap: 12, alignItems: 'flex-start' },
   fitHighlightDash:    { fontSize: 16, color: COLORS.primary, fontWeight: '700', lineHeight: 22 },
-  fitHighlightText:    { fontSize: 16, color: COLORS.text?.primary || '#1C1428', lineHeight: 22, flex: 1 },
+  fitHighlightText:    { color: COLORS.text?.primary || '#1C1428', lineHeight: 22, flex: 1 },
   fitWatchBlock:       { marginTop: 16, 
                          paddingLeft: 12, paddingVertical: 2 },
   fitWatchLabel:       { fontSize: 8, fontWeight: '800', letterSpacing: 1.2, color: COLORS.gold, marginBottom: 4 },
-  fitWatchText:        { fontSize: 16, color: COLORS.text?.primary || '#1C1428', lineHeight: 20 },
+  fitWatchText:        { color: COLORS.text?.primary || '#1C1428', lineHeight: 20 },
   fitLengthRow:        { flexDirection: 'row', alignItems: 'flex-start', gap: 10, marginTop: 14 },
-  fitLengthText:       { fontSize: 16, color: COLORS.text?.primary || '#1C1428', lineHeight: 18, flex: 1 },
-  fitAnalysisText:     { fontSize: 16, color: COLORS.text?.secondary || '#9A8AA8', lineHeight: 22, fontStyle: 'italic' },
+  fitLengthText:       { color: COLORS.text?.primary || '#1C1428', lineHeight: 18, flex: 1 },
+  fitAnalysisText:     { color: COLORS.text?.secondary || '#9A8AA8', lineHeight: 22, fontStyle: 'italic' },
 
   // ── Error states ────────────────────────────────────────────────────────────
   errorIcon:        { fontSize: 48, marginBottom: 16 },

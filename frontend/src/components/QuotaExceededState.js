@@ -39,10 +39,10 @@ const QuotaExceededState = ({ featureName = 'analysis', resetDate, onUpgrade, on
 const styles = StyleSheet.create({
   container:      { flex: 1, alignItems: 'center', justifyContent: 'center', padding: 32 },
   icon:           { fontSize: 56, marginBottom: 20 },
-  title:          { fontSize: 18, fontWeight: '700', color: COLORS.text?.primary || '#333333', textAlign: 'center', marginBottom: 10, lineHeight: 26 },
-  subtitle:       { fontSize: 14, color: COLORS.text?.secondary || '#757575', marginBottom: 32 },
-  upgradeBtn:     { backgroundColor: COLORS.primary || '#FF8370', paddingHorizontal: 36, paddingVertical: 14, borderRadius: 28, width: '100%', alignItems: 'center', marginBottom: 16 },
-  upgradeBtnText: { color: '#FFFFFF', fontWeight: '700', fontSize: 15 },
+  title:          { fontSize: 28, fontWeight: '200', letterSpacing: 2, color: COLORS.text?.primary || '#333333', textAlign: 'center', marginBottom: 10, lineHeight: 34 },
+  subtitle:       { fontSize: 14, color: COLORS.text?.secondary || '#757575', marginBottom: 32, textAlign: 'center' },
+  upgradeBtn:     { backgroundColor: COLORS.primary || '#FF8370', paddingHorizontal: 36, paddingVertical: 14, width: '100%', alignItems: 'center', marginBottom: 16 },
+  upgradeBtnText: { color: '#FFFFFF', fontWeight: '800', fontSize: 9, letterSpacing: 2.5, textTransform: 'uppercase' },
   remindBtn:      { paddingVertical: 8 },
   remindText:     { color: COLORS.deepTeal || '#006D77', fontSize: 13 },
 });

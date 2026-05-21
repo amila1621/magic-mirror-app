@@ -35,26 +35,23 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     gap: 6,
     backgroundColor: COLORS.primaryPale,
-    borderRadius: 12,
     paddingHorizontal: 12,
     paddingVertical: 6,
-    borderWidth: 1,
+    borderWidth: StyleSheet.hairlineWidth,
     borderColor: COLORS.primary,
   },
-  levelName: { fontSize: 13, fontWeight: '600', color: COLORS.primary },
+  levelName: { fontSize: 9, fontWeight: '800', letterSpacing: 2, color: COLORS.primary, textTransform: 'uppercase' },
   progressContainer: { width: 160, gap: 4 },
   progressBar: {
-    height: 4,
+    height: 2,
     backgroundColor: COLORS.lightGray,
-    borderRadius: 2,
     overflow: 'hidden',
   },
   progressFill: {
     height: '100%',
-    borderRadius: 2,
     backgroundColor: COLORS.primary,
   },
-  progressText: { fontSize: 11, color: COLORS.text.secondary, textAlign: 'center' },
+  progressText: { fontSize: 8, fontWeight: '700', letterSpacing: 1, color: COLORS.text.secondary, textAlign: 'center', textTransform: 'uppercase' },
 });
 
 export default StyleLevelBadge;

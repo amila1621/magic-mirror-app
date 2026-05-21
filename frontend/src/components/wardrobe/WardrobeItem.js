@@ -223,14 +223,10 @@ const styles = StyleSheet.create({
   // Grid card
   gridCard: {
     margin: 4,
-    borderRadius: 12,
     backgroundColor: COLORS.white,
     overflow: 'hidden',
-    shadowColor: '#000',
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.10,
-    shadowRadius: 6,
-    elevation: 3,
+    borderWidth: StyleSheet.hairlineWidth,
+    borderColor: 'rgba(0,0,0,0.08)',
   },
   gridColorBlock: {
     height: 100,
@@ -252,7 +248,6 @@ const styles = StyleSheet.create({
   iconBtn: {
     width: 24,
     height: 24,
-    borderRadius: 12,
     backgroundColor: 'rgba(0,0,0,0.22)',
     alignItems: 'center',
     justifyContent: 'center',
@@ -266,14 +261,10 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     backgroundColor: COLORS.white,
-    borderRadius: 14,
     marginVertical: 5,
     overflow: 'hidden',
-    shadowColor: '#000',
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.09,
-    shadowRadius: 6,
-    elevation: 3,
+    borderWidth: StyleSheet.hairlineWidth,
+    borderColor: 'rgba(0,0,0,0.08)',
   },
   listColorBlock: {
     width: 80,
@@ -321,9 +312,8 @@ const styles = StyleSheet.create({
   colorDot: {
     width: 8,
     height: 8,
-    borderRadius: 4,
     marginRight: 4,
-    borderWidth: 1,
+    borderWidth: StyleSheet.hairlineWidth,
     borderColor: 'rgba(0,0,0,0.1)',
   },
   colorLabel: {
@@ -350,7 +340,6 @@ const styles = StyleSheet.create({
     backgroundColor: COLORS.primary + '22',
     paddingHorizontal: 6,
     paddingVertical: 2,
-    borderRadius: 8,
   },
   tagAlt: {
     backgroundColor: COLORS.lightGray,

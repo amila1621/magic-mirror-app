@@ -14,11 +14,12 @@ const MISSION_ICONS = {
 const WardrobeMissionCard = ({ onNavigateToWardrobe }) => {
   const [mission, setMission] = useState(null);
   const [loading, setLoading] = useState(true);
+  const [error, setError] = useState(false);
 
   useEffect(() => {
     wardrobeApi.getWardrobeMission()
       .then(res => setMission(res.data))
-      .catch(() => {})
+      .catch(() => setError(true))
       .finally(() => setLoading(false));
   }, []);
 
@@ -30,7 +31,7 @@ const WardrobeMissionCard = ({ onNavigateToWardrobe }) => {
     );
   }
 
-  if (!mission) return null;
+  if (error || !mission) return null;
 
   const progressPercent = mission.target > 0
     ? Math.min(100, Math.round((mission.progress / mission.target) * 100))
@@ -80,21 +81,14 @@ const WardrobeMissionCard = ({ onNavigateToWardrobe }) => {
 const styles = StyleSheet.create({
   card: {
     backgroundColor: COLORS.white,
-    borderRadius: 12,
     padding: 16,
     marginHorizontal: 16,
     marginVertical: 8,
-    shadowColor: '#000',
-    shadowOffset: { width: 0, height: 1 },
-    shadowOpacity: 0.06,
-    shadowRadius: 8,
-    elevation: 2,
-    borderWidth: 1,
+    borderWidth: StyleSheet.hairlineWidth,
     borderColor: COLORS.border || 'rgba(184, 126, 168, 0.15)',
   },
   loadingCard: {
     backgroundColor: COLORS.white,
-    borderRadius: 12,
     padding: 20,
     marginHorizontal: 16,
     marginVertical: 8,
@@ -104,20 +98,20 @@ const styles = StyleSheet.create({
   iconWrap: {
     width: 38,
     height: 38,
-    borderRadius: 10,
     backgroundColor: COLORS.primaryPale,
     alignItems: 'center',
     justifyContent: 'center',
   },
   headerText: { flex: 1 },
   label: {
-    fontSize: 10,
-    fontWeight: '700',
+    fontSize: 9,
+    fontWeight: '800',
     color: COLORS.muted || COLORS.text.secondary,
-    letterSpacing: 0.8,
+    letterSpacing: 2,
+    textTransform: 'uppercase',
     marginBottom: 3,
   },
-  title: { fontSize: 15, fontWeight: '700', color: COLORS.text.primary },
+  title: { fontSize: 15, fontWeight: '200', letterSpacing: 0.5, color: COLORS.text.primary },
   description: {
     fontSize: 13,
     color: COLORS.text.secondary,
@@ -126,15 +120,13 @@ const styles = StyleSheet.create({
   },
   progressSection: { gap: 6, marginBottom: 14 },
   progressBar: {
-    height: 6,
+    height: 2,
     backgroundColor: COLORS.lightGray,
-    borderRadius: 3,
     overflow: 'hidden',
   },
   progressFill: {
     height: '100%',
     backgroundColor: COLORS.primary,
-    borderRadius: 3,
   },
   progressText: {
     fontSize: 12,
@@ -146,18 +138,17 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     gap: 6,
     backgroundColor: COLORS.primaryPale,
-    borderRadius: 8,
     paddingHorizontal: 12,
     paddingVertical: 8,
   },
-  completedText: { fontSize: 13, color: COLORS.primary, fontWeight: '600', flex: 1 },
+  completedText: { fontSize: 13, color: COLORS.primary, fontWeight: '400', flex: 1 },
   actionButton: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: 4,
     alignSelf: 'flex-start',
   },
-  actionButtonText: { fontSize: 13, color: COLORS.primary, fontWeight: '600' },
+  actionButtonText: { fontSize: 9, fontWeight: '800', letterSpacing: 2, textTransform: 'uppercase', color: COLORS.primary },
 });
 
 export default WardrobeMissionCard;

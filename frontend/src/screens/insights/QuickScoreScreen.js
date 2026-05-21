@@ -30,6 +30,12 @@ import { MaterialCommunityIcons } from '@expo/vector-icons';
 import { sanitizeError } from '../../utils/errorUtils';
 import ThinkIcon from '../../components/icons/ThinkIcon';
 import fashionTipsApi from '../../api/fashionTipsApi';
+import { useTheme } from '../../utils/ThemeContext';
+import { makeEditorialStyles } from '../../design-system/editorial';
+import AsyncStorage from '@react-native-async-storage/async-storage';
+import PushPermissionModal from '../../components/PushPermissionModal';
+import notificationService from '../../services/notificationService';
+import userApi from '../../api/userApi';
 
 const FALLBACK_MESSAGES = [
   'Analyzing your outfit...',
@@ -41,6 +47,8 @@ const FALLBACK_MESSAGES = [
 
 const QuickScoreScreen = ({ navigation, route }) => {
   const { t } = useTranslation();
+  const { theme, isDarkMode } = useTheme();
+  const E = makeEditorialStyles(theme, isDarkMode);
   const { imageUri } = route.params || {};
   const { user } = useAuthStore();
   const isPremium = user?.is_premium || false;
@@ -53,6 +61,7 @@ const QuickScoreScreen = ({ navigation, route }) => {
   const [saving, setSaving]                 = useState(false);
   const [tips, setTips] = useState([]);
   const [tipsReady, setTipsReady] = useState(false);
+  const [showPushPrompt, setShowPushPrompt] = useState(false);
   const abortRef = useRef(null);
   const tipsAbortRef = useRef(null);
   const pulseAnim = useRef(new Animated.Value(1)).current;
@@ -163,6 +172,10 @@ const QuickScoreScreen = ({ navigation, route }) => {
       const ts = Date.now();
       const res = await multiAIAnalysisApi.quickScore(imageUri, { signal: controller.signal });
       setResult(res?.data || res);
+      // Show push permission prompt once after first successful analysis
+      AsyncStorage.getItem('push_prompt_shown').then(shown => {
+        if (!shown) setShowPushPrompt(true);
+      }).catch(() => {});
       // Save image locally so Top Rated card can show it
       try {
         const dir = `${FileSystem.documentDirectory}wardrobe/`;
@@ -229,19 +242,27 @@ const QuickScoreScreen = ({ navigation, route }) => {
   // ─── Loading ───────────────────────────────────────────────────────────────
   if (loading) {
     return (
-      <SafeAreaView style={styles.centered}>
+      <SafeAreaView style={[styles.centered, { backgroundColor: theme.background }]}>
         <Animated.View style={{ transform: [{ scale: pulseAnim }] }}>
           <ThinkIcon size={90} />
         </Animated.View>
         {tipsReady && (
-          <Animated.Text style={[styles.tipText, { opacity: fadeAnim }]}>
+          <Animated.Text style={[styles.tipText, { opacity: fadeAnim, color: theme.text.primary }]}>
             {displayMessages[msgIndex]}
           </Animated.Text>
         )}
-        <Text style={styles.loadingText}>{t('analysis.quickScore.scoring')}</Text>
-        <TouchableOpacity style={styles.cancelButton} onPress={handleCancel}>
-          <MaterialCommunityIcons name="close" size={20} color={COLORS.text?.secondary || '#757575'} />
-          <Text style={styles.cancelText}>{t('analysis.quickScore.cancel')}</Text>
+        <Text style={[styles.loadingText, { color: theme.text.secondary }]}>
+          {t('analysis.quickScore.scoring')}
+        </Text>
+        <TouchableOpacity style={[styles.cancelButton, {
+          backgroundColor: theme.surface,
+          borderWidth: StyleSheet.hairlineWidth,
+          borderColor: isDarkMode ? 'rgba(255,255,255,0.12)' : 'rgba(0,0,0,0.10)',
+        }]} onPress={handleCancel}>
+          <MaterialCommunityIcons name="close" size={20} color={theme.text.secondary} />
+          <Text style={[styles.cancelText, { color: theme.text.secondary }]}>
+            {t('analysis.quickScore.cancel').toUpperCase()}
+          </Text>
         </TouchableOpacity>
       </SafeAreaView>
     );
@@ -271,34 +292,46 @@ const QuickScoreScreen = ({ navigation, route }) => {
   const upgradePrompt = data?.upgrade_prompt || {};
   const detailedQuota = quotaInfo?.quotas?.detailed_analysis;
 
+  const hairlineColor = isDarkMode ? 'rgba(255,255,255,0.12)' : 'rgba(0,0,0,0.10)';
+
   return (
     <ErrorBoundary>
-      <SafeAreaView style={styles.container}>
+      <SafeAreaView style={[styles.container, { backgroundColor: theme.background }]}>
         <AppHeader title={t('analysis.quickScore.title')} onBackPress={() => navigation.goBack()} />
 
         <ScrollView contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
 
           {error && (
-            <View style={styles.errorContainer}>
+            <View style={[styles.errorContainer, {
+              borderWidth: StyleSheet.hairlineWidth,
+              borderColor: '#FF3B30',
+              backgroundColor: 'rgba(255,59,48,0.06)',
+            }]}>
               <Text style={styles.error}>{error}</Text>
-              <TouchableOpacity style={styles.retryButton} onPress={runQuickScore}>
-                <Text style={styles.retryButtonText}>{t('common.retry')}</Text>
+              <TouchableOpacity style={[styles.retryButton, { borderWidth: 1, borderColor: theme.text.primary }]} onPress={runQuickScore}>
+                <Text style={[styles.retryButtonText, { color: theme.text.primary }]}>
+                  {t('common.retry').toUpperCase()}
+                </Text>
               </TouchableOpacity>
             </View>
           )}
 
           {/* ── Photo thumbnail ── */}
           {imageUri && (
-            <View style={styles.thumbnailCard}>
+            <View style={[styles.thumbnailCard, {
+              borderWidth: StyleSheet.hairlineWidth,
+              borderColor: hairlineColor,
+              backgroundColor: theme.surface,
+            }]}>
               <Image source={{ uri: imageUri }} style={styles.thumbnail} resizeMode="cover" />
               {result && (
                 <TouchableOpacity
-                  style={[styles.saveBtn, saving && styles.saveBtnDisabled]}
+                  style={[styles.saveBtn, { backgroundColor: theme.primary }, saving && styles.saveBtnDisabled]}
                   onPress={handleSaveToLookbook}
                   disabled={saving}
                 >
-                  <Text style={styles.saveBtnText}>
-                    {saving ? t('common.saving') : t('analysis.quickScore.saveToLookbook')}
+                  <Text style={[styles.saveBtnText, { color: theme.white }]}>
+                    {(saving ? t('common.saving') : t('analysis.quickScore.saveToLookbook')).toUpperCase()}
                   </Text>
                 </TouchableOpacity>
               )}
@@ -308,22 +341,28 @@ const QuickScoreScreen = ({ navigation, route }) => {
           {result && (
             <>
               {/* ── Overall Score ── */}
-              <View style={styles.card}>
-                <Text style={styles.cardTitle}>{t('analysis.quickScore.overallScore')}</Text>
+              <View style={[styles.card, {
+                backgroundColor: theme.surface,
+                borderWidth: StyleSheet.hairlineWidth,
+                borderColor: hairlineColor,
+              }]}>
+                <Text style={[styles.cardTitle, { color: theme.text.secondary }]}>
+                  {t('analysis.quickScore.overallScore').toUpperCase()}
+                </Text>
                 <View style={styles.overallRow}>
-                  <Text style={styles.overallScore}>
+                  <Text style={[styles.overallScore, { color: theme.text.primary }]}>
                     {Number(overall.value || 0).toFixed(1)}
-                    <Text style={styles.overallMax}> {t('analysis.quickScore.outOf10')}</Text>
+                    <Text style={[styles.overallMax, { color: theme.text.secondary }]}> {t('analysis.quickScore.outOf10')}</Text>
                   </Text>
                   {overall.percentile != null && (
-                    <Text style={styles.percentile}>
+                    <Text style={[styles.percentile, { color: theme.text.secondary }]}>
                       {t('analysis.quickScore.betterThan', { percentile: overall.percentile })}
                     </Text>
                   )}
                 </View>
                 <ScoreProgressBar
                   score={overall.value || 0}
-                  color={COLORS.primary}
+                  color={theme.primary}
                   animated
                   showValue={false}
                 />
@@ -331,8 +370,14 @@ const QuickScoreScreen = ({ navigation, route }) => {
 
               {/* ── Score Breakdown ── */}
               {(scores.color_harmony || scores.style_cohesion || scores.fit_proportion) && (
-                <View style={styles.card}>
-                  <Text style={styles.cardTitle}>{t('analysis.quickScore.breakdown')}</Text>
+                <View style={[styles.card, {
+                  backgroundColor: theme.surface,
+                  borderWidth: StyleSheet.hairlineWidth,
+                  borderColor: hairlineColor,
+                }]}>
+                  <Text style={[styles.cardTitle, { color: theme.text.secondary }]}>
+                    {t('analysis.quickScore.breakdown').toUpperCase()}
+                  </Text>
                   <ScoreProgressBar
                     label={t('analysis.quickScore.colorHarmony')}
                     score={scores.color_harmony?.value || 0}
@@ -348,7 +393,7 @@ const QuickScoreScreen = ({ navigation, route }) => {
                   <ScoreProgressBar
                     label={t('analysis.quickScore.fitProportion')}
                     score={scores.fit_proportion?.value || 0}
-                    color={COLORS.accent}
+                    color={theme.primary}
                     animated
                   />
                 </View>
@@ -356,8 +401,14 @@ const QuickScoreScreen = ({ navigation, route }) => {
 
               {/* ── Detected Items ── */}
               {items.length > 0 && (
-                <View style={styles.card}>
-                  <Text style={styles.cardTitle}>{t('analysis.quickScore.detectedItems', { count: items.length })}</Text>
+                <View style={[styles.card, {
+                  backgroundColor: theme.surface,
+                  borderWidth: StyleSheet.hairlineWidth,
+                  borderColor: hairlineColor,
+                }]}>
+                  <Text style={[styles.cardTitle, { color: theme.text.secondary }]}>
+                    {t('analysis.quickScore.detectedItems', { count: items.length }).toUpperCase()}
+                  </Text>
                   {items.map((item, i) => (
                     <DetectedItemBadge
                       key={i}
@@ -372,12 +423,18 @@ const QuickScoreScreen = ({ navigation, route }) => {
 
               {/* ── Quick Tips ── */}
               {insights.length > 0 && (
-                <View style={styles.card}>
-                  <Text style={styles.cardTitle}>{t('analysis.quickScore.quickTips')}</Text>
+                <View style={[styles.card, {
+                  backgroundColor: theme.surface,
+                  borderWidth: StyleSheet.hairlineWidth,
+                  borderColor: hairlineColor,
+                }]}>
+                  <Text style={[styles.cardTitle, { color: theme.text.secondary }]}>
+                    {t('analysis.quickScore.quickTips').toUpperCase()}
+                  </Text>
                   {insights.map((tip, i) => (
                     <View key={i} style={styles.tipRow}>
-                      <Text style={styles.tipBullet}>•</Text>
-                      <Text style={styles.QuicktipText}>{tip}</Text>
+                      <Text style={[styles.tipBullet, { color: theme.primary }]}>•</Text>
+                      <Text style={[E.bodySmall, { color: theme.text.primary }]}>{tip}</Text>
                     </View>
                   ))}
                 </View>
@@ -406,42 +463,45 @@ const QuickScoreScreen = ({ navigation, route }) => {
           )}
         </ScrollView>
       </SafeAreaView>
+      <PushPermissionModal
+        visible={showPushPrompt}
+        onEnable={() => handleEnablePushNotifications(setShowPushPrompt)}
+        onDismiss={() => handleDismissPushPrompt(setShowPushPrompt)}
+      />
     </ErrorBoundary>
   );
 };
 
 const styles = StyleSheet.create({
-  container:    { flex: 1, backgroundColor: COLORS.background || '#FFFFFF' },
-  centered:     { flex: 1, justifyContent: 'center', alignItems: 'center', backgroundColor: COLORS.background || '#FFFFFF' },
+  container:    { flex: 1 },
+  centered:     { flex: 1, justifyContent: 'center', alignItems: 'center' },
   content:      { padding: 16, paddingBottom: 40 },
-  loadingText:  { marginTop: 14, fontSize: 15, color: COLORS.text?.secondary || '#757575' },
-  errorContainer: { alignItems: 'center', marginVertical: 16 },
-  error:        { color: COLORS.error || '#C64B8C', textAlign: 'center', fontSize: 14, marginBottom: 12 },
-  retryButton:  { backgroundColor: COLORS.primary || '#FF8370', paddingHorizontal: 24, paddingVertical: 10, borderRadius: 20 },
-  retryButtonText: { color: '#FFFFFF', fontWeight: '600', fontSize: 14 },
-  card:         { backgroundColor: '#FFFFFF', borderRadius: 16, padding: 18, marginBottom: 12, shadowColor: '#000', shadowOpacity: 0.06, shadowRadius: 8, shadowOffset: { width: 0, height: 2 }, elevation: 2 },
-  cardTitle:    { fontSize: 15, fontWeight: '700', color: COLORS.text?.primary || '#333333', marginBottom: 14 },
+  loadingText:  { marginTop: 14, fontSize: 9, fontWeight: '700', letterSpacing: 2, textAlign: 'center' },
+  errorContainer: { alignItems: 'center', marginVertical: 16, padding: 16 },
+  error:        { color: '#FF3B30', textAlign: 'center', fontSize: 13, marginBottom: 12, letterSpacing: 0.3 },
+  retryButton:  { paddingHorizontal: 24, paddingVertical: 12, alignItems: 'center', justifyContent: 'center' },
+  retryButtonText: { fontWeight: '800', fontSize: 9, letterSpacing: 2.5 },
+  card:         { padding: 18, marginBottom: 2 },
+  cardTitle:    { fontSize: 9, fontWeight: '800', letterSpacing: 2.5, marginBottom: 14 },
   overallRow:   { alignItems: 'center', marginBottom: 14 },
-  overallScore: { fontSize: 48, fontWeight: '800', color: COLORS.primary || '#FF8370' },
-  overallMax:   { fontSize: 22, fontWeight: '400', color: COLORS.text?.secondary || '#757575' },
-  percentile:   { fontSize: 13, color: COLORS.text?.secondary || '#757575', marginTop: 4 },
+  overallScore: { fontSize: 64, fontWeight: '200', letterSpacing: -2, lineHeight: 68 },
+  overallMax:   { fontSize: 18, fontWeight: '300', letterSpacing: 1 },
+  percentile:   { fontSize: 11, letterSpacing: 1, marginTop: 4 },
   tipRow:       { flexDirection: 'row', marginBottom: 6 },
-  tipBullet:    { fontSize: 14, color: COLORS.primary || '#FF8370', marginRight: 8, marginTop: 1 },
+  tipBullet:    { fontSize: 14, marginRight: 8, marginTop: 1 },
   tipText: {
-    fontSize: 18,
-    fontWeight: '600',
-    color: COLORS.text?.primary || '#333333',
+    fontSize: 16,
+    fontWeight: '300',
+    letterSpacing: 1,
     textAlign: 'center',
     marginTop: 28,
     marginBottom: 10,
     paddingHorizontal: 32,
   },
   QuicktipText: {
-    fontSize: 14,
-    fontWeight: '400',
-    color: COLORS.text?.primary,
     textAlign: 'left',
-   
+    lineHeight: 20,
+    flex: 1,
   },
   cancelButton: {
     flexDirection: 'row',
@@ -450,23 +510,33 @@ const styles = StyleSheet.create({
     paddingVertical: 14,
     paddingHorizontal: 24,
     marginTop: 32,
-    borderRadius: 12,
-    backgroundColor: COLORS.surface || '#FFFFFF',
-    borderWidth: 1,
-    borderColor: COLORS.border || '#F0E8F0',
   },
   cancelText: {
-    fontSize: 15,
-    fontWeight: '500',
-    color: COLORS.text?.secondary || '#757575',
+    fontSize: 9,
+    fontWeight: '800',
+    letterSpacing: 2.5,
     marginLeft: 8,
   },
   quotaBar:     { marginVertical: 4 },
-  thumbnailCard:   { backgroundColor: '#FFFFFF', borderRadius: 16, overflow: 'hidden', marginBottom: 12, shadowColor: '#000', shadowOpacity: 0.06, shadowRadius: 8, shadowOffset: { width: 0, height: 2 }, elevation: 2 },
+  thumbnailCard:   { overflow: 'hidden', marginBottom: 2 },
   thumbnail:       { width: '100%', height: 220 },
-  saveBtn:         { margin: 12, backgroundColor: COLORS.deepTeal || '#006D77', borderRadius: 10, paddingVertical: 12, alignItems: 'center' },
-  saveBtnDisabled: { opacity: 0.6 },
-  saveBtnText:     { color: '#FFFFFF', fontWeight: '600', fontSize: 15 },
+  saveBtn:         { margin: 12, paddingVertical: 14, alignItems: 'center', justifyContent: 'center' },
+  saveBtnDisabled: { opacity: 0.5 },
+  saveBtnText:     { fontWeight: '800', fontSize: 9, letterSpacing: 2.5 },
 });
+
+async function handleEnablePushNotifications(setShowPushPrompt) {
+  setShowPushPrompt(false);
+  await AsyncStorage.setItem('push_prompt_shown', 'true').catch(() => {});
+  try {
+    const token = await notificationService.registerForPushNotificationsAsync();
+    if (token) await userApi.updatePushToken(token);
+  } catch (_) {}
+}
+
+async function handleDismissPushPrompt(setShowPushPrompt) {
+  setShowPushPrompt(false);
+  await AsyncStorage.setItem('push_prompt_shown', 'true').catch(() => {});
+}
 
 export default QuickScoreScreen;

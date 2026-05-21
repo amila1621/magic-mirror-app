@@ -256,7 +256,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     paddingHorizontal: 16,
     paddingVertical: 12,
-    borderBottomWidth: 1,
+    borderBottomWidth: StyleSheet.hairlineWidth,
     borderBottomColor: COLORS.lightGray,
     backgroundColor: COLORS.white,
   },
@@ -271,8 +271,9 @@ const styles = StyleSheet.create({
     gap: 8,
   },
   headerTitle: {
-    fontSize: 18,
-    fontWeight: '600',
+    fontSize: 15,
+    fontWeight: '200',
+    letterSpacing: 1,
     color: COLORS.text.primary,
   },
   headerSpacer: {
@@ -298,16 +299,13 @@ const styles = StyleSheet.create({
   messageBubble: {
     maxWidth: '80%',
     padding: 12,
-    borderRadius: 18,
   },
   userMessageBubble: {
     backgroundColor: COLORS.primary,
-    borderBottomRightRadius: 4,
   },
   aiMessageBubble: {
     backgroundColor: COLORS.white,
-    borderBottomLeftRadius: 4,
-    borderWidth: 1,
+    borderWidth: StyleSheet.hairlineWidth,
     borderColor: COLORS.lightGray,
   },
   messageText: {
@@ -341,13 +339,15 @@ const styles = StyleSheet.create({
   quickSuggestionsContainer: {
     paddingHorizontal: 16,
     paddingVertical: 12,
-    borderTopWidth: 1,
+    borderTopWidth: StyleSheet.hairlineWidth,
     borderTopColor: COLORS.lightGray,
     backgroundColor: COLORS.white,
   },
   quickSuggestionsTitle: {
-    fontSize: 14,
-    fontWeight: '600',
+    fontSize: 9,
+    fontWeight: '800',
+    letterSpacing: 2,
+    textTransform: 'uppercase',
     color: COLORS.text.secondary,
     marginBottom: 8,
   },
@@ -355,9 +355,8 @@ const styles = StyleSheet.create({
     backgroundColor: COLORS.background,
     paddingHorizontal: 12,
     paddingVertical: 8,
-    borderRadius: 16,
     marginRight: 8,
-    borderWidth: 1,
+    borderWidth: StyleSheet.hairlineWidth,
     borderColor: COLORS.lightGray,
   },
   quickSuggestionText: {
@@ -367,17 +366,16 @@ const styles = StyleSheet.create({
   inputContainer: {
     padding: 16,
     backgroundColor: COLORS.white,
-    borderTopWidth: 1,
+    borderTopWidth: StyleSheet.hairlineWidth,
     borderTopColor: COLORS.lightGray,
   },
   inputWrapper: {
     flexDirection: 'row',
     alignItems: 'flex-end',
     backgroundColor: COLORS.background,
-    borderRadius: 24,
     paddingHorizontal: 16,
     paddingVertical: 8,
-    borderWidth: 1,
+    borderWidth: StyleSheet.hairlineWidth,
     borderColor: COLORS.lightGray,
   },
   textInput: {
@@ -392,7 +390,6 @@ const styles = StyleSheet.create({
     backgroundColor: COLORS.primary,
     width: 36,
     height: 36,
-    borderRadius: 18,
     justifyContent: 'center',
     alignItems: 'center',
   },

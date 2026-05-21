@@ -66,7 +66,7 @@ const styles = StyleSheet.create({
     paddingVertical: 18,
   },
   noteItemDivider: {
-    borderBottomWidth: 1,
+    borderBottomWidth: StyleSheet.hairlineWidth,
     borderBottomColor: COLORS.border || '#F0E8F0',
   },
   noteItemHighlight: {
@@ -107,7 +107,7 @@ const styles = StyleSheet.create({
   showMore: {
     paddingVertical: 14,
     alignItems: 'flex-start',
-    borderTopWidth: 1,
+    borderTopWidth: StyleSheet.hairlineWidth,
     borderTopColor: COLORS.border || '#F0E8F0',
   },
   showMoreText: {

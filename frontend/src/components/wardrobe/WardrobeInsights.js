@@ -223,19 +223,17 @@ const styles = StyleSheet.create({
   },
   card: {
     backgroundColor: '#FFFFFF',
-    borderRadius: 16,
     padding: 16,
     marginBottom: 10,
-    shadowColor: '#000',
-    shadowOpacity: 0.06,
-    shadowRadius: 8,
-    shadowOffset: { width: 0, height: 2 },
-    elevation: 2,
+    borderWidth: StyleSheet.hairlineWidth,
+    borderColor: '#F0F0F0',
   },
   cardTitle: {
-    fontSize: 14,
-    fontWeight: '700',
-    color: COLORS.text?.primary || '#333333',
+    fontSize: 9,
+    fontWeight: '800',
+    letterSpacing: 2.5,
+    textTransform: 'uppercase',
+    color: COLORS.text?.secondary || '#757575',
     marginBottom: 14,
   },
 
@@ -249,14 +247,13 @@ const styles = StyleSheet.create({
   comboBox: {
     alignItems: 'center',
     backgroundColor: '#F8F8F8',
-    borderRadius: 10,
     paddingHorizontal: 10,
     paddingVertical: 8,
     minWidth: 52,
   },
   comboNum: {
     fontSize: 22,
-    fontWeight: '800',
+    fontWeight: '200',
     color: COLORS.text?.primary || '#333333',
   },
   comboLabel: {
@@ -294,8 +291,7 @@ const styles = StyleSheet.create({
   swatch: {
     width: 36,
     height: 36,
-    borderRadius: 18,
-    borderWidth: 2,
+    borderWidth: StyleSheet.hairlineWidth,
     borderColor: '#F0F0F0',
   },
   swatchLabel: {
@@ -373,14 +369,12 @@ const styles = StyleSheet.create({
   },
   seasonTrack: {
     flex: 1,
-    height: 8,
+    height: 2,
     backgroundColor: '#F0F0F0',
-    borderRadius: 4,
     overflow: 'hidden',
   },
   seasonFill: {
     height: '100%',
-    borderRadius: 4,
   },
   seasonCount: {
     fontSize: 12,

@@ -4,7 +4,6 @@ import {
   Text,
   StyleSheet,
   ScrollView,
-  TouchableOpacity,
   SafeAreaView,
 } from 'react-native';
 import { useTranslation } from 'react-i18next';
@@ -211,8 +210,9 @@ const styles = StyleSheet.create({
     textAlign: 'center',
   },
   lastUpdated: {
-    fontSize: 14,
+    fontSize: 11,
     color: COLORS.text.secondary,
+    letterSpacing: 0.5,
     textAlign: 'left',
     marginBottom: 24,
   },
@@ -220,30 +220,32 @@ const styles = StyleSheet.create({
     marginBottom: 24,
   },
   heading: {
-    fontSize: 18,
-    fontWeight: '600',
+    fontSize: 9,
+    fontWeight: '800',
+    letterSpacing: 2.5,
     color: COLORS.text.primary,
     marginBottom: 12,
   },
   paragraph: {
-    fontSize: 16,
-    lineHeight: 24,
+    fontSize: 14,
+    lineHeight: 22,
     color: COLORS.text.primary,
     marginBottom: 12,
   },
   bulletPoint: {
-    fontSize: 16,
-    lineHeight: 24,
+    fontSize: 14,
+    lineHeight: 22,
     color: COLORS.text.primary,
     marginBottom: 8,
     marginLeft: 16,
   },
   contactInfo: {
-    fontSize: 16,
-    lineHeight: 24,
+    fontSize: 14,
+    lineHeight: 22,
     color: COLORS.primary,
     marginBottom: 8,
     fontWeight: '500',
+    letterSpacing: 0.3,
   },
 });
 

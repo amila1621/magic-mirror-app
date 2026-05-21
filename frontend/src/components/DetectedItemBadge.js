@@ -65,7 +65,7 @@ const styles = StyleSheet.create({
   icon:       { marginRight: 10 },
   label:      { flex: 1, fontSize: 14, color: COLORS.text?.primary || '#333333' },
   colorRow:   { flexDirection: 'row', alignItems: 'center', marginLeft: 8 },
-  swatch:     { width: 12, height: 12, borderRadius: 6, marginRight: 5, borderWidth: 1, borderColor: 'rgba(0,0,0,0.12)' },
+  swatch:     { width: 12, height: 12, marginRight: 5, borderWidth: StyleSheet.hairlineWidth, borderColor: 'rgba(0,0,0,0.12)' },
   colorText:  { fontSize: 12, color: COLORS.text?.secondary || '#757575', maxWidth: 80 },
   confidence: { fontSize: 12, color: COLORS.text?.secondary || '#757575', marginLeft: 8 },
 });

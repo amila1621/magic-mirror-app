@@ -460,26 +460,18 @@ const styles = StyleSheet.create({
   // Card shell
   scoreCard: {
     backgroundColor: COLORS.white,
-    borderRadius: 16,
     padding: 16,
     minHeight: CARD_H,
-    shadowColor: '#000',
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.08,
-    shadowRadius: 6,
-    elevation: 3,
+    borderWidth: StyleSheet.hairlineWidth,
+    borderColor: '#F0F0F0',
   },
   card: {
     flex: 1,
     minHeight: CARD_H,
     backgroundColor: COLORS.white,
-    borderRadius: 16,
     padding: 16,
-    shadowColor: '#000',
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.08,
-    shadowRadius: 6,
-    elevation: 3,
+    borderWidth: StyleSheet.hairlineWidth,
+    borderColor: '#F0F0F0',
   },
   cardHeader: {
     flexDirection: 'row',
@@ -493,9 +485,11 @@ const styles = StyleSheet.create({
     gap: 6,
   },
   cardTitle: {
-    fontSize: 13,
-    fontWeight: '600',
-    color: COLORS.text.primary,
+    fontSize: 9,
+    fontWeight: '800',
+    letterSpacing: 2,
+    textTransform: 'uppercase',
+    color: COLORS.text.secondary,
   },
   trendBadge: {
     flexDirection: 'row',
@@ -503,7 +497,6 @@ const styles = StyleSheet.create({
     gap: 3,
     paddingHorizontal: 8,
     paddingVertical: 4,
-    borderRadius: 10,
   },
   trendText: {
     fontSize: 12,
@@ -567,7 +560,6 @@ const styles = StyleSheet.create({
   legendDot: {
     width: 7,
     height: 7,
-    borderRadius: 3.5,
   },
   legendText: {
     fontSize: 11,
@@ -592,15 +584,13 @@ const styles = StyleSheet.create({
   },
   wornTrack: {
     flex: 1,
-    height: 7,
+    height: 2,
     backgroundColor: COLORS.lightGray,
-    borderRadius: 4,
     overflow: 'hidden',
   },
   wornFill: {
     height: '100%',
     backgroundColor: COLORS.primary,
-    borderRadius: 4,
   },
   wornCount: {
     width: 20,
@@ -622,8 +612,7 @@ const styles = StyleSheet.create({
   outfitThumb: {
     width: 44,
     height: 44,
-    borderRadius: 10,
-    borderWidth: 2,
+    borderWidth: StyleSheet.hairlineWidth,
     overflow: 'hidden',
     backgroundColor: COLORS.lightGray,
     alignItems: 'center',
@@ -642,12 +631,12 @@ const styles = StyleSheet.create({
   rankBadge: {
     paddingHorizontal: 6,
     paddingVertical: 3,
-    borderRadius: 6,
     alignItems: 'center',
   },
   rankText: {
-    fontSize: 11,
-    fontWeight: '700',
+    fontSize: 9,
+    fontWeight: '800',
+    letterSpacing: 1,
   },
   topRatedDate: {
     fontSize: 10,
@@ -656,19 +645,16 @@ const styles = StyleSheet.create({
   },
   topRatedTrack: {
     flex: 1,
-    height: 7,
+    height: 2,
     backgroundColor: COLORS.lightGray,
-    borderRadius: 4,
     overflow: 'hidden',
   },
   topRatedFill: {
     height: '100%',
-    borderRadius: 4,
   },
   scorePill: {
     paddingHorizontal: 8,
     paddingVertical: 3,
-    borderRadius: 8,
   },
   scorePillText: {
     fontSize: 11,

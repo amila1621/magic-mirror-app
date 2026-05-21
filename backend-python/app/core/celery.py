@@ -63,6 +63,10 @@ celery_app.conf.beat_schedule = {
         "task": "push_tasks.send_weekly_style_summary",
         "schedule": crontab(hour=9, minute=0, day_of_week=0),
     },
+    "send-activation-reminders": {
+        "task": "email_tasks.send_activation_reminders_batch",
+        "schedule": crontab(hour=10, minute=0),  # 10:00 UTC daily
+    },
 }
 
 if __name__ == "__main__":

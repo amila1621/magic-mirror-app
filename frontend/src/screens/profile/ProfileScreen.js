@@ -25,12 +25,10 @@ import useQuotaStore, { FEATURE_TYPES } from '../../store/zustand/quotaStore';
 import { authApi, userApi } from '../../api';
 import subscriptionApi from '../../api/subscriptionApi';
 import notificationService from '../../services/notificationService';
-import {
-  LogoutIcon,
-} from '../../utils/MaterialIcons';
 import { AppHeader } from '../../components';
 import LanguagePicker from '../../components/LanguagePicker';
-import StyleLevelBadge from '../../components/common/StyleLevelBadge';
+import { getLevelFromScore, getProgressToNextLevel, STYLE_LEVELS } from '../../utils/styleLevel';
+import { makeEditorialStyles } from '../../design-system/editorial';
 
 // better-icons suggestions (mdi collection) mapped to MaterialCommunityIcons
 const FEATURE_ICONS = {
@@ -456,230 +454,192 @@ const ProfileScreen = () => {
     );
   };
 
-  // Dynamic styles based on current theme
-  const dynamicStyles = StyleSheet.create({
-    container: {
-      flex: 1,
-      backgroundColor: theme.background,
-    },
-    content: {
-      padding: 20,
-    },
-    section: {
-      backgroundColor: theme.surface,
-      borderRadius: 12,
-      padding: 16,
-      marginBottom: 20,
-      shadowColor: theme.black,
-      shadowOffset: { width: 0, height: 2 },
-      shadowOpacity: isDarkMode ? 0.3 : 0.1,
-      shadowRadius: 4,
-      elevation: isDarkMode ? 8 : 2,
-    },
-    sectionTitle: {
-      fontSize: 18,
-      fontWeight: '600',
-      color: theme.text.primary,
-      marginBottom: 12,
-    },
-    sectionSubtitle: {
-      fontSize: 14,
-      color: theme.text.secondary,
-      marginBottom: 16,
-    },
-    settingItem: {
-      flexDirection: 'row',
-      justifyContent: 'space-between',
-      alignItems: 'center',
-      paddingVertical: 12,
-      borderBottomWidth: 1,
-      borderBottomColor: isDarkMode ? theme.lightGray : theme.lightGray,
-    },
-    settingLabel: {
-      fontSize: 16,
-      color: theme.text.primary,
-    },
-    settingButton: {
-      paddingVertical: 12,
-      borderBottomWidth: 1,
-      borderBottomColor: isDarkMode ? theme.lightGray : theme.lightGray,
-    },
-    settingButtonText: {
-      fontSize: 16,
-      color: theme.text.primary,
-    },
-    profileHeader: {
-      alignItems: 'center',
-      marginBottom: 24,
-    },
-    userName: {
-      fontSize: 24,
-      fontWeight: 'bold',
-      color: theme.text.primary,
-      marginBottom: 4,
-    },
-    userEmail: {
-      fontSize: 14,
-      color: theme.text.secondary,
-      marginBottom: 12,
-    },
-    subscriptionText: {
-      fontSize: 14,
-      fontWeight: '600',
-    },
-    upgradeButtonText: {
-      fontSize: 14,
-      fontWeight: '600',
-      color: theme.white,
-    },
-    upgradeButton: {
-      paddingHorizontal: 20,
-      paddingVertical: 10,
-      backgroundColor: theme.primary,
-      borderRadius: 8,
-    },
-    statNumber: {
-      fontSize: 28,
-      fontWeight: 'bold',
-      color: theme.primary,
-      marginBottom: 4,
-    },
-    statLabel: {
-      fontSize: 12,
-      color: theme.text.secondary,
-      textAlign: 'center',
-    },
-    stylePreferenceText: {
-      fontSize: 14,
-      fontWeight: '500',
-      color: theme.text.primary,
-    },
-    stylePreferenceTextSelected: {
-      color: theme.white,
-    },
-    stylePreferenceButton: {
-      paddingHorizontal: 16,
-      paddingVertical: 10,
-      borderRadius: 8,
-      margin: 4,
-      backgroundColor: theme.surface,
-      borderWidth: 1,
-      borderColor: theme.lightGray,
-    },
-    stylePreferenceSelected: {
-      backgroundColor: theme.primary,
-      borderColor: theme.primary,
-    },
-  });
+  // Level data derived from average score
+  const level        = getLevelFromScore(averageScore);
+  const levelProgress = getProgressToNextLevel(averageScore);
+  const isMaxLevel   = level.id === STYLE_LEVELS.length;
+  const nextLevel    = !isMaxLevel ? STYLE_LEVELS[level.id] : null;
+
+  // Navigation rows for settings section
+  const navRows = [
+    { label: 'Weekly Style Report',       screen: SCREENS.WEEKLY_REPORT },
+    { label: t('profile.changePassword'), screen: SCREENS.CHANGE_PASSWORD },
+    { label: t('legal.privacyPolicy'),    screen: SCREENS.PRIVACY_POLICY },
+    { label: t('legal.termsOfService'),   screen: SCREENS.TERMS_OF_SERVICE },
+  ];
+
+  const E = makeEditorialStyles(theme, isDarkMode);
+
+  // Editorial design system — computed inside component for theme access
+  const S = {
+    container:  { flex: 1, backgroundColor: theme.background },
+    scroll:     { paddingBottom: 48 },
+
+    // Hero
+    hero:         { backgroundColor: theme.surface, paddingHorizontal: 28, paddingTop: 36, paddingBottom: 32, alignItems: 'center', marginBottom: 2 },
+    avatarWrap:   { position: 'relative', marginBottom: 22 },
+    avatarCircle: { width: 100, height: 100, borderWidth: 1, borderColor: level.color + '50', justifyContent: 'center', alignItems: 'center', backgroundColor: isDarkMode ? theme.background : '#FAFAFA' },
+    avatarEmoji:  { fontSize: 46 },
+    avatarInitials: { fontSize: 34, fontWeight: '300', color: theme.text.primary, letterSpacing: 2 },
+    avatarImg:    { width: 96, height: 96 },
+    avatarEdit:   { position: 'absolute', bottom: 2, right: 2, width: 26, height: 26, backgroundColor: theme.surface, borderWidth: StyleSheet.hairlineWidth, borderColor: theme.lightGray, justifyContent: 'center', alignItems: 'center' },
+    heroName:     { fontSize: 22, fontWeight: '300', letterSpacing: 5, color: theme.text.primary, textAlign: 'center', marginBottom: 10 },
+    heroRule:     { width: 32, height: StyleSheet.hairlineWidth, backgroundColor: level.color, marginBottom: 10 },
+    heroBadgeRow: { flexDirection: 'row', alignItems: 'center', marginBottom: 4 },
+    heroLevelName:{ fontSize: 10, fontWeight: '700', letterSpacing: 2, color: level.color },
+    heroDot:      { fontSize: 10, color: theme.text.secondary, marginHorizontal: 8 },
+    heroPlan:     { fontSize: 10, fontWeight: '700', letterSpacing: 2, color: user.subscription === 'premium' ? '#C9A042' : theme.text.secondary },
+    heroEmail:    { fontSize: 11, color: theme.text.secondary, letterSpacing: 0.5, marginBottom: 22 },
+
+    // Level progress
+    progressWrap:  { width: '100%', marginBottom: 24, paddingHorizontal: 8 },
+    progressTrack: { height: 2, backgroundColor: isDarkMode ? 'rgba(255,255,255,0.1)' : 'rgba(0,0,0,0.08)', overflow: 'hidden', marginBottom: 5 },
+    progressFill:  { height: 2, backgroundColor: level.color },
+    progressLabel: { fontSize: 9, color: theme.text.secondary, letterSpacing: 1.5, textAlign: 'center' },
+
+    // Stats
+    statsRow:  { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', width: '100%', marginBottom: 28 },
+    statBlock: { flex: 1, alignItems: 'center' },
+    statNum:   { fontSize: 26, fontWeight: '200', color: theme.text.primary, letterSpacing: 2, lineHeight: 30 },
+    statLbl:   { fontSize: 8, fontWeight: '700', color: theme.text.secondary, letterSpacing: 1.5, marginTop: 3 },
+    statSep:   { fontSize: 14, color: theme.lightGray, paddingBottom: 10 },
+
+    // CTA buttons
+    ctaOutline:     { borderWidth: 1, borderColor: theme.text.primary, paddingVertical: 11, width: '100%', alignItems: 'center' },
+    ctaOutlineText: { fontSize: 9, fontWeight: '700', letterSpacing: 2.5, color: theme.text.primary },
+    ctaFilled:      { backgroundColor: theme.primary, paddingVertical: 11, width: '100%', alignItems: 'center' },
+    ctaFilledText:  { fontSize: 9, fontWeight: '700', letterSpacing: 2.5, color: theme.white },
+
+    // Sections
+    section:      { backgroundColor: theme.surface, paddingHorizontal: 24, paddingTop: 20, paddingBottom: 8, marginBottom: 2 },
+    sectionHead:  { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: 14 },
+    sectionTitle: { fontSize: 9, fontWeight: '800', letterSpacing: 2.5, color: theme.text.primary },
+    sectionMeta:  { fontSize: 9, color: theme.text.secondary, letterSpacing: 1 },
+    sectionSub:   { ...E.bodySmall, marginBottom: 14 },
+
+    // Quota
+    quotaGrid:    { flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginBottom: 12 },
+    quotaCard:    { flex: 1, minWidth: '45%', borderWidth: StyleSheet.hairlineWidth, borderColor: isDarkMode ? 'rgba(255,255,255,0.12)' : 'rgba(0,0,0,0.1)', padding: 12, backgroundColor: isDarkMode ? 'rgba(255,255,255,0.03)' : '#FAFAFA' },
+    quotaCardDim: { opacity: 0.4 },
+    quotaCardName:{ fontSize: 7, fontWeight: '800', color: theme.text.secondary, letterSpacing: 1.5, marginBottom: 8 },
+    quotaCount:   { fontSize: 22, fontWeight: '200', color: theme.text.primary, letterSpacing: 1 },
+    quotaOf:      { fontSize: 11, fontWeight: '400', color: theme.text.secondary },
+    quotaBar:     { height: 2, backgroundColor: isDarkMode ? 'rgba(255,255,255,0.1)' : 'rgba(0,0,0,0.08)', marginVertical: 6, overflow: 'hidden' },
+    quotaFill:    { height: 2, backgroundColor: theme.primary },
+    quotaFillEmpty:{ backgroundColor: '#FF3B30' },
+    quotaMeta:    { fontSize: 8, color: theme.text.secondary, letterSpacing: 1 },
+
+    // Style chips
+    chipWrap:   { flexDirection: 'row', flexWrap: 'wrap', gap: 6, marginBottom: 12 },
+    chip:       { paddingHorizontal: 14, paddingVertical: 7, borderWidth: StyleSheet.hairlineWidth, borderColor: theme.text.secondary },
+    chipOn:     { backgroundColor: theme.text.primary, borderColor: theme.text.primary },
+    chipTxt:    { fontSize: 8, fontWeight: '700', color: theme.text.secondary, letterSpacing: 1.5 },
+    chipTxtOn:  { color: theme.white },
+
+    // Settings
+    settingRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingVertical: 14, borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: isDarkMode ? 'rgba(255,255,255,0.07)' : 'rgba(0,0,0,0.07)' },
+    settingLbl: { ...E.body, color: theme.text.primary, letterSpacing: 0.2 },
+
+    // Logout
+    logoutBtn: { marginHorizontal: 24, marginTop: 8, marginBottom: 32, paddingVertical: 14, backgroundColor: '#FF3B30', flexDirection: 'row', justifyContent: 'center', alignItems: 'center' },
+    logoutTxt: { fontSize: 9, fontWeight: '800', color: '#FFF', letterSpacing: 2.5 },
+  };
 
   return (
-    <SafeAreaView style={dynamicStyles.container}>
-      <AppHeader
-        title={t('profile.title')}
-        onBackPress={() => navigation.goBack()}
-      />
+    <SafeAreaView style={S.container}>
+      <AppHeader title={t('profile.title')} onBackPress={() => navigation.goBack()} />
 
-      <ScrollView contentContainerStyle={dynamicStyles.content}>
-        {/* Profile Header */}
-        <View style={dynamicStyles.profileHeader}>
-          <View style={styles.profileImageContainer}>
-            {avatarEmoji ? (
-              <View style={styles.profileImagePlaceholder}>
-                <Text style={styles.profileEmojiAvatar}>{avatarEmoji}</Text>
-              </View>
-            ) : user.profileImage ? (
-              <Image source={{ uri: user.profileImage }} style={styles.profileImage} />
-            ) : (
-              <View style={styles.profileImagePlaceholder}>
-                {authUser?.gender === 'male' ? (
-                  <Text style={styles.profileEmojiAvatar}>🔥</Text>
-                ) : authUser?.gender === 'female' ? (
-                  <Text style={styles.profileEmojiAvatar}>❤️</Text>
-                ) : authUser?.gender === 'other' ? (
-                  <Text style={styles.profileEmojiAvatar}>⭐</Text>
-                ) : (
-                  <Text style={styles.profileInitials}>
-                    {user.name ? user.name.split(' ').filter(Boolean).map(n => n[0]).join('').toUpperCase() : '?'}
-                  </Text>
-                )}
-              </View>
-            )}
-            <TouchableOpacity style={styles.editImageButton} onPress={() => setShowEmojiPicker(true)}>
-              <MaterialCommunityIcons name="pencil" size={14} color={LIGHT_THEME.text.primary} />
+      <ScrollView contentContainerStyle={S.scroll}>
+
+        {/* ── HERO ── */}
+        <View style={S.hero}>
+          <View style={S.avatarWrap}>
+            <View style={S.avatarCircle}>
+              {avatarEmoji ? (
+                <Text style={S.avatarEmoji}>{avatarEmoji}</Text>
+              ) : user.profileImage ? (
+                <Image source={{ uri: user.profileImage }} style={S.avatarImg} />
+              ) : user.name ? (
+                <Text style={S.avatarInitials}>
+                  {user.name.split(' ').filter(Boolean).map(n => n[0]).join('').toUpperCase().slice(0, 2)}
+                </Text>
+              ) : (
+                <Text style={S.avatarEmoji}>✨</Text>
+              )}
+            </View>
+            <TouchableOpacity style={S.avatarEdit} onPress={() => setShowEmojiPicker(true)}>
+              <MaterialCommunityIcons name="pencil" size={12} color={theme.text.secondary} />
             </TouchableOpacity>
           </View>
-          
-          <Text style={dynamicStyles.userName}>{user.name}</Text>
-          <Text style={dynamicStyles.userEmail}>{user.email}</Text>
-          
-          <View style={[
-            styles.subscriptionBadge,
-            { backgroundColor: user.subscription === 'premium' ? '#FFD700' : theme.lightGray }
-          ]}>
-            <Text style={[
-              dynamicStyles.subscriptionText,
-              { color: user.subscription === 'premium' ? '#000' : theme.text.secondary }
-            ]}>
-              {user.subscription === 'premium' ? t('subscription.premium') : t('subscription.free')}
+
+          <Text style={S.heroName}>{user.name?.toUpperCase()}</Text>
+          <View style={S.heroRule} />
+
+          <View style={S.heroBadgeRow}>
+            <Text style={S.heroLevelName}>{level.name.toUpperCase()}</Text>
+            <Text style={S.heroDot}>·</Text>
+            <Text style={S.heroPlan}>
+              {user.subscription === 'premium' ? 'PREMIUM' : 'FREE'}
             </Text>
           </View>
-          <StyleLevelBadge averageScore={averageScore} showProgress={true} />
+
+          <Text style={S.heroEmail}>{user.email}</Text>
+
+          {/* Level progress */}
+          <View style={S.progressWrap}>
+            <View style={S.progressTrack}>
+              <View style={[S.progressFill, { width: isMaxLevel ? '100%' : `${Math.round(levelProgress * 100)}%` }]} />
+            </View>
+            <Text style={S.progressLabel}>
+              {isMaxLevel
+                ? 'MAX LEVEL'
+                : `${Math.round(levelProgress * 100)}% TO ${nextLevel?.name?.toUpperCase()}`}
+            </Text>
+          </View>
+
+          {/* Stats */}
+          <View style={S.statsRow}>
+            <View style={S.statBlock}>
+              <Text style={S.statNum}>{String(user.analyzedOutfitsCount).padStart(3, '0')}</Text>
+              <Text style={S.statLbl}>ANALYSED</Text>
+            </View>
+            <Text style={S.statSep}>|</Text>
+            <View style={S.statBlock}>
+              <Text style={S.statNum}>{String(user.savedOutfitsCount).padStart(3, '0')}</Text>
+              <Text style={S.statLbl}>SAVED</Text>
+            </View>
+            <Text style={S.statSep}>|</Text>
+            <View style={S.statBlock}>
+              <Text style={S.statNum}>{averageScore > 0 ? averageScore.toFixed(1) : '0.0'}</Text>
+              <Text style={S.statLbl}>AVG SCORE</Text>
+            </View>
+          </View>
+
+          {/* CTA */}
           {user.subscription === 'premium' ? (
-            <TouchableOpacity
-              style={dynamicStyles.upgradeButton}
-              onPress={handleManageSubscription}
-            >
-              <Text style={dynamicStyles.upgradeButtonText}>{t('subscription.manageSubscription')}</Text>
+            <TouchableOpacity style={S.ctaOutline} onPress={handleManageSubscription}>
+              <Text style={S.ctaOutlineText}>MANAGE SUBSCRIPTION</Text>
             </TouchableOpacity>
           ) : (
             <TouchableOpacity
-              style={dynamicStyles.upgradeButton}
+              style={S.ctaFilled}
               onPress={() => navigation.getParent()?.navigate(SCREENS.SUBSCRIPTION)}
             >
-              <Text style={dynamicStyles.upgradeButtonText}>{t('subscription.upgradeToPremium')}</Text>
+              <Text style={S.ctaFilledText}>UPGRADE TO PREMIUM</Text>
             </TouchableOpacity>
           )}
-
         </View>
-        
-        {/* Usage Stats Section */}
-        <View style={dynamicStyles.section}>
-          <View style={styles.activityHeader}>
-            <Text style={dynamicStyles.sectionTitle}>{t('profile.accountSection')}</Text>
-            <View style={styles.monthBadge}>
-              <Text style={styles.monthBadgeText}>
-                {user.subscription === 'premium' ? t('quota.unlimited') : `${user.analysisCountThisMonth} ${t('profile.stats.thisMonth')}`}
-              </Text>
-            </View>
-          </View>
 
-          <View style={styles.statsContainer}>
-            <View style={styles.statItem}>
-              <Text style={dynamicStyles.statNumber}>{user.analyzedOutfitsCount}</Text>
-              <Text style={dynamicStyles.statLabel}>{t('profile.stats.outfitsAnalyzed')}</Text>
-            </View>
-
-            <View style={styles.statDivider} />
-
-            <View style={styles.statItem}>
-              <Text style={dynamicStyles.statNumber}>{user.savedOutfitsCount}</Text>
-              <Text style={dynamicStyles.statLabel}>{t('profile.stats.savedOutfits')}</Text>
-            </View>
-
-            <View style={styles.statDivider} />
-
-            <View style={styles.statItem}>
-              <Text style={dynamicStyles.statNumber}>{user.totalCombinations}</Text>
-              <Text style={dynamicStyles.statLabel}>{t('profile.stats.combinations')}</Text>
-            </View>
-          </View>
-
-          {/* Remaining Feature Usage */}
-          <View style={styles.quotaSection}>
-            <Text style={styles.quotaSectionTitle}>
-              {user.subscription === 'premium' ? t('quota.unlimited') : t('quota.upgradeForMore')}
+        {/* ── DAILY USAGE ── */}
+        <View style={S.section}>
+          <View style={S.sectionHead}>
+            <Text style={S.sectionTitle}>DAILY USAGE</Text>
+            <Text style={S.sectionMeta}>
+              {user.subscription === 'premium' ? 'UNLIMITED' : `${user.analysisCountThisMonth} THIS MONTH`}
             </Text>
-            <View style={styles.quotaGrid}>
+          </View>
+
+          <View style={S.quotaGrid}>
             {Object.values(FEATURE_TYPES).map((feature) => {
               const isLocked = requiresUpgrade(feature.id);
               const quota = quotas[feature.id];
@@ -687,100 +647,66 @@ const ProfileScreen = () => {
               const total = quota?.limit ?? feature.defaultLimit;
               const usedPct = total > 0 ? Math.min(100, ((total - remaining) / total) * 100) : 100;
               const timeLeft = getTimeUntilReset(feature.id);
-
-              const featureIcon = FEATURE_ICONS[feature.id];
-
               const isComingSoon = feature.id === 'style_search' || feature.id === 'virtual_tryon';
               const isUnlimited = total >= 999;
 
               return (
-                <View key={feature.id} style={[styles.quotaCard, (isLocked || isComingSoon) && styles.quotaCardLocked]}>
-                  <MaterialCommunityIcons
-                    name={featureIcon?.name ?? 'star-outline'}
-                    size={24}
-                    color={(isLocked || isComingSoon) ? theme.text.secondary : featureIcon?.color}
-                    style={styles.quotaCardIcon}
-                  />
-                  <Text style={[styles.quotaCardName, (isLocked || isComingSoon) && styles.quotaCardNameDim]} numberOfLines={1}>
-                    {feature.name}
-                  </Text>
+                <View key={feature.id} style={[S.quotaCard, (isLocked || isComingSoon) && S.quotaCardDim]}>
+                  <Text style={S.quotaCardName}>{feature.name.toUpperCase()}</Text>
                   {isComingSoon ? (
-                    <View style={styles.quotaCardLockRow}>
-                      <MaterialCommunityIcons name="clock-outline" size={12} color={theme.text.secondary} />
-                      <Text style={styles.quotaCardLockLabel}> {t('profile.comingSoon')}</Text>
-                    </View>
+                    <Text style={[S.quotaOf, { fontSize: 9 }]}>COMING SOON</Text>
                   ) : isLocked ? (
-                    <View style={styles.quotaCardLockRow}>
-                      <MaterialCommunityIcons name="lock-outline" size={12} color={theme.text.secondary} />
-                      <Text style={styles.quotaCardLockLabel}> {t('subscription.premium')}</Text>
-                    </View>
+                    <Text style={[S.quotaOf, { fontSize: 9 }]}>PREMIUM ONLY</Text>
                   ) : isUnlimited ? (
                     <>
-                      <Text style={[styles.quotaCardCount, { color: '#27ae60' }]}>∞</Text>
-                      <Text style={styles.quotaCardReset}>{t('quota.unlimited')}</Text>
+                      <Text style={[S.quotaCount, { color: '#27ae60' }]}>∞</Text>
+                      <Text style={S.quotaMeta}>UNLIMITED</Text>
                     </>
                   ) : (
                     <>
-                      <Text style={[styles.quotaCardCount, remaining === 0 && styles.quotaCardCountEmpty]}>
+                      <Text style={[S.quotaCount, remaining === 0 && { color: '#FF3B30' }]}>
                         {remaining}
-                        <Text style={styles.quotaCardTotal}> / {total}</Text>
+                        <Text style={S.quotaOf}> / {total}</Text>
                       </Text>
-                      <View style={styles.quotaBarBg}>
-                        <View
-                          style={[
-                            styles.quotaBarFill,
-                            { width: `${usedPct}%` },
-                            remaining === 0 && styles.quotaBarFillEmpty
-                          ]}
-                        />
+                      <View style={S.quotaBar}>
+                        <View style={[S.quotaFill, { width: `${usedPct}%` }, remaining === 0 && S.quotaFillEmpty]} />
                       </View>
-                      <Text style={styles.quotaCardReset}>
-                        {timeLeft ? t('profile.resetsIn', { timeLeft }) : t('profile.perPeriod', { period: feature.period })}
+                      <Text style={S.quotaMeta}>
+                        {timeLeft
+                          ? `RESETS IN ${String(timeLeft).toUpperCase()}`
+                          : (feature.period || '').toUpperCase()}
                       </Text>
                     </>
                   )}
                 </View>
               );
             })}
-            </View>
           </View>
         </View>
 
-        {/* Style Preferences Section */}
-        <View style={dynamicStyles.section}>
-          <View style={styles.stylePrefsHeader}>
-            <Text style={dynamicStyles.sectionTitle}>{t('profile.stylePreferences')}</Text>
-            {stylePrefsSaving && (
-              <ActivityIndicator size="small" color={theme.primary} style={styles.stylePrefsSpinner} />
-            )}
+        {/* ── STYLE IDENTITY ── */}
+        <View style={S.section}>
+          <View style={S.sectionHead}>
+            <Text style={S.sectionTitle}>STYLE IDENTITY</Text>
+            {stylePrefsSaving && <ActivityIndicator size="small" color={theme.primary} />}
           </View>
-          <Text style={dynamicStyles.sectionSubtitle}>
-            {t('profile.stylePreferencesSubtitle')}
-          </Text>
+          <Text style={S.sectionSub}>{t('profile.stylePreferencesSubtitle')}</Text>
 
           {stylePrefsLoading ? (
-            <ActivityIndicator size="small" color={theme.primary} style={styles.stylePrefsLoader} />
+            <ActivityIndicator size="small" color={theme.primary} style={{ marginVertical: 16 }} />
           ) : (
-            <View style={styles.stylePreferences}>
+            <View style={S.chipWrap}>
               {STYLE_OPTIONS.map((style) => {
-                const isSelected = !!stylePreferences[style];
+                const on = !!stylePreferences[style];
                 return (
                   <TouchableOpacity
                     key={style}
-                    style={[
-                      dynamicStyles.stylePreferenceButton,
-                      isSelected && dynamicStyles.stylePreferenceSelected,
-                    ]}
+                    style={[S.chip, on && S.chipOn]}
                     onPress={() => toggleStylePreference(style)}
                     disabled={stylePrefsSaving}
                   >
-                    <Text
-                      style={[
-                        dynamicStyles.stylePreferenceText,
-                        isSelected && dynamicStyles.stylePreferenceTextSelected,
-                      ]}
-                    >
-                      {t(`profile.styleOptions.${style}`)}
+                    <Text style={[S.chipTxt, on && S.chipTxtOn]}>
+                      {t(`profile.styleOptions.${style}`).toUpperCase()}
                     </Text>
                   </TouchableOpacity>
                 );
@@ -788,13 +714,15 @@ const ProfileScreen = () => {
             </View>
           )}
         </View>
-        
-        {/* Settings Section */}
-        <View style={dynamicStyles.section}>
-          <Text style={dynamicStyles.sectionTitle}>{t('profile.settingsSection')}</Text>
 
-          <View style={dynamicStyles.settingItem}>
-            <Text style={dynamicStyles.settingLabel}>{t('profile.notifications')}</Text>
+        {/* ── SETTINGS ── */}
+        <View style={S.section}>
+          <View style={S.sectionHead}>
+            <Text style={S.sectionTitle}>SETTINGS</Text>
+          </View>
+
+          <View style={S.settingRow}>
+            <Text style={S.settingLbl}>{t('profile.notifications')}</Text>
             <Switch
               trackColor={{ false: theme.lightGray, true: theme.primary }}
               thumbColor={theme.white}
@@ -803,9 +731,9 @@ const ProfileScreen = () => {
               value={user.notifications}
             />
           </View>
-          
-          <View style={dynamicStyles.settingItem}>
-            <Text style={dynamicStyles.settingLabel}>{t('profile.darkMode')}</Text>
+
+          <View style={S.settingRow}>
+            <Text style={S.settingLbl}>{t('profile.darkMode')}</Text>
             <Switch
               trackColor={{ false: theme.lightGray, true: theme.primary }}
               thumbColor={theme.white}
@@ -815,62 +743,38 @@ const ProfileScreen = () => {
             />
           </View>
 
-          <View style={dynamicStyles.settingItem}>
-            <Text style={dynamicStyles.settingLabel}>{t('profile.language')}</Text>
+          <View style={S.settingRow}>
+            <Text style={S.settingLbl}>{t('profile.language')}</Text>
             <LanguagePicker />
           </View>
 
-          <TouchableOpacity
-            style={dynamicStyles.settingButton}
-            onPress={() => navigation.getParent()?.navigate(SCREENS.WEEKLY_REPORT)}
-          >
-            <Text style={dynamicStyles.settingButtonText}>Weekly Style Report</Text>
+          {navRows.map((row) => (
+            <TouchableOpacity
+              key={row.label}
+              style={S.settingRow}
+              onPress={() => navigation.getParent()?.navigate(row.screen)}
+            >
+              <Text style={S.settingLbl}>{row.label}</Text>
+              <MaterialCommunityIcons name="chevron-right" size={18} color={theme.text.secondary} />
+            </TouchableOpacity>
+          ))}
+
+          <TouchableOpacity style={S.settingRow} onPress={handleExportData}>
+            <Text style={S.settingLbl}>{t('profile.exportData')}</Text>
+            <MaterialCommunityIcons name="chevron-right" size={18} color={theme.text.secondary} />
           </TouchableOpacity>
 
-          <TouchableOpacity
-            style={dynamicStyles.settingButton}
-            onPress={() => navigation.getParent()?.navigate(SCREENS.CHANGE_PASSWORD)}
-          >
-            <Text style={dynamicStyles.settingButtonText}>{t('profile.changePassword')}</Text>
-          </TouchableOpacity>
-          
-          <TouchableOpacity 
-            style={dynamicStyles.settingButton}
-            onPress={() => navigation.getParent()?.navigate(SCREENS.PRIVACY_POLICY)}
-          >
-            <Text style={dynamicStyles.settingButtonText}>{t('legal.privacyPolicy')}</Text>
-          </TouchableOpacity>
-          
-          <TouchableOpacity
-            style={dynamicStyles.settingButton}
-            onPress={() => navigation.getParent()?.navigate(SCREENS.TERMS_OF_SERVICE)}
-          >
-            <Text style={dynamicStyles.settingButtonText}>{t('legal.termsOfService')}</Text>
-          </TouchableOpacity>
-
-          <TouchableOpacity
-            style={dynamicStyles.settingButton}
-            onPress={handleExportData}
-          >
-            <Text style={dynamicStyles.settingButtonText}>{t('profile.exportData')}</Text>
-          </TouchableOpacity>
-
-          <TouchableOpacity
-            style={[dynamicStyles.settingButton, { borderBottomWidth: 0 }]}
-            onPress={handleDeleteAccount}
-          >
-            <Text style={[dynamicStyles.settingButtonText, { color: '#FF3B30' }]}>{t('profile.deleteAccount')}</Text>
+          <TouchableOpacity style={[S.settingRow, { borderBottomWidth: 0 }]} onPress={handleDeleteAccount}>
+            <Text style={[S.settingLbl, { color: '#FF3B30' }]}>{t('profile.deleteAccount')}</Text>
+            <MaterialCommunityIcons name="chevron-right" size={18} color="#FF3B30" />
           </TouchableOpacity>
         </View>
-        
-        {/* Logout Button */}
-        <TouchableOpacity 
-          style={styles.logoutButton}
-          onPress={handleLogout}
-        >
-          <LogoutIcon size={20} color={theme.white} style={styles.logoutIcon} />
-          <Text style={styles.logoutButtonText}>{t('profile.logout')}</Text>
+
+        {/* ── LOGOUT ── */}
+        <TouchableOpacity style={S.logoutBtn} onPress={handleLogout}>
+          <Text style={S.logoutTxt}>LOGOUT</Text>
         </TouchableOpacity>
+
       </ScrollView>
 
       <Modal
@@ -880,13 +784,13 @@ const ProfileScreen = () => {
         onRequestClose={() => setShowEmojiPicker(false)}
       >
         <TouchableOpacity
-          style={styles.emojiPickerBackdrop}
+          style={emojiStyles.backdrop}
           activeOpacity={1}
           onPress={() => setShowEmojiPicker(false)}
         />
-        <View style={styles.emojiPickerSheet}>
-          <View style={styles.emojiPickerHandle} />
-          <Text style={styles.emojiPickerTitle}>{t('profile.chooseAvatar')}</Text>
+        <View style={emojiStyles.sheet}>
+          <View style={emojiStyles.handle} />
+          <Text style={emojiStyles.title}>{t('profile.chooseAvatar')}</Text>
           <FlatList
             data={AVATAR_EMOJIS}
             keyExtractor={(item) => item}
@@ -894,16 +798,16 @@ const ProfileScreen = () => {
             scrollEnabled={false}
             renderItem={({ item }) => (
               <TouchableOpacity
-                style={[styles.emojiItem, avatarEmoji === item && styles.emojiItemSelected]}
+                style={[emojiStyles.item, avatarEmoji === item && emojiStyles.itemSelected]}
                 onPress={() => handleSelectEmoji(item)}
               >
-                <Text style={styles.emojiText}>{item}</Text>
+                <Text style={emojiStyles.emoji}>{item}</Text>
               </TouchableOpacity>
             )}
           />
           {avatarEmoji && (
-            <TouchableOpacity style={styles.emojiClearBtn} onPress={() => handleSelectEmoji(null)}>
-              <Text style={styles.emojiClearText}>Remove avatar</Text>
+            <TouchableOpacity style={emojiStyles.clearBtn} onPress={() => handleSelectEmoji(null)}>
+              <Text style={emojiStyles.clearTxt}>Remove avatar</Text>
             </TouchableOpacity>
           )}
         </View>
@@ -912,411 +816,58 @@ const ProfileScreen = () => {
   );
 };
 
-const styles = StyleSheet.create({
-  container: {
-    flex: 1,
-    backgroundColor: LIGHT_THEME.background,
-  },
-  header: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    backgroundColor: LIGHT_THEME.primary,
-    paddingTop: 50,
-    paddingBottom: 20,
-    paddingHorizontal: 20,
-  },
-  backButton: {
-    width: 30,
-  },
-  backButtonText: {
-    fontSize: 24,
-    color: LIGHT_THEME.white,
-    fontWeight: 'bold',
-  },
-  headerTitle: {
-    fontSize: 18,
-    fontWeight: 'bold',
-    color: LIGHT_THEME.white,
-  },
-  content: {
-    padding: 20,
-  },
-  profileHeader: {
-    alignItems: 'center',
-    marginBottom: 24,
-  },
-  profileImageContainer: {
-    position: 'relative',
-    marginBottom: 16,
-  },
-  profileImage: {
-    width: 100,
-    height: 100,
-    borderRadius: 50,
-  },
-  profileImagePlaceholder: {
-    width: 100,
-    height: 100,
-    borderRadius: 50,
-    borderWidth: 1,
-    borderColor: LIGHT_THEME.white,
-    justifyContent: 'center',
-    alignItems: 'center',
-    backgroundColor: LIGHT_THEME.white,
-      shadowColor: LIGHT_THEME.black,
-      shadowOffset: { width: 0, height: 2 },
-      shadowOpacity: 0.15,
-      shadowRadius: 4,
-      elevation: 3,
-    
-  },
-  profileInitials: {
-    fontSize: 36,
-    fontWeight: 'bold',
-    color: LIGHT_THEME.text.primary,
-  },
-  editImageButton: {
-    position: 'absolute',
-    bottom: 0,
-    right: 0,
-    backgroundColor: LIGHT_THEME.white,
-    width: 32,
-    height: 32,
-    borderRadius: 16,
-    borderWidth: 1,
-    borderColor: LIGHT_THEME.lightGray,
-    justifyContent: 'center',
-    alignItems: 'center',
-    boxShadow: '0px 2px 2px rgba(0, 0, 0, 0.1)',
-    elevation: 2,
-  },
-  editImageButtonText: {
-    fontSize: 12,
-    fontWeight: '500',
-    color: LIGHT_THEME.text.primary,
-  },
-  userName: {
-    fontSize: 24,
-    fontWeight: 'bold',
-    color: LIGHT_THEME.text.primary,
-    marginBottom: 4,
-  },
-  userEmail: {
-    fontSize: 14,
-    color: LIGHT_THEME.text.secondary,
-    marginBottom: 12,
-  },
-  subscriptionBadge: {
-    paddingHorizontal: 12,
-    paddingVertical: 6,
-    borderRadius: 12,
-    marginBottom: 16,
-  },
-  subscriptionText: {
-    fontSize: 14,
-    fontWeight: '600',
-  },
-  upgradeButton: {
-    paddingHorizontal: 20,
-    paddingVertical: 10,
-    backgroundColor: LIGHT_THEME.primary,
-    borderRadius: 8,
-  },
-  upgradeButtonText: {
-    fontSize: 14,
-    fontWeight: '600',
-    color: LIGHT_THEME.white,
-  },
-  fundUsButton: {
-    marginTop: 10,
-    paddingHorizontal: 20,
-    paddingVertical: 10,
-    backgroundColor: '#009CDE',
-    borderRadius: 8,
-  },
-  fundUsButtonText: {
-    fontSize: 14,
-    fontWeight: '600',
-    color: '#FFFFFF',
-  },
-  section: {
-    backgroundColor: LIGHT_THEME.white,
-    borderRadius: 12,
-    padding: 16,
-    marginBottom: 20,
-    boxShadow: '0px 2px 4px rgba(0, 0, 0, 0.1)',
-    elevation: 2,
-  },
-  sectionTitle: {
-    fontSize: 18,
-    fontWeight: '600',
-    color: LIGHT_THEME.text.primary,
-    marginBottom: 12,
-  },
-  sectionSubtitle: {
-    fontSize: 14,
-    color: LIGHT_THEME.text.secondary,
-    marginBottom: 16,
-  },
-  activityHeader: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    marginBottom: 16,
-  },
-  monthBadge: {
-    backgroundColor: LIGHT_THEME.lightGray,
-    borderRadius: 20,
-    paddingHorizontal: 10,
-    paddingVertical: 3,
-  },
-  monthBadgeText: {
-    fontSize: 11,
-    color: LIGHT_THEME.text.secondary,
-    fontWeight: '500',
-  },
-  statsContainer: {
-    flexDirection: 'row',
-    justifyContent: 'space-around',
-    backgroundColor: '#FAFAFA',
-    borderRadius: 12,
-    borderWidth: 1,
-    borderColor: LIGHT_THEME.lightGray,
-    paddingVertical: 16,
-    marginBottom: 16,
-  },
-  statItem: {
-    flex: 1,
-    alignItems: 'center',
-  },
-  statNumber: {
-    fontSize: 28,
-    fontWeight: 'bold',
-    color: LIGHT_THEME.primary,
-    marginBottom: 4,
-  },
-  statLabel: {
-    fontSize: 12,
-    color: LIGHT_THEME.text.secondary,
-    textAlign: 'center',
-  },
-  statDivider: {
-    width: 1,
-    backgroundColor: LIGHT_THEME.lightGray,
-    marginVertical: 4,
-  },
-  quotaSection: {
-    backgroundColor: '#FAFAFA',
-    borderRadius: 12,
-    borderWidth: 1,
-    borderColor: LIGHT_THEME.lightGray,
-    padding: 14,
-  },
-  quotaSectionTitle: {
-    fontSize: 13,
-    fontWeight: '600',
-    color: LIGHT_THEME.text.primary,
-    marginBottom: 12,
-  },
-  quotaGrid: {
-    flexDirection: 'row',
-    flexWrap: 'wrap',
-    gap: 10,
-  },
-  quotaCard: {
-    flex: 1,
-    minWidth: '45%',
-    backgroundColor: '#FAFAFA',
-    borderRadius: 10,
-    padding: 12,
-    borderWidth: 1,
-    borderColor: LIGHT_THEME.lightGray,
-  },
-  quotaCardLocked: {
-    opacity: 0.55,
-  },
-  quotaCardIcon: {
-    marginBottom: 6,
-  },
-  quotaCardName: {
-    fontSize: 11,
-    fontWeight: '600',
-    color: LIGHT_THEME.text.primary,
-    marginBottom: 6,
-  },
-  quotaCardNameDim: {
-    color: LIGHT_THEME.text.secondary,
-  },
-  quotaCardLockRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    marginTop: 4,
-  },
-  quotaCardLockLabel: {
-    fontSize: 11,
-    color: LIGHT_THEME.text.secondary,
-  },
-  quotaCardCount: {
-    fontSize: 22,
-    fontWeight: 'bold',
-    color: LIGHT_THEME.primary,
-    lineHeight: 26,
-  },
-  quotaCardCountEmpty: {
-    color: '#FF3B30',
-  },
-  quotaCardTotal: {
-    fontSize: 13,
-    fontWeight: '400',
-    color: LIGHT_THEME.text.secondary,
-  },
-  quotaBarBg: {
-    height: 4,
-    backgroundColor: LIGHT_THEME.lightGray,
-    borderRadius: 2,
-    marginVertical: 6,
-    overflow: 'hidden',
-  },
-  quotaBarFill: {
-    height: 4,
-    backgroundColor: LIGHT_THEME.primary,
-    borderRadius: 2,
-  },
-  quotaBarFillEmpty: {
-    backgroundColor: '#FF3B30',
-  },
-  quotaCardReset: {
-    fontSize: 10,
-    color: LIGHT_THEME.text.secondary,
-  },
-  stylePrefsHeader: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-  },
-  stylePrefsSpinner: {
-    marginLeft: 8,
-  },
-  stylePrefsLoader: {
-    marginVertical: 20,
-    alignSelf: 'center',
-  },
-  stylePreferences: {
-    flexDirection: 'row',
-    flexWrap: 'wrap',
-    marginHorizontal: -4,
-  },
-  stylePreferenceButton: {
-    paddingHorizontal: 16,
-    paddingVertical: 10,
-    borderRadius: 8,
-    margin: 4,
-    backgroundColor: LIGHT_THEME.white,
-    borderWidth: 1,
-    borderColor: LIGHT_THEME.lightGray,
-  },
-  stylePreferenceSelected: {
-    backgroundColor: LIGHT_THEME.primary,
-    borderColor: LIGHT_THEME.primary,
-  },
-  stylePreferenceText: {
-    fontSize: 14,
-    fontWeight: '500',
-    color: LIGHT_THEME.text.primary,
-  },
-  stylePreferenceTextSelected: {
-    color: LIGHT_THEME.white,
-  },
-  settingItem: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'center',
-    paddingVertical: 12,
-    borderBottomWidth: 1,
-    borderBottomColor: LIGHT_THEME.lightGray,
-  },
-  settingLabel: {
-    fontSize: 16,
-    color: LIGHT_THEME.text.primary,
-  },
-  settingButton: {
-    paddingVertical: 12,
-    borderBottomWidth: 1,
-    borderBottomColor: LIGHT_THEME.lightGray,
-  },
-  settingButtonText: {
-    fontSize: 16,
-    color: LIGHT_THEME.text.primary,
-  },
-  logoutButton: {
-    marginTop: 12,
-    marginBottom: 32,
-    paddingVertical: 16,
-    backgroundColor: '#FF3B30',
-    borderRadius: 8,
-    alignItems: 'center',
-    flexDirection: 'row',
-    justifyContent: 'center',
-  },
-  logoutIcon: {
-    marginRight: 8,
-  },
-  logoutButtonText: {
-    fontSize: 16,
-    fontWeight: '600',
-    color: LIGHT_THEME.white,
-  },
-  profileEmojiAvatar: {
-    fontSize: 48,
-  },
-  emojiPickerBackdrop: {
+const emojiStyles = StyleSheet.create({
+  backdrop: {
     flex: 1,
     backgroundColor: 'rgba(0,0,0,0.4)',
   },
-  emojiPickerSheet: {
+  sheet: {
     backgroundColor: '#fff',
-    borderTopLeftRadius: 20,
-    borderTopRightRadius: 20,
     padding: 20,
     paddingBottom: 40,
   },
-  emojiPickerHandle: {
-    width: 40,
-    height: 4,
-    borderRadius: 2,
-    backgroundColor: '#ddd',
+  handle: {
+    width: 32,
+    height: 2,
+    backgroundColor: 'rgba(0,0,0,0.15)',
     alignSelf: 'center',
     marginBottom: 16,
   },
-  emojiPickerTitle: {
-    fontSize: 16,
-    fontWeight: '600',
+  title: {
+    fontSize: 9,
+    fontWeight: '800',
+    letterSpacing: 2.5,
     color: LIGHT_THEME.text.primary,
     marginBottom: 16,
     textAlign: 'center',
   },
-  emojiItem: {
+  item: {
     flex: 1,
     aspectRatio: 1,
     alignItems: 'center',
     justifyContent: 'center',
-    borderRadius: 8,
     margin: 2,
   },
-  emojiItemSelected: {
-    backgroundColor: LIGHT_THEME.primary + '30',
+  itemSelected: {
+    backgroundColor: LIGHT_THEME.primary + '25',
+    borderWidth: StyleSheet.hairlineWidth,
+    borderColor: LIGHT_THEME.primary,
   },
-  emojiText: {
+  emoji: {
     fontSize: 28,
   },
-  emojiClearBtn: {
+  clearBtn: {
     marginTop: 16,
     alignItems: 'center',
+    paddingVertical: 10,
+    borderTopWidth: StyleSheet.hairlineWidth,
+    borderTopColor: 'rgba(0,0,0,0.08)',
   },
-  emojiClearText: {
+  clearTxt: {
     color: LIGHT_THEME.text.secondary,
-    fontSize: 14,
+    fontSize: 9,
+    fontWeight: '700',
+    letterSpacing: 2,
   },
 });
 

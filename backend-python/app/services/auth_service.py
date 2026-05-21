@@ -2,7 +2,7 @@
 Authentication service
 """
 
-from datetime import timedelta
+from datetime import timedelta, datetime, timezone
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy import select
 from fastapi import HTTPException, status
@@ -213,6 +213,9 @@ class AuthService:
             if not existing_user.provider:
                 existing_user.provider = provider
 
+            if not existing_user.email_verified_at:
+                existing_user.email_verified_at = datetime.now(timezone.utc)
+
             await db.commit()
             user = existing_user
             is_new_user = False
@@ -224,6 +227,7 @@ class AuthService:
                 "password": None,
                 "provider": provider,
                 "is_active": True,
+                "email_verified_at": datetime.now(timezone.utc),
                 "privacy_settings": {
                     "profile_visible": True,
                     "data_sharing": "minimal",
@@ -297,7 +301,6 @@ class AuthService:
         """Verify the 6-digit code and mark email as verified.
         Locks the user out after 5 failed attempts for 1 hour."""
         from app.services.cache_service import CacheService
-        from datetime import datetime, timezone
         cache = CacheService()
         cache_key = f"email_verify:{user_id}"
         attempts_key = f"email_verify_attempts:{user_id}"

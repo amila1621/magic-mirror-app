@@ -153,12 +153,10 @@ const ShareableScoreCard = forwardRef(({ analysisResults }, ref) => {
 const styles = StyleSheet.create({
   shotContainer: {
     width: 320,
-    borderRadius: 14,
     overflow: 'hidden',
   },
   brandedCard: {
     backgroundColor: COLORS.accent,
-    borderRadius: 14,
     overflow: 'hidden',
   },
   accentStrip: {
@@ -186,7 +184,6 @@ const styles = StyleSheet.create({
   brandDot: {
     width: 3,
     height: 3,
-    borderRadius: 2,
     backgroundColor: 'rgba(255,255,255,0.35)',
   },
   brandSub: {
@@ -197,8 +194,7 @@ const styles = StyleSheet.create({
   scoreRing: {
     width: 130,
     height: 130,
-    borderRadius: 65,
-    borderWidth: 3,
+    borderWidth: StyleSheet.hairlineWidth,
     borderColor: COLORS.primary,
     alignItems: 'center',
     justifyContent: 'center',
@@ -234,10 +230,9 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: 6,
-    borderRadius: 20,
     paddingHorizontal: 14,
     paddingVertical: 6,
-    borderWidth: 1,
+    borderWidth: StyleSheet.hairlineWidth,
     borderColor: COLORS.gold,
     backgroundColor: `${COLORS.gold}20`,
   },
@@ -285,10 +280,9 @@ const styles = StyleSheet.create({
   },
   tag: {
     backgroundColor: 'rgba(255,255,255,0.1)',
-    borderRadius: 20,
     paddingHorizontal: 10,
     paddingVertical: 4,
-    borderWidth: 1,
+    borderWidth: StyleSheet.hairlineWidth,
     borderColor: 'rgba(255,255,255,0.2)',
   },
   tagText: {

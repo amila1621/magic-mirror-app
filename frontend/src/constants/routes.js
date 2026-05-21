@@ -41,11 +41,11 @@ export const SCREENS = {
     STYLE_INSPIRATION: 'StyleInspiration',
     COLOR_TRENDS: 'ColorTrends',
     
-    // Test screens
-    CONNECTION_TEST: 'ConnectionTest',
-
     // AI Analysis screens (Phase 1)
     QUICK_SCORE: 'QuickScore',
     DETAILED_ANALYSIS: 'DetailedAnalysis',
     DETAILED_ANALYSIS_LOADING: 'DetailedAnalysisLoading',
+
+    // Onboarding
+    ONBOARDING: 'Onboarding',
 };

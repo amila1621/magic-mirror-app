@@ -298,8 +298,6 @@ const QuickScoreResult = ({
 const styles = StyleSheet.create({
   container: {
     backgroundColor: 'white',
-    borderTopLeftRadius: 20,
-    borderTopRightRadius: 20,
     maxHeight: '90%'
   },
   header: {
@@ -309,18 +307,17 @@ const styles = StyleSheet.create({
     paddingHorizontal: 20,
     paddingTop: 20,
     paddingBottom: 16,
-    borderBottomWidth: 1,
+    borderBottomWidth: StyleSheet.hairlineWidth,
     borderBottomColor: '#F0F0F0'
   },
   title: {
     fontSize: 20,
-    fontWeight: '700',
+    fontWeight: '200',
+    letterSpacing: 1,
     color: COLORS.text
   },
   closeButton: {
     padding: 8,
-    borderRadius: 20,
-    backgroundColor: '#F5F5F5'
   },
   content: {
     flex: 1
@@ -328,13 +325,14 @@ const styles = StyleSheet.create({
   overallScoreContainer: {
     margin: 20,
     padding: 24,
-    borderRadius: 16,
     alignItems: 'center'
   },
   overallScoreTitle: {
-    fontSize: 16,
-    fontWeight: '600',
-    color: 'white',
+    fontSize: 9,
+    fontWeight: '800',
+    letterSpacing: 2,
+    textTransform: 'uppercase',
+    color: 'rgba(255,255,255,0.7)',
     marginBottom: 12
   },
   overallScoreContent: {
@@ -344,7 +342,7 @@ const styles = StyleSheet.create({
   },
   overallScoreValue: {
     fontSize: 48,
-    fontWeight: '700',
+    fontWeight: '200',
     color: 'white'
   },
   overallScoreMax: {
@@ -372,22 +370,22 @@ const styles = StyleSheet.create({
   },
   overallProgressTrack: {
     width: '100%',
-    height: 6,
+    height: 2,
     backgroundColor: 'rgba(255,255,255,0.3)',
-    borderRadius: 3
   },
   overallProgressFill: {
     height: '100%',
     backgroundColor: 'white',
-    borderRadius: 3
   },
   breakdownContainer: {
     paddingHorizontal: 20,
     marginBottom: 24
   },
   breakdownTitle: {
-    fontSize: 18,
-    fontWeight: '600',
+    fontSize: 9,
+    fontWeight: '800',
+    letterSpacing: 2.5,
+    textTransform: 'uppercase',
     color: COLORS.text,
     marginBottom: 16
   },
@@ -411,14 +409,12 @@ const styles = StyleSheet.create({
     color: COLORS.text
   },
   scoreBarTrack: {
-    height: 8,
+    height: 2,
     backgroundColor: '#F0F0F0',
-    borderRadius: 4,
     overflow: 'hidden'
   },
   scoreBarFill: {
     height: '100%',
-    borderRadius: 4
   },
   scoreAnalysis: {
     fontSize: 12,
@@ -430,8 +426,10 @@ const styles = StyleSheet.create({
     marginBottom: 24
   },
   detectedItemsTitle: {
-    fontSize: 16,
-    fontWeight: '600',
+    fontSize: 9,
+    fontWeight: '800',
+    letterSpacing: 2.5,
+    textTransform: 'uppercase',
     color: COLORS.text,
     marginBottom: 12
   },
@@ -441,13 +439,11 @@ const styles = StyleSheet.create({
     paddingVertical: 12,
     paddingHorizontal: 16,
     backgroundColor: '#F8F9FA',
-    borderRadius: 12,
     marginBottom: 8
   },
   itemIcon: {
     width: 40,
     height: 40,
-    borderRadius: 20,
     backgroundColor: 'white',
     justifyContent: 'center',
     alignItems: 'center',
@@ -472,8 +468,10 @@ const styles = StyleSheet.create({
     marginBottom: 24
   },
   insightsTitle: {
-    fontSize: 16,
-    fontWeight: '600',
+    fontSize: 9,
+    fontWeight: '800',
+    letterSpacing: 2.5,
+    textTransform: 'uppercase',
     color: COLORS.text,
     marginBottom: 12
   },
@@ -507,7 +505,6 @@ const styles = StyleSheet.create({
   upgradePrompt: {
     marginHorizontal: 20,
     marginBottom: 20,
-    borderRadius: 16,
     overflow: 'hidden'
   },
   upgradeGradient: {
@@ -524,8 +521,10 @@ const styles = StyleSheet.create({
     alignItems: 'flex-start'
   },
   upgradeButtonText: {
-    fontSize: 16,
-    fontWeight: '700',
+    fontSize: 9,
+    fontWeight: '800',
+    letterSpacing: 2,
+    textTransform: 'uppercase',
     color: 'white'
   },
   quotaRemaining: {

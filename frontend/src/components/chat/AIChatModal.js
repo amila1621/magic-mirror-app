@@ -431,7 +431,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: 16,
     paddingBottom: 12,
     paddingTop: Platform.OS === 'ios' ? 50 : 12,
-    borderBottomWidth: 1,
+    borderBottomWidth: StyleSheet.hairlineWidth,
     borderBottomColor: COLORS.lightGray,
     backgroundColor: COLORS.white,
     minHeight: Platform.OS === 'ios' ? 94 : 56,
@@ -444,7 +444,6 @@ const styles = StyleSheet.create({
   aiIndicator: {
     width: 36,
     height: 36,
-    borderRadius: 18,
     backgroundColor: COLORS.primary,
     justifyContent: 'center',
     alignItems: 'center',
@@ -453,11 +452,12 @@ const styles = StyleSheet.create({
   aiAvatar: {
     color: COLORS.white,
     fontSize: 16,
-    fontWeight: 'bold',
+    fontWeight: '800',
   },
   headerTitle: {
-    fontSize: 17,
-    fontWeight: '600',
+    fontSize: 15,
+    fontWeight: '200',
+    letterSpacing: 1,
     color: COLORS.text.primary,
   },
   headerRight: {
@@ -479,9 +479,8 @@ const styles = StyleSheet.create({
   photoPreviewContainer: {
     alignSelf: 'center',
     marginBottom: 16,
-    borderRadius: 12,
     overflow: 'hidden',
-    borderWidth: 1,
+    borderWidth: StyleSheet.hairlineWidth,
     borderColor: COLORS.lightGray,
   },
   photoPreviewImage: {
@@ -518,27 +517,21 @@ const styles = StyleSheet.create({
   },
   messageBubble: {
     maxWidth: '85%',
-    borderRadius: 18,
     paddingHorizontal: 16,
     paddingVertical: 12,
-    shadowColor: COLORS.black,
-    shadowOffset: { width: 0, height: 1 },
-    shadowOpacity: 0.1,
-    shadowRadius: 2,
-    elevation: 2,
   },
   userBubble: {
     backgroundColor: COLORS.primary,
   },
   aiBubble: {
     backgroundColor: COLORS.white,
-    borderWidth: 1,
+    borderWidth: StyleSheet.hairlineWidth,
     borderColor: COLORS.lightGray,
   },
   errorBubble: {
     backgroundColor: '#FFE5E5',
     borderColor: COLORS.error,
-    borderWidth: 1,
+    borderWidth: StyleSheet.hairlineWidth,
   },
   loadingBubble: {
     flexDirection: 'row',
@@ -577,23 +570,24 @@ const styles = StyleSheet.create({
   suggestionsContainer: {
     paddingHorizontal: 16,
     paddingVertical: 12,
-    borderTopWidth: 1,
+    borderTopWidth: StyleSheet.hairlineWidth,
     borderTopColor: COLORS.lightGray,
     backgroundColor: COLORS.white,
   },
   suggestionsTitle: {
-    fontSize: 14,
-    fontWeight: '600',
+    fontSize: 9,
+    fontWeight: '800',
+    letterSpacing: 2,
+    textTransform: 'uppercase',
     color: COLORS.text.secondary,
     marginBottom: 8,
   },
   suggestionChip: {
     backgroundColor: COLORS.primary + '10',
-    borderRadius: 16,
     paddingHorizontal: 12,
     paddingVertical: 8,
     marginRight: 8,
-    borderWidth: 1,
+    borderWidth: StyleSheet.hairlineWidth,
     borderColor: COLORS.primary + '20',
     maxWidth: 200,
   },
@@ -605,7 +599,7 @@ const styles = StyleSheet.create({
   inputContainer: {
     paddingHorizontal: 16,
     paddingVertical: 12,
-    borderTopWidth: 1,
+    borderTopWidth: StyleSheet.hairlineWidth,
     borderTopColor: COLORS.lightGray,
     backgroundColor: COLORS.white,
   },
@@ -613,7 +607,6 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'flex-end',
     backgroundColor: COLORS.lightGray,
-    borderRadius: 20,
     paddingHorizontal: 16,
     paddingVertical: 8,
     minHeight: 44,
@@ -628,7 +621,6 @@ const styles = StyleSheet.create({
   sendButton: {
     width: 36,
     height: 36,
-    borderRadius: 18,
     backgroundColor: COLORS.primary,
     justifyContent: 'center',
     alignItems: 'center',
@@ -642,15 +634,16 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     backgroundColor: COLORS.primary,
-    borderRadius: 20,
     paddingHorizontal: 14,
     paddingVertical: 8,
     marginRight: 6,
   },
   analyseButtonText: {
     color: COLORS.white,
-    fontSize: 14,
-    fontWeight: '600',
+    fontSize: 9,
+    fontWeight: '800',
+    letterSpacing: 2,
+    textTransform: 'uppercase',
   },
 });
 

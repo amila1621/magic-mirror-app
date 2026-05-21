@@ -43,14 +43,14 @@ const OverallImpressionCard = ({ text, tone = [], vibeScore, style }) => {
 };
 
 const styles = StyleSheet.create({
-  card:           { backgroundColor: '#FFFFFF', borderRadius: 16, padding: 18, marginBottom: 12, shadowColor: '#000', shadowOpacity: 0.06, shadowRadius: 8, shadowOffset: { width: 0, height: 2 }, elevation: 2 },
+  card:           { backgroundColor: '#FFFFFF', padding: 18, marginBottom: 12, borderWidth: StyleSheet.hairlineWidth, borderColor: '#F0F0F0' },
   header:         { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 12 },
-  sectionTitle:   { fontSize: 15, fontWeight: '700', color: COLORS.text?.primary || '#333333' },
-  vibeBadge:      { backgroundColor: COLORS.primary || '#FF8370', paddingHorizontal: 10, paddingVertical: 4, borderRadius: 12 },
+  sectionTitle:   { fontSize: 9, fontWeight: '800', letterSpacing: 2.5, textTransform: 'uppercase', color: COLORS.text?.secondary || '#757575' },
+  vibeBadge:      { backgroundColor: COLORS.primary || '#FF8370', paddingHorizontal: 10, paddingVertical: 4 },
   vibeText:       { fontSize: 12, color: '#FFFFFF', fontWeight: '600' },
   impressionText: { fontSize: 14, color: COLORS.text?.primary || '#333333', lineHeight: 22, fontStyle: 'italic', marginBottom: 14 },
   toneRow:        { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
-  toneChip:       { backgroundColor: '#F0F0F0', paddingHorizontal: 12, paddingVertical: 5, borderRadius: 12 },
+  toneChip:       { backgroundColor: '#F0F0F0', paddingHorizontal: 12, paddingVertical: 5 },
   toneChipText:   { fontSize: 12, color: COLORS.text?.secondary || '#757575', textTransform: 'capitalize' },
 });
 

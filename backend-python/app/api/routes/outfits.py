@@ -6,7 +6,7 @@ import logging
 
 from fastapi import APIRouter, Depends, HTTPException, status, UploadFile, File, Form, Request
 from sqlalchemy.ext.asyncio import AsyncSession
-from sqlalchemy import select, desc, and_
+from sqlalchemy import select, desc, and_, func
 from typing import Dict, Any, Optional, List
 from datetime import datetime, timezone
 import json
@@ -35,6 +35,61 @@ from app.models.feature_quota import FeatureQuota, FeatureType, QuotaPeriod
 
 logger = logging.getLogger(__name__)
 router = APIRouter()
+
+
+def _base_type(raw: str) -> str:
+    """Extract core garment noun — last word of AI description.
+    'Orange nike sneakers' → 'sneakers', 'slim fit jeans' → 'jeans'."""
+    words = (raw or '').lower().strip().split()
+    return words[-1] if words else 'unknown'
+
+
+def _base_color(raw: str) -> str:
+    """Take first color word to absorb 'bright orange' vs 'orange' variance."""
+    words = (raw or '').lower().strip().split()
+    return words[0] if words else 'unknown'
+
+
+async def _upsert_wardrobe_item(
+    db: AsyncSession, user_id: int, outfit_id: int, item_data: dict
+) -> WardrobeItem:
+    """Find existing wardrobe item by fuzzy identity and increment wear_count, or create new.
+    Matches on category + base garment noun (last word of type) + base color (first word)."""
+    raw_type = item_data.get('type') or item_data.get('item_type', '')
+    base_t = _base_type(raw_type)
+    base_c = _base_color(item_data.get('color') or 'unknown')
+    result = await db.execute(
+        select(WardrobeItem).where(
+            and_(
+                WardrobeItem.user_id == user_id,
+                WardrobeItem.item_category == item_data['category'],
+                func.lower(WardrobeItem.item_type).like(f'%{base_t}'),
+                func.lower(WardrobeItem.primary_color).like(f'{base_c}%'),
+            )
+        ).limit(1)
+    )
+    existing = result.scalar_one_or_none()
+    if existing:
+        existing.wear_count = (existing.wear_count or 0) + 1
+        existing.last_worn_date = datetime.now(timezone.utc)
+        return existing
+    item = WardrobeItem(
+        user_id=user_id,
+        outfit_id=outfit_id,
+        item_type=item_data.get('type', raw_type),
+        item_category=item_data['category'],
+        primary_color=item_data.get('color', 'unknown'),
+        primary_color_hex=item_data.get('color_hex'),
+        pattern=item_data.get('pattern', 'solid'),
+        material=item_data.get('material_estimate'),
+        formality_level=item_data.get('formality', 'casual'),
+        fit_style=item_data.get('fit_style', 'regular'),
+        ai_attributes={'confidence': item_data.get('confidence', 0.8)},
+        wear_count=1,
+        last_worn_date=datetime.now(timezone.utc),
+    )
+    db.add(item)
+    return item
 
 
 # --- Quota limits for outfit analysis ---
@@ -253,23 +308,10 @@ async def analyze_outfit(
         await db.commit()
         await db.refresh(outfit)
         
-        # Save wardrobe items from analysis (convert from Pydantic schema to database fields)
+        # Upsert wardrobe items — same physical garment seen again increments wear_count
         for item_data in analysis_result['wardrobe_items']:
-            wardrobe_item = WardrobeItem(
-                user_id=current_user.id,
-                outfit_id=outfit.id,
-                item_type=item_data['type'],  # Pydantic: type -> DB: item_type
-                item_category=item_data['category'],  # Pydantic: category -> DB: item_category
-                primary_color=item_data['color'],  # Pydantic: color -> DB: primary_color
-                primary_color_hex=item_data.get('color_hex'),  # Pydantic: color_hex -> DB: primary_color_hex
-                pattern=item_data.get('pattern', 'solid'),
-                material=item_data.get('material_estimate'),  # Pydantic: material_estimate -> DB: material
-                formality_level=item_data.get('formality', 'casual'),  # Pydantic: formality -> DB: formality_level
-                fit_style=item_data.get('fit_style', 'regular'),
-                ai_attributes={'confidence': item_data.get('confidence', 0.8)}  # Pydantic: confidence -> DB: ai_attributes
-            )
-            db.add(wardrobe_item)
-        
+            await _upsert_wardrobe_item(db, current_user.id, outfit.id, item_data)
+
         await db.commit()
 
         # Format response — map Claude's keys to the OutfitAnalysisResponse schema
@@ -764,23 +806,10 @@ async def analyze_outfit_base64(
         await db.commit()
         await db.refresh(outfit)
         
-        # Save individual wardrobe items (convert from Pydantic schema to database fields)
+        # Upsert wardrobe items — same physical garment seen again increments wear_count
         for item_data in analysis_result['wardrobe_items']:
-            wardrobe_item = WardrobeItem(
-                user_id=current_user.id,
-                outfit_id=outfit.id,
-                item_type=item_data['type'],  # Pydantic: type -> DB: item_type
-                item_category=item_data['category'],  # Pydantic: category -> DB: item_category
-                primary_color=item_data['color'],  # Pydantic: color -> DB: primary_color
-                primary_color_hex=item_data.get('color_hex'),  # Pydantic: color_hex -> DB: primary_color_hex
-                pattern=item_data.get('pattern', 'solid'),
-                material=item_data.get('material_estimate'),  # Pydantic: material_estimate -> DB: material
-                formality_level=item_data.get('formality', 'casual'),  # Pydantic: formality -> DB: formality_level
-                fit_style=item_data.get('fit_style', 'regular'),
-                ai_attributes={'confidence': item_data.get('confidence', 0.8)}  # Pydantic: confidence -> DB: ai_attributes
-            )
-            db.add(wardrobe_item)
-        
+            await _upsert_wardrobe_item(db, current_user.id, outfit.id, item_data)
+
         await db.commit()
 
         # Format response — map Claude's keys to the OutfitAnalysisResponse schema

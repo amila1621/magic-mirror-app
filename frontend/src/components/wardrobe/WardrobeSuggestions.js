@@ -287,14 +287,10 @@ const WardrobeSuggestions = ({
 const styles = StyleSheet.create({
   container: {
     backgroundColor: COLORS.white,
-    borderRadius: 12,
     padding: 16,
     marginVertical: 8,
-    shadowColor: '#000',
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.1,
-    shadowRadius: 4,
-    elevation: 3,
+    borderWidth: StyleSheet.hairlineWidth,
+    borderColor: COLORS.lightGray,
   },
   loadingContainer: {
     alignItems: 'center',
@@ -320,12 +316,13 @@ const styles = StyleSheet.create({
     backgroundColor: COLORS.primary,
     paddingHorizontal: 16,
     paddingVertical: 8,
-    borderRadius: 6,
   },
   retryText: {
     color: COLORS.white,
-    fontSize: 14,
-    fontWeight: '600',
+    fontSize: 9,
+    fontWeight: '800',
+    letterSpacing: 2,
+    textTransform: 'uppercase',
   },
   header: {
     flexDirection: 'row',
@@ -338,8 +335,9 @@ const styles = StyleSheet.create({
     alignItems: 'center',
   },
   headerTitle: {
-    fontSize: 18,
-    fontWeight: '600',
+    fontSize: 15,
+    fontWeight: '200',
+    letterSpacing: 1,
     color: COLORS.text.primary,
     marginLeft: 8,
   },
@@ -352,9 +350,11 @@ const styles = StyleSheet.create({
     marginBottom: 20,
   },
   sectionTitle: {
-    fontSize: 16,
-    fontWeight: '600',
-    color: COLORS.text.primary,
+    fontSize: 9,
+    fontWeight: '800',
+    letterSpacing: 2.5,
+    textTransform: 'uppercase',
+    color: COLORS.text.secondary,
     marginBottom: 12,
   },
   matchingItemsContainer: {
@@ -364,7 +364,6 @@ const styles = StyleSheet.create({
     width: 100,
     marginRight: 12,
     backgroundColor: COLORS.background,
-    borderRadius: 8,
     overflow: 'hidden',
   },
   itemImage: {
@@ -391,7 +390,6 @@ const styles = StyleSheet.create({
   },
   suggestionCard: {
     backgroundColor: COLORS.background,
-    borderRadius: 8,
     padding: 12,
     marginBottom: 12,
   },
@@ -403,7 +401,6 @@ const styles = StyleSheet.create({
   suggestionIcon: {
     width: 32,
     height: 32,
-    borderRadius: 16,
     backgroundColor: COLORS.primary + '20',
     alignItems: 'center',
     justifyContent: 'center',
@@ -419,7 +416,6 @@ const styles = StyleSheet.create({
     backgroundColor: COLORS.success.background,
     paddingHorizontal: 8,
     paddingVertical: 4,
-    borderRadius: 4,
   },
   confidenceText: {
     fontSize: 12,
@@ -443,7 +439,6 @@ const styles = StyleSheet.create({
   suggestionItemImage: {
     width: 60,
     height: 60,
-    borderRadius: 6,
     backgroundColor: COLORS.lightGray,
     marginBottom: 4,
   },
@@ -476,12 +471,13 @@ const styles = StyleSheet.create({
     backgroundColor: COLORS.primary,
     paddingHorizontal: 20,
     paddingVertical: 10,
-    borderRadius: 8,
   },
   buildWardrobeText: {
     color: COLORS.white,
-    fontSize: 14,
-    fontWeight: '600',
+    fontSize: 9,
+    fontWeight: '800',
+    letterSpacing: 2,
+    textTransform: 'uppercase',
   },
   ctaButton: {
     flexDirection: 'row',
@@ -489,13 +485,14 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     backgroundColor: COLORS.primary,
     paddingVertical: 12,
-    borderRadius: 8,
     gap: 8,
   },
   ctaText: {
     color: COLORS.white,
-    fontSize: 16,
-    fontWeight: '600',
+    fontSize: 9,
+    fontWeight: '800',
+    letterSpacing: 2,
+    textTransform: 'uppercase',
   },
 });
 

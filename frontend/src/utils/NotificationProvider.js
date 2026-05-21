@@ -24,9 +24,10 @@ const NotificationProvider = ({ children }) => {
             return;
           }
 
-          // Initialize notification service
+          // Permission request is deferred to PushPermissionModal (shown after first analysis).
+          // Here we only set up listeners for users who have already granted permission.
           if (isMounted) {
-            await notificationService.initialize();
+            await notificationService.setupListenersOnly?.();
           }
         } else {
           const reason = !isLoggedIn ? 'not logged in' : !isValidToken ? 'invalid token' : 'notifications disabled';
