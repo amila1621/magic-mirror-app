@@ -126,17 +126,22 @@ class FeatureRouterService:
                 endpoint_url="/api/models/claude"
             ),
             AIModel.FASHIONCLIP: ModelInfo(
-                name="FashionCLIP",
+                name="Fashion Analysis Microservice",
                 ai_model=AIModel.FASHIONCLIP,
                 capabilities=[
+                    ModelCapability.QUICK_SCORING,
+                    ModelCapability.DETAILED_ANALYSIS,
                     ModelCapability.STYLE_SEARCH,
-                    ModelCapability.PATTERN_RECOGNITION
+                    ModelCapability.COLOR_ANALYSIS,
+                    ModelCapability.PATTERN_RECOGNITION,
+                    ModelCapability.FABRIC_DETECTION,
                 ],
-                cost_per_use=0.02,
-                avg_processing_time_ms=2000,
-                quality_score=0.85,
-                max_concurrent_requests=30,
-                endpoint_url="/api/models/fashionclip"
+                cost_per_use=0.01,
+                avg_processing_time_ms=1500,
+                quality_score=0.80,
+                max_concurrent_requests=10,
+                endpoint_url="/api/v1/analyze",
+                priority=6,
             ),
             AIModel.CATVTON: ModelInfo(
                 name="CatVTON",

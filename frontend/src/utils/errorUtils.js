@@ -148,11 +148,46 @@ export const getErrorMessage = (error) => {
   }
 };
 
+/**
+ * Sanitize an error object for safe navigation params.
+ * Extracts only serializable, safe-to-share fields.
+ */
+export const sanitizeError = (error) => {
+  if (!error) return { message: 'Unknown error' };
+
+  const sanitized = {
+    message: error?.message || 'Unknown error',
+  };
+
+  if (error?.response?.status) {
+    sanitized.status = error.response.status;
+  }
+
+  if (error?.response?.data) {
+    const data = error.response.data;
+    if (typeof data === 'string') {
+      sanitized.data = data;
+    } else if (typeof data === 'object') {
+      sanitized.data = {};
+      if (data.detail) sanitized.data.detail = typeof data.detail === 'string' ? data.detail : String(data.detail);
+      if (data.error) sanitized.data.error = String(data.error);
+      if (data.message) sanitized.data.message = String(data.message);
+    }
+  }
+
+  if (error?.code) {
+    sanitized.code = error.code;
+  }
+
+  return sanitized;
+};
+
 export default {
   showErrorAlert,
   showSuccessAlert,
   showConfirmAlert,
   isNetworkError,
   isClaudeOverloadError,
-  getErrorMessage
+  getErrorMessage,
+  sanitizeError
 };

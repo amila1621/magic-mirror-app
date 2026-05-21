@@ -148,6 +148,7 @@
       "quickScoreButton": "빠른 점수",
       "talkToMirrorButton": "거울에게 물어보기",
       "retakeButton": "다시 찍기",
+      "left": "남음",
       "analyzing": "코디를 분석하는 중...",
       "analyzingSubtext": "AI로 스타일, 색상, 패턴을 분석 중",
       "progressComplete": "% 완료"
@@ -182,6 +183,8 @@
       "saved": "저장됐습니다!",
       "savedBody": "코디가 룩북에 추가됐습니다.",
       "viewLookbook": "룩북 보기",
+      "cancel": "취소",
+      "fetchingTips": "스타일 팁을 가져오는 중...",
       "errors": {
         "analysisFailed": "분석에 실패했습니다. 연결을 확인하고 다시 시도하세요.",
         "saveFailed": "룩북 저장에 실패했습니다. 다시 시도하세요."
@@ -201,6 +204,8 @@
       "saved": "저장됐습니다!",
       "savedBody": "코디가 룩북에 추가됐습니다.",
       "viewLookbook": "룩북 보기",
+      "cancel": "취소",
+      "fetchingTips": "스타일 팁을 가져오는 중...",
       "errors": {
         "analysisFailed": "분석에 실패했습니다",
         "somethingWrong": "오류가 발생했습니다. 다시 시도하세요.",
@@ -285,6 +290,8 @@
   "profile": {
     "title": "프로필",
     "accountSection": "계정",
+    "settingsSection": "설정",
+    "stylePreferencesSubtitle": "나의 스타일을 가장 잘 나타내는 것을 선택하세요",
     "nameLabel": "이름",
     "emailLabel": "이메일",
     "subscriptionLabel": "구독",
@@ -298,7 +305,8 @@
     "stats": {
       "outfitsAnalyzed": "분석된 코디",
       "savedOutfits": "저장된 코디",
-      "thisMonth": "이번 달"
+      "thisMonth": "이번 달",
+      "combinations": "조합 수"
     },
     "styleOptions": {
       "casual": "캐주얼",

@@ -97,6 +97,16 @@ const wardrobeApi = {
       console.error('Toggle favorite error:', error);
       throw error;
     }
+  },
+
+  getWardrobeMission: async () => {
+    try {
+      const response = await apiClient.get('/wardrobe/mission');
+      return response;
+    } catch (error) {
+      console.error('Get wardrobe mission error:', error);
+      throw error;
+    }
   }
 };
 

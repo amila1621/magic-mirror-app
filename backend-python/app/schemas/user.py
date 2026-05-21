@@ -74,6 +74,9 @@ class UserProfile(BaseModel):
     privacy_settings: Optional[Dict[str, Any]]
     subscription_tier: str = "free"
     subscription_status: str = "none"
+    current_streak: int = 0
+    longest_streak: int = 0
+    total_analyses_count: int = 0
     created_at: datetime
 
     model_config = ConfigDict(

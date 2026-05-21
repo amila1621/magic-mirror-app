@@ -43,6 +43,7 @@ import {
 } from "../../components/modals";
 import { AIChatModal } from "../../components/chat";
 import ErrorBoundary from "../../components/ErrorBoundary";
+import ShareableScoreCard from '../../components/analysis/ShareableScoreCard';
 // import WardrobeSuggestions from "../../components/wardrobe/WardrobeSuggestions"; // disabled — wardrobe feature paused
 
 // Content sanitization helper
@@ -109,6 +110,9 @@ const InsightsScreen = ({ route, navigation }) => {
   // State for card scroll indicator
   const [currentCardIndex, setCurrentCardIndex] = useState(0);
 
+  const [scoreContext, setScoreContext] = useState(null);
+  const [showShareCard, setShowShareCard] = useState(false);
+
   // Get the analysis results from navigation params with proper error handling
   const { analysisResults } = route.params || {};
 
@@ -163,6 +167,15 @@ const InsightsScreen = ({ route, navigation }) => {
     }
   }, [analysisResults, transformedData, navigation]);
 
+  useEffect(() => {
+    const outfitId = analysisResults?.outfit_id || analysisResults?.id;
+    if (outfitId) {
+      outfitApi.getScoreContext(outfitId)
+        .then(res => setScoreContext(res.data))
+        .catch(() => {});
+    }
+  }, [analysisResults?.id]);
+
   // Early return after all hooks have been called
   if (!analysisResults || !validateAnalysisResults(analysisResults) || !transformedData) {
     return null;
@@ -170,6 +183,9 @@ const InsightsScreen = ({ route, navigation }) => {
 
   // Use the transformed data with safe fallbacks
   const safeAnalysisResults = transformedData || {};
+  const score = safeAnalysisResults?.overall_score
+    || safeAnalysisResults?.insights?.overall_appeal?.score
+    || 0;
 
   // Function to toggle expanded state of suggestion cards
   const toggleCardExpansion = (cardIndex) => {
@@ -761,6 +777,33 @@ const InsightsScreen = ({ route, navigation }) => {
             </TouchableOpacity>
             </View>
 
+        {scoreContext?.explanation && (
+          <View style={styles.scoreContextCard}>
+            <Text style={styles.scoreContextText}>
+              💡 {scoreContext.explanation}
+            </Text>
+          </View>
+        )}
+
+        <TouchableOpacity
+          style={styles.shareScoreButton}
+          onPress={() => setShowShareCard(true)}
+        >
+          <Text style={styles.shareScoreButtonText}>📤 Share Score</Text>
+        </TouchableOpacity>
+
+        {/* Ask the Mirror — contextual by score */}
+        <View style={styles.askMirrorSection}>
+          <TouchableOpacity
+            style={styles.askMirrorButton}
+            onPress={() => setModals(prev => ({ ...prev, chatModal: true }))}
+          >
+            <Text style={styles.askMirrorButtonText}>
+              {score < 7 ? "Not happy with your score? Ask the Mirror why →" : "Ask the Mirror for more tips →"}
+            </Text>
+          </TouchableOpacity>
+        </View>
+
         {/* Visual Progress Bars Section */}
         <View style={styles.progressBarsContainer}>
           <Text style={styles.progressBarsTitle}>Quick Insights</Text>
@@ -1002,17 +1045,6 @@ const InsightsScreen = ({ route, navigation }) => {
           <Text style={styles.viewMoreText}>View Complete Analysis</Text>
           <ArrowRightIcon size={16} color={COLORS.white} />
         </TouchableOpacity>
-
-        {/* Ask the Mirror Button after Cards */}
-        <View style={styles.askMirrorSection}>
-          <TouchableOpacity
-            style={styles.askMirrorButton}
-            onPress={() => setModals(prev => ({ ...prev, chatModal: true }))}
-          >
-            <Text style={styles.askMirrorButtonText}>Ask the Mirror</Text>
-            <Text style={styles.askMirrorButtonSubtext}>Your personal style advisor is ready to talk!</Text>
-          </TouchableOpacity>
-        </View>
 
         {/* Action Buttons */}
         <View style={styles.actionButtons}>
@@ -1902,6 +1934,18 @@ const InsightsScreen = ({ route, navigation }) => {
         outfitId={safeAnalysisResults?.outfit_id || safeAnalysisResults?.id}
         outfitData={safeAnalysisResults}
       />
+
+        <Modal
+          visible={showShareCard}
+          animationType="slide"
+          presentationStyle="pageSheet"
+          onRequestClose={() => setShowShareCard(false)}
+        >
+          <ShareableScoreCard
+            analysisResults={safeAnalysisResults}
+            onClose={() => setShowShareCard(false)}
+          />
+        </Modal>
     </View>
     </ErrorBoundary>
   );
@@ -4353,6 +4397,40 @@ const styles = StyleSheet.create({
     marginTop: 20,
     marginBottom: 20,
     marginHorizontal: 0,
+  },
+  scoreContextCard: {
+    backgroundColor: 'rgba(184, 126, 168, 0.08)',
+    borderRadius: 12,
+    padding: 14,
+    marginTop: 8,
+    marginBottom: 8,
+    borderLeftWidth: 3,
+    borderLeftColor: COLORS.primary,
+  },
+  scoreContextText: {
+    fontSize: 14,
+    color: COLORS.text.primary,
+    lineHeight: 20,
+    fontStyle: 'italic',
+  },
+  shareScoreButton: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+    backgroundColor: 'rgba(184, 126, 168, 0.1)',
+    borderRadius: 20,
+    paddingHorizontal: 16,
+    paddingVertical: 8,
+    borderWidth: 1,
+    borderColor: COLORS.primary,
+    alignSelf: 'flex-end',
+    marginTop: 8,
+    marginBottom: 8,
+  },
+  shareScoreButtonText: {
+    fontSize: 13,
+    color: COLORS.primary,
+    fontWeight: '600',
   },
 });
 

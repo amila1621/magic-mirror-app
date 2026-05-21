@@ -30,6 +30,9 @@ import OptimizedFlatList from '../components/OptimizedFlatList';
 import { useMemoizedCallback, prefetchImages } from '../utils/memoization';
 import { useAccessibility } from '../hooks/useAccessibility';
 import Logger from '../utils/logger';
+import StreakBadge from '../components/common/StreakBadge';
+import MilestoneCelebration from '../components/common/MilestoneCelebration';
+import WardrobeMissionCard from '../components/wardrobe/WardrobeMissionCard';
 
 // Style inspiration keys — titles are resolved via t() inside the component
 const STYLE_INSPIRATION_KEYS = [
@@ -1228,6 +1231,11 @@ const HomeScreen = ({ navigation }) => {
             <MaterialCommunityIcons name="bell-outline" size={24} color={COLORS.deep} />
           </TouchableOpacity>
         </View>
+
+        {/* Streak */}
+          <StreakBadge />
+          <MilestoneCelebration />
+          <WardrobeMissionCard onNavigateToWardrobe={() => navigation.navigate(SCREENS.WARDROBE)} />
 
         {/* ── Style DNA Hero Card ── */}
         <View style={[styles.scoreSection, { paddingHorizontal: responsiveDims.horizontalPadding }]}>

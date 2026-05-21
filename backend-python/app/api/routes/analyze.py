@@ -33,6 +33,7 @@ from app.services.feature_router import (
 )
 from app.services.ai_analysis_service import AIAnalysisService
 from app.services.image_service import ImageService
+from app.services.streak_service import StreakService
 import logging
 
 logger = logging.getLogger(__name__)
@@ -142,6 +143,7 @@ class AnalysisResponse(BaseModel):
     confidence_score: Optional[float] = Field(None, description="Model confidence score")
     routing_info: Dict[str, Any] = Field(..., description="Routing decision information")
     quota_remaining: int = Field(..., description="Remaining quota for this feature")
+    streak: Optional[Dict[str, Any]] = Field(None, description="Streak info after analysis")
 
 
 class BatchAnalysisRequest(BaseModel):
@@ -258,6 +260,8 @@ async def quick_score_analysis(
 
             await _maybe_trigger_style_profile(db, current_user.id)
 
+            streak_info = await StreakService.update_streak(current_user, db)
+
             return AnalysisResponse(
                 request_id=request_id,
                 feature_type="quick_score",
@@ -272,7 +276,8 @@ async def quick_score_analysis(
                     "reason": routing_result.routing_reason,
                     "fallbacks_available": len(routing_result.fallback_models)
                 },
-                quota_remaining=routing_result.quota.remaining_quota
+                quota_remaining=routing_result.quota.remaining_quota,
+                streak=streak_info
             )
             
         except Exception as analysis_error:
@@ -431,6 +436,8 @@ async def detailed_analysis(
 
             await _maybe_trigger_style_profile(db, current_user.id)
 
+            streak_info = await StreakService.update_streak(current_user, db)
+
             # Persist wardrobe items extracted by Claude
             def _trunc(val, max_len):
                 return str(val)[:max_len] if val else None
@@ -499,15 +506,57 @@ async def detailed_analysis(
                     "strategy": routing_result.routing_strategy.value,
                     "reason": routing_result.routing_reason
                 },
-                quota_remaining=routing_result.quota.remaining_quota
+                quota_remaining=routing_result.quota.remaining_quota,
+                streak=streak_info
             )
             
         except Exception as analysis_error:
+            logger.error(f"Detailed analysis failed for request {request_id}: {analysis_error}")
+
             await feature_router.mark_usage_failed(
                 db,
                 routing_result.usage_record.id,
-                str(analysis_error)
+                str(analysis_error),
+                "ANALYSIS_ERROR"
             )
+
+            # Try fallback model for detailed analysis
+            fallback_result = await feature_router.get_fallback_model(
+                db,
+                routing_result.usage_record.id
+            )
+
+            if fallback_result:
+                try:
+                    logger.info(f"Attempting detailed analysis fallback for request {request_id}")
+                    fallback_results = await ai_service.detailed_analysis_with_claude(
+                        image_bytes,
+                        analysis_request.dict(),
+                        language=language
+                    )
+
+                    await feature_router.mark_usage_completed(
+                        db,
+                        fallback_result.usage_record.id,
+                        fallback_results
+                    )
+
+                    return AnalysisResponse(
+                        request_id=request_id,
+                        feature_type="detailed_analysis",
+                        model_used=fallback_result.selected_model.name + " (fallback)",
+                        status="completed",
+                        results=fallback_results,
+                        cost=fallback_result.estimated_cost,
+                        routing_info={
+                            "strategy": "fallback",
+                            "reason": fallback_result.routing_reason,
+                        },
+                        quota_remaining=fallback_result.quota.remaining_quota
+                    )
+                except Exception as fallback_err:
+                    logger.warning("Detailed analysis fallback also failed for request %s: %s", request_id, fallback_err)
+
             logger.exception("Detailed analysis failed for request %s, user %s", request_id, current_user.id)
             raise HTTPException(
                 status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
@@ -978,3 +1027,89 @@ async def generate_caption(
             status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
             detail="Caption generation temporarily unavailable"
         )
+
+
+@router.get(
+    "/score-context/{outfit_id}",
+    summary="Get score change explanation",
+)
+@limiter.limit("30/minute")
+async def get_score_context(
+    outfit_id: int,
+    request: Request,
+    current_user: User = Depends(get_current_user),
+    db: AsyncSession = Depends(get_db),
+):
+    """
+    Returns a single Claude-generated sentence explaining why
+    this outfit's score is higher/lower than the user's previous outfit.
+    """
+    # Get this outfit's score
+    result = await db.execute(
+        select(Outfit).where(
+            Outfit.id == outfit_id,
+            Outfit.user_id == current_user.id
+        )
+    )
+    current_outfit = result.scalar_one_or_none()
+    if not current_outfit:
+        raise HTTPException(status_code=404, detail="Outfit not found")
+
+    current_score = None
+    if current_outfit.quick_score_results:
+        current_score = current_outfit.quick_score_results.get('overall_score')
+
+    # Get previous outfit score
+    prev_result = await db.execute(
+        select(Outfit)
+        .where(
+            Outfit.user_id == current_user.id,
+            Outfit.id != outfit_id,
+            Outfit.quick_score_results.isnot(None)
+        )
+        .order_by(desc(Outfit.created_at))
+        .limit(1)
+    )
+    prev_outfit = prev_result.scalar_one_or_none()
+
+    prev_score = None
+    if prev_outfit and prev_outfit.quick_score_results:
+        prev_score = prev_outfit.quick_score_results.get('overall_score')
+
+    if current_score is None:
+        return {"explanation": None}
+
+    # Build prompt for Claude
+    if prev_score is None:
+        prompt = (
+            f"A user got a fashion score of {current_score}/10 on their outfit. "
+            f"The outfit analysis shows: {str(current_outfit.insights or {})[:500]}. "
+            f"In ONE short sentence (max 20 words), explain what drives this score. "
+            f"Be specific, warm, and use simple everyday words — no fashion jargon."
+        )
+    else:
+        diff = round(float(current_score) - float(prev_score), 1)
+        direction = "higher" if diff > 0 else "lower" if diff < 0 else "the same"
+        prompt = (
+            f"A user's outfit scored {current_score}/10, which is {abs(diff)} points {direction} "
+            f"than their previous outfit ({prev_score}/10). "
+            f"Current outfit analysis: {str(current_outfit.insights or {})[:400]}. "
+            f"In ONE short sentence (max 25 words), explain WHY the score changed. "
+            f"Be specific, warm, and use simple everyday language — no fashion jargon. "
+            f"Start with 'Your score' or 'The score'."
+        )
+
+    language = _get_language(request)
+    ai_service = AIAnalysisService()
+    explanation = await ai_service._make_claude_text_request(
+        prompt=prompt,
+        model="claude-haiku-4-5-20251001",
+        max_tokens=60,
+    )
+
+    return {
+        "explanation": explanation.strip(),
+        "current_score": current_score,
+        "previous_score": prev_score,
+        "score_change": round(float(current_score) - float(prev_score), 1) if prev_score else None
+    }

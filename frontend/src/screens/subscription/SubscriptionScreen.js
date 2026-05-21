@@ -18,6 +18,7 @@ import { COLORS } from '../../constants/colors';
 import { CheckIcon } from '../../utils/Icons';
 import { AppHeader } from '../../components/common';
 import useAuthStore from '../../store/zustand/authStore';
+import authApi from '../../api/authApi';
 import Logger from '../../utils/logger';
 
 const SubscriptionScreen = ({ navigation }) => {
@@ -28,6 +29,11 @@ const SubscriptionScreen = ({ navigation }) => {
 
   const [offerings, setOfferings] = useState(null);
   const [offeringsLoading, setOfferingsLoading] = useState(true);
+
+  // Refresh premium status from backend on mount
+  useEffect(() => {
+    authApi.fetchMe().catch(() => {});
+  }, []);
 
   const { user, updateSubscription } = useAuthStore();
 

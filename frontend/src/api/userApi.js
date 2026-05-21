@@ -371,6 +371,16 @@ const userApi = {
     }
   },
 
+  getWeeklyReport: async () => {
+    try {
+      const response = await apiClient.get('/user/weekly-report');
+      return response;
+    } catch (error) {
+      console.error('Get weekly report error:', error);
+      throw error;
+    }
+  },
+
 };
 
 export default userApi;

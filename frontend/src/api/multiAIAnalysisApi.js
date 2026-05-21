@@ -33,6 +33,7 @@ class MultiAIAnalysisApi {
     try {
       Logger.network('Quick Score Analysis', 'Starting fast analysis');
       const startTime = Date.now();
+      const { signal, ...restOptions } = options;
 
       // Check cache first for identical images
       const cacheKey = `${CACHE_KEYS.QUICK_SCORE}${options.imageHash || 'unknown'}`;
@@ -48,7 +49,7 @@ class MultiAIAnalysisApi {
         quick_mode: true,
         include_detected_items: true,
         include_insights: true,
-        ...options
+        ...restOptions
       }));
 
       const response = await apiClient.post(ENDPOINTS.QUICK_SCORE, formData, {
@@ -59,6 +60,7 @@ class MultiAIAnalysisApi {
         // React Native's native XHR which correctly adds the multipart boundary
         transformRequest: (data) => data,
         timeout: 60000,
+        signal,
       });
 
       const processingTime = Date.now() - startTime;
@@ -107,7 +109,8 @@ class MultiAIAnalysisApi {
    * @param {Object} userContext - User preferences and context
    * @returns {Promise<Object>} Detailed analysis results
    */
-  static async detailedAnalysis(imageUri, mmFashionContext = null, userContext = {}) {
+  static async detailedAnalysis(imageUri, mmFashionContext = null, userContext = {}, options = {}) {
+    const { signal } = options;
     try {
       Logger.auth('Detailed Analysis', 'Starting comprehensive analysis');
       const startTime = Date.now();
@@ -131,7 +134,7 @@ class MultiAIAnalysisApi {
         },
         analysis_focus: [
           'general_impression',
-          'style_breakdown', 
+          'style_breakdown',
           'color_analysis',
           'fit_proportion',
           'suggestions',
@@ -145,6 +148,7 @@ class MultiAIAnalysisApi {
         },
         transformRequest: (data) => data,
         timeout: 90000, // 90s timeout for detailed analysis (Claude calls take 20-60s)
+        signal,
       });
 
       const processingTime = Date.now() - startTime;

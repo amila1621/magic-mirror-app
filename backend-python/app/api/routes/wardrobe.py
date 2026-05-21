@@ -2,13 +2,14 @@
 Wardrobe management endpoints
 """
 
-from fastapi import APIRouter, Depends, HTTPException, status, Query
+from fastapi import APIRouter, Depends, HTTPException, Request, status, Query
 from sqlalchemy.ext.asyncio import AsyncSession
-from sqlalchemy import select, desc, and_, or_
+from sqlalchemy import select, func, desc, and_, or_
 from typing import List, Optional, Dict, Any
 from datetime import datetime, timezone, timedelta
 
 from app.core.database import get_db
+from app.core.limiter import limiter
 from app.api.dependencies.auth import get_current_user
 from app.models.user import User
 from app.models.wardrobe_item import WardrobeItem
@@ -534,6 +535,81 @@ async def filter_wardrobe_items(
         per_page=per_page,
         has_next=total > page * per_page
     )
+
+@router.get(
+    "/mission",
+    response_model=Dict[str, Any],
+    summary="Get current wardrobe mission",
+)
+@limiter.limit("30/minute")
+async def get_wardrobe_mission(
+    request: Request,
+    current_user: User = Depends(get_current_user),
+    db: AsyncSession = Depends(get_db),
+):
+    """Returns the current wardrobe health mission for the user."""
+    total_result = await db.execute(
+        select(func.count(WardrobeItem.id)).where(
+            WardrobeItem.user_id == current_user.id,
+        )
+    )
+    total_items = total_result.scalar() or 0
+
+    worn_result = await db.execute(
+        select(WardrobeItem).where(
+            WardrobeItem.user_id == current_user.id,
+        ).limit(50)
+    )
+    items = worn_result.scalars().all()
+
+    never_worn = [i for i in items if not getattr(i, 'wear_count', 0)]
+    wear_counts = [getattr(i, 'wear_count', 0) or 0 for i in items]
+    avg_wear = round(sum(wear_counts) / len(wear_counts), 1) if wear_counts else 0
+
+    if len(never_worn) >= 5:
+        target = min(3, len(never_worn))
+        mission = {
+            "type": "wear_forgotten",
+            "title": "Rediscover Your Wardrobe",
+            "description": f"You have {len(never_worn)} items you've never worn. Wear {target} of them this week.",
+            "target": target,
+            "progress": 0,
+            "reward_message": "Wardrobe Health +10 for rediscovering forgotten items!",
+            "emoji": "🎯"
+        }
+    elif total_items < 10:
+        mission = {
+            "type": "add_items",
+            "title": "Build Your Wardrobe",
+            "description": "Analyse 3 more outfits this week to grow your wardrobe data.",
+            "target": 3,
+            "progress": 0,
+            "reward_message": "More data means better style insights!",
+            "emoji": "📸"
+        }
+    elif avg_wear < 2:
+        mission = {
+            "type": "rotate_wardrobe",
+            "title": "Mix It Up",
+            "description": "Your wardrobe isn't being fully used. Try a different outfit combination each day this week.",
+            "target": 5,
+            "progress": 0,
+            "reward_message": "A varied wardrobe is a healthy wardrobe!",
+            "emoji": "🔄"
+        }
+    else:
+        mission = {
+            "type": "maintain_streak",
+            "title": "Stay Consistent",
+            "description": "Keep your style streak going — analyse your outfit every day this week.",
+            "target": 7,
+            "progress": current_user.current_streak,
+            "reward_message": "Consistency is the foundation of great style!",
+            "emoji": "🔥"
+        }
+
+    return mission
+
 
 @router.get(
     "/{item_id}",

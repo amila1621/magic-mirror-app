@@ -12,6 +12,8 @@ from .feedback import Feedback
 from .feature_quota import FeatureQuota, FeatureType, QuotaPeriod
 from .feature_usage import FeatureUsage, UsageStatus, AIModel
 from .style_profile import StyleProfile
+from .contact_message import ContactMessage
+from .fashion_tip import FashionTip
 
 # Import Base for migrations
 from app.core.database import Base
@@ -32,6 +34,8 @@ __all__ = [
     "UsageStatus",
     "AIModel",
     "StyleProfile",
+    "ContactMessage",
+    "FashionTip",
     "outfit_tags",
     "combination_items",
 ]

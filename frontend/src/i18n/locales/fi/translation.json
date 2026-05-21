@@ -148,6 +148,7 @@
       "quickScoreButton": "Pikaarvio",
       "talkToMirrorButton": "Kysy peililtä",
       "retakeButton": "Ota uusi kuva",
+      "left": "jäljellä",
       "analyzing": "Analysoidaan asustettasi...",
       "analyzingSubtext": "Tekoäly tunnistaa tyylin, värit ja kuviot",
       "progressComplete": "% valmis"
@@ -182,6 +183,8 @@
       "saved": "Tallennettu!",
       "savedBody": "Asuste lisätty lookbookiisi.",
       "viewLookbook": "Avaa lookbook",
+      "cancel": "Peruuta",
+      "fetchingTips": "Haetaan tyylivinkkejä...",
       "errors": {
         "analysisFailed": "Analyysi epäonnistui. Tarkista yhteys ja yritä uudelleen.",
         "saveFailed": "Tallentaminen lookbookiin epäonnistui. Yritä uudelleen."
@@ -201,6 +204,8 @@
       "saved": "Tallennettu!",
       "savedBody": "Asuste lisätty lookbookiisi.",
       "viewLookbook": "Avaa lookbook",
+      "cancel": "Peruuta",
+      "fetchingTips": "Haetaan tyylivinkkejä...",
       "errors": {
         "analysisFailed": "Analyysi epäonnistui",
         "somethingWrong": "Jotain meni pieleen. Yritä uudelleen.",
@@ -283,6 +288,8 @@
   "profile": {
     "title": "Profiili",
     "accountSection": "Tili",
+    "settingsSection": "Asetukset",
+    "stylePreferencesSubtitle": "Valitse tyylit, jotka kuvaavat parhaiten estetiikkaasi",
     "nameLabel": "Nimi",
     "emailLabel": "Sähköposti",
     "subscriptionLabel": "Tilaus",
@@ -296,7 +303,8 @@
     "stats": {
       "outfitsAnalyzed": "Analysoituja asusteita",
       "savedOutfits": "Tallennettuja asusteita",
-      "thisMonth": "Tässä kuussa"
+      "thisMonth": "Tässä kuussa",
+      "combinations": "Yhdistelmät"
     },
     "styleOptions": {
       "casual": "Rento",

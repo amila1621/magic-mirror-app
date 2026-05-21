@@ -148,6 +148,7 @@
       "quickScoreButton": "クイックスコア",
       "talkToMirrorButton": "鏡に話しかける",
       "retakeButton": "撮り直す",
+      "left": "残り",
       "analyzing": "コーデを分析中...",
       "analyzingSubtext": "AIでスタイル・色・柄を識別中",
       "progressComplete": "% 完了"
@@ -182,6 +183,8 @@
       "saved": "保存しました！",
       "savedBody": "コーデがルックブックに追加されました。",
       "viewLookbook": "ルックブックを見る",
+      "cancel": "キャンセル",
+      "fetchingTips": "スタイルアドバイスを取得中...",
       "errors": {
         "analysisFailed": "分析に失敗しました。接続を確認して再試行してください。",
         "saveFailed": "ルックブックへの保存に失敗しました。再試行してください。"
@@ -201,6 +204,8 @@
       "saved": "保存しました！",
       "savedBody": "コーデがルックブックに追加されました。",
       "viewLookbook": "ルックブックを見る",
+      "cancel": "キャンセル",
+      "fetchingTips": "スタイルアドバイスを取得中...",
       "errors": {
         "analysisFailed": "分析に失敗しました",
         "somethingWrong": "エラーが発生しました。再試行してください。",
@@ -285,6 +290,8 @@
   "profile": {
     "title": "プロフィール",
     "accountSection": "アカウント",
+    "settingsSection": "設定",
+    "stylePreferencesSubtitle": "あなたの美的感覚を最もよく表すスタイルを選んでください",
     "nameLabel": "名前",
     "emailLabel": "メールアドレス",
     "subscriptionLabel": "サブスクリプション",
@@ -298,7 +305,8 @@
     "stats": {
       "outfitsAnalyzed": "分析済みコーデ",
       "savedOutfits": "保存済みコーデ",
-      "thisMonth": "今月"
+      "thisMonth": "今月",
+      "combinations": "コーデ数"
     },
     "styleOptions": {
       "casual": "カジュアル",

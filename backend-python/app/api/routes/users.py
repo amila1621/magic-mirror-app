@@ -2,7 +2,12 @@
 User management endpoints
 """
 
+import json
+import logging
 from fastapi import APIRouter, Depends, HTTPException, Request, status, Query
+from pydantic import BaseModel, Field
+
+logger = logging.getLogger(__name__)
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy import select, func, desc, delete
 from typing import Dict, Any, List
@@ -32,6 +37,10 @@ from app.core.limiter import limiter
 from app.models.style_profile import StyleProfile
 
 router = APIRouter()
+
+
+class PushTokenUpdate(BaseModel):
+    push_token: str = Field(..., min_length=30, max_length=512)
 
 
 @router.get(
@@ -110,6 +119,28 @@ async def delete_account(
     return {"message": "Account deleted successfully. All your data has been permanently removed."}
 
 
+@router.put(
+    "/push-token",
+    response_model=Dict[str, str],
+    summary="Update push token",
+    description="Store the device push notification token for the current user"
+)
+@limiter.limit("5/minute")
+async def update_push_token(
+    request: Request,
+    token_data: PushTokenUpdate,
+    current_user: User = Depends(get_current_user),
+    db: AsyncSession = Depends(get_db),
+):
+    """Store push token and enable push notifications for this user"""
+    if not token_data.push_token.startswith("ExponentPushToken"):
+        raise HTTPException(status_code=400, detail="Invalid Expo push token format")
+    current_user.push_token = token_data.push_token
+    current_user.push_notifications_enabled = True
+    await db.commit()
+    return {"message": "Push token updated successfully"}
+
+
 @router.delete(
     "/push-token",
     response_model=Dict[str, str],
@@ -118,8 +149,12 @@ async def delete_account(
 )
 async def remove_push_token(
     current_user: User = Depends(get_current_user),
+    db: AsyncSession = Depends(get_db),
 ):
-    """Remove push notification token — acknowledged but no-op until push_token field is added to User model"""
+    """Remove push notification token and disable push notifications"""
+    current_user.push_token = None
+    current_user.push_notifications_enabled = False
+    await db.commit()
     return {"message": "Push token removed successfully"}
 
 
@@ -472,6 +507,40 @@ async def get_user_stats(
     analysis_count_result = await db.execute(analysis_count_stmt)
     analysis_count_this_month = analysis_count_result.scalar() or 0
 
+    # Average score from last 10 analyses — covers both quick score and detailed analysis
+    recent_outfits_stmt = (
+        select(Outfit.quick_score_results, Outfit.insights)
+        .where(Outfit.user_id == current_user.id)
+        .order_by(desc(Outfit.created_at))
+        .limit(10)
+    )
+    recent_outfits_result = await db.execute(recent_outfits_stmt)
+    recent_outfit_rows = recent_outfits_result.all()
+
+    scores = []
+    for quick_results, insights in recent_outfit_rows:
+        score = None
+        try:
+            qr = json.loads(quick_results) if isinstance(quick_results, str) else quick_results
+            if isinstance(qr, dict):
+                score = qr.get('overall_score')
+        except Exception:
+            pass
+        if score is None:
+            try:
+                ins = json.loads(insights) if isinstance(insights, str) else insights
+                if isinstance(ins, dict):
+                    score = ins.get('overall_score')
+            except Exception:
+                pass
+        if score is not None:
+            try:
+                scores.append(float(score))
+            except (TypeError, ValueError):
+                pass
+
+    average_score = round(sum(scores) / len(scores), 2) if scores else 0.0
+
     return {
         "user_id": current_user.id,
         "account_created": current_user.created_at,
@@ -481,6 +550,8 @@ async def get_user_stats(
         "total_combinations": total_combinations,
         "favorite_outfits": favorite_outfits,
         "analysis_count_this_month": analysis_count_this_month,
+        "average_score": average_score,
+        "scores_used_for_average": len(scores),
     }
 
 
@@ -797,3 +868,100 @@ async def get_style_profile(
     if not profile:
         return {"profile": None}
     return {"profile": profile.to_dict()}
+
+
+@router.get(
+    "/weekly-report",
+    response_model=Dict[str, Any],
+    summary="Get weekly style report",
+)
+@limiter.limit("30/minute")
+async def get_weekly_report(
+    request: Request,
+    current_user: User = Depends(get_current_user),
+    db: AsyncSession = Depends(get_db),
+):
+    """
+    Returns weekly style report for the current user.
+    Uses data from the last 7 days.
+    """
+    from collections import Counter
+    from app.services.ai_analysis_service import AIAnalysisService
+
+    week_ago = datetime.now(timezone.utc) - timedelta(days=7)
+
+    result = await db.execute(
+        select(Outfit)
+        .where(
+            Outfit.user_id == current_user.id,
+            Outfit.created_at >= week_ago,
+            Outfit.quick_score_results.isnot(None)
+        )
+        .order_by(desc(Outfit.created_at))
+    )
+    weekly_outfits = result.scalars().all()
+
+    if not weekly_outfits:
+        return {"has_data": False, "message": "No outfits analysed this week"}
+
+    best_outfit = max(
+        weekly_outfits,
+        key=lambda o: float(o.quick_score_results.get('overall_score', 0))
+        if isinstance(o.quick_score_results, dict) else 0
+    )
+    best_score = float(best_outfit.quick_score_results.get('overall_score', 0)) \
+        if isinstance(best_outfit.quick_score_results, dict) else 0
+
+    scores = [
+        float(o.quick_score_results.get('overall_score', 0))
+        for o in weekly_outfits
+        if isinstance(o.quick_score_results, dict)
+        and o.quick_score_results.get('overall_score') is not None
+    ]
+    avg_score = round(sum(scores) / len(scores), 1) if scores else 0
+
+    colors = []
+    for outfit in weekly_outfits:
+        if outfit.insights and isinstance(outfit.insights, dict):
+            primary = outfit.insights.get('colors', {})
+            if isinstance(primary, dict):
+                color = primary.get('primary') or primary.get('dominant')
+                if color:
+                    colors.append(color)
+
+    most_used_color = Counter(colors).most_common(1)[0][0] if colors else None
+
+    summary_text = (
+        f"User analysed {len(weekly_outfits)} outfits this week. "
+        f"Average score: {avg_score}/10. Best score: {best_score}/10. "
+        f"Most worn color: {most_used_color or 'varied'}. "
+        f"Streak: {current_user.current_streak} days."
+    )
+
+    ai_service = AIAnalysisService()
+    tip_prompt = (
+        f"{summary_text} "
+        f"Give ONE short, specific, actionable style tip for next week (max 25 words). "
+        f"Make it warm, practical, and based on the data. No jargon."
+    )
+
+    try:
+        weekly_tip = await ai_service._make_claude_text_request(
+            prompt=tip_prompt,
+            model="claude-haiku-4-5-20251001",
+            max_tokens=60,
+        )
+    except Exception as e:
+        logger.warning(f"Claude API failed for weekly tip (user {current_user.id}): {e}")
+        weekly_tip = "Try mixing your most successful color combination from this week into a new outfit."
+
+    return {
+        "has_data": True,
+        "outfits_analysed": len(weekly_outfits),
+        "average_score": avg_score,
+        "best_score": best_score,
+        "best_outfit_id": best_outfit.id,
+        "most_used_color": most_used_color,
+        "current_streak": current_user.current_streak,
+        "weekly_tip": weekly_tip.strip(),
+    }

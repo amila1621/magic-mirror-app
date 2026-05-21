@@ -1,0 +1,218 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Thank You — Magic Mirror</title>
+  <meta name="description" content="Your message has been sent. The Magic Mirror team will get back to you within 24 hours.">
+  <meta name="robots" content="noindex, follow">
+  <meta name="theme-color" content="#0C0910">
+  <link rel="canonical" href="https://magicmirror.live/thank-you.html">
+
+  <meta property="og:type" content="website">
+  <meta property="og:url" content="https://magicmirror.live/thank-you.html">
+  <meta property="og:title" content="Thank You — Magic Mirror">
+  <meta property="og:description" content="Your message has been sent. We respond within 24 hours.">
+
+  <link rel="icon" type="image/png" href="assets/favicon.png">
+  <link rel="apple-touch-icon" href="assets/icon.png">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,400;0,600;0,700;0,900;1,400;1,600&family=DM+Sans:opsz,wght@9..40,300;9..40,400;9..40,500;9..40,600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="styles.css?v=2">
+
+  <style>
+    :root {
+      --ink:     #0C0910;
+      --ink-2:   #17112A;
+      --mauve:   #B87EA8;
+      --burg:    #7B2D42;
+      --white-w: #FAF7F3;
+    }
+
+    body { background: #EDD5E6; color: var(--ink); min-height: 100vh; display: flex; flex-direction: column; }
+
+    /* NAV — same as contact page */
+    .site-nav { background: rgba(12,9,16,0.92); backdrop-filter: blur(20px); -webkit-backdrop-filter: blur(20px); box-shadow: 0 1px 0 rgba(255,255,255,0.07); }
+    .nav-logo-text, .nav-link { color: rgba(250,247,243,0.6); }
+    .nav-link:hover, .nav-link.active { color: var(--mauve); }
+    .nav-link::after, .nav-link.active::after { background: var(--mauve); }
+    .nav-link.active::after { width: 100%; }
+    .nav-cta { background: var(--burg); color: #FAF7F3; border-radius: 8px; padding: 0.625rem 1.25rem; font-size: 0.875rem; font-weight: 600; }
+    .nav-cta:hover { background: #943350; }
+    .nav-toggle span { background: #FAF7F3; }
+    .nav-drawer { background: var(--ink-2); border-top: 1px solid rgba(255,255,255,0.07); box-shadow: 0 20px 60px rgba(0,0,0,0.5); }
+    .nav-drawer .nav-link { color: rgba(250,247,243,0.6); border-color: rgba(255,255,255,0.07); }
+    .nav-drawer .btn { background: var(--burg); }
+
+    /* HERO */
+    .page-hero { background: var(--ink-2); border-bottom: 1px solid rgba(255,255,255,0.06); }
+    .page-hero-title { color: #FAF7F3; }
+    .page-hero-sub { color: rgba(250,247,243,0.55); }
+    .badge--white { background: rgba(184,126,168,0.12); color: var(--mauve); border: 1px solid rgba(184,126,168,0.25); }
+
+    /* THANK YOU SECTION */
+    .thanks-section { flex: 1; display: flex; align-items: center; justify-content: center; padding: 4rem 1.5rem; }
+    .thanks-card { background: #F3E4EF; border: 1px solid rgba(123,45,66,0.1); box-shadow: 0 4px 24px rgba(123,45,66,0.06); border-radius: 16px; max-width: 560px; width: 100%; text-align: center; padding: 3.5rem 2.5rem; }
+
+    .thanks-icon { width: 72px; height: 72px; border-radius: 50%; background: rgba(184,126,168,0.12); color: var(--mauve); display: flex; align-items: center; justify-content: center; margin: 0 auto 1.75rem; }
+    .thanks-icon svg { width: 32px; height: 32px; }
+
+    .thanks-title { font-family: 'Playfair Display', serif; font-size: 2.25rem; font-weight: 700; color: var(--ink); margin: 0 0 0.75rem; letter-spacing: -0.02em; }
+    .thanks-sub { font-size: 1.05rem; color: rgba(12,9,16,0.6); line-height: 1.7; margin: 0 0 2rem; }
+    .thanks-sub a { color: var(--burg); text-decoration: underline; text-underline-offset: 2px; }
+    .thanks-sub strong { color: var(--ink); font-weight: 600; }
+
+    .thanks-actions { display: flex; gap: 0.75rem; justify-content: center; flex-wrap: wrap; }
+    .btn-primary { background: var(--burg); color: #FAF7F3; padding: 0.75rem 2rem; border-radius: 8px; font-weight: 600; font-size: 0.95rem; text-decoration: none; display: inline-flex; align-items: center; gap: 0.5rem; box-shadow: 0 4px 16px rgba(123,45,66,0.25); transition: background 0.2s, transform 0.2s, box-shadow 0.2s; }
+    .btn-primary:hover { background: #943350; transform: translateY(-2px); box-shadow: 0 8px 32px rgba(123,45,66,0.35); }
+    .btn-ghost { background: transparent; color: var(--ink); padding: 0.75rem 2rem; border-radius: 8px; font-weight: 500; font-size: 0.95rem; text-decoration: none; border: 1px solid rgba(123,45,66,0.15); transition: border-color 0.2s; }
+    .btn-ghost:hover { border-color: rgba(123,45,66,0.35); }
+
+    /* FOOTER */
+    .site-footer { background: #07050D; border-top: 1px solid rgba(255,255,255,0.06); }
+    .footer-tagline { color: rgba(250,247,243,0.44); }
+    .footer-col-title { color: rgba(250,247,243,0.35); }
+    .footer-links a { color: rgba(250,247,243,0.44); }
+    .footer-links a:hover { color: #FAF7F3; }
+    .footer-bottom { border-top-color: rgba(255,255,255,0.07); }
+    .footer-copy { color: rgba(250,247,243,0.25); }
+    .social-link { color: rgba(250,247,243,0.44); }
+    .social-link:hover { color: var(--mauve); }
+    .nav-logo-text { color: #FAF7F3; }
+
+    @media (max-width: 639px) {
+      .thanks-card { padding: 2.5rem 1.5rem; }
+      .thanks-title { font-size: 1.75rem; }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- ===== NAVIGATION ===== -->
+  <nav class="site-nav scrolled" id="site-nav" aria-label="Main navigation">
+    <div class="nav-inner">
+      <a href="index.html" class="nav-logo" aria-label="Magic Mirror home">
+        <img src="assets/icon.png" alt="Magic Mirror" width="32" height="32">
+        <span class="nav-logo-text">Magic Mirror</span>
+      </a>
+
+      <ul class="nav-links" role="list">
+        <li><a href="index.html" class="nav-link">Home</a></li>
+        <li><a href="index.html#features" class="nav-link">Features</a></li>
+        <li><a href="index.html#how-it-works" class="nav-link">How It Works</a></li>
+        <li><a href="index.html#pricing" class="nav-link">Pricing</a></li>
+        <li><a href="contact.html" class="nav-link active">Contact</a></li>
+      </ul>
+
+      <a href="index.html#download" class="btn btn--primary nav-cta" style="padding: 0.625rem 1.25rem; font-size: 0.875rem;">
+        Download Free
+      </a>
+
+      <button class="nav-toggle" id="nav-toggle" aria-label="Toggle navigation menu" aria-expanded="false" aria-controls="nav-drawer">
+        <span></span><span></span><span></span>
+      </button>
+    </div>
+
+    <div class="nav-drawer" id="nav-drawer" role="navigation">
+      <a href="index.html" class="nav-link">Home</a>
+      <a href="index.html#features" class="nav-link">Features</a>
+      <a href="index.html#how-it-works" class="nav-link">How It Works</a>
+      <a href="index.html#pricing" class="nav-link">Pricing</a>
+      <a href="contact.html" class="nav-link">Contact</a>
+      <a href="index.html#download" class="btn">Download Free →</a>
+    </div>
+  </nav>
+
+  <!-- ===== PAGE HERO ===== -->
+  <header class="page-hero" aria-labelledby="page-title">
+    <div class="page-hero-content">
+      <span class="badge badge--white" style="margin-bottom: 1.5rem;">
+        <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true"><polyline points="20 6 9 17 4 12"/></svg>
+        Message Sent
+      </span>
+      <h1 class="page-hero-title" id="page-title">Thank you for reaching out</h1>
+      <p class="page-hero-sub">Your message is in our inbox. Here's what happens next.</p>
+    </div>
+  </header>
+
+  <!-- ===== THANK YOU CONTENT ===== -->
+  <section class="thanks-section" aria-label="Thank you message">
+    <div class="thanks-card">
+      <div class="thanks-icon" aria-hidden="true">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+          <polyline points="20 6 9 17 4 12"/>
+        </svg>
+      </div>
+      <h2 class="thanks-title">We got your message</h2>
+      <p class="thanks-sub">
+        We respond to every message within <strong>24 hours</strong> on business days (Monday–Friday, 9am–6pm EET).<br><br>
+        If it's urgent, email us directly at <a href="mailto:contact@magicmirror.live">contact@magicmirror.live</a>.
+      </p>
+      <div class="thanks-actions">
+        <a href="index.html" class="btn-primary">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg>
+          Back to Home
+        </a>
+        <a href="contact.html" class="btn-ghost">Send another message</a>
+      </div>
+    </div>
+  </section>
+
+  <!-- ===== FOOTER ===== -->
+  <footer class="site-footer" aria-label="Site footer">
+    <div class="container">
+      <div class="footer-grid">
+        <div class="footer-brand">
+          <a href="index.html" class="nav-logo" aria-label="Magic Mirror home">
+            <img src="assets/icon.png" alt="Magic Mirror" width="32" height="32">
+            <span class="nav-logo-text">Magic Mirror</span>
+          </a>
+          <p class="footer-tagline">Your AI-powered personal stylist. Look and feel your best, every single day.</p>
+          <div class="footer-social" aria-label="Social media links">
+            <span class="social-link" aria-label="Instagram" style="cursor:default">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <rect x="2" y="2" width="20" height="20" rx="5" ry="5"/><path d="M16 11.37A4 4 0 1 1 12.63 8 4 4 0 0 1 16 11.37z"/><line x1="17.5" y1="6.5" x2="17.51" y2="6.5"/>
+              </svg>
+            </span>
+            <span class="social-link" aria-label="TikTok" style="cursor:default">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+                <path d="M19.59 6.69a4.83 4.83 0 0 1-3.77-4.25V2h-3.45v13.67a2.89 2.89 0 0 1-2.88 2.5 2.89 2.89 0 0 1-2.89-2.89 2.89 2.89 0 0 1 2.89-2.89c.28 0 .54.04.79.1V9.01a6.33 6.33 0 0 0-.79-.05 6.34 6.34 0 0 0-6.34 6.34 6.34 6.34 0 0 0 6.34 6.34 6.34 6.34 0 0 0 6.33-6.34v-6.9a8.27 8.27 0 0 0 4.83 1.54V6.5a4.85 4.85 0 0 1-1.06-.19z"/>
+              </svg>
+            </span>
+          </div>
+        </div>
+        <div>
+          <h3 class="footer-col-title">Product</h3>
+          <ul class="footer-links" role="list">
+            <li><a href="index.html#features">Features</a></li>
+            <li><a href="index.html#how-it-works">How It Works</a></li>
+            <li><a href="index.html#pricing">Pricing</a></li>
+            <li><a href="index.html#download">Download</a></li>
+          </ul>
+        </div>
+        <div>
+          <h3 class="footer-col-title">Legal</h3>
+          <ul class="footer-links" role="list">
+            <li><a href="privacy-policy.html">Privacy Policy</a></li>
+            <li><a href="terms.html">Terms &amp; Conditions</a></li>
+            <li><a href="contact.html">Contact Us</a></li>
+          </ul>
+        </div>
+        <div>
+          <h3 class="footer-col-title">Contact</h3>
+          <ul class="footer-links" role="list">
+            <li><a href="mailto:contact@magicmirror.live">contact@magicmirror.live</a></li>
+            <li style="color: var(--gray-500); font-size: 0.875rem;">We reply within 24 hours</li>
+          </ul>
+        </div>
+      </div>
+      <div class="footer-bottom">
+        <p class="footer-copy">© 2026 Magic Mirror. All rights reserved.</p>
+      </div>
+    </div>
+  </footer>
+
+  <script src="main.js" defer></script>
+</body>
+</html>

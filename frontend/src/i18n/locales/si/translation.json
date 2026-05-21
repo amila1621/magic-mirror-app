@@ -148,6 +148,7 @@
       "quickScoreButton": "Quick Score",
       "talkToMirrorButton": "Mirror එකෙන් අහන්න",
       "retakeButton": "නැවත Photo ගන්න",
+      "left": "ඉතිරි",
       "analyzing": "ඔබේ Outfit Analyse කරනවා...",
       "analyzingSubtext": "AI style, colors සහ patterns හඳුනාගනිමින්",
       "progressComplete": "% ඉවරයි"
@@ -182,6 +183,8 @@
       "saved": "Save වෙලා!",
       "savedBody": "Outfit ඔබේ Lookbook ට add කරා.",
       "viewLookbook": "Lookbook බලන්න",
+      "cancel": "අවලංගු කරන්න",
+      "fetchingTips": "විලාසිතා උපදෙස් ලබා ගනිමින්...",
       "errors": {
         "analysisFailed": "Analysis fail වෙලා. Connection check කර නැවත try කරන්න.",
         "saveFailed": "Lookbook ට save කරන්න බෑ. නැවත try කරන්න."
@@ -201,6 +204,8 @@
       "saved": "Save වෙලා!",
       "savedBody": "Outfit ඔබේ Lookbook ට add කරා.",
       "viewLookbook": "Lookbook බලන්න",
+      "cancel": "අවලංගු කරන්න",
+      "fetchingTips": "විලාසිතා උපදෙස් ලබා ගනිමින්...",
       "errors": {
         "analysisFailed": "Analysis fail වෙලා",
         "somethingWrong": "මොකක් හරි wrong වෙලා. නැවත try කරන්න.",
@@ -281,6 +286,8 @@
   "profile": {
     "title": "Profile",
     "accountSection": "Account",
+    "settingsSection": "Settings",
+    "stylePreferencesSubtitle": "Select the styles that best describe your aesthetic",
     "nameLabel": "නම",
     "emailLabel": "Email",
     "subscriptionLabel": "Subscription",
@@ -294,7 +301,8 @@
     "stats": {
       "outfitsAnalyzed": "Analyse කළ Outfits",
       "savedOutfits": "Save කළ Outfits",
-      "thisMonth": "මේ මාසෙ"
+      "thisMonth": "මේ මාසෙ",
+      "combinations": "Combinations"
     },
     "styleOptions": {
       "casual": "Casual",

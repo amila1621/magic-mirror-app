@@ -4,3 +4,4 @@ export { default as useOutfitStore } from './outfitStore';
 export { default as useInsightsStore } from './insightsStore';
 
 // Add other stores as they are created
+export { default as useStreakStore } from './streakStore';

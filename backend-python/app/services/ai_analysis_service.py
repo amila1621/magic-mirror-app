@@ -13,6 +13,7 @@ from PIL import Image, ImageOps
 import cv2
 import numpy as np
 import anthropic
+import httpx
 from anthropic import AsyncAnthropic
 from fastapi import HTTPException
 
@@ -52,6 +53,25 @@ WRONG examples (never do this):
     "ko": "Write all text fields in Korean (한국어). Use natural, friendly Korean suitable for a fashion app — casual but polished. Keep English loanwords (e.g. '캐주얼', '코디', '스타일') where they are the natural choice in modern Korean fashion conversation.",
 }
 
+_COLOR_TO_HEX = {
+    "black": "#000000", "white": "#FFFFFF", "navy": "#000080",
+    "blue": "#0000FF", "light blue": "#ADD8E6", "sky blue": "#87CEEB",
+    "red": "#FF0000", "burgundy": "#800020", "maroon": "#800000",
+    "green": "#008000", "olive": "#808000", "forest green": "#228B22",
+    "grey": "#808080", "gray": "#808080", "charcoal": "#36454F",
+    "silver": "#C0C0C0", "beige": "#F5F5DC", "cream": "#FFFDD0",
+    "brown": "#A52A2A", "tan": "#D2B48C", "khaki": "#C3B091",
+    "pink": "#FFC0CB", "hot pink": "#FF69B4", "rose": "#FF007F",
+    "purple": "#800080", "lavender": "#E6E6FA", "violet": "#EE82EE",
+    "yellow": "#FFFF00", "gold": "#FFD700", "mustard": "#FFDB58",
+    "orange": "#FFA500", "coral": "#FF7F50", "peach": "#FFDAB9",
+    "teal": "#008080", "turquoise": "#40E0D0", "cyan": "#00FFFF",
+    "indigo": "#4B0082", "magenta": "#FF00FF", "camel": "#C19A6B",
+    "denim": "#1565C0", "ivory": "#FFFFF0", "off-white": "#FAF9F6",
+    "dark blue": "#00008B", "dark green": "#006400", "dark red": "#8B0000",
+    "light grey": "#D3D3D3", "dark grey": "#404040", "off white": "#FAF9F6",
+}
+
 class AIAnalysisService:
     """Enhanced AI analysis service with image processing and Claude integration"""
     
@@ -59,6 +79,8 @@ class AIAnalysisService:
         self.client = AsyncAnthropic(api_key=settings.CLAUDE_API_KEY)
         self.max_image_size = (1280, 1280)  # Max dimensions — large enough for Claude to see detail
         self.supported_formats = ['JPEG', 'PNG', 'WEBP', 'JPG']
+        self.fashion_microservice_url = settings.FASHION_ANALYSIS_ENDPOINT
+        self.fashion_microservice_timeout = settings.FASHION_ANALYSIS_TIMEOUT
         
     async def analyze_outfit(self, image_data: bytes, user_preferences: Optional[Dict] = None, language: str = "en") -> Dict[str, Any]:
         """
@@ -233,22 +255,20 @@ class AIAnalysisService:
         """
         Analyze outfit using Claude AI with enhanced prompting
         """
-        # Encode image to base64
         base64_image = base64.b64encode(image_data).decode('utf-8')
-
-        # Build personalized prompt
         prompt = self._build_analysis_prompt(user_preferences, language)
-        
+
         try:
-            # Rate limiting
             await self._enforce_rate_limit()
-            
-            # Make API request with retry logic
-            response = await self._make_claude_request(base64_image, prompt)
-            
-            # Parse and validate response
-            return self._parse_claude_response(response)
-            
+            response = await self._make_claude_request(base64_image, prompt, max_tokens=4096)
+            data = self._parse_claude_response(response)
+
+            # Fill any missing fit_proportion fields from silhouette text — no extra API call
+            if "fit_proportion" in data:
+                data["fit_proportion"] = self._fill_fit_proportion(data["fit_proportion"])
+
+            return data
+
         except Exception as e:
             logger.error(f"Claude API error: {str(e)}")
             raise
@@ -302,8 +322,16 @@ Return ONLY a single valid JSON object — no markdown, no extra text — with E
     }}
   }},
   "fit_proportion": {{
-    "silhouette": "e.g. relaxed / fitted / oversized / loose on top and fitted below",
-    "analysis": "2 sentences describing how the clothes fit and how the proportions work together — keep it clear and helpful, e.g. 'The oversized top balances well with the slim trousers. This contrast creates a nice shape overall.'"
+    "silhouette": "overall silhouette in plain english, e.g. 'loose on top and fitted below'",
+    "top_descriptor": "one word for the top half, e.g. oversized / loose / fitted / cropped / structured",
+    "bottom_descriptor": "one word for the bottom half, e.g. slim / wide / fitted / relaxed / straight",
+    "top_volume": 0.75,
+    "bottom_volume": 0.45,
+    "balance": "one of: top-heavy / bottom-heavy / balanced / uniform",
+    "length_notes": "one sentence on length proportions, e.g. 'Cropped top with full-length trousers creates strong contrast' — null if nothing notable",
+    "fit_highlights": ["what is working well about the fit, e.g. 'Volume contrast between top and bottom creates a flattering shape'", "a second highlight if applicable"],
+    "fit_watch": "one specific fit issue to flag, e.g. 'Shoulder seams sitting slightly off-point — consider sizing down' — null if no issues",
+    "analysis": "2 sentences on how the clothes fit and how proportions work together"
   }},
   "trend_alignment": {{
     "fashion_forward_score": 7.5,
@@ -340,9 +368,11 @@ Return ONLY a single valid JSON object — no markdown, no extra text — with E
 Rules:
 - vibe_score, fashion_forward_score, longevity_score: floats 0-10
 - occasions scores: floats 0-10
+- top_volume and bottom_volume are REQUIRED floats 0.0–1.0. Estimate based on actual garment volume you see: 0.0 = skin-tight, 0.3–0.45 = slim/fitted, 0.55–0.65 = regular/straight, 0.75–0.85 = loose/relaxed/wide, 0.9–1.0 = very oversized/voluminous. Always provide both values — never omit them
+- top_descriptor and bottom_descriptor are REQUIRED single words describing the fit of each half. Choose from: oversized / loose / relaxed / regular / straight / fitted / slim / tight / cropped / structured / flowy / wide / tailored
 - Be specific to what you actually see in the image — no generic answers
 - Keep expert accuracy but write ALL text in plain, friendly language — avoid unexplained jargon. If you must use a fashion term, briefly explain it in the same sentence
-- Tone words should be simple and expressive: e.g. "cool", "relaxed", "polished", "bold", "clean", "casual" — not overly formal
+- Tone words should be simple and expressive: e.g. “cool”, “relaxed”, “polished”, “bold”, “clean”, “casual” — not overly formal
 - Suggestions must feel like warm, practical advice from a friend who knows fashion — not a formal critique
 - NEVER mention image quality, lighting conditions, or visibility limitations in any field — analyse what you can see and fill every field confidently
 - Only set outfit_detected to false if there is literally no clothing visible at all
@@ -476,6 +506,52 @@ Rules:
             logger.error(f"Response parsing error: {e}")
             raise
     
+    def _fill_fit_proportion(self, fit: dict) -> dict:
+        """Infer missing volume/descriptor fields from silhouette text — no extra API call needed."""
+        if not fit:
+            return fit
+
+        DESCRIPTOR_VOLUME = {
+            "oversized": 0.85, "loose": 0.78, "relaxed": 0.72, "flowy": 0.78,
+            "wide": 0.80, "voluminous": 0.88, "regular": 0.58, "straight": 0.55,
+            "fitted": 0.42, "slim": 0.38, "tight": 0.28, "tailored": 0.40,
+            "structured": 0.45, "cropped": 0.50,
+        }
+
+        sil = (fit.get("silhouette") or "").lower()
+
+        def infer_descriptor(text, half):
+            for word in DESCRIPTOR_VOLUME:
+                if word in text:
+                    return word
+            if half == "top":
+                if any(w in text for w in ["fitted", "close", "tight", "defined", "structured"]):
+                    return "fitted"
+                if any(w in text for w in ["loose", "oversized", "baggy", "relaxed"]):
+                    return "loose"
+            if half == "bottom":
+                if any(w in text for w in ["wide", "full", "flowy", "voluminous", "airy", "skirt"]):
+                    return "wide"
+                if any(w in text for w in ["slim", "skinny", "straight", "fitted", "narrow"]):
+                    return "slim"
+            return "regular"
+
+        if not fit.get("top_descriptor"):
+            top_text = sil.split("top")[0] if "top" in sil else sil
+            fit["top_descriptor"] = infer_descriptor(top_text, "top")
+
+        if not fit.get("bottom_descriptor"):
+            bottom_text = sil.split("top")[-1] if "top" in sil else sil
+            fit["bottom_descriptor"] = infer_descriptor(bottom_text, "bottom")
+
+        if fit.get("top_volume") is None:
+            fit["top_volume"] = DESCRIPTOR_VOLUME.get(fit["top_descriptor"], 0.58)
+
+        if fit.get("bottom_volume") is None:
+            fit["bottom_volume"] = DESCRIPTOR_VOLUME.get(fit["bottom_descriptor"], 0.58)
+
+        return fit
+
     def _extract_wardrobe_items(self, analysis_result: Dict[str, Any]) -> list:
         """Extract individual wardrobe items from analysis"""
         garments = analysis_result.get('garments', [])
@@ -583,7 +659,12 @@ Rules:
 
         except Exception as e:
             logger.error(f"Claude quick score failed: {e}")
-            raise HTTPException(status_code=503, detail="Quick score service temporarily unavailable")
+            try:
+                logger.info("Falling back to fashion microservice for quick score")
+                return await self._microservice_quick_score(image_data, request_params)
+            except Exception as ms_err:
+                logger.error(f"Microservice quick score also failed: {ms_err}")
+                raise HTTPException(status_code=503, detail="Quick score service temporarily unavailable")
 
     async def detailed_analysis_with_claude(self, image_data: bytes, request_params: Dict[str, Any], language: str = "en") -> Dict[str, Any]:
         """
@@ -624,7 +705,12 @@ Rules:
 
         except Exception as e:
             logger.error(f"Claude detailed analysis failed: {e}")
-            raise HTTPException(status_code=500, detail=f"Detailed analysis failed: {str(e)}")
+            try:
+                logger.info("Falling back to fashion microservice for detailed analysis")
+                return await self._microservice_detailed_analysis(image_data, request_params)
+            except Exception as ms_err:
+                logger.error(f"Microservice detailed analysis also failed: {ms_err}")
+                raise HTTPException(status_code=500, detail=f"Detailed analysis failed: {str(e)}")
 
     async def generate_share_caption(self, outfit_data: dict) -> str:
         """Generate a social media caption from outfit analysis data (no image needed)."""
@@ -856,6 +942,277 @@ Return ONLY a JSON object with this exact structure:
         except Exception as e:
             logger.error(f"CatVTON virtual try-on failed: {e}")
             raise HTTPException(status_code=500, detail=f"Virtual try-on failed: {str(e)}")
+
+    async def _call_fashion_microservice(
+        self, endpoint: str, image_data: bytes, options: Optional[Dict] = None
+    ) -> Dict[str, Any]:
+        """Send image to the fashion analysis microservice and return parsed JSON."""
+        url = f"{self.fashion_microservice_url}{endpoint}"
+        options_json = json.dumps(options or {})
+
+        try:
+            async with httpx.AsyncClient(timeout=self.fashion_microservice_timeout) as client:
+                response = await client.post(
+                    url,
+                    files={"image": ("image.jpg", image_data, "image/jpeg")},
+                    data={"options": options_json},
+                )
+                response.raise_for_status()
+                return response.json()
+
+        except httpx.ConnectError:
+            logger.warning(f"Fashion microservice unreachable at {url}")
+            raise HTTPException(
+                status_code=503,
+                detail="Fashion analysis service unavailable (microservice not reachable)"
+            )
+        except httpx.TimeoutException:
+            logger.warning(f"Fashion microservice timed out at {url}")
+            raise HTTPException(
+                status_code=503,
+                detail="Fashion analysis service timed out"
+            )
+        except httpx.HTTPStatusError as exc:
+            logger.error(f"Fashion microservice returned {exc.response.status_code}: {exc.response.text[:200]}")
+            raise HTTPException(
+                status_code=503,
+                detail="Fashion analysis service returned an error"
+            )
+        except Exception as e:
+            logger.error(f"Fashion microservice call failed: {e}")
+            raise HTTPException(
+                status_code=503,
+                detail="Fashion analysis service temporarily unavailable"
+            )
+
+    def _generate_insights_from_scores(self, scores: Dict[str, Any]) -> list:
+        """Build quick_insights array from microservice score analysis texts."""
+        insights = []
+
+        overall = scores.get("overall", {})
+        overall_val = overall.get("value", 5.0)
+        if overall_val >= 8.0:
+            insights.append("This outfit scores highly — the combination works well together.")
+        elif overall_val >= 6.0:
+            insights.append("This is a solid outfit with good coordination between pieces.")
+        elif overall_val >= 4.0:
+            insights.append("The outfit is functional but could benefit from more deliberate coordination.")
+        else:
+            insights.append("The outfit components could be better coordinated for a more polished look.")
+
+        color = scores.get("color_harmony", {})
+        color_analysis = color.get("analysis", "")
+        if color_analysis and color_analysis not in ("Quick color analysis", "Color analysis not available"):
+            insights.append(color_analysis)
+        else:
+            color_val = color.get("value", 5.0)
+            if color_val >= 7.0:
+                insights.append("The colors in this outfit work well together.")
+            else:
+                insights.append("Consider adjusting the color palette for better harmony.")
+
+        style = scores.get("style_cohesion", {})
+        style_analysis = style.get("analysis", "")
+        if style_analysis and style_analysis not in ("Quick style analysis", "Style analysis not available"):
+            insights.append(style_analysis)
+        else:
+            style_val = style.get("value", 5.0)
+            if style_val >= 7.0:
+                insights.append("The style elements are well-coordinated and cohesive.")
+            else:
+                insights.append("Consider matching formality levels across pieces for better cohesion.")
+
+        fit = scores.get("fit_proportion", {})
+        fit_analysis = fit.get("analysis", "")
+        if fit_analysis and fit_analysis != "Fit analysis not available":
+            insights.append(fit_analysis)
+        else:
+            fit_val = fit.get("value", 5.0)
+            if fit_val >= 7.0:
+                insights.append("The fit and proportions are well-balanced.")
+            else:
+                insights.append("Consider tailoring for a better overall fit.")
+
+        return insights[:4]
+
+    async def _microservice_quick_score(
+        self, image_data: bytes, request_params: Dict[str, Any]
+    ) -> Dict[str, Any]:
+        """Call microservice quick endpoint and map to Claude-compatible quick_score format."""
+        micro_result = await self._call_fashion_microservice(
+            "/api/v1/analyze", image_data, request_params
+        )
+
+        ms_scores = micro_result.get("scores", {})
+        ms_items = micro_result.get("detected_items", [])
+
+        overall = ms_scores.get("overall", {})
+        overall_conf = overall.get("confidence", 0.7)
+        percentile = min(int(overall_conf * 100), 100)
+
+        mapped_items = []
+        for item in ms_items:
+            color_name = item.get("color") or "unknown"
+            mapped_items.append({
+                "category": item.get("category", "unknown"),
+                "type": item.get("type", "unknown"),
+                "color": color_name,
+                "color_hex": _COLOR_TO_HEX.get(color_name.lower(), "#CCCCCC"),
+                "confidence": item.get("confidence", 0.7),
+            })
+
+        if not mapped_items:
+            mapped_items = [
+                {"category": "top", "type": "shirt", "color": "unknown", "color_hex": "#CCCCCC", "confidence": 0.5},
+                {"category": "bottom", "type": "pants", "color": "unknown", "color_hex": "#CCCCCC", "confidence": 0.5},
+            ]
+
+        quick_insights = self._generate_insights_from_scores(ms_scores)
+
+        return {
+            "outfit_detected": len(ms_items) > 0,
+            "scores": {
+                "overall": {
+                    "value": overall.get("value", 5.0),
+                    "percentile": percentile,
+                },
+                "color_harmony": {"value": ms_scores.get("color_harmony", {}).get("value", 5.0)},
+                "style_cohesion": {"value": ms_scores.get("style_cohesion", {}).get("value", 5.0)},
+                "fit_proportion": {"value": ms_scores.get("fit_proportion", {}).get("value", 5.0)},
+            },
+            "detected_items": mapped_items,
+            "quick_insights": quick_insights,
+            "processing_model": f"microservice-{micro_result.get('model_used', 'unknown')}",
+        }
+
+    async def _microservice_detailed_analysis(
+        self, image_data: bytes, request_params: Dict[str, Any]
+    ) -> Dict[str, Any]:
+        """Call microservice detailed endpoint and map to Claude-compatible detailed format."""
+        micro_result = await self._call_fashion_microservice(
+            "/api/v1/analyze/detailed", image_data, request_params
+        )
+
+        ms_scores = micro_result.get("scores", {})
+        ms_items = micro_result.get("detected_items", [])
+        ms_recommendations = micro_result.get("recommendations", [])
+        ms_insights = micro_result.get("insights", {})
+        ms_color_analysis = micro_result.get("color_analysis", {})
+        ms_style_analysis = micro_result.get("style_analysis", {})
+
+        overall_score = ms_scores.get("overall", {}).get("value", 5.0)
+
+        # Build garments list
+        garments = []
+        for item in ms_items:
+            color_name = item.get("color") or "unknown"
+            garments.append({
+                "type": item.get("type", "garment"),
+                "category": item.get("category", "other"),
+                "color": color_name,
+                "color_hex": _COLOR_TO_HEX.get(color_name.lower(), "#CCCCCC"),
+                "pattern": "solid",
+                "formality": "casual",
+                "fit_style": "regular",
+            })
+
+        # Build wardrobe_items
+        wardrobe_items = [
+            {
+                "type": item.get("type", "garment"),
+                "category": item.get("category", "other"),
+                "color": item.get("color") or "unknown",
+                "color_hex": _COLOR_TO_HEX.get((item.get("color") or "unknown").lower(), "#CCCCCC"),
+                "confidence": item.get("confidence", 0.7),
+            }
+            for item in ms_items
+        ]
+
+        # Generate overall impression text
+        if overall_score >= 8.0:
+            impression_text = "This outfit is exceptionally well put-together."
+        elif overall_score >= 6.5:
+            impression_text = "This is a well-coordinated outfit with good style."
+        elif overall_score >= 5.0:
+            impression_text = "This outfit works but could use some refinement."
+        else:
+            impression_text = "This outfit could benefit from more intentional coordination."
+
+        # Extract colors from color analysis or detected items
+        palette_colors = []
+        if ms_color_analysis and isinstance(ms_color_analysis, dict):
+            dominant = ms_color_analysis.get("dominant_color")
+            if dominant:
+                palette_colors.append({"name": str(dominant), "hex": _COLOR_TO_HEX.get(str(dominant).lower(), "#CCCCCC")})
+        if not palette_colors:
+            for item in ms_items[:5]:
+                c = item.get("color")
+                if c:
+                    palette_colors.append({"name": c, "hex": _COLOR_TO_HEX.get(c.lower(), "#CCCCCC")})
+
+        # Build analysis document
+        analysis = {
+            "outfit_detected": len(ms_items) > 0,
+            "overall_impression": {
+                "text": impression_text,
+                "tone": ["analytical", "helpful"],
+                "vibe_score": overall_score,
+            },
+            "style_breakdown": {
+                "primary_category": ms_style_analysis.get("overall_style", "casual") if ms_style_analysis else "casual",
+                "style_elements": [item.get("type", "") for item in ms_items[:3]],
+                "aesthetic_keywords": ["contemporary", "wearable"],
+            },
+            "color_analysis": {
+                "palette": {"colors": palette_colors},
+                "color_theory": {
+                    "scheme": "analyzed",
+                    "explanation": ms_scores.get("color_harmony", {}).get("analysis", "Color harmony analyzed by local ML models"),
+                },
+                "psychology": {
+                    "mood": "balanced",
+                    "impression": "Analyzed by fashion analysis service",
+                },
+            },
+            "fit_proportion": {
+                "silhouette": "Standard",
+                "top_descriptor": "regular",
+                "bottom_descriptor": "regular",
+                "top_volume": 0.5,
+                "bottom_volume": 0.5,
+                "balance": "balanced",
+                "analysis": ms_scores.get("fit_proportion", {}).get("analysis", "Fit analyzed by local ML models"),
+            },
+            "trend_alignment": {
+                "fashion_forward_score": min(overall_score + 0.3, 9.5),
+                "longevity_score": min(overall_score + 0.5, 9.5),
+                "timeless_elements": ["Classic silhouette", "Neutral palette"],
+            },
+            "suggestions": [
+                {
+                    "category": rec.get("category", "styling"),
+                    "priority": rec.get("priority", "medium"),
+                    "suggestion": rec.get("suggestion", "Consider adjusting your outfit"),
+                }
+                for rec in ms_recommendations
+            ] if ms_recommendations else [
+                {"category": "styling", "priority": "medium", "suggestion": "Outfit looks good — minor tweaks could elevate it further."}
+            ],
+            "occasions_suited": [
+                {"name": "Casual everyday", "score": min(overall_score + 0.5, 10.0)},
+                {"name": "Smart casual", "score": overall_score},
+                {"name": "Formal", "score": max(overall_score - 2.0, 0.0)},
+            ],
+            "garments": garments,
+        }
+
+        return {
+            "analysis": analysis,
+            "wardrobe_items": wardrobe_items,
+            "confidence_score": ms_scores.get("overall", {}).get("confidence", 0.7),
+            "processing_model": f"microservice-{micro_result.get('model_used', 'unknown')}",
+            "analysis_type": "detailed",
+        }
 
     async def basic_quick_analysis(self, image_data: bytes, request_params: Dict[str, Any]) -> Dict[str, Any]:
         """
