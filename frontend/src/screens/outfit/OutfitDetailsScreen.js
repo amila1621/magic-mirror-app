@@ -217,7 +217,7 @@ const OutfitDetailsScreen = ({ route, navigation }) => {
         />
 
         <View style={E.center}>
-          <Text style={[E.emptyTitle, { color: '#FF3B30' }]}>OOPS</Text>
+          <Text style={[E.emptyTitle, { color: theme.error }]}>OOPS</Text>
           <Text style={[E.emptySub, { marginBottom: 24 }]}>{error || 'Could not load outfit details'}</Text>
           <TouchableOpacity
             style={[E.btnFilled, { paddingHorizontal: 28 }]}
@@ -260,7 +260,7 @@ const OutfitDetailsScreen = ({ route, navigation }) => {
             >
               <HeartIcon
                 size={24}
-                color={isFavorite ? '#FF3B30' : theme.white}
+                color={isFavorite ? theme.error : theme.white}
               />
             </TouchableOpacity>
 
@@ -363,7 +363,7 @@ const OutfitDetailsScreen = ({ route, navigation }) => {
                       <View style={S.scoreColorRow}>
                         {/* Vibe */}
                         {overallScore != null && (
-                          <View style={[S.scoreCard, { borderWidth: StyleSheet.hairlineWidth, borderColor: cardBorderColor, backgroundColor: isDarkMode ? 'rgba(255,255,255,0.03)' : '#FAFAFA' }, insightColors.length === 0 && { flex: 1 }]}>
+                          <View style={[S.scoreCard, { borderWidth: 1, borderColor: cardBorderColor, backgroundColor: isDarkMode ? 'rgba(255,255,255,0.03)' : '#FAFAFA' }, insightColors.length === 0 && { flex: 1 }]}>
                             <Text style={E.label}>VIBE</Text>
                             <View style={S.scoreValueContainer}>
                               <Text style={[E.displayNum, { fontSize: 36, color: theme.primary, lineHeight: 40 }]}>
@@ -378,7 +378,7 @@ const OutfitDetailsScreen = ({ route, navigation }) => {
 
                         {/* Color swatches */}
                         {insightColors.length > 0 && (
-                          <View style={[S.colorsCard, { borderWidth: StyleSheet.hairlineWidth, borderColor: cardBorderColor, backgroundColor: isDarkMode ? 'rgba(255,255,255,0.03)' : '#FAFAFA' }, overallScore == null && { flex: 1 }]}>
+                          <View style={[S.colorsCard, { borderWidth: 1, borderColor: cardBorderColor, backgroundColor: isDarkMode ? 'rgba(255,255,255,0.03)' : '#FAFAFA' }, overallScore == null && { flex: 1 }]}>
                             <Text style={E.label}>COLORS</Text>
                             <View style={{ flexDirection: 'row', flexWrap: 'wrap', marginTop: 4 }}>
                               {insightColors.map((color, idx) => (
@@ -397,7 +397,7 @@ const OutfitDetailsScreen = ({ route, navigation }) => {
 
                     {/* Style Elements + Perfect For */}
                     {(insightsData.style?.elements?.length > 0 || insightsData.occasion_analysis?.suitable_occasions?.length > 0) && (
-                      <View style={[S.elementsCard, { borderWidth: StyleSheet.hairlineWidth, borderColor: cardBorderColor, backgroundColor: isDarkMode ? 'rgba(255,255,255,0.03)' : '#FAFAFA' }]}>
+                      <View style={[S.elementsCard, { borderWidth: 1, borderColor: cardBorderColor, backgroundColor: isDarkMode ? 'rgba(255,255,255,0.03)' : '#FAFAFA' }]}>
                         {insightsData.style?.elements?.length > 0 && (
                           <>
                             <Text style={[E.label, { marginBottom: 8 }]}>ELEMENTS</Text>
@@ -430,7 +430,7 @@ const OutfitDetailsScreen = ({ route, navigation }) => {
 
                     {/* Overall Impression (from Detailed Analysis / Claude) */}
                     {insightsData.overall_impression && (
-                      <View style={[S.impressionCard, { borderWidth: StyleSheet.hairlineWidth, borderColor: theme.primary + '40', backgroundColor: theme.primary + '08' }]}>
+                      <View style={[S.impressionCard, { borderWidth: 1, borderColor: theme.primary + '40', backgroundColor: theme.primary + '08' }]}>
                         <Text style={[E.label, { color: theme.primary, marginBottom: 8 }]}>OVERALL IMPRESSION</Text>
                         <Text style={[E.body, { color: theme.primary, fontStyle: 'italic' }]}>
                           "{insightsData.overall_impression}"
@@ -449,7 +449,7 @@ const OutfitDetailsScreen = ({ route, navigation }) => {
 
                     {/* First Impression (from quick score / overall_appeal) */}
                     {insightsData.overall_appeal && insightsData.overall_appeal.first_impression && (
-                      <View style={[S.impressionCard, { borderWidth: StyleSheet.hairlineWidth, borderColor: theme.primary + '40', backgroundColor: theme.primary + '08' }]}>
+                      <View style={[S.impressionCard, { borderWidth: 1, borderColor: theme.primary + '40', backgroundColor: theme.primary + '08' }]}>
                         <Text style={[E.label, { color: theme.primary, marginBottom: 8 }]}>FIRST IMPRESSION</Text>
                         <Text style={[E.body, { color: theme.primary, fontStyle: 'italic' }]}>
                           "{insightsData.overall_appeal.first_impression}"
@@ -460,7 +460,7 @@ const OutfitDetailsScreen = ({ route, navigation }) => {
 
                     {/* Style Assessment (from _build_outfit_insights backend format) */}
                     {insightsData.style_assessment && (
-                      <View style={[S.elementsCard, { borderWidth: StyleSheet.hairlineWidth, borderColor: cardBorderColor, backgroundColor: isDarkMode ? 'rgba(255,255,255,0.03)' : '#FAFAFA' }]}>
+                      <View style={[S.elementsCard, { borderWidth: 1, borderColor: cardBorderColor, backgroundColor: isDarkMode ? 'rgba(255,255,255,0.03)' : '#FAFAFA' }]}>
                         <Text style={[E.label, { marginBottom: 8 }]}>STYLE ASSESSMENT</Text>
                         <View style={{ marginTop: 4 }}>
                           {insightsData.style_assessment.primary_style && (
@@ -496,13 +496,13 @@ const OutfitDetailsScreen = ({ route, navigation }) => {
 
                     {/* Color Analysis (from _build_outfit_insights backend format) */}
                     {insightsData.color_analysis && (
-                      <View style={[S.insightItem, { borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: hairlineColor }]}>
+                      <View style={[S.insightItem, { borderBottomWidth: 1, borderBottomColor: hairlineColor }]}>
                         <Text style={[E.label, { marginBottom: 8 }]}>COLOR ANALYSIS</Text>
                         <View style={S.insightContent}>
                           {insightsData.color_analysis.primary_color && (
                             <View style={{ flexDirection: 'row', alignItems: 'center', marginBottom: 6 }}>
                               {/^#[0-9A-Fa-f]{6}$/.test(insightsData.color_analysis.primary_color.hex || '') && (
-                                <View style={{ width: 18, height: 18, borderRadius: 9, backgroundColor: insightsData.color_analysis.primary_color.hex, marginRight: 6, borderWidth: StyleSheet.hairlineWidth, borderColor: hairlineColor }} />
+                                <View style={{ width: 18, height: 18, borderRadius: 9, backgroundColor: insightsData.color_analysis.primary_color.hex, marginRight: 6, borderWidth: 1, borderColor: hairlineColor }} />
                               )}
                               <Text style={E.bodySmall}>
                                 <Text style={{ fontWeight: '700' }}>Primary: </Text>
@@ -517,7 +517,7 @@ const OutfitDetailsScreen = ({ route, navigation }) => {
                                 {insightsData.color_analysis.accent_colors.map((c, i) => (
                                   <View key={i} style={{ flexDirection: 'row', alignItems: 'center', marginRight: 10, marginBottom: 4 }}>
                                     {/^#[0-9A-Fa-f]{6}$/.test(c.hex || '') && (
-                                      <View style={{ width: 14, height: 14, borderRadius: 7, backgroundColor: c.hex, marginRight: 4, borderWidth: StyleSheet.hairlineWidth, borderColor: hairlineColor }} />
+                                      <View style={{ width: 14, height: 14, borderRadius: 7, backgroundColor: c.hex, marginRight: 4, borderWidth: 1, borderColor: hairlineColor }} />
                                     )}
                                     <Text style={E.bodySmall}>{c.name}</Text>
                                   </View>
@@ -543,7 +543,7 @@ const OutfitDetailsScreen = ({ route, navigation }) => {
 
                     {/* Fit Analysis (from _build_outfit_insights backend format) */}
                     {insightsData.fit_analysis && (
-                      <View style={[S.insightItem, { borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: hairlineColor }]}>
+                      <View style={[S.insightItem, { borderBottomWidth: 1, borderBottomColor: hairlineColor }]}>
                         <Text style={[E.label, { marginBottom: 8 }]}>FIT ANALYSIS</Text>
                         <View style={S.insightContent}>
                           {insightsData.fit_analysis.silhouette && (
@@ -570,7 +570,7 @@ const OutfitDetailsScreen = ({ route, navigation }) => {
 
                     {/* Occasion Analysis (from _build_outfit_insights backend format) */}
                     {insightsData.occasion_analysis && (
-                      <View style={[S.insightItem, { borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: hairlineColor }]}>
+                      <View style={[S.insightItem, { borderBottomWidth: 1, borderBottomColor: hairlineColor }]}>
                         <Text style={[E.label, { marginBottom: 8 }]}>OCCASION ANALYSIS</Text>
                         <View style={S.insightContent}>
                           {insightsData.occasion_analysis.formality_level && (
@@ -615,15 +615,15 @@ const OutfitDetailsScreen = ({ route, navigation }) => {
                       {/* Trends Analysis Button */}
                       {insightsData.trends && insightsData.trends.length > 0 && (
                         <TouchableOpacity
-                          style={[S.analysisButton, { borderWidth: StyleSheet.hairlineWidth, borderColor: cardBorderColor, backgroundColor: isDarkMode ? 'rgba(255,255,255,0.03)' : '#FAFAFA' }]}
+                          style={[S.analysisButton, { borderWidth: 1, borderColor: cardBorderColor, backgroundColor: isDarkMode ? 'rgba(255,255,255,0.03)' : '#FAFAFA' }]}
                           onPress={() => setShowTrendsModal(true)}
                         >
                           <View style={S.analysisButtonContent}>
                             <View style={S.analysisIconContainer}>
-                              <View style={[S.trendIconWrapper, { backgroundColor: '#FF9800' }]}>
+                              <View style={[S.trendIconWrapper, { backgroundColor: theme.warning }]}>
                                 <TrendingUpIcon size={20} color={theme.white} />
-                                <View style={[S.trendBadge, { borderWidth: StyleSheet.hairlineWidth, borderColor: '#FF9800' }]}>
-                                  <Text style={[E.label, { color: '#FF9800', letterSpacing: 0 }]}>{insightsData.trends.length}</Text>
+                                <View style={[S.trendBadge, { borderWidth: 1, borderColor: theme.warning }]}>
+                                  <Text style={[E.label, { color: theme.warning, letterSpacing: 0 }]}>{insightsData.trends.length}</Text>
                                 </View>
                               </View>
                             </View>
@@ -648,13 +648,13 @@ const OutfitDetailsScreen = ({ route, navigation }) => {
 
           {/* Color Palette */}
           {outfit.colors && outfit.colors.length > 0 && (
-            <View style={[S.section, { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: hairlineColor, paddingTop: 16 }]}>
+            <View style={[S.section, { borderTopWidth: 1, borderTopColor: hairlineColor, paddingTop: 16 }]}>
               <Text style={[E.label, { marginBottom: 12 }]}>COLOR PALETTE</Text>
               <View style={S.colorPalette}>
                 {outfit.colors.map((color, index) => (
                   <View
                     key={index}
-                    style={[S.colorSwatch, { backgroundColor: color, borderWidth: StyleSheet.hairlineWidth, borderColor: hairlineColor }]}
+                    style={[S.colorSwatch, { backgroundColor: color, borderWidth: 1, borderColor: hairlineColor }]}
                   />
                 ))}
               </View>
@@ -663,7 +663,7 @@ const OutfitDetailsScreen = ({ route, navigation }) => {
 
           {/* Enhanced Insights - Overall Appeal & Confidence */}
           {outfit.overall_appeal && (
-            <View style={[S.overallAppealCard, { borderWidth: StyleSheet.hairlineWidth, borderColor: cardBorderColor, backgroundColor: isDarkMode ? 'rgba(255,255,255,0.03)' : '#FAFAFA' }]}>
+            <View style={[S.overallAppealCard, { borderWidth: 1, borderColor: cardBorderColor, backgroundColor: isDarkMode ? 'rgba(255,255,255,0.03)' : '#FAFAFA' }]}>
               <View style={S.cardHeader}>
                 <Text style={[E.labelLg]}>OVERALL APPEAL</Text>
                 {outfit.overall_appeal.confidence_rating && (
@@ -712,7 +712,7 @@ const OutfitDetailsScreen = ({ route, navigation }) => {
 
           {/* Body Flattering Analysis */}
           {outfit.body_flattering && (
-            <View style={[S.overallAppealCard, { borderWidth: StyleSheet.hairlineWidth, borderColor: cardBorderColor, backgroundColor: isDarkMode ? 'rgba(255,255,255,0.03)' : '#FAFAFA' }]}>
+            <View style={[S.overallAppealCard, { borderWidth: 1, borderColor: cardBorderColor, backgroundColor: isDarkMode ? 'rgba(255,255,255,0.03)' : '#FAFAFA' }]}>
               <View style={S.cardHeader}>
                 <Text style={E.labelLg}>BODY FLATTERING</Text>
                 {outfit.body_flattering.silhouette_rating && (
@@ -756,7 +756,7 @@ const OutfitDetailsScreen = ({ route, navigation }) => {
 
           {/* Occasion Appropriateness */}
           {outfit.occasion_appropriateness && (
-            <View style={[S.overallAppealCard, { borderWidth: StyleSheet.hairlineWidth, borderColor: cardBorderColor, backgroundColor: isDarkMode ? 'rgba(255,255,255,0.03)' : '#FAFAFA' }]}>
+            <View style={[S.overallAppealCard, { borderWidth: 1, borderColor: cardBorderColor, backgroundColor: isDarkMode ? 'rgba(255,255,255,0.03)' : '#FAFAFA' }]}>
               <View style={S.cardHeader}>
                 <Text style={E.labelLg}>OCCASION SUITABILITY</Text>
                 {outfit.occasion_appropriateness.appropriateness_rating && (
@@ -828,7 +828,7 @@ const OutfitDetailsScreen = ({ route, navigation }) => {
             if (combined.length === 0) return null;
 
             return (
-              <View style={[S.elementsCard, { alignSelf: 'stretch', borderWidth: StyleSheet.hairlineWidth, borderColor: cardBorderColor, backgroundColor: isDarkMode ? 'rgba(255,255,255,0.03)' : '#FAFAFA' }]}>
+              <View style={[S.elementsCard, { alignSelf: 'stretch', borderWidth: 1, borderColor: cardBorderColor, backgroundColor: isDarkMode ? 'rgba(255,255,255,0.03)' : '#FAFAFA' }]}>
                 <Text style={[E.label, { marginBottom: 8 }]}>STYLE SUGGESTIONS</Text>
                 <View style={{ marginTop: 4 }}>
                   {combined.map((tip, index) => (
@@ -844,7 +844,7 @@ const OutfitDetailsScreen = ({ route, navigation }) => {
 
           {/* Detected Clothing Items */}
           {outfit.wardrobe_items && outfit.wardrobe_items.length > 0 && (
-            <View style={[S.overallAppealCard, { borderWidth: StyleSheet.hairlineWidth, borderColor: cardBorderColor, backgroundColor: isDarkMode ? 'rgba(255,255,255,0.03)' : '#FAFAFA' }]}>
+            <View style={[S.overallAppealCard, { borderWidth: 1, borderColor: cardBorderColor, backgroundColor: isDarkMode ? 'rgba(255,255,255,0.03)' : '#FAFAFA' }]}>
               <View style={S.cardHeader}>
                 <Text style={E.labelLg}>DETECTED ITEMS</Text>
                 <View style={[E.pill, E.pillPrimary]}>
@@ -852,7 +852,7 @@ const OutfitDetailsScreen = ({ route, navigation }) => {
                 </View>
               </View>
               {outfit.wardrobe_items.map((item, index) => (
-                <View key={index} style={[S.wardrobeItemRow, { borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: hairlineColor }]}>
+                <View key={index} style={[S.wardrobeItemRow, { borderBottomWidth: 1, borderBottomColor: hairlineColor }]}>
                   <View style={S.wardrobeItemLeft}>
                     {item.color_hex && /^#[0-9A-Fa-f]{6}$/.test(item.color_hex) && (
                       <View style={[S.wardrobeColorDot, { backgroundColor: item.color_hex }]} />
@@ -881,7 +881,7 @@ const OutfitDetailsScreen = ({ route, navigation }) => {
 
           {/* Recommendations */}
           {outfit.recommendations && (
-            <View style={[S.overallAppealCard, { borderWidth: StyleSheet.hairlineWidth, borderColor: cardBorderColor, backgroundColor: isDarkMode ? 'rgba(255,255,255,0.03)' : '#FAFAFA' }]}>
+            <View style={[S.overallAppealCard, { borderWidth: 1, borderColor: cardBorderColor, backgroundColor: isDarkMode ? 'rgba(255,255,255,0.03)' : '#FAFAFA' }]}>
               <View style={S.cardHeader}>
                 <Text style={E.labelLg}>RECOMMENDATIONS</Text>
               </View>
@@ -895,7 +895,7 @@ const OutfitDetailsScreen = ({ route, navigation }) => {
 
           {/* Tags */}
           {outfit.tags && outfit.tags.length > 0 && (
-            <View style={[S.overallAppealCard, { borderWidth: StyleSheet.hairlineWidth, borderColor: cardBorderColor, backgroundColor: isDarkMode ? 'rgba(255,255,255,0.03)' : '#FAFAFA' }]}>
+            <View style={[S.overallAppealCard, { borderWidth: 1, borderColor: cardBorderColor, backgroundColor: isDarkMode ? 'rgba(255,255,255,0.03)' : '#FAFAFA' }]}>
               <View style={S.cardHeader}>
                 <Text style={E.labelLg}>TAGS</Text>
               </View>
@@ -921,7 +921,7 @@ const OutfitDetailsScreen = ({ route, navigation }) => {
         onRequestClose={() => setShowTrendsModal(false)}
       >
         <SafeAreaView style={[S.modalContainer, { backgroundColor: theme.background }]}>
-          <View style={[S.modalHeader, S.trendModalHeader]}>
+          <View style={[S.modalHeader, S.trendModalHeader, { backgroundColor: theme.warning }]}>
             <TouchableOpacity
               style={S.modalBackButton}
               onPress={() => setShowTrendsModal(false)}
@@ -955,12 +955,12 @@ const OutfitDetailsScreen = ({ route, navigation }) => {
                 <View style={S.enhancedModalContent}>
                   {/* Trends Overview */}
                   <View style={S.trendsOverview}>
-                    <View style={[S.overviewCard, { borderWidth: StyleSheet.hairlineWidth, borderColor: cardBorderColor, backgroundColor: isDarkMode ? 'rgba(255,255,255,0.03)' : '#FAFAFA' }]}>
-                      <Text style={[E.displayNum, { color: '#FF9800' }]}>{insightsData.trends.length}</Text>
+                    <View style={[S.overviewCard, { borderWidth: 1, borderColor: cardBorderColor, backgroundColor: isDarkMode ? 'rgba(255,255,255,0.03)' : '#FAFAFA' }]}>
+                      <Text style={[E.displayNum, { color: theme.warning }]}>{insightsData.trends.length}</Text>
                       <Text style={[E.label, { marginTop: 4 }]}>TRENDS MATCHED</Text>
                     </View>
-                    <View style={[S.overviewCard, { borderWidth: StyleSheet.hairlineWidth, borderColor: cardBorderColor, backgroundColor: isDarkMode ? 'rgba(255,255,255,0.03)' : '#FAFAFA' }]}>
-                      <Text style={[E.displayNum, { color: '#FF9800' }]}>
+                    <View style={[S.overviewCard, { borderWidth: 1, borderColor: cardBorderColor, backgroundColor: isDarkMode ? 'rgba(255,255,255,0.03)' : '#FAFAFA' }]}>
+                      <Text style={[E.displayNum, { color: theme.warning }]}>
                         {Math.round(insightsData.trends.reduce((acc, trend) => acc + (trend.match || 0), 0) / insightsData.trends.length * 100)}%
                       </Text>
                       <Text style={[E.label, { marginTop: 4 }]}>AVG MATCH</Text>
@@ -971,25 +971,25 @@ const OutfitDetailsScreen = ({ route, navigation }) => {
                   <View style={S.trendsSection}>
                     <Text style={[E.sectionTitle]}>TRENDING MATCHES</Text>
                     {insightsData.trends.map((trend, index) => (
-                      <View key={index} style={[S.enhancedTrendCard, { borderWidth: StyleSheet.hairlineWidth, borderColor: cardBorderColor, backgroundColor: isDarkMode ? 'rgba(255,255,255,0.03)' : '#FAFAFA' }]}>
+                      <View key={index} style={[S.enhancedTrendCard, { borderWidth: 1, borderColor: cardBorderColor, backgroundColor: isDarkMode ? 'rgba(255,255,255,0.03)' : '#FAFAFA' }]}>
                         <View style={S.trendCardHeader}>
                           <View style={S.trendNameContainer}>
                             <Text style={[E.subheading, { fontSize: 15, letterSpacing: 1 }]}>{trend.name}</Text>
                             {trend.seasonality && (
-                              <View style={[E.pill, { borderColor: '#FF9800', backgroundColor: '#FFF4E6' }]}>
-                                <Text style={[E.pillTxt, { color: '#FF9800' }]}>{trend.seasonality.toUpperCase()}</Text>
+                              <View style={[E.pill, { borderColor: theme.warning, backgroundColor: isDarkMode ? 'rgba(221,184,124,0.15)' : '#FFF4E6' }]}>
+                                <Text style={[E.pillTxt, { color: theme.warning }]}>{trend.seasonality.toUpperCase()}</Text>
                               </View>
                             )}
                           </View>
                           {trend.match && (
                             <View style={{ alignItems: 'flex-end' }}>
-                              <Text style={[E.statNum, { color: '#4CAF50', fontSize: 20 }]}>
+                              <Text style={[E.statNum, { color: theme.success, fontSize: 20 }]}>
                                 {Math.round(trend.match * 100)}%
                               </Text>
                               <View style={[S.matchProgressContainer]}>
                                 <View style={[E.progressTrack, { width: 80 }]}>
                                   <View
-                                    style={[E.progressFill, { width: `${trend.match * 100}%`, backgroundColor: '#4CAF50' }]}
+                                    style={[E.progressFill, { width: `${trend.match * 100}%`, backgroundColor: theme.success }]}
                                   />
                                 </View>
                               </View>
@@ -1003,7 +1003,7 @@ const OutfitDetailsScreen = ({ route, navigation }) => {
                           </View>
                         )}
 
-                        <View style={[S.trendFooter, { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: hairlineColor, marginTop: 8, paddingTop: 8 }]}>
+                        <View style={[S.trendFooter, { borderTopWidth: 1, borderTopColor: hairlineColor, marginTop: 8, paddingTop: 8 }]}>
                           <View style={E.chipWrap}>
                             {trend.category && (
                               <View style={E.chip}>
@@ -1107,6 +1107,12 @@ const S = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     minWidth: 110,
+    borderRadius: 12,
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.08,
+    shadowRadius: 6,
+    elevation: 2,
   },
   scoreValueContainer: {
     flexDirection: 'row',
@@ -1116,12 +1122,24 @@ const S = StyleSheet.create({
   colorsCard: {
     flex: 1,
     padding: 12,
+    borderRadius: 12,
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.08,
+    shadowRadius: 6,
+    elevation: 2,
   },
   elementsCard: {
     alignSelf: 'flex-start',
     minWidth: 110,
     padding: 12,
     marginBottom: 10,
+    borderRadius: 12,
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.08,
+    shadowRadius: 6,
+    elevation: 2,
   },
   colorSwatchRow: {
     flexDirection: 'row',
@@ -1134,7 +1152,7 @@ const S = StyleSheet.create({
     height: 14,
     borderRadius: 7,
     marginRight: 5,
-    borderWidth: StyleSheet.hairlineWidth,
+    borderWidth: 1,
     borderColor: 'rgba(0,0,0,0.1)',
   },
   insightItem: {
@@ -1163,6 +1181,12 @@ const S = StyleSheet.create({
     padding: 16,
     marginBottom: 16,
     alignItems: 'flex-start',
+    borderRadius: 12,
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.08,
+    shadowRadius: 6,
+    elevation: 2,
   },
   quickAnalysisContainer: {
     flexDirection: 'row',
@@ -1174,6 +1198,12 @@ const S = StyleSheet.create({
   analysisButton: {
     flex: 1,
     padding: 16,
+    borderRadius: 12,
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.08,
+    shadowRadius: 6,
+    elevation: 2,
   },
   analysisButtonContent: {
     flexDirection: 'row',
@@ -1218,12 +1248,10 @@ const S = StyleSheet.create({
     justifyContent: 'space-between',
     alignItems: 'center',
     padding: 20,
-    borderBottomWidth: StyleSheet.hairlineWidth,
+    borderBottomWidth: 1,
     minHeight: 72,
   },
-  trendModalHeader: {
-    backgroundColor: '#FF9800',
-  },
+  trendModalHeader: {},
   modalBackButton: {
     width: 40,
     height: 40,
@@ -1266,12 +1294,24 @@ const S = StyleSheet.create({
     flex: 1,
     padding: 20,
     alignItems: 'center',
+    borderRadius: 12,
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.08,
+    shadowRadius: 6,
+    elevation: 2,
   },
   trendsSection: {
     gap: 16,
   },
   enhancedTrendCard: {
     padding: 20,
+    borderRadius: 12,
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.08,
+    shadowRadius: 6,
+    elevation: 2,
   },
   trendCardHeader: {
     marginBottom: 12,
@@ -1296,6 +1336,12 @@ const S = StyleSheet.create({
   overallAppealCard: {
     padding: 20,
     marginBottom: 16,
+    borderRadius: 12,
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.08,
+    shadowRadius: 6,
+    elevation: 2,
   },
   cardHeader: {
     flexDirection: 'row',
@@ -1330,7 +1376,7 @@ const S = StyleSheet.create({
     height: 20,
     borderRadius: 10,
     marginRight: 10,
-    borderWidth: StyleSheet.hairlineWidth,
+    borderWidth: 1,
     borderColor: 'rgba(0,0,0,0.1)',
   },
   wardrobeItemRight: {

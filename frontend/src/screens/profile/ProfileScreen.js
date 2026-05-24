@@ -18,7 +18,6 @@ import { useTranslation } from 'react-i18next';
 import { useFocusEffect, useNavigation } from '@react-navigation/native';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
 import { SCREENS } from '../../constants/routes';
-import { LIGHT_THEME } from '../../constants/colors';
 import { useTheme } from '../../utils/ThemeContext';
 import { useAuthStore } from '../../store/zustand';
 import useQuotaStore, { FEATURE_TYPES } from '../../store/zustand/quotaStore';
@@ -31,11 +30,11 @@ import { getLevelFromScore, getProgressToNextLevel, STYLE_LEVELS } from '../../u
 import { makeEditorialStyles } from '../../design-system/editorial';
 
 // better-icons suggestions (mdi collection) mapped to MaterialCommunityIcons
-const FEATURE_ICONS = {
-  quick_score:        { name: 'flash',                    color: '#FF8370' },
-  detailed_analysis:  { name: 'clipboard-text-outline',   color: '#C64B8C' },
-  style_search:       { name: 'image-search-outline',     color: '#006D77' },
-  virtual_tryon:      { name: 'hanger',                   color: '#C64B8C' },
+const FEATURE_ICON_NAMES = {
+  quick_score:        'flash',
+  detailed_analysis:  'clipboard-text-outline',
+  style_search:       'image-search-outline',
+  virtual_tryon:      'hanger',
 };
 
 const AVATAR_EMOJIS = [
@@ -66,7 +65,8 @@ const ProfileScreen = () => {
   const navigation = useNavigation();
   const { user: authUser, logout, updateUser } = useAuthStore();
   const { theme, isDarkMode, toggleTheme } = useTheme();
-  const { quotas, getRemainingQuota, requiresUpgrade, getTimeUntilReset, refreshQuotas } = useQuotaStore();
+  const { quotas, subscriptionTier, getRemainingQuota, requiresUpgrade, getTimeUntilReset, refreshQuotas } = useQuotaStore();
+  const isPremiumFromStore = subscriptionTier === 'premium';
   
   const [showEmojiPicker, setShowEmojiPicker] = useState(false);
   const [avatarEmoji, setAvatarEmoji] = useState(authUser?.avatarEmoji || null);
@@ -470,7 +470,7 @@ const ProfileScreen = () => {
 
   const E = makeEditorialStyles(theme, isDarkMode);
 
-  // Editorial design system — computed inside component for theme access
+  // Screen-specific styles — computed inside component for theme access
   const S = {
     container:  { flex: 1, backgroundColor: theme.background },
     scroll:     { paddingBottom: 48 },
@@ -480,69 +480,39 @@ const ProfileScreen = () => {
     avatarWrap:   { position: 'relative', marginBottom: 22 },
     avatarCircle: { width: 100, height: 100, borderWidth: 1, borderColor: level.color + '50', justifyContent: 'center', alignItems: 'center', backgroundColor: isDarkMode ? theme.background : '#FAFAFA' },
     avatarEmoji:  { fontSize: 46 },
-    avatarInitials: { fontSize: 34, fontWeight: '300', color: theme.text.primary, letterSpacing: 2 },
+    avatarInitials: { fontSize: 34, fontWeight: '600', color: theme.text.primary, letterSpacing: 0.3 },
     avatarImg:    { width: 96, height: 96 },
-    avatarEdit:   { position: 'absolute', bottom: 2, right: 2, width: 26, height: 26, backgroundColor: theme.surface, borderWidth: StyleSheet.hairlineWidth, borderColor: theme.lightGray, justifyContent: 'center', alignItems: 'center' },
-    heroName:     { fontSize: 22, fontWeight: '300', letterSpacing: 5, color: theme.text.primary, textAlign: 'center', marginBottom: 10 },
-    heroRule:     { width: 32, height: StyleSheet.hairlineWidth, backgroundColor: level.color, marginBottom: 10 },
+    avatarEdit:   { position: 'absolute', bottom: 2, right: 2, width: 26, height: 26, backgroundColor: theme.surface, borderWidth: 1, borderColor: theme.lightGray, justifyContent: 'center', alignItems: 'center' },
+    heroName:     { fontSize: 22, fontWeight: '600', letterSpacing: 0.5, color: theme.text.primary, textAlign: 'center', marginBottom: 10 },
+    heroRule:     { width: 32, height: 2, backgroundColor: level.color, marginBottom: 10 },
     heroBadgeRow: { flexDirection: 'row', alignItems: 'center', marginBottom: 4 },
-    heroLevelName:{ fontSize: 10, fontWeight: '700', letterSpacing: 2, color: level.color },
+    heroLevelName:{ fontSize: 10, fontWeight: '700', letterSpacing: 0.5, color: level.color },
     heroDot:      { fontSize: 10, color: theme.text.secondary, marginHorizontal: 8 },
-    heroPlan:     { fontSize: 10, fontWeight: '700', letterSpacing: 2, color: user.subscription === 'premium' ? '#C9A042' : theme.text.secondary },
+    heroPlan:     { fontSize: 10, fontWeight: '700', letterSpacing: 0.5, color: user.subscription === 'premium' ? '#C9A042' : theme.text.secondary },
     heroEmail:    { fontSize: 11, color: theme.text.secondary, letterSpacing: 0.5, marginBottom: 22 },
 
     // Level progress
     progressWrap:  { width: '100%', marginBottom: 24, paddingHorizontal: 8 },
-    progressTrack: { height: 2, backgroundColor: isDarkMode ? 'rgba(255,255,255,0.1)' : 'rgba(0,0,0,0.08)', overflow: 'hidden', marginBottom: 5 },
-    progressFill:  { height: 2, backgroundColor: level.color },
-    progressLabel: { fontSize: 9, color: theme.text.secondary, letterSpacing: 1.5, textAlign: 'center' },
+    progressTrack: { height: 6, backgroundColor: isDarkMode ? 'rgba(255,255,255,0.1)' : 'rgba(0,0,0,0.08)', overflow: 'hidden', marginBottom: 5, borderRadius: 3 },
+    progressFill:  { height: 6, backgroundColor: level.color, borderRadius: 3 },
+    progressLabel: { fontSize: 12, color: theme.text.secondary, letterSpacing: 0.3, textAlign: 'center' },
 
     // Stats
     statsRow:  { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', width: '100%', marginBottom: 28 },
     statBlock: { flex: 1, alignItems: 'center' },
-    statNum:   { fontSize: 26, fontWeight: '200', color: theme.text.primary, letterSpacing: 2, lineHeight: 30 },
-    statLbl:   { fontSize: 8, fontWeight: '700', color: theme.text.secondary, letterSpacing: 1.5, marginTop: 3 },
+    statNum:   { fontSize: 26, fontWeight: '600', color: theme.text.primary, letterSpacing: 0, lineHeight: 30 },
+    statLbl:   { fontSize: 12, fontWeight: '700', color: theme.text.secondary, letterSpacing: 0.3, marginTop: 3 },
     statSep:   { fontSize: 14, color: theme.lightGray, paddingBottom: 10 },
 
     // CTA buttons
-    ctaOutline:     { borderWidth: 1, borderColor: theme.text.primary, paddingVertical: 11, width: '100%', alignItems: 'center' },
-    ctaOutlineText: { fontSize: 9, fontWeight: '700', letterSpacing: 2.5, color: theme.text.primary },
-    ctaFilled:      { backgroundColor: theme.primary, paddingVertical: 11, width: '100%', alignItems: 'center' },
-    ctaFilledText:  { fontSize: 9, fontWeight: '700', letterSpacing: 2.5, color: theme.white },
-
-    // Sections
-    section:      { backgroundColor: theme.surface, paddingHorizontal: 24, paddingTop: 20, paddingBottom: 8, marginBottom: 2 },
-    sectionHead:  { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: 14 },
-    sectionTitle: { fontSize: 9, fontWeight: '800', letterSpacing: 2.5, color: theme.text.primary },
-    sectionMeta:  { fontSize: 9, color: theme.text.secondary, letterSpacing: 1 },
-    sectionSub:   { ...E.bodySmall, marginBottom: 14 },
-
-    // Quota
-    quotaGrid:    { flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginBottom: 12 },
-    quotaCard:    { flex: 1, minWidth: '45%', borderWidth: StyleSheet.hairlineWidth, borderColor: isDarkMode ? 'rgba(255,255,255,0.12)' : 'rgba(0,0,0,0.1)', padding: 12, backgroundColor: isDarkMode ? 'rgba(255,255,255,0.03)' : '#FAFAFA' },
-    quotaCardDim: { opacity: 0.4 },
-    quotaCardName:{ fontSize: 7, fontWeight: '800', color: theme.text.secondary, letterSpacing: 1.5, marginBottom: 8 },
-    quotaCount:   { fontSize: 22, fontWeight: '200', color: theme.text.primary, letterSpacing: 1 },
-    quotaOf:      { fontSize: 11, fontWeight: '400', color: theme.text.secondary },
-    quotaBar:     { height: 2, backgroundColor: isDarkMode ? 'rgba(255,255,255,0.1)' : 'rgba(0,0,0,0.08)', marginVertical: 6, overflow: 'hidden' },
-    quotaFill:    { height: 2, backgroundColor: theme.primary },
-    quotaFillEmpty:{ backgroundColor: '#FF3B30' },
-    quotaMeta:    { fontSize: 8, color: theme.text.secondary, letterSpacing: 1 },
-
-    // Style chips
-    chipWrap:   { flexDirection: 'row', flexWrap: 'wrap', gap: 6, marginBottom: 12 },
-    chip:       { paddingHorizontal: 14, paddingVertical: 7, borderWidth: StyleSheet.hairlineWidth, borderColor: theme.text.secondary },
-    chipOn:     { backgroundColor: theme.text.primary, borderColor: theme.text.primary },
-    chipTxt:    { fontSize: 8, fontWeight: '700', color: theme.text.secondary, letterSpacing: 1.5 },
-    chipTxtOn:  { color: theme.white },
-
-    // Settings
-    settingRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingVertical: 14, borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: isDarkMode ? 'rgba(255,255,255,0.07)' : 'rgba(0,0,0,0.07)' },
-    settingLbl: { ...E.body, color: theme.text.primary, letterSpacing: 0.2 },
+    ctaOutline:     { borderWidth: 1, borderColor: theme.text.primary, paddingVertical: 11, width: '100%', alignItems: 'center', borderRadius: 8 },
+    ctaOutlineText: { fontSize: 14, fontWeight: '700', letterSpacing: 0.3, color: theme.text.primary },
+    ctaFilled:      { backgroundColor: theme.primary, paddingVertical: 11, width: '100%', alignItems: 'center', borderRadius: 8, shadowColor: '#000', shadowOffset: { width: 0, height: 2 }, shadowOpacity: 0.08, shadowRadius: 6, elevation: 2 },
+    ctaFilledText:  { fontSize: 14, fontWeight: '700', letterSpacing: 0.3, color: theme.white },
 
     // Logout
-    logoutBtn: { marginHorizontal: 24, marginTop: 8, marginBottom: 32, paddingVertical: 14, backgroundColor: '#FF3B30', flexDirection: 'row', justifyContent: 'center', alignItems: 'center' },
-    logoutTxt: { fontSize: 9, fontWeight: '800', color: '#FFF', letterSpacing: 2.5 },
+    logoutBtn: { marginHorizontal: 24, marginTop: 8, marginBottom: 32, paddingVertical: 14, backgroundColor: theme.error, flexDirection: 'row', justifyContent: 'center', alignItems: 'center', borderRadius: 8 },
+    logoutTxt: { fontSize: 14, fontWeight: '800', color: theme.text.inverse, letterSpacing: 0.3 },
   };
 
   return (
@@ -588,12 +558,12 @@ const ProfileScreen = () => {
           {/* Level progress */}
           <View style={S.progressWrap}>
             <View style={S.progressTrack}>
-              <View style={[S.progressFill, { width: isMaxLevel ? '100%' : `${Math.round(levelProgress * 100)}%` }]} />
+              <View style={[S.progressFill, { width: isMaxLevel ? '100%' : `${levelProgress}%` }]} />
             </View>
             <Text style={S.progressLabel}>
               {isMaxLevel
                 ? 'MAX LEVEL'
-                : `${Math.round(levelProgress * 100)}% TO ${nextLevel?.name?.toUpperCase()}`}
+                : `${levelProgress}% TO ${nextLevel?.name?.toUpperCase()}`}
             </Text>
           </View>
 
@@ -631,15 +601,15 @@ const ProfileScreen = () => {
         </View>
 
         {/* ── DAILY USAGE ── */}
-        <View style={S.section}>
-          <View style={S.sectionHead}>
-            <Text style={S.sectionTitle}>DAILY USAGE</Text>
-            <Text style={S.sectionMeta}>
+        <View style={E.section}>
+          <View style={E.sectionHead}>
+            <Text style={E.sectionTitle}>DAILY USAGE</Text>
+            <Text style={E.sectionMeta}>
               {user.subscription === 'premium' ? 'UNLIMITED' : `${user.analysisCountThisMonth} THIS MONTH`}
             </Text>
           </View>
 
-          <View style={S.quotaGrid}>
+          <View style={E.quotaGrid}>
             {Object.values(FEATURE_TYPES).map((feature) => {
               const isLocked = requiresUpgrade(feature.id);
               const quota = quotas[feature.id];
@@ -651,27 +621,27 @@ const ProfileScreen = () => {
               const isUnlimited = total >= 999;
 
               return (
-                <View key={feature.id} style={[S.quotaCard, (isLocked || isComingSoon) && S.quotaCardDim]}>
-                  <Text style={S.quotaCardName}>{feature.name.toUpperCase()}</Text>
+                <View key={feature.id} style={[E.quotaCard, (isLocked || isComingSoon) && E.quotaCardDim]}>
+                  <Text style={E.quotaCardName}>{feature.name.toUpperCase()}</Text>
                   {isComingSoon ? (
-                    <Text style={[S.quotaOf, { fontSize: 9 }]}>COMING SOON</Text>
+                    <Text style={[E.quotaOf, { fontSize: 9 }]}>COMING SOON</Text>
                   ) : isLocked ? (
-                    <Text style={[S.quotaOf, { fontSize: 9 }]}>PREMIUM ONLY</Text>
+                    <Text style={[E.quotaOf, { fontSize: 9 }]}>PREMIUM ONLY</Text>
                   ) : isUnlimited ? (
                     <>
-                      <Text style={[S.quotaCount, { color: '#27ae60' }]}>∞</Text>
-                      <Text style={S.quotaMeta}>UNLIMITED</Text>
+                      <Text style={[E.quotaCount, { color: theme.success }]}>∞</Text>
+                      <Text style={E.quotaMeta}>UNLIMITED</Text>
                     </>
                   ) : (
                     <>
-                      <Text style={[S.quotaCount, remaining === 0 && { color: '#FF3B30' }]}>
+                      <Text style={[E.quotaCount, remaining === 0 && { color: theme.error }]}>
                         {remaining}
-                        <Text style={S.quotaOf}> / {total}</Text>
+                        <Text style={E.quotaOf}> / {total}</Text>
                       </Text>
-                      <View style={S.quotaBar}>
-                        <View style={[S.quotaFill, { width: `${usedPct}%` }, remaining === 0 && S.quotaFillEmpty]} />
+                      <View style={E.quotaBar}>
+                        <View style={[E.quotaFill, { width: `${usedPct}%` }, remaining === 0 && E.quotaFillEmpty]} />
                       </View>
-                      <Text style={S.quotaMeta}>
+                      <Text style={E.quotaMeta}>
                         {timeLeft
                           ? `RESETS IN ${String(timeLeft).toUpperCase()}`
                           : (feature.period || '').toUpperCase()}
@@ -685,27 +655,27 @@ const ProfileScreen = () => {
         </View>
 
         {/* ── STYLE IDENTITY ── */}
-        <View style={S.section}>
-          <View style={S.sectionHead}>
-            <Text style={S.sectionTitle}>STYLE IDENTITY</Text>
+        <View style={E.section}>
+          <View style={E.sectionHead}>
+            <Text style={E.sectionTitle}>STYLE IDENTITY</Text>
             {stylePrefsSaving && <ActivityIndicator size="small" color={theme.primary} />}
           </View>
-          <Text style={S.sectionSub}>{t('profile.stylePreferencesSubtitle')}</Text>
+          <Text style={E.sectionSub}>{t('profile.stylePreferencesSubtitle')}</Text>
 
           {stylePrefsLoading ? (
             <ActivityIndicator size="small" color={theme.primary} style={{ marginVertical: 16 }} />
           ) : (
-            <View style={S.chipWrap}>
+            <View style={E.chipWrap}>
               {STYLE_OPTIONS.map((style) => {
                 const on = !!stylePreferences[style];
                 return (
                   <TouchableOpacity
                     key={style}
-                    style={[S.chip, on && S.chipOn]}
+                    style={[E.chip, on && E.chipOn]}
                     onPress={() => toggleStylePreference(style)}
                     disabled={stylePrefsSaving}
                   >
-                    <Text style={[S.chipTxt, on && S.chipTxtOn]}>
+                    <Text style={[E.chipTxt, on && E.chipTxtOn]}>
                       {t(`profile.styleOptions.${style}`).toUpperCase()}
                     </Text>
                   </TouchableOpacity>
@@ -716,13 +686,13 @@ const ProfileScreen = () => {
         </View>
 
         {/* ── SETTINGS ── */}
-        <View style={S.section}>
-          <View style={S.sectionHead}>
-            <Text style={S.sectionTitle}>SETTINGS</Text>
+        <View style={E.section}>
+          <View style={E.sectionHead}>
+            <Text style={E.sectionTitle}>SETTINGS</Text>
           </View>
 
-          <View style={S.settingRow}>
-            <Text style={S.settingLbl}>{t('profile.notifications')}</Text>
+          <View style={E.settingRow}>
+            <Text style={E.settingLbl}>{t('profile.notifications')}</Text>
             <Switch
               trackColor={{ false: theme.lightGray, true: theme.primary }}
               thumbColor={theme.white}
@@ -732,8 +702,8 @@ const ProfileScreen = () => {
             />
           </View>
 
-          <View style={S.settingRow}>
-            <Text style={S.settingLbl}>{t('profile.darkMode')}</Text>
+          <View style={E.settingRow}>
+            <Text style={E.settingLbl}>{t('profile.darkMode')}</Text>
             <Switch
               trackColor={{ false: theme.lightGray, true: theme.primary }}
               thumbColor={theme.white}
@@ -743,30 +713,30 @@ const ProfileScreen = () => {
             />
           </View>
 
-          <View style={S.settingRow}>
-            <Text style={S.settingLbl}>{t('profile.language')}</Text>
+          <View style={E.settingRow}>
+            <Text style={E.settingLbl}>{t('profile.language')}</Text>
             <LanguagePicker />
           </View>
 
           {navRows.map((row) => (
             <TouchableOpacity
               key={row.label}
-              style={S.settingRow}
+              style={E.settingRow}
               onPress={() => navigation.getParent()?.navigate(row.screen)}
             >
-              <Text style={S.settingLbl}>{row.label}</Text>
+              <Text style={E.settingLbl}>{row.label}</Text>
               <MaterialCommunityIcons name="chevron-right" size={18} color={theme.text.secondary} />
             </TouchableOpacity>
           ))}
 
-          <TouchableOpacity style={S.settingRow} onPress={handleExportData}>
-            <Text style={S.settingLbl}>{t('profile.exportData')}</Text>
+          <TouchableOpacity style={E.settingRow} onPress={handleExportData}>
+            <Text style={E.settingLbl}>{t('profile.exportData')}</Text>
             <MaterialCommunityIcons name="chevron-right" size={18} color={theme.text.secondary} />
           </TouchableOpacity>
 
-          <TouchableOpacity style={[S.settingRow, { borderBottomWidth: 0 }]} onPress={handleDeleteAccount}>
-            <Text style={[S.settingLbl, { color: '#FF3B30' }]}>{t('profile.deleteAccount')}</Text>
-            <MaterialCommunityIcons name="chevron-right" size={18} color="#FF3B30" />
+          <TouchableOpacity style={[E.settingRow, { borderBottomWidth: 0 }]} onPress={handleDeleteAccount}>
+            <Text style={[E.settingLbl, { color: theme.error }]}>{t('profile.deleteAccount')}</Text>
+            <MaterialCommunityIcons name="chevron-right" size={18} color={theme.error} />
           </TouchableOpacity>
         </View>
 
@@ -788,9 +758,9 @@ const ProfileScreen = () => {
           activeOpacity={1}
           onPress={() => setShowEmojiPicker(false)}
         />
-        <View style={emojiStyles.sheet}>
+        <View style={[emojiStyles.sheet, { backgroundColor: theme.surface }]}>
           <View style={emojiStyles.handle} />
-          <Text style={emojiStyles.title}>{t('profile.chooseAvatar')}</Text>
+          <Text style={[emojiStyles.title, { color: theme.text.primary }]}>{t('profile.chooseAvatar')}</Text>
           <FlatList
             data={AVATAR_EMOJIS}
             keyExtractor={(item) => item}
@@ -798,7 +768,7 @@ const ProfileScreen = () => {
             scrollEnabled={false}
             renderItem={({ item }) => (
               <TouchableOpacity
-                style={[emojiStyles.item, avatarEmoji === item && emojiStyles.itemSelected]}
+                style={[emojiStyles.item, avatarEmoji === item && { backgroundColor: theme.primary + '25', borderWidth: 1, borderColor: theme.primary }]}
                 onPress={() => handleSelectEmoji(item)}
               >
                 <Text style={emojiStyles.emoji}>{item}</Text>
@@ -807,7 +777,7 @@ const ProfileScreen = () => {
           />
           {avatarEmoji && (
             <TouchableOpacity style={emojiStyles.clearBtn} onPress={() => handleSelectEmoji(null)}>
-              <Text style={emojiStyles.clearTxt}>Remove avatar</Text>
+              <Text style={[emojiStyles.clearTxt, { color: theme.text.secondary }]}>Remove avatar</Text>
             </TouchableOpacity>
           )}
         </View>
@@ -834,10 +804,9 @@ const emojiStyles = StyleSheet.create({
     marginBottom: 16,
   },
   title: {
-    fontSize: 9,
+    fontSize: 14,
     fontWeight: '800',
-    letterSpacing: 2.5,
-    color: LIGHT_THEME.text.primary,
+    letterSpacing: 0.3,
     marginBottom: 16,
     textAlign: 'center',
   },
@@ -848,11 +817,6 @@ const emojiStyles = StyleSheet.create({
     justifyContent: 'center',
     margin: 2,
   },
-  itemSelected: {
-    backgroundColor: LIGHT_THEME.primary + '25',
-    borderWidth: StyleSheet.hairlineWidth,
-    borderColor: LIGHT_THEME.primary,
-  },
   emoji: {
     fontSize: 28,
   },
@@ -860,14 +824,13 @@ const emojiStyles = StyleSheet.create({
     marginTop: 16,
     alignItems: 'center',
     paddingVertical: 10,
-    borderTopWidth: StyleSheet.hairlineWidth,
+    borderTopWidth: 1,
     borderTopColor: 'rgba(0,0,0,0.08)',
   },
   clearTxt: {
-    color: LIGHT_THEME.text.secondary,
-    fontSize: 9,
+    fontSize: 12,
     fontWeight: '700',
-    letterSpacing: 2,
+    letterSpacing: 0.3,
   },
 });
 

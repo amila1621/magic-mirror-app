@@ -11,6 +11,8 @@ import {
   TouchableOpacity,
   Alert,
   Dimensions,
+  Share,
+  TextInput,
 } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
 
@@ -86,6 +88,8 @@ const DetailedAnalysisScreen = ({ navigation, route }) => {
   const [chatImageBase64, setChatImageBase64] = useState(null);
   const [sharingScore, setSharingScore] = useState(false);
   const [showPushPrompt, setShowPushPrompt] = useState(false);
+  const [captionText, setCaptionText]       = useState('');
+  const [showCaptionCard, setShowCaptionCard] = useState(false);
   const shareCardRef = useRef();
   const scoreCardRef = useRef();
 
@@ -102,7 +106,10 @@ const DetailedAnalysisScreen = ({ navigation, route }) => {
     await AsyncStorage.setItem('push_prompt_shown', 'true').catch(() => {});
     try {
       const token = await notificationService.registerForPushNotificationsAsync();
-      if (token) await userApi.updatePushToken(token);
+      if (token) {
+        await userApi.updatePushToken(token);
+        notificationService.setupNotificationListeners();
+      }
     } catch (_) {}
   };
 
@@ -148,7 +155,9 @@ const DetailedAnalysisScreen = ({ navigation, route }) => {
       const paletteColors = (palette.colors || []).map(c =>
         c.hex ? { name: c.name, hex: c.hex } : c.name
       );
+      const outfitId = result?.outfit_id ?? result?.data?.outfit_id ?? result?.results?.outfit_id ?? null;
       await outfitApi.saveToLookbook({
+        outfit_id: outfitId,
         image_url: imageUri,
         style: styleBreak.primary_category || 'Detailed Analysis',
         style_elements: styleBreak.style_elements || [],
@@ -161,7 +170,7 @@ const DetailedAnalysisScreen = ({ navigation, route }) => {
         feature_type: 'detailed_analysis',
       });
       Alert.alert(t('analysis.detailed.saved'), t('analysis.detailed.savedBody'), [
-        { text: t('analysis.detailed.viewLookbook'), onPress: () => navigation.navigate('Lookbook') },
+        { text: t('analysis.detailed.viewLookbook'), onPress: () => navigation.navigate(SCREENS.LOOKBOOK) },
         { text: t('common.ok'), style: 'cancel' },
       ]);
     } catch {
@@ -204,32 +213,45 @@ const DetailedAnalysisScreen = ({ navigation, route }) => {
   });
 
   const handleShare = async () => {
+    if (!shareCardRef.current) {
+      Alert.alert('Nothing to Share', 'No outfit image available to share.');
+      return;
+    }
     try {
       setSharing(true);
+      await new Promise(resolve => requestAnimationFrame(resolve));
       const uri = await captureRef(shareCardRef, { format: 'png', quality: 0.9 });
-      let text;
+      let caption;
       try {
         const captionResult = await analyzeApi.generateCaption(buildCaptionPayload(analysis));
-        text = captionResult.caption;
-      } catch {
-        text = buildShareText(analysis);
+        caption = captionResult.caption;
+      } catch (captionErr) {
+        console.warn('[Share] Caption API failed, using fallback:', captionErr?.message);
+        caption = buildShareText(analysis);
       }
-      await RNShare.open({ url: uri, message: text, type: 'image/png' });
+      const shareResult = await RNShare.open({ url: uri, message: caption, type: 'image/png' });
+      // Only show caption card when user actually shared (v12 resolves with success:false on dismiss)
+      if (shareResult?.success && !shareResult?.dismissedAction) {
+        setCaptionText(caption);
+        setShowCaptionCard(true);
+      }
     } catch (e) {
       const dismissed =
         e?.message?.toLowerCase?.().includes('dismiss') ||
         e?.message?.toLowerCase?.().includes('did not share') ||
         e?.error === 'User did not share';
-      if (!dismissed) Alert.alert('Share Failed', 'Could not share your outfit. Please try again.');
+      if (dismissed) return;
+      console.error('[Share] error:', e?.message, e?.error);
+      Alert.alert('Share Failed', 'Could not share your outfit. Please try again.');
     } finally {
       setSharing(false);
     }
   };
 
   // ─── Error states ──────────────────────────────────────────────────────────
-  const is429 = routeError?.response?.status === 429;
+  const is429 = routeError?.status === 429;
   if (is429) {
-    const detail = routeError?.response?.data?.detail || {};
+    const detail = routeError?.data || {};
     return (
       <ErrorBoundary>
         <SafeAreaView style={styles.container}>
@@ -619,20 +641,22 @@ const DetailedAnalysisScreen = ({ navigation, route }) => {
 
         </ScrollView>
 
-        {/* Off-screen capture cards */}
-        <View style={{ position: 'absolute', opacity: 0, pointerEvents: 'none' }}>
-          {imageUri && <ShareCard ref={shareCardRef} outfit={outfitForShare} />}
-          <ShareableScoreCard
-            ref={scoreCardRef}
-            analysisResults={{
-              overall_score: overallImpression.vibe_score,
-              colors: { harmony_rating: colorAnalysis?.palette?.harmony_score },
-              style: { category: styleBreakdown.primary_category },
-              tone: overallImpression.tone || [],
-              keywords: styleBreakdown.aesthetic_keywords || [],
-              occasion: typeof occasions[0] === 'string' ? occasions[0] : occasions[0]?.name || null,
-            }}
-          />
+        {/* Capture cards — positioned offscreen so invisible but fully laid out & measurable by react-native-view-shot */}
+        <View style={{ position: 'absolute', top: -9999, left: -9999 }} pointerEvents="none">
+          <View collapsable={false}>
+            {imageUri && <ShareCard ref={shareCardRef} outfit={outfitForShare} />}
+            <ShareableScoreCard
+              ref={scoreCardRef}
+              analysisResults={{
+                overall_score: overallImpression.vibe_score,
+                colors: { harmony_rating: colorAnalysis?.palette?.harmony_score },
+                style: { category: styleBreakdown.primary_category },
+                tone: overallImpression.tone || [],
+                keywords: styleBreakdown.aesthetic_keywords || [],
+                occasion: typeof occasions[0] === 'string' ? occasions[0] : occasions[0]?.name || null,
+              }}
+            />
+          </View>
         </View>
 
         <AIChatModal
@@ -674,6 +698,32 @@ const DetailedAnalysisScreen = ({ navigation, route }) => {
             </TouchableOpacity>
           </View>
         </View>
+
+        {/* Caption card — shown after sharing so user can paste into Instagram/TikTok */}
+        {showCaptionCard && captionText ? (
+          <View style={styles.captionCard}>
+            <View style={styles.captionCardHeader}>
+              <Text style={styles.captionCardTitle}>Your Caption</Text>
+              <TouchableOpacity onPress={() => setShowCaptionCard(false)}>
+                <MaterialCommunityIcons name="close" size={18} color={COLORS.muted} />
+              </TouchableOpacity>
+            </View>
+            <TextInput
+              style={styles.captionCardText}
+              value={captionText}
+              editable={false}
+              multiline
+              scrollEnabled={false}
+            />
+            <TouchableOpacity
+              style={styles.captionCardBtn}
+              onPress={() => Share.share({ message: captionText })}
+            >
+              <MaterialCommunityIcons name="content-copy" size={15} color={COLORS.gold} />
+              <Text style={styles.captionCardBtnText}>Copy Caption</Text>
+            </TouchableOpacity>
+          </View>
+        ) : null}
 
       </SafeAreaView>
       <PushPermissionModal
@@ -801,6 +851,29 @@ const styles = StyleSheet.create({
   errorSubtext:     { fontSize: 16, color: COLORS.text?.secondary || '#757575', textAlign: 'center', marginBottom: 24 },
   retryButton:      { backgroundColor: COLORS.primary || '#B87EA8', paddingHorizontal: 28, paddingVertical: 12, borderRadius: 20 },
   retryButtonText:  { color: '#FFFFFF', fontWeight: '600', fontSize: 15 },
+
+  // ── Caption card (shown after sharing) ───────────────────────────────────────
+  captionCard: {
+    position: 'absolute', bottom: 0, left: 0, right: 0,
+    backgroundColor: COLORS.white || '#FFFFFF',
+    borderTopLeftRadius: 20, borderTopRightRadius: 20,
+    padding: 20, paddingBottom: 36,
+    shadowColor: '#000', shadowOffset: { width: 0, height: -4 },
+    shadowOpacity: 0.12, shadowRadius: 16, elevation: 24,
+    zIndex: 200,
+  },
+  captionCardHeader: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 12 },
+  captionCardTitle:  { fontSize: 13, fontWeight: '800', letterSpacing: 1, color: COLORS.muted, textTransform: 'uppercase' },
+  captionCardText:   {
+    fontSize: 13, color: COLORS.text?.primary || '#1C1428', lineHeight: 20,
+    backgroundColor: COLORS.background || '#FAF7F3',
+    borderRadius: 10, padding: 14, marginBottom: 14,
+    minHeight: 80,
+  },
+  captionCardBtn:     { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 7,
+                        paddingVertical: 13, borderRadius: 14,
+                        backgroundColor: COLORS.gold + '18', borderWidth: 1, borderColor: COLORS.gold + '40' },
+  captionCardBtnText: { fontSize: 14, fontWeight: '700', color: COLORS.gold },
 });
 
 export default DetailedAnalysisScreen;

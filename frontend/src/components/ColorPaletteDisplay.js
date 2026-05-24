@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import { View, Text, TouchableOpacity, StyleSheet, ScrollView } from 'react-native';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
-import { COLORS } from '../constants/colors';
+import { useTheme } from '../utils/ThemeContext';
 
 
 const COLOR_MAP = {
@@ -16,6 +16,7 @@ const COLOR_MAP = {
 const LIGHT_COLORS = new Set(['white', 'cream', 'ivory', 'beige', 'yellow']);
 
 const ColorPaletteDisplay = ({ colors = [], scheme, psychology = {}, explanation, style }) => {
+  const { theme } = useTheme();
   const [expanded, setExpanded] = useState(false);
   const hasPsychology = Object.keys(psychology).length > 0;
 
@@ -28,10 +29,10 @@ const ColorPaletteDisplay = ({ colors = [], scheme, psychology = {}, explanation
   });
 
   return (
-    <View style={[styles.card, style]}>
+    <View style={[styles.card, { backgroundColor: theme.surface }, style]}>
 
       {/* ── Header ── */}
-     
+
 
       {/* ── Pure swatch strip — no text on tiles ── */}
       <ScrollView
@@ -61,10 +62,10 @@ const ColorPaletteDisplay = ({ colors = [], scheme, psychology = {}, explanation
       {explanation && (
         <View style={styles.explanationBlock}>
           <View style={styles.explanationDividerRow}>
-            <View style={styles.explanationRule} />
+            <View style={[styles.explanationRule, { backgroundColor: theme.border }]} />
           </View>
 
-          <Text style={styles.explanationText}>{explanation}</Text>
+          <Text style={[styles.explanationText, { color: theme.text.secondary }]}>{explanation}</Text>
 
           {hasPsychology && (
             <TouchableOpacity
@@ -72,13 +73,13 @@ const ColorPaletteDisplay = ({ colors = [], scheme, psychology = {}, explanation
               onPress={() => setExpanded(!expanded)}
               activeOpacity={0.7}
             >
-              <Text style={styles.expandText}>
+              <Text style={[styles.expandText, { color: theme.primary }]}>
                 {expanded ? 'Hide' : 'Show'} psychology
               </Text>
               <MaterialCommunityIcons
                 name={expanded ? 'chevron-up' : 'chevron-down'}
                 size={14}
-                color={COLORS.primary}
+                color={theme.primary}
               />
             </TouchableOpacity>
           )}
@@ -87,8 +88,8 @@ const ColorPaletteDisplay = ({ colors = [], scheme, psychology = {}, explanation
             <View style={styles.psychologyList}>
               {Object.entries(psychology).map(([color, meaning], i) => (
                 <View key={i} style={styles.psychologyItem}>
-                  <Text style={styles.psychologyColor}>{color}</Text>
-                  <Text style={styles.psychologyMeaning}>{meaning}</Text>
+                  <Text style={[styles.psychologyColor, { color: theme.text.primary }]}>{color}</Text>
+                  <Text style={[styles.psychologyMeaning, { color: theme.text.secondary }]}>{meaning}</Text>
                 </View>
               ))}
             </View>
@@ -120,21 +121,19 @@ const styles = StyleSheet.create({
     gap: 6,
   },
   cardLabel: {
-    fontSize: 9,
-    fontWeight: '800',
-    letterSpacing: 1.2,
-    color: COLORS.muted,
+    fontSize: 11,
+    fontWeight: '600',
+    letterSpacing: 0.3,
   },
   schemeChip: {
-    backgroundColor: COLORS.primary + '18',
     paddingHorizontal: 9,
     paddingVertical: 4,
+    borderRadius: 4,
   },
   schemeText: {
-    fontSize: 9,
-    fontWeight: '700',
-    letterSpacing: 0.8,
-    color: COLORS.primary,
+    fontSize: 11,
+    fontWeight: '600',
+    letterSpacing: 0.3,
   },
 
   // ── Swatch strip (visual only — no text)
@@ -146,10 +145,11 @@ const styles = StyleSheet.create({
   swatchTile: {
     width: 56,
     height: 72,
+    borderRadius: 4,
   },
   swatchTileBorder: {
     borderWidth: 1,
-    borderColor: '#E0E0E0',
+    borderColor: 'rgba(0,0,0,0.10)',
   },
 
   // ── Color name list (text layer — fully separate)
@@ -174,13 +174,11 @@ const styles = StyleSheet.create({
   colorName: {
     fontSize: 14,
     fontWeight: '600',
-    color: COLORS.text?.primary || '#1C1428',
     textTransform: 'capitalize',
   },
   colorHex: {
     fontSize: 12,
     fontWeight: '500',
-    color: COLORS.muted,
     letterSpacing: 0.4,
   },
 
@@ -197,11 +195,9 @@ const styles = StyleSheet.create({
   explanationRule: {
     flex: 1,
     height: 1,
-    backgroundColor: COLORS.border || '#F0E8F0',
   },
   explanationText: {
     fontSize: 16,
-    color: COLORS.text?.secondary || '#6B5B7B',
     lineHeight: 24,
   },
 
@@ -215,7 +211,6 @@ const styles = StyleSheet.create({
   expandText: {
     fontSize: 12,
     fontWeight: '600',
-    color: COLORS.primary,
   },
   psychologyList: {
     marginTop: 14,
@@ -227,12 +222,10 @@ const styles = StyleSheet.create({
   psychologyColor: {
     fontSize: 13,
     fontWeight: '700',
-    color: COLORS.text?.primary || '#1C1428',
     textTransform: 'capitalize',
   },
   psychologyMeaning: {
     fontSize: 14,
-    color: COLORS.text?.secondary || '#6B5B7B',
     lineHeight: 20,
   },
 });

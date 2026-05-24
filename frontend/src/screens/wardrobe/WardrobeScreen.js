@@ -40,7 +40,19 @@ const WardrobeScreen = ({ navigation }) => {
     try {
       setError(null);
       const response = await wardrobeApi.getWardrobe(activeFilters);
-      setWardrobeItems(response.data?.items || []);
+      const rawItems = response.data?.items || [];
+      // Safety net: deduplicate by category + last word of type + first word of color
+      const seen = new Map();
+      for (const item of rawItems) {
+        const baseType = (item.item_type || '').toLowerCase().trim().split(/\s+/).pop() || 'unknown';
+        const baseColor = (item.primary_color || '').toLowerCase().trim().split(/\s+/)[0] || 'unknown';
+        const key = `${item.item_category || ''}|${baseType}|${baseColor}`;
+        const existing = seen.get(key);
+        if (!existing || (item.wear_count || 0) > (existing.wear_count || 0)) {
+          seen.set(key, item);
+        }
+      }
+      setWardrobeItems(Array.from(seen.values()));
     } catch (err) {
       console.error('Error loading wardrobe:', err);
       setWardrobeItems([]);
@@ -144,23 +156,23 @@ const WardrobeScreen = ({ navigation }) => {
   const headerRight = (
     <View style={S.headerActions}>
       <TouchableOpacity
-        style={[S.headerBtn, showFilters && S.headerBtnActive, { borderWidth: StyleSheet.hairlineWidth, borderColor: 'rgba(255,255,255,0.25)' }]}
+        style={[S.headerBtn, showFilters && S.headerBtnActive, { borderWidth: 1, borderColor: 'rgba(255,255,255,0.25)', borderRadius: 8 }]}
         onPress={() => setShowFilters(!showFilters)}
       >
-        <FilterIcon size={20} color={theme.white} />
+        <FilterIcon size={20} color={theme.primary} />
         {activeFilterCount > 0 && (
           <View style={S.filterBadge}>
-            <Text style={[E.label, { color: theme.white, letterSpacing: 0 }]}>{activeFilterCount}</Text>
+            <Text style={[E.label, { color: theme.primary, letterSpacing: 0 }]}>{activeFilterCount}</Text>
           </View>
         )}
       </TouchableOpacity>
       <TouchableOpacity
-        style={[S.headerBtn, { borderWidth: StyleSheet.hairlineWidth, borderColor: 'rgba(255,255,255,0.25)' }]}
+        style={[S.headerBtn, { borderWidth: 1, borderColor: 'rgba(255,255,255,0.25)', borderRadius: 8 }]}
         onPress={() => setGridView(!gridView)}
       >
         {gridView
-          ? <ListIcon size={20} color={theme.white} />
-          : <GridIcon size={20} color={theme.white} />
+          ? <ListIcon size={20} color={theme.primary} />
+          : <GridIcon size={20} color={theme.primary} />
         }
       </TouchableOpacity>
     </View>
@@ -199,7 +211,7 @@ const WardrobeScreen = ({ navigation }) => {
 
       {/* Error banner */}
       {error && (
-        <View style={[S.errorBanner, { borderWidth: StyleSheet.hairlineWidth, borderColor: '#FF3B30', backgroundColor: isDarkMode ? 'rgba(255,59,48,0.08)' : 'rgba(255,59,48,0.06)' }]}>
+        <View style={[S.errorBanner, { borderWidth: 1, borderColor: '#FF3B30', backgroundColor: isDarkMode ? 'rgba(255,59,48,0.08)' : 'rgba(255,59,48,0.06)' }]}>
           <Text style={[E.bodySmall, { color: '#FF3B30', flex: 1 }]}>{error}</Text>
           <TouchableOpacity onPress={() => loadWardrobe(filters)}>
             <Text style={[E.label, { color: theme.primary, letterSpacing: 1.5, marginLeft: 12 }]}>{t('common.retry').toUpperCase()}</Text>

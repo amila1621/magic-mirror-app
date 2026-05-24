@@ -9,24 +9,25 @@ import {
   ActivityIndicator,
   Alert
 } from 'react-native';
-import { COLORS } from '../../constants/colors';
-import { 
-  WardrobeIcon, 
-  HeartIcon, 
-  ArrowRightIcon, 
+import {
+  WardrobeIcon,
+  HeartIcon,
+  ArrowRightIcon,
   StarIcon,
   ShoppingBagIcon,
   TrendingUpIcon
 } from '../../utils/MaterialIcons';
 import wardrobeApi from '../../api/wardrobeApi';
 import { useAuthStore } from '../../store/zustand';
+import { useTheme } from '../../utils/ThemeContext';
 
-const WardrobeSuggestions = ({ 
-  analysisResults, 
-  onNavigateToWardrobe, 
+const WardrobeSuggestions = ({
+  analysisResults,
+  onNavigateToWardrobe,
   onNavigateToItem,
-  style 
+  style
 }) => {
+  const { theme } = useTheme();
   const [suggestions, setSuggestions] = useState(null);
   const [matchingItems, setMatchingItems] = useState([]);
   const [loading, setLoading] = useState(true);
@@ -128,49 +129,49 @@ const WardrobeSuggestions = ({
   const renderMatchingItem = (item, index) => (
     <TouchableOpacity
       key={item.id}
-      style={styles.matchingItem}
+      style={[styles.matchingItem, { backgroundColor: theme.background }]}
       onPress={() => onNavigateToItem?.(item)}
     >
       {item.outfit?.image_path && (
-        <Image 
+        <Image
           source={{ uri: item.outfit.image_path }}
-          style={styles.itemImage}
+          style={[styles.itemImage, { backgroundColor: theme.border }]}
           resizeMode="cover"
         />
       )}
       <View style={styles.itemInfo}>
-        <Text style={styles.itemType} numberOfLines={1}>
+        <Text style={[styles.itemType, { color: theme.text.primary }]} numberOfLines={1}>
           {item.item_type}
         </Text>
-        <Text style={styles.itemColor} numberOfLines={1}>
+        <Text style={[styles.itemColor, { color: theme.text.secondary }]} numberOfLines={1}>
           {item.primary_color}
         </Text>
         {item.is_favorite && (
-          <HeartIcon size={16} color={COLORS.error.text} filled />
+          <HeartIcon size={16} color={theme.error} filled />
         )}
       </View>
     </TouchableOpacity>
   );
 
   const renderSuggestionCard = (suggestion, index) => (
-    <View key={index} style={styles.suggestionCard}>
+    <View key={index} style={[styles.suggestionCard, { backgroundColor: theme.background }]}>
       <View style={styles.suggestionHeader}>
-        <View style={styles.suggestionIcon}>
-          <StarIcon size={20} color={COLORS.primary} />
+        <View style={[styles.suggestionIcon, { backgroundColor: theme.primaryPale }]}>
+          <StarIcon size={20} color={theme.primary} />
         </View>
-        <Text style={styles.suggestionTitle}>
+        <Text style={[styles.suggestionTitle, { color: theme.text.primary }]}>
           {suggestion.suggestion_type === 'complete_outfit' ? 'Complete Outfit' : 'Item Pairing'}
         </Text>
         {suggestion.confidence && (
-          <View style={styles.confidenceContainer}>
-            <Text style={styles.confidenceText}>
+          <View style={[styles.confidenceContainer, { backgroundColor: theme.success + '22' }]}>
+            <Text style={[styles.confidenceText, { color: theme.success }]}>
               {Math.round(suggestion.confidence * 100)}%
             </Text>
           </View>
         )}
       </View>
-      
-      <Text style={styles.suggestionReason} numberOfLines={2}>
+
+      <Text style={[styles.suggestionReason, { color: theme.text.secondary }]} numberOfLines={2}>
         {suggestion.reason || 'Great style combination for your wardrobe'}
       </Text>
 
@@ -183,13 +184,13 @@ const WardrobeSuggestions = ({
               onPress={() => onNavigateToItem?.(item)}
             >
               {item.outfit?.image_path && (
-                <Image 
+                <Image
                   source={{ uri: item.outfit.image_path }}
-                  style={styles.suggestionItemImage}
+                  style={[styles.suggestionItemImage, { backgroundColor: theme.border }]}
                   resizeMode="cover"
                 />
               )}
-              <Text style={styles.suggestionItemText} numberOfLines={1}>
+              <Text style={[styles.suggestionItemText, { color: theme.text.secondary }]} numberOfLines={1}>
                 {item.item_type}
               </Text>
             </TouchableOpacity>
@@ -201,19 +202,19 @@ const WardrobeSuggestions = ({
 
   if (loading) {
     return (
-      <View style={[styles.container, styles.loadingContainer, style]}>
-        <ActivityIndicator size="large" color={COLORS.primary} />
-        <Text style={styles.loadingText}>Finding wardrobe matches...</Text>
+      <View style={[styles.container, styles.loadingContainer, { backgroundColor: theme.surface, borderColor: theme.border }, style]}>
+        <ActivityIndicator size="large" color={theme.primary} />
+        <Text style={[styles.loadingText, { color: theme.text.secondary }]}>Finding wardrobe matches...</Text>
       </View>
     );
   }
 
   if (error) {
     return (
-      <View style={[styles.container, style]}>
+      <View style={[styles.container, { backgroundColor: theme.surface, borderColor: theme.border }, style]}>
         <View style={styles.errorContainer}>
-          <Text style={styles.errorText}>{error}</Text>
-          <TouchableOpacity style={styles.retryButton} onPress={loadWardrobeSuggestions}>
+          <Text style={[styles.errorText, { color: theme.error }]}>{error}</Text>
+          <TouchableOpacity style={[styles.retryButton, { backgroundColor: theme.primary }]} onPress={loadWardrobeSuggestions}>
             <Text style={styles.retryText}>Try Again</Text>
           </TouchableOpacity>
         </View>
@@ -226,14 +227,14 @@ const WardrobeSuggestions = ({
 
   if (!hasMatchingItems && !hasSuggestions) {
     return (
-      <View style={[styles.container, style]}>
+      <View style={[styles.container, { backgroundColor: theme.surface, borderColor: theme.border }, style]}>
         <View style={styles.emptyState}>
-          <WardrobeIcon size={48} color={COLORS.text.secondary} />
-          <Text style={styles.emptyTitle}>No Wardrobe Matches Found</Text>
-          <Text style={styles.emptySubtitle}>
+          <WardrobeIcon size={48} color={theme.text.secondary} />
+          <Text style={[styles.emptyTitle, { color: theme.text.primary }]}>No Wardrobe Matches Found</Text>
+          <Text style={[styles.emptySubtitle, { color: theme.text.secondary }]}>
             Analyze more outfits to build your wardrobe and get personalized suggestions!
           </Text>
-          <TouchableOpacity style={styles.buildWardrobeButton} onPress={onNavigateToWardrobe}>
+          <TouchableOpacity style={[styles.buildWardrobeButton, { backgroundColor: theme.primary }]} onPress={onNavigateToWardrobe}>
             <Text style={styles.buildWardrobeText}>View My Wardrobe</Text>
           </TouchableOpacity>
         </View>
@@ -242,15 +243,15 @@ const WardrobeSuggestions = ({
   }
 
   return (
-    <View style={[styles.container, style]}>
+    <View style={[styles.container, { backgroundColor: theme.surface, borderColor: theme.border }, style]}>
       {/* Header */}
       <View style={styles.header}>
         <View style={styles.headerLeft}>
-          <TrendingUpIcon size={24} color={COLORS.primary} />
-          <Text style={styles.headerTitle}>Wardrobe Suggestions</Text>
+          <TrendingUpIcon size={24} color={theme.primary} />
+          <Text style={[styles.headerTitle, { color: theme.text.primary }]}>Wardrobe Suggestions</Text>
         </View>
         <TouchableOpacity onPress={onNavigateToWardrobe}>
-          <Text style={styles.viewAllText}>View All</Text>
+          <Text style={[styles.viewAllText, { color: theme.primary }]}>View All</Text>
         </TouchableOpacity>
       </View>
 
@@ -258,7 +259,7 @@ const WardrobeSuggestions = ({
         {/* Matching Items from Wardrobe */}
         {hasMatchingItems && (
           <View style={styles.section}>
-            <Text style={styles.sectionTitle}>Items from Your Wardrobe</Text>
+            <Text style={[styles.sectionTitle, { color: theme.text.secondary }]}>Items from Your Wardrobe</Text>
             <ScrollView horizontal style={styles.matchingItemsContainer} showsHorizontalScrollIndicator={false}>
               {matchingItems.slice(0, 6).map(renderMatchingItem)}
             </ScrollView>
@@ -268,16 +269,16 @@ const WardrobeSuggestions = ({
         {/* AI-Generated Outfit Suggestions */}
         {hasSuggestions && (
           <View style={styles.section}>
-            <Text style={styles.sectionTitle}>Outfit Suggestions</Text>
+            <Text style={[styles.sectionTitle, { color: theme.text.secondary }]}>Outfit Suggestions</Text>
             {suggestions.suggestions.slice(0, 3).map(renderSuggestionCard)}
           </View>
         )}
 
         {/* Call to Action */}
-        <TouchableOpacity style={styles.ctaButton} onPress={onNavigateToWardrobe}>
-          <ShoppingBagIcon size={20} color={COLORS.white} />
+        <TouchableOpacity style={[styles.ctaButton, { backgroundColor: theme.accent }]} onPress={onNavigateToWardrobe}>
+          <ShoppingBagIcon size={20} color={theme.white} />
           <Text style={styles.ctaText}>Explore My Wardrobe</Text>
-          <ArrowRightIcon size={16} color={COLORS.white} />
+          <ArrowRightIcon size={16} color={theme.white} />
         </TouchableOpacity>
       </ScrollView>
     </View>
@@ -286,11 +287,9 @@ const WardrobeSuggestions = ({
 
 const styles = StyleSheet.create({
   container: {
-    backgroundColor: COLORS.white,
     padding: 16,
     marginVertical: 8,
     borderWidth: StyleSheet.hairlineWidth,
-    borderColor: COLORS.lightGray,
   },
   loadingContainer: {
     alignItems: 'center',
@@ -300,7 +299,6 @@ const styles = StyleSheet.create({
   loadingText: {
     marginTop: 12,
     fontSize: 14,
-    color: COLORS.text.secondary,
   },
   errorContainer: {
     alignItems: 'center',
@@ -308,17 +306,15 @@ const styles = StyleSheet.create({
   },
   errorText: {
     fontSize: 14,
-    color: COLORS.error.text,
     textAlign: 'center',
     marginBottom: 12,
   },
   retryButton: {
-    backgroundColor: COLORS.primary,
     paddingHorizontal: 16,
     paddingVertical: 8,
   },
   retryText: {
-    color: COLORS.white,
+    color: '#FFFFFF',
     fontSize: 9,
     fontWeight: '800',
     letterSpacing: 2,
@@ -338,12 +334,10 @@ const styles = StyleSheet.create({
     fontSize: 15,
     fontWeight: '200',
     letterSpacing: 1,
-    color: COLORS.text.primary,
     marginLeft: 8,
   },
   viewAllText: {
     fontSize: 14,
-    color: COLORS.primary,
     fontWeight: '500',
   },
   section: {
@@ -354,7 +348,6 @@ const styles = StyleSheet.create({
     fontWeight: '800',
     letterSpacing: 2.5,
     textTransform: 'uppercase',
-    color: COLORS.text.secondary,
     marginBottom: 12,
   },
   matchingItemsContainer: {
@@ -363,13 +356,11 @@ const styles = StyleSheet.create({
   matchingItem: {
     width: 100,
     marginRight: 12,
-    backgroundColor: COLORS.background,
     overflow: 'hidden',
   },
   itemImage: {
     width: '100%',
     height: 80,
-    backgroundColor: COLORS.lightGray,
   },
   itemInfo: {
     padding: 8,
@@ -379,17 +370,14 @@ const styles = StyleSheet.create({
   itemType: {
     fontSize: 12,
     fontWeight: '500',
-    color: COLORS.text.primary,
     textTransform: 'capitalize',
   },
   itemColor: {
     fontSize: 11,
-    color: COLORS.text.secondary,
     textTransform: 'capitalize',
     marginTop: 2,
   },
   suggestionCard: {
-    backgroundColor: COLORS.background,
     padding: 12,
     marginBottom: 12,
   },
@@ -401,7 +389,6 @@ const styles = StyleSheet.create({
   suggestionIcon: {
     width: 32,
     height: 32,
-    backgroundColor: COLORS.primary + '20',
     alignItems: 'center',
     justifyContent: 'center',
     marginRight: 8,
@@ -410,21 +397,17 @@ const styles = StyleSheet.create({
     flex: 1,
     fontSize: 14,
     fontWeight: '600',
-    color: COLORS.text.primary,
   },
   confidenceContainer: {
-    backgroundColor: COLORS.success.background,
     paddingHorizontal: 8,
     paddingVertical: 4,
   },
   confidenceText: {
     fontSize: 12,
     fontWeight: '600',
-    color: COLORS.success.text,
   },
   suggestionReason: {
     fontSize: 13,
-    color: COLORS.text.secondary,
     marginBottom: 12,
     lineHeight: 18,
   },
@@ -439,12 +422,10 @@ const styles = StyleSheet.create({
   suggestionItemImage: {
     width: 60,
     height: 60,
-    backgroundColor: COLORS.lightGray,
     marginBottom: 4,
   },
   suggestionItemText: {
     fontSize: 10,
-    color: COLORS.text.secondary,
     textAlign: 'center',
     textTransform: 'capitalize',
   },
@@ -455,25 +436,22 @@ const styles = StyleSheet.create({
   emptyTitle: {
     fontSize: 16,
     fontWeight: '600',
-    color: COLORS.text.primary,
     marginTop: 12,
     marginBottom: 8,
     textAlign: 'center',
   },
   emptySubtitle: {
     fontSize: 14,
-    color: COLORS.text.secondary,
     textAlign: 'center',
     lineHeight: 20,
     marginBottom: 16,
   },
   buildWardrobeButton: {
-    backgroundColor: COLORS.primary,
     paddingHorizontal: 20,
     paddingVertical: 10,
   },
   buildWardrobeText: {
-    color: COLORS.white,
+    color: '#FFFFFF',
     fontSize: 9,
     fontWeight: '800',
     letterSpacing: 2,
@@ -483,12 +461,11 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
-    backgroundColor: COLORS.primary,
     paddingVertical: 12,
     gap: 8,
   },
   ctaText: {
-    color: COLORS.white,
+    color: '#FFFFFF',
     fontSize: 9,
     fontWeight: '800',
     letterSpacing: 2,

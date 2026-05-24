@@ -12,6 +12,7 @@ import { SearchInterface, SearchResults } from '../../components/search';
 import { AppHeader } from '../../components/common';
 import { searchApi } from '../../api';
 import { SPACING } from '../../design-system/tokens';
+import { SCREENS } from '../../constants/routes';
 import Logger from '../../utils/logger';
 import useAuthStore from '../../store/zustand/authStore';
 import { useFocusEffect } from '@react-navigation/native';
@@ -163,7 +164,7 @@ const SearchScreen = ({ navigation, route }) => {
   const handleOutfitPress = useCallback((outfit) => {
     Logger.log('📱 Navigating to outfit details:', outfit.id);
     
-    navigation.navigate('OutfitDetails', {
+    navigation.navigate(SCREENS.OUTFIT_DETAILS, {
       outfitId: outfit.id,
       outfit: outfit,
       source: 'search',
@@ -175,7 +176,7 @@ const SearchScreen = ({ navigation, route }) => {
   const handleTryOnPress = useCallback((outfit) => {
     Logger.log('🎭 Navigating to virtual try-on:', outfit.id);
     
-    navigation.navigate('VirtualTryOn', {
+    navigation.navigate(SCREENS.VIRTUAL_TRYON, {
       outfit: outfit,
       source: 'search'
     });
@@ -213,7 +214,7 @@ const SearchScreen = ({ navigation, route }) => {
   const handleVisualSearch = useCallback(() => {
     Logger.log('📸 Starting visual search');
     
-    navigation.navigate('CameraSearch', {
+    navigation.navigate(SCREENS.CAMERA_SEARCH, {
       returnTo: 'Search'
     });
   }, [navigation]);

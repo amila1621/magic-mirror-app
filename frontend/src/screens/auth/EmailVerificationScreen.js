@@ -30,8 +30,9 @@ const EmailVerificationScreen = ({ navigation, route }) => {
   const [error, setError] = useState('');
 
   const { email } = route.params || {};
-  // Read token and user from store — set there during registration before navigating here
+  // Read token/refreshToken/user from store — set there during registration before navigating here
   const token = useAuthStore((state) => state.token);
+  const refreshToken = useAuthStore((state) => state.refreshToken);
   const user = useAuthStore((state) => state.user);
 
   useEffect(() => {
@@ -58,7 +59,7 @@ const EmailVerificationScreen = ({ navigation, route }) => {
     try {
       await authApi.verifyEmail(verificationCode.trim());
       // Verification succeeded — log in and enter the app
-      useAuthStore.getState().loginSuccess({ user, token });
+      useAuthStore.getState().loginSuccess({ user, token, refreshToken });
     } catch (error) {
       setError(error.message || 'Verification failed. Please try again.');
     } finally {
@@ -92,7 +93,7 @@ const EmailVerificationScreen = ({ navigation, route }) => {
         { text: t('common.cancel'), style: 'cancel' },
         {
           text: t('common.ok'),
-          onPress: () => useAuthStore.getState().loginSuccess({ user, token })
+          onPress: () => useAuthStore.getState().loginSuccess({ user, token, refreshToken })
         }
       ]
     );

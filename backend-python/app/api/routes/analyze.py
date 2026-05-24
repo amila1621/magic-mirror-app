@@ -60,7 +60,7 @@ def _base_color(raw: str) -> str:
 
 
 async def _upsert_wardrobe_item_analyze(
-    db: AsyncSession, user_id: int, item_data: dict
+    db: AsyncSession, user_id: int, item_data: dict, image_hash: str = None
 ) -> WardrobeItem:
     """Find existing wardrobe item by fuzzy identity and increment wear_count, or create new.
     Matches on category + base garment noun (last word of type) + base color (first word)."""
@@ -102,6 +102,7 @@ async def _upsert_wardrobe_item_analyze(
         ai_attributes={"confidence": item_data.get("confidence", 0.8)},
         wear_count=1,
         last_worn_date=datetime.now(timezone.utc),
+        image_hash=image_hash,
     )
     db.add(item)
     return item
@@ -507,7 +508,7 @@ async def detailed_analysis(
             saved_wardrobe_ids = []
             db_items = []
             for item_data in wardrobe_items:
-                item = await _upsert_wardrobe_item_analyze(db, current_user.id, item_data)
+                item = await _upsert_wardrobe_item_analyze(db, current_user.id, item_data, image_hash=results.get('image_hash'))
                 if item:
                     db_items.append(item)
             if db_items:

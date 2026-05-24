@@ -128,8 +128,8 @@ const ColorTrendsScreen = ({ route, navigation }) => {
       onPress={() => handleColorPress(item)}
       activeOpacity={0.85}
     >
-      <Text style={[E.sectionTitle, { color: '#FFFFFF' }]}>{item.name.toUpperCase()}</Text>
-      <Text style={[E.caption, { color: 'rgba(255,255,255,0.85)', marginTop: 4 }]}>
+      <Text style={[E.sectionTitle, { color: theme.text.inverse }]}>{item.name.toUpperCase()}</Text>
+      <Text style={[E.caption, { color: theme.text.secondary, marginTop: 4 }]}>
         Photo by {item.photographer}
       </Text>
     </TouchableOpacity>

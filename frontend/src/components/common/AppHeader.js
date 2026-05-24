@@ -102,9 +102,9 @@ const styles = StyleSheet.create({
     // no borderRadius — square touch target
   },
   headerTitle: {
-    fontSize: 9,
-    fontWeight: '800',
-    letterSpacing: 3,
+    fontSize: 14,
+    fontWeight: '600',
+    letterSpacing: 0.2,
     textAlign: 'center',
     // color set inline
   },

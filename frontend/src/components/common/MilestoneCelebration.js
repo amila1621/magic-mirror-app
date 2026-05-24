@@ -1,9 +1,10 @@
 import React, { useEffect, useRef } from 'react';
 import { Modal, View, Text, TouchableOpacity, StyleSheet, Animated } from 'react-native';
-import { COLORS } from '../../constants/colors';
+import { useTheme } from '../../utils/ThemeContext';
 import useStreakStore from '../../store/zustand/streakStore';
 
 const MilestoneCelebration = () => {
+  const { theme } = useTheme();
   const { isNewMilestone, milestoneValue, clearMilestone } = useStreakStore();
   const scaleAnim = useRef(new Animated.Value(0)).current;
 
@@ -25,15 +26,15 @@ const MilestoneCelebration = () => {
   return (
     <Modal transparent animationType="fade" visible={isNewMilestone}>
       <View style={styles.overlay}>
-        <Animated.View style={[styles.card, { transform: [{ scale: scaleAnim }] }]}>
+        <Animated.View style={[styles.card, { backgroundColor: theme.surface, borderColor: theme.border, transform: [{ scale: scaleAnim }] }]}>
           <Text style={styles.emoji}>🔥</Text>
-          <Text style={styles.title}>{milestoneValue}-Day Streak!</Text>
-          <Text style={styles.subtitle}>
+          <Text style={[styles.title, { color: theme.text.primary }]}>{milestoneValue}-Day Streak!</Text>
+          <Text style={[styles.subtitle, { color: theme.text.secondary }]}>
             You've analysed your outfit {milestoneValue} days in a row.{'\n'}
             Keep it up!
           </Text>
-          <TouchableOpacity style={styles.button} onPress={clearMilestone}>
-            <Text style={styles.buttonText}>Keep Going 💪</Text>
+          <TouchableOpacity style={[styles.button, { backgroundColor: theme.gold }]} onPress={clearMilestone}>
+            <Text style={[styles.buttonText, { color: theme.text.inverse }]}>Keep Going 💪</Text>
           </TouchableOpacity>
         </Animated.View>
       </View>
@@ -49,39 +50,40 @@ const styles = StyleSheet.create({
     alignItems: 'center',
   },
   card: {
-    backgroundColor: COLORS.white,
     padding: 32,
     alignItems: 'center',
     marginHorizontal: 32,
-    borderWidth: StyleSheet.hairlineWidth,
-    borderColor: 'rgba(0,0,0,0.10)',
+    borderWidth: 1,
+    borderRadius: 12,
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.08,
+    shadowRadius: 6,
+    elevation: 2,
   },
   emoji: { fontSize: 64, marginBottom: 16 },
   title: {
     fontSize: 40,
-    fontWeight: '200',
-    color: COLORS.text.primary,
+    fontWeight: '600',
     marginBottom: 12,
     textAlign: 'center',
-    letterSpacing: 2,
+    letterSpacing: 0,
   },
   subtitle: {
     fontSize: 14,
-    color: COLORS.text.secondary,
     textAlign: 'center',
     lineHeight: 22,
     marginBottom: 24,
   },
   button: {
-    backgroundColor: '#FF9600',
     paddingHorizontal: 32,
     paddingVertical: 14,
+    borderRadius: 8,
   },
   buttonText: {
-    color: COLORS.white,
-    fontSize: 9,
-    fontWeight: '800',
-    letterSpacing: 2,
+    fontSize: 14,
+    fontWeight: '600',
+    letterSpacing: 0.3,
     textTransform: 'uppercase',
   },
 });

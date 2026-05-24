@@ -17,6 +17,7 @@ import { FilterIcon, CalendarIcon } from '../../utils/Icons';
 import { userApi } from '../../api';
 import { getCurrentBaseUrl } from '../../api/apiClient';
 import { AppHeader } from '../../components';
+import { formatDate } from '../../utils/dateFormatter';
 
 const HistoryScreen = ({ navigation }) => {
   const { t } = useTranslation();
@@ -78,14 +79,9 @@ const HistoryScreen = ({ navigation }) => {
     fetchHistory();
   }, [filter]);
 
-  const formatDate = (dateString) => {
-    const options = { year: 'numeric', month: 'short', day: 'numeric' };
-    return new Date(dateString).toLocaleDateString(undefined, options);
-  };
-
   const renderHistoryItem = ({ item }) => (
     <TouchableOpacity
-      style={[S.historyItem, { borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: isDarkMode ? 'rgba(255,255,255,0.07)' : 'rgba(0,0,0,0.07)' }]}
+      style={[S.historyItem, { borderBottomWidth: 1, borderBottomColor: isDarkMode ? 'rgba(255,255,255,0.07)' : 'rgba(0,0,0,0.07)' }]}
       onPress={() => navigation.navigate(SCREENS.OUTFIT_DETAILS, { id: item.id })} // Use SCREENS constant
     >
       <Image
@@ -166,7 +162,7 @@ const HistoryScreen = ({ navigation }) => {
         }
       />
 
-      <View style={[S.filterTabs, { backgroundColor: theme.surface, borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: isDarkMode ? 'rgba(255,255,255,0.08)' : 'rgba(0,0,0,0.06)' }]}>
+      <View style={[S.filterTabs, { backgroundColor: theme.surface, borderBottomWidth: 1, borderBottomColor: isDarkMode ? 'rgba(255,255,255,0.08)' : 'rgba(0,0,0,0.06)' }]}>
         <TouchableOpacity
           style={[S.filterTab, filter === 'all' && { backgroundColor: theme.text.primary }]}
           onPress={() => setFilter('all')}
@@ -230,6 +226,7 @@ const S = StyleSheet.create({
     height: 40,
     justifyContent: 'center',
     alignItems: 'center',
+    borderRadius: 8,
   },
   filterTabs: {
     flexDirection: 'row',
@@ -240,6 +237,7 @@ const S = StyleSheet.create({
     paddingVertical: 7,
     paddingHorizontal: 14,
     marginRight: 8,
+    borderRadius: 8,
   },
   listContent: {
     paddingHorizontal: 0,

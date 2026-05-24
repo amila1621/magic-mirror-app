@@ -36,7 +36,7 @@ const QuotaStatusBar = ({ featureType, used, limit, resetPeriod, isPremium, styl
 
 const styles = StyleSheet.create({
   container: { paddingVertical: 6, alignItems: 'center' },
-  text:      { fontSize: 8, fontWeight: '700', letterSpacing: 1.5 },
+  text:      { fontSize: 12, fontWeight: '600', letterSpacing: 0.3 },
   exhausted: { color: '#FF3B30' },
 });
 

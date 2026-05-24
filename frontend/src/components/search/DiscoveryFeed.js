@@ -358,6 +358,12 @@ const styles = StyleSheet.create({
     backgroundColor: COLORS.white,
     overflow: 'hidden',
     marginRight: SPACING.md,
+    borderRadius: 12,
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.08,
+    shadowRadius: 6,
+    elevation: 2,
   },
   
   mediumCard: {
@@ -426,6 +432,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: SPACING.xs,
     paddingVertical: 2,
     marginRight: SPACING.xs,
+    borderRadius: 4,
   },
   
   tagText: {
@@ -486,6 +493,7 @@ const styles = StyleSheet.create({
     backgroundColor: COLORS.primary,
     paddingHorizontal: SPACING.lg,
     paddingVertical: SPACING.sm,
+    borderRadius: 8,
   },
   
   retryButtonText: {
@@ -521,6 +529,7 @@ const styles = StyleSheet.create({
     backgroundColor: COLORS.primary,
     paddingHorizontal: SPACING.lg,
     paddingVertical: SPACING.sm,
+    borderRadius: 8,
   },
   
   exploreButtonText: {

@@ -51,7 +51,7 @@ def _base_color(raw: str) -> str:
 
 
 async def _upsert_wardrobe_item(
-    db: AsyncSession, user_id: int, outfit_id: int, item_data: dict
+    db: AsyncSession, user_id: int, outfit_id: int, item_data: dict, image_hash: str = None
 ) -> WardrobeItem:
     """Find existing wardrobe item by fuzzy identity and increment wear_count, or create new.
     Matches on category + base garment noun (last word of type) + base color (first word)."""
@@ -87,9 +87,23 @@ async def _upsert_wardrobe_item(
         ai_attributes={'confidence': item_data.get('confidence', 0.8)},
         wear_count=1,
         last_worn_date=datetime.now(timezone.utc),
+        image_hash=image_hash,
     )
     db.add(item)
     return item
+
+
+async def _find_existing_outfit(db: AsyncSession, user_id: int, image_hash: str) -> Optional[Outfit]:
+    """Return an existing Outfit with the same image_hash for this user, or None."""
+    if not image_hash:
+        return None
+    result = await db.execute(
+        select(Outfit).where(
+            Outfit.user_id == user_id,
+            Outfit.image_hash == image_hash
+        ).order_by(Outfit.created_at.desc()).limit(1)
+    )
+    return result.scalars().first()
 
 
 # --- Quota limits for outfit analysis ---
@@ -293,24 +307,34 @@ async def analyze_outfit(
             )
         
         # Save outfit record to database (NO IMAGE PATH - privacy first)
-        outfit = Outfit(
-            user_id=current_user.id,
-            image_path=None,  # No storage - photos stay on user's device
-            occasion=analysis_params.occasion,
-            insights=analysis_result['analysis'].get('insights', {}),
-            suggestions=analysis_result['analysis'].get('suggestions', []),
-            analysis_confidence=analysis_result['confidence_score'],
-            ai_processing_status='completed',
-            uses_local_storage=True
-        )
-        
-        db.add(outfit)
+        image_hash = analysis_result.get('image_hash')
+        existing_outfit = await _find_existing_outfit(db, current_user.id, image_hash)
+
+        if existing_outfit:
+            existing_outfit.insights = analysis_result['analysis'].get('insights', {})
+            existing_outfit.suggestions = analysis_result['analysis'].get('suggestions', [])
+            existing_outfit.analysis_confidence = analysis_result['confidence_score']
+            outfit = existing_outfit
+        else:
+            outfit = Outfit(
+                user_id=current_user.id,
+                image_path=None,  # No storage - photos stay on user's device
+                occasion=analysis_params.occasion,
+                insights=analysis_result['analysis'].get('insights', {}),
+                suggestions=analysis_result['analysis'].get('suggestions', []),
+                analysis_confidence=analysis_result['confidence_score'],
+                ai_processing_status='completed',
+                uses_local_storage=True,
+                image_hash=image_hash,
+            )
+            db.add(outfit)
+
         await db.commit()
         await db.refresh(outfit)
-        
+
         # Upsert wardrobe items — same physical garment seen again increments wear_count
         for item_data in analysis_result['wardrobe_items']:
-            await _upsert_wardrobe_item(db, current_user.id, outfit.id, item_data)
+            await _upsert_wardrobe_item(db, current_user.id, outfit.id, item_data, image_hash=image_hash)
 
         await db.commit()
 
@@ -401,6 +425,9 @@ class SaveToLookbookRequest(BaseModel):
     overall_tone: Optional[List[str]] = Field(default_factory=list)
     occasions_suited: Optional[List[str]] = Field(default_factory=list)
     feature_type: Optional[str] = Field(None, max_length=50)  # 'quick_score' or 'detailed_analysis'
+    outfit_id: Optional[int] = Field(None, description="ID of existing outfit from analysis — avoids duplicate creation")
+    image_hash: Optional[str] = Field(None, max_length=64)
+    wardrobe_items: Optional[List[dict]] = Field(default_factory=list)
 
 
 @router.post(
@@ -415,31 +442,81 @@ async def save_outfit_to_lookbook(
     db: AsyncSession = Depends(get_db)
 ):
     """Save an outfit record directly to the lookbook (no image analysis)"""
-    outfit = Outfit(
-        user_id=current_user.id,
-        image_path=None,
-        local_photo_reference=save_request.image_url,
-        uses_local_storage=True,
-        is_favorite=True,
-        ai_processing_status="completed",
-        insights={
-            "style": {
-                "category": save_request.style or "Saved Outfit",
-                "elements": save_request.style_elements or [],
-            },
-            "colors": {"secondary": save_request.colors or []},
-            "suggestions": save_request.suggestions or [],
-            "overall_score": save_request.overall_score,
-            "overall_impression": save_request.overall_impression,
-            "overall_tone": save_request.overall_tone or [],
-            "occasions_suited": save_request.occasions_suited or [],
-            "feature_type": save_request.feature_type,
+    new_insights = {
+        "style": {
+            "category": save_request.style or "Saved Outfit",
+            "elements": save_request.style_elements or [],
         },
-        suggestions=save_request.suggestions or [],
-    )
-    db.add(outfit)
+        "colors": {"secondary": save_request.colors or []},
+        "suggestions": save_request.suggestions or [],
+        "overall_score": save_request.overall_score,
+        "overall_impression": save_request.overall_impression,
+        "overall_tone": save_request.overall_tone or [],
+        "occasions_suited": save_request.occasions_suited or [],
+        "feature_type": save_request.feature_type,
+    }
+
+    outfit: Optional[Outfit] = None
+
+    # Step 1: look up by outfit_id supplied by the caller (most reliable path)
+    if save_request.outfit_id is not None:
+        result = await db.execute(
+            select(Outfit).where(
+                Outfit.id == save_request.outfit_id,
+                Outfit.user_id == current_user.id,
+            )
+        )
+        outfit = result.scalar_one_or_none()
+        if outfit:
+            outfit.is_favorite = True
+            if save_request.image_url:
+                outfit.local_photo_reference = save_request.image_url
+            # Overwrite insights only when the incoming data is richer
+            existing_score = (outfit.insights or {}).get("overall_score")
+            incoming_score = save_request.overall_score
+            if incoming_score is not None and (existing_score is None or incoming_score >= existing_score):
+                outfit.insights = new_insights
+                outfit.suggestions = save_request.suggestions or []
+
+    # Step 2: fall back to image_hash dedup when no outfit_id was provided or not found
+    if outfit is None and save_request.image_hash:
+        outfit = await _find_existing_outfit(db, current_user.id, save_request.image_hash)
+        if outfit:
+            outfit.is_favorite = True
+            if save_request.image_url:
+                outfit.local_photo_reference = save_request.image_url
+            existing_score = (outfit.insights or {}).get("overall_score")
+            incoming_score = save_request.overall_score
+            if incoming_score is not None and (existing_score is None or incoming_score >= existing_score):
+                outfit.insights = new_insights
+                outfit.suggestions = save_request.suggestions or []
+
+    # Step 3: only create a new record when no existing outfit was located
+    if outfit is None:
+        outfit = Outfit(
+            user_id=current_user.id,
+            image_path=None,
+            local_photo_reference=save_request.image_url,
+            uses_local_storage=True,
+            is_favorite=True,
+            ai_processing_status="completed",
+            image_hash=save_request.image_hash,
+            insights=new_insights,
+            suggestions=save_request.suggestions or [],
+        )
+        db.add(outfit)
+
     await db.commit()
     await db.refresh(outfit)
+
+    # Upsert wardrobe items supplied by the caller (if any)
+    for item_data in (save_request.wardrobe_items or []):
+        await _upsert_wardrobe_item(
+            db, current_user.id, outfit.id, item_data,
+            image_hash=save_request.image_hash,
+        )
+
+    await db.commit()
     return {"success": True, "outfit_id": outfit.id, "is_favorite": True}
 
 
@@ -791,24 +868,34 @@ async def analyze_outfit_base64(
             )
 
         # Save outfit record to database
-        outfit = Outfit(
-            user_id=current_user.id,
-            image_path=upload_result['storage_path'],
-            occasion=body.occasion,
-            insights=analysis_result['analysis'].get('insights', {}),
-            suggestions=analysis_result['analysis'].get('suggestions', []),
-            analysis_confidence=analysis_result['confidence_score'],
-            ai_processing_status='completed',
-            uses_local_storage=True
-        )
-        
-        db.add(outfit)
+        image_hash = analysis_result.get('image_hash') or upload_result.get('file_hash')
+        existing_outfit = await _find_existing_outfit(db, current_user.id, image_hash)
+
+        if existing_outfit:
+            existing_outfit.insights = analysis_result['analysis'].get('insights', {})
+            existing_outfit.suggestions = analysis_result['analysis'].get('suggestions', [])
+            existing_outfit.analysis_confidence = analysis_result['confidence_score']
+            outfit = existing_outfit
+        else:
+            outfit = Outfit(
+                user_id=current_user.id,
+                image_path=upload_result['storage_path'],
+                occasion=body.occasion,
+                insights=analysis_result['analysis'].get('insights', {}),
+                suggestions=analysis_result['analysis'].get('suggestions', []),
+                analysis_confidence=analysis_result['confidence_score'],
+                ai_processing_status='completed',
+                uses_local_storage=True,
+                image_hash=image_hash,
+            )
+            db.add(outfit)
+
         await db.commit()
         await db.refresh(outfit)
-        
+
         # Upsert wardrobe items — same physical garment seen again increments wear_count
         for item_data in analysis_result['wardrobe_items']:
-            await _upsert_wardrobe_item(db, current_user.id, outfit.id, item_data)
+            await _upsert_wardrobe_item(db, current_user.id, outfit.id, item_data, image_hash=image_hash)
 
         await db.commit()
 

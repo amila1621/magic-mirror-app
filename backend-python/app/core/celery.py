@@ -43,6 +43,7 @@ celery_app.conf.task_routes = {
     "app.tasks.ai_analysis.*": {"queue": "ai_processing"},
     "app.tasks.image_processing.*": {"queue": "image_processing"},
     "app.tasks.email_tasks.*": {"queue": "notifications"},
+    "app.tasks.push_tasks.*": {"queue": "notifications"},
 }
 
 # Beat schedule for periodic tasks

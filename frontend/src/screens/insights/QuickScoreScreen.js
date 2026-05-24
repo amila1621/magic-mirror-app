@@ -26,6 +26,7 @@ import QuotaExceededState from '../../components/QuotaExceededState';
 import multiAIAnalysisApi from '../../api/multiAIAnalysisApi';
 import * as FileSystem from 'expo-file-system';
 import useWardrobeImageStore from '../../store/zustand/wardrobeImageStore';
+import useQuotaStore from '../../store/zustand/quotaStore';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
 import { sanitizeError } from '../../utils/errorUtils';
 import ThinkIcon from '../../components/icons/ThinkIcon';
@@ -53,10 +54,12 @@ const QuickScoreScreen = ({ navigation, route }) => {
   const { user } = useAuthStore();
   const isPremium = user?.is_premium || false;
 
+  const quotas = useQuotaStore(state => state.quotas);
+  const refreshQuotas = useQuotaStore(state => state.refreshQuotas);
+
   const [loading, setLoading]               = useState(false);
   const [result, setResult]                 = useState(null);
   const [error, setError]                   = useState(null);
-  const [quotaInfo, setQuotaInfo]           = useState(null);
   const [quotaExceeded, setQuotaExceeded]   = useState(null);
   const [saving, setSaving]                 = useState(false);
   const [tips, setTips] = useState([]);
@@ -70,7 +73,7 @@ const QuickScoreScreen = ({ navigation, route }) => {
   const saveImages = useWardrobeImageStore(state => state.saveImages);
 
   useEffect(() => {
-    fetchQuotaStatus();
+    refreshQuotas();
     if (imageUri) runQuickScore();
   }, [imageUri]);
 
@@ -136,31 +139,6 @@ const QuickScoreScreen = ({ navigation, route }) => {
     setMsgIndex(0);
   }, [displayMessages]);
 
-  const fetchQuotaStatus = async () => {
-    try {
-      const res = await multiAIAnalysisApi.getQuotaStatus();
-      const raw = res?.data || res;
-      // Backend returns quotas as an array — normalize to object keyed by feature_type
-      if (Array.isArray(raw?.quotas)) {
-        const quotaMap = {};
-        raw.quotas.forEach(q => {
-          quotaMap[q.feature_type] = {
-            used: q.used_count,
-            limit: q.quota_limit,
-            remaining: q.remaining,
-            reset_period: q.reset_period,
-            can_use: q.can_use,
-          };
-        });
-        setQuotaInfo({ ...raw, quotas: quotaMap });
-      } else {
-        setQuotaInfo(raw);
-      }
-    } catch (_) {
-      // non-critical — fail silently
-    }
-  };
-
   const runQuickScore = async () => {
     if (!imageUri) return;
     const controller = new AbortController();
@@ -223,7 +201,7 @@ const QuickScoreScreen = ({ navigation, route }) => {
         overall_score: scores.overall?.value,
       });
       Alert.alert(t('analysis.quickScore.saved'), t('analysis.quickScore.savedBody'), [
-        { text: t('analysis.quickScore.viewLookbook'), onPress: () => navigation.navigate('Lookbook') },
+        { text: t('analysis.quickScore.viewLookbook'), onPress: () => navigation.navigate(SCREENS.LOOKBOOK) },
         { text: t('common.ok'), style: 'cancel' },
       ]);
     } catch {
@@ -290,7 +268,7 @@ const QuickScoreScreen = ({ navigation, route }) => {
   const items   = data?.detected_items || [];
   const insights = data?.quick_insights || [];
   const upgradePrompt = data?.upgrade_prompt || {};
-  const detailedQuota = quotaInfo?.quotas?.detailed_analysis;
+  const detailedQuota = quotas?.detailed_analysis;
 
   const hairlineColor = isDarkMode ? 'rgba(255,255,255,0.12)' : 'rgba(0,0,0,0.10)';
 
@@ -479,9 +457,9 @@ const styles = StyleSheet.create({
   loadingText:  { marginTop: 14, fontSize: 9, fontWeight: '700', letterSpacing: 2, textAlign: 'center' },
   errorContainer: { alignItems: 'center', marginVertical: 16, padding: 16 },
   error:        { color: '#FF3B30', textAlign: 'center', fontSize: 13, marginBottom: 12, letterSpacing: 0.3 },
-  retryButton:  { paddingHorizontal: 24, paddingVertical: 12, alignItems: 'center', justifyContent: 'center' },
+  retryButton:  { paddingHorizontal: 24, paddingVertical: 12, borderRadius: 8, alignItems: 'center', justifyContent: 'center' },
   retryButtonText: { fontWeight: '800', fontSize: 9, letterSpacing: 2.5 },
-  card:         { padding: 18, marginBottom: 2 },
+  card:         { padding: 18, borderRadius: 12, marginBottom: 2 },
   cardTitle:    { fontSize: 9, fontWeight: '800', letterSpacing: 2.5, marginBottom: 14 },
   overallRow:   { alignItems: 'center', marginBottom: 14 },
   overallScore: { fontSize: 64, fontWeight: '200', letterSpacing: -2, lineHeight: 68 },
@@ -509,6 +487,7 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     paddingVertical: 14,
     paddingHorizontal: 24,
+    borderRadius: 12,
     marginTop: 32,
   },
   cancelText: {
@@ -518,9 +497,9 @@ const styles = StyleSheet.create({
     marginLeft: 8,
   },
   quotaBar:     { marginVertical: 4 },
-  thumbnailCard:   { overflow: 'hidden', marginBottom: 2 },
+  thumbnailCard:   { overflow: 'hidden', borderRadius: 12, marginBottom: 2 },
   thumbnail:       { width: '100%', height: 220 },
-  saveBtn:         { margin: 12, paddingVertical: 14, alignItems: 'center', justifyContent: 'center' },
+  saveBtn:         { margin: 12, paddingVertical: 14, borderRadius: 8, alignItems: 'center', justifyContent: 'center' },
   saveBtnDisabled: { opacity: 0.5 },
   saveBtnText:     { fontWeight: '800', fontSize: 9, letterSpacing: 2.5 },
 });
@@ -530,7 +509,10 @@ async function handleEnablePushNotifications(setShowPushPrompt) {
   await AsyncStorage.setItem('push_prompt_shown', 'true').catch(() => {});
   try {
     const token = await notificationService.registerForPushNotificationsAsync();
-    if (token) await userApi.updatePushToken(token);
+    if (token) {
+      await userApi.updatePushToken(token);
+      notificationService.setupNotificationListeners();
+    }
   } catch (_) {}
 }
 

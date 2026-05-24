@@ -10,18 +10,19 @@ import {
 } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
-import { COLORS } from '../../constants/colors';
+import { useTheme } from '../../utils/ThemeContext';
 import Logger from '../../utils/logger';
 
 const { width } = Dimensions.get('window');
 
-const QuickScoreResult = ({ 
-  result, 
-  onDetailedAnalysis, 
-  onClose, 
+const QuickScoreResult = ({
+  result,
+  onDetailedAnalysis,
+  onClose,
   showUpgradePrompt = true,
-  remainingQuota = 0 
+  remainingQuota = 0
 }) => {
+  const { theme, isDarkMode } = useTheme();
   const [animatedValues] = useState({
     overall: new Animated.Value(0),
     colorHarmony: new Animated.Value(0),
@@ -58,16 +59,10 @@ const QuickScoreResult = ({
   const confidence = scores.overall?.confidence || 0;
   const percentile = scores.overall?.percentile || 0;
 
-  const getScoreColor = (score) => {
-    if (score >= 8) return '#4CAF50';
-    if (score >= 6) return '#FF9800';
-    return '#F44336';
-  };
-
   const getScoreGradient = (score) => {
-    if (score >= 8) return ['#4CAF50', '#66BB6A'];
-    if (score >= 6) return ['#FF9800', '#FFB74D'];
-    return ['#F44336', '#EF5350'];
+    if (score >= 8) return [theme.success, theme.success + 'CC'];
+    if (score >= 6) return [theme.warning, theme.warning + 'CC'];
+    return [theme.error, theme.error + 'CC'];
   };
 
   const renderStars = (score) => {
@@ -104,24 +99,24 @@ const QuickScoreResult = ({
     return (
       <View style={styles.scoreBarContainer}>
         <View style={styles.scoreBarHeader}>
-          <Text style={styles.scoreBarLabel}>{label}</Text>
-          <Text style={styles.scoreBarValue}>
+          <Text style={[styles.scoreBarLabel, { color: theme.text.primary }]}>{label}</Text>
+          <Text style={[styles.scoreBarValue, { color: theme.text.primary }]}>
             {score.toFixed(1)}/10
           </Text>
         </View>
-        <View style={styles.scoreBarTrack}>
-          <Animated.View 
+        <View style={[styles.scoreBarTrack, { backgroundColor: isDarkMode ? 'rgba(255,255,255,0.1)' : 'rgba(0,0,0,0.08)' }]}>
+          <Animated.View
             style={[
-              styles.scoreBarFill, 
-              { 
+              styles.scoreBarFill,
+              {
                 width: scoreWidth,
-                backgroundColor: getScoreColor(score)
+                backgroundColor: theme.primary
               }
-            ]} 
+            ]}
           />
         </View>
         {analysisText && (
-          <Text style={styles.scoreAnalysis}>{analysisText}</Text>
+          <Text style={[styles.scoreAnalysis, { color: theme.text.secondary }]}>{analysisText}</Text>
         )}
       </View>
     );
@@ -140,27 +135,27 @@ const QuickScoreResult = ({
     const confidence = Math.round((item.confidence || 0) * 100);
 
     return (
-      <View key={index} style={styles.detectedItem}>
-        <View style={styles.itemIcon}>
-          <MaterialCommunityIcons name={icon} size={20} color={COLORS.primary} />
+      <View key={index} style={[styles.detectedItem, { backgroundColor: isDarkMode ? 'rgba(255,255,255,0.06)' : '#F8F9FA' }]}>
+        <View style={[styles.itemIcon, { backgroundColor: theme.surface }]}>
+          <MaterialCommunityIcons name={icon} size={20} color={theme.primary} />
         </View>
         <View style={styles.itemInfo}>
-          <Text style={styles.itemType}>
+          <Text style={[styles.itemType, { color: theme.text.primary }]}>
             {item.color} {item.type?.replace(/_/g, ' ').replace(/\b\w/g, l => l.toUpperCase())}
           </Text>
-          <Text style={styles.itemConfidence}>{confidence}% confidence</Text>
+          <Text style={[styles.itemConfidence, { color: theme.text.secondary }]}>{confidence}% confidence</Text>
         </View>
       </View>
     );
   };
 
   return (
-    <View style={styles.container}>
+    <View style={[styles.container, { backgroundColor: theme.surface }]}>
       {/* Header */}
-      <View style={styles.header}>
-        <Text style={styles.title}>Quick Rating</Text>
+      <View style={[styles.header, { borderBottomColor: theme.border }]}>
+        <Text style={[styles.title, { color: theme.text.primary }]}>Quick Rating</Text>
         <TouchableOpacity onPress={onClose} style={styles.closeButton}>
-          <MaterialCommunityIcons name="close" size={24} color={COLORS.text} />
+          <MaterialCommunityIcons name="close" size={24} color={theme.text.primary} />
         </TouchableOpacity>
       </View>
 
@@ -207,7 +202,7 @@ const QuickScoreResult = ({
 
         {/* Score Breakdown */}
         <View style={styles.breakdownContainer}>
-          <Text style={styles.breakdownTitle}>Breakdown</Text>
+          <Text style={[styles.breakdownTitle, { color: theme.text.primary }]}>Breakdown</Text>
           
           {renderScoreBar(
             'Color Harmony', 
@@ -234,7 +229,7 @@ const QuickScoreResult = ({
         {/* Detected Items */}
         {detected_items.length > 0 && (
           <View style={styles.detectedItemsContainer}>
-            <Text style={styles.detectedItemsTitle}>
+            <Text style={[styles.detectedItemsTitle, { color: theme.text.primary }]}>
               Detected Items ({detected_items.length})
             </Text>
             {detected_items.map(renderDetectedItem)}
@@ -244,11 +239,11 @@ const QuickScoreResult = ({
         {/* Quick Insights */}
         {result.quick_insights && result.quick_insights.length > 0 && (
           <View style={styles.insightsContainer}>
-            <Text style={styles.insightsTitle}>Quick Tips</Text>
+            <Text style={[styles.insightsTitle, { color: theme.text.primary }]}>Quick Tips</Text>
             {result.quick_insights.map((insight, index) => (
               <View key={index} style={styles.insightItem}>
-                <Text style={styles.insightBullet}>•</Text>
-                <Text style={styles.insightText}>{insight}</Text>
+                <Text style={[styles.insightBullet, { color: theme.primary }]}>•</Text>
+                <Text style={[styles.insightText, { color: theme.text.primary }]}>{insight}</Text>
               </View>
             ))}
           </View>
@@ -256,7 +251,7 @@ const QuickScoreResult = ({
 
         {/* Performance Info */}
         <View style={styles.performanceInfo}>
-          <Text style={styles.performanceText}>
+          <Text style={[styles.performanceText, { color: theme.text.secondary }]}>
             Analyzed in {processing_time_ms}ms using AI fashion models
           </Text>
         </View>
@@ -297,7 +292,6 @@ const QuickScoreResult = ({
 
 const styles = StyleSheet.create({
   container: {
-    backgroundColor: 'white',
     maxHeight: '90%'
   },
   header: {
@@ -307,14 +301,11 @@ const styles = StyleSheet.create({
     paddingHorizontal: 20,
     paddingTop: 20,
     paddingBottom: 16,
-    borderBottomWidth: StyleSheet.hairlineWidth,
-    borderBottomColor: '#F0F0F0'
+    borderBottomWidth: 1,
   },
   title: {
     fontSize: 20,
-    fontWeight: '200',
-    letterSpacing: 1,
-    color: COLORS.text
+    fontWeight: '600',
   },
   closeButton: {
     padding: 8,
@@ -325,12 +316,13 @@ const styles = StyleSheet.create({
   overallScoreContainer: {
     margin: 20,
     padding: 24,
-    alignItems: 'center'
+    alignItems: 'center',
+    borderRadius: 12,
   },
   overallScoreTitle: {
-    fontSize: 9,
-    fontWeight: '800',
-    letterSpacing: 2,
+    fontSize: 11,
+    fontWeight: '600',
+    letterSpacing: 0.3,
     textTransform: 'uppercase',
     color: 'rgba(255,255,255,0.7)',
     marginBottom: 12
@@ -342,7 +334,7 @@ const styles = StyleSheet.create({
   },
   overallScoreValue: {
     fontSize: 48,
-    fontWeight: '200',
+    fontWeight: '600',
     color: 'white'
   },
   overallScoreMax: {
@@ -370,23 +362,30 @@ const styles = StyleSheet.create({
   },
   overallProgressTrack: {
     width: '100%',
-    height: 2,
+    height: 6,
     backgroundColor: 'rgba(255,255,255,0.3)',
+    borderRadius: 3,
   },
   overallProgressFill: {
     height: '100%',
     backgroundColor: 'white',
+    borderRadius: 3,
   },
   breakdownContainer: {
     paddingHorizontal: 20,
-    marginBottom: 24
+    marginBottom: 24,
+    borderRadius: 12,
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.08,
+    shadowRadius: 6,
+    elevation: 2,
   },
   breakdownTitle: {
-    fontSize: 9,
-    fontWeight: '800',
-    letterSpacing: 2.5,
+    fontSize: 11,
+    fontWeight: '600',
+    letterSpacing: 0.3,
     textTransform: 'uppercase',
-    color: COLORS.text,
     marginBottom: 16
   },
   scoreBarContainer: {
@@ -401,36 +400,39 @@ const styles = StyleSheet.create({
   scoreBarLabel: {
     fontSize: 14,
     fontWeight: '500',
-    color: COLORS.text
   },
   scoreBarValue: {
     fontSize: 14,
     fontWeight: '600',
-    color: COLORS.text
   },
   scoreBarTrack: {
-    height: 2,
-    backgroundColor: '#F0F0F0',
-    overflow: 'hidden'
+    height: 6,
+    overflow: 'hidden',
+    borderRadius: 3,
   },
   scoreBarFill: {
     height: '100%',
+    borderRadius: 3,
   },
   scoreAnalysis: {
     fontSize: 12,
-    color: COLORS.textSecondary,
     marginTop: 4
   },
   detectedItemsContainer: {
     paddingHorizontal: 20,
-    marginBottom: 24
+    marginBottom: 24,
+    borderRadius: 12,
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.08,
+    shadowRadius: 6,
+    elevation: 2,
   },
   detectedItemsTitle: {
-    fontSize: 9,
-    fontWeight: '800',
-    letterSpacing: 2.5,
+    fontSize: 11,
+    fontWeight: '600',
+    letterSpacing: 0.3,
     textTransform: 'uppercase',
-    color: COLORS.text,
     marginBottom: 12
   },
   detectedItem: {
@@ -438,16 +440,16 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     paddingVertical: 12,
     paddingHorizontal: 16,
-    backgroundColor: '#F8F9FA',
-    marginBottom: 8
+    marginBottom: 8,
+    borderRadius: 8,
   },
   itemIcon: {
     width: 40,
     height: 40,
-    backgroundColor: 'white',
     justifyContent: 'center',
     alignItems: 'center',
-    marginRight: 12
+    marginRight: 12,
+    borderRadius: 8,
   },
   itemInfo: {
     flex: 1
@@ -455,24 +457,27 @@ const styles = StyleSheet.create({
   itemType: {
     fontSize: 14,
     fontWeight: '500',
-    color: COLORS.text,
     textTransform: 'capitalize'
   },
   itemConfidence: {
     fontSize: 12,
-    color: COLORS.textSecondary,
     marginTop: 2
   },
   insightsContainer: {
     paddingHorizontal: 20,
-    marginBottom: 24
+    marginBottom: 24,
+    borderRadius: 12,
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.08,
+    shadowRadius: 6,
+    elevation: 2,
   },
   insightsTitle: {
-    fontSize: 9,
-    fontWeight: '800',
-    letterSpacing: 2.5,
+    fontSize: 11,
+    fontWeight: '600',
+    letterSpacing: 0.3,
     textTransform: 'uppercase',
-    color: COLORS.text,
     marginBottom: 12
   },
   insightItem: {
@@ -482,14 +487,12 @@ const styles = StyleSheet.create({
   },
   insightBullet: {
     fontSize: 16,
-    color: COLORS.primary,
     marginRight: 8,
     marginTop: 2
   },
   insightText: {
     flex: 1,
     fontSize: 14,
-    color: COLORS.text,
     lineHeight: 20
   },
   performanceInfo: {
@@ -498,19 +501,20 @@ const styles = StyleSheet.create({
   },
   performanceText: {
     fontSize: 12,
-    color: COLORS.textSecondary,
     textAlign: 'center',
     fontStyle: 'italic'
   },
   upgradePrompt: {
     marginHorizontal: 20,
     marginBottom: 20,
-    overflow: 'hidden'
+    overflow: 'hidden',
+    borderRadius: 12,
   },
   upgradeGradient: {
     flexDirection: 'column',
     padding: 20,
-    gap: 8
+    gap: 8,
+    borderRadius: 12,
   },
   upgradeDescription: {
     fontSize: 13,
@@ -521,9 +525,9 @@ const styles = StyleSheet.create({
     alignItems: 'flex-start'
   },
   upgradeButtonText: {
-    fontSize: 9,
-    fontWeight: '800',
-    letterSpacing: 2,
+    fontSize: 11,
+    fontWeight: '600',
+    letterSpacing: 0.3,
     textTransform: 'uppercase',
     color: 'white'
   },

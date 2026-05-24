@@ -3,6 +3,7 @@
  */
 
 import { Alert } from 'react-native';
+import { ERROR_MESSAGES } from '../constants/errorMessages';
 
 /**
  * Show a user-friendly error message based on error type
@@ -12,7 +13,7 @@ import { Alert } from 'react-native';
 export const showErrorAlert = (error, options = {}) => {
   const {
     title: initialTitle = 'Error',
-    defaultMessage = 'Something went wrong. Please try again.',
+    defaultMessage = ERROR_MESSAGES.GENERIC,
     onRetry = null,
     showRetry: initialShowRetry = true
   } = options;
@@ -144,7 +145,7 @@ export const getErrorMessage = (error) => {
     case 500:
       return 'Server error. Please try again later.';
     default:
-      return message || 'Something went wrong. Please try again.';
+      return message || ERROR_MESSAGES.GENERIC;
   }
 };
 
@@ -155,8 +156,11 @@ export const getErrorMessage = (error) => {
 export const sanitizeError = (error) => {
   if (!error) return { message: 'Unknown error' };
 
+  const rawMessage = error?.message;
   const sanitized = {
-    message: error?.message || 'Unknown error',
+    message: typeof rawMessage === 'string'
+      ? rawMessage
+      : (rawMessage?.message || String(rawMessage || 'Unknown error')),
   };
 
   if (error?.response?.status) {
@@ -169,7 +173,14 @@ export const sanitizeError = (error) => {
       sanitized.data = data;
     } else if (typeof data === 'object') {
       sanitized.data = {};
-      if (data.detail) sanitized.data.detail = typeof data.detail === 'string' ? data.detail : String(data.detail);
+      if (data.detail) {
+        if (typeof data.detail === 'string') {
+          sanitized.data.detail = data.detail;
+        } else if (typeof data.detail === 'object' && data.detail !== null) {
+          // Spread structured error fields (message, error, feature, upgrade_message, etc.)
+          Object.assign(sanitized.data, data.detail);
+        }
+      }
       if (data.error) sanitized.data.error = String(data.error);
       if (data.message) sanitized.data.message = String(data.message);
     }

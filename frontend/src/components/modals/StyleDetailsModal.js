@@ -7,7 +7,7 @@ import {
   TouchableOpacity,
   ScrollView,
 } from 'react-native';
-import { COLORS } from '../../constants/colors';
+import { useTheme } from '../../utils/ThemeContext';
 import { StyleIcon, CheckIcon } from '../../utils/MaterialIcons';
 
 const StyleDetailsModal = ({
@@ -16,6 +16,8 @@ const StyleDetailsModal = ({
   selectedData,
   safeAnalysisResults,
 }) => {
+  const { theme } = useTheme();
+
   return (
     <Modal
       visible={visible}
@@ -23,59 +25,57 @@ const StyleDetailsModal = ({
       presentationStyle="pageSheet"
       onRequestClose={onClose}
     >
-      <View style={styles.modalContainer}>
-        <View style={styles.modalHeader}>
-          <TouchableOpacity 
-            style={styles.modalCloseButton}
+      <View style={[styles.modalContainer, { backgroundColor: theme.surface }]}>
+        <View style={[styles.modalHeader, { borderBottomColor: theme.border, backgroundColor: theme.surface }]}>
+          <TouchableOpacity
+            style={[styles.modalCloseButton, { backgroundColor: theme.primary }]}
             onPress={onClose}
           >
             <Text style={styles.modalCloseText}>Done</Text>
           </TouchableOpacity>
-          <Text style={styles.modalTitle}>Style Analysis</Text>
+          <Text style={[styles.modalTitle, { color: theme.text.primary }]}>Style Analysis</Text>
           <View style={styles.modalHeaderSpacer} />
         </View>
-        
+
         <ScrollView style={styles.modalContent}>
           {selectedData.style && (
             <View style={styles.modalDetailSection}>
-              {/* Style Category Display */}
               {selectedData.style.category && (
                 <View style={styles.modalStyleDisplay}>
-                  <View style={styles.modalStyleIcon}>
-                    <StyleIcon size={48} color={COLORS.primary} />
+                  <View style={[styles.modalStyleIcon, { backgroundColor: theme.primaryPale }]}>
+                    <StyleIcon size={48} color={theme.primary} />
                   </View>
-                  <Text style={styles.modalStyleName}>
+                  <Text style={[styles.modalStyleName, { color: theme.text.primary }]}>
                     {selectedData.style.category.replace(/_/g, ' ')}
                   </Text>
-                  <Text style={styles.modalStyleDescription}>
+                  <Text style={[styles.modalStyleDescription, { color: theme.text.secondary }]}>
                     {selectedData.style.description || 'Your primary style category based on outfit analysis'}
                   </Text>
                 </View>
               )}
 
-              {/* Fit Assessment Section */}
               {selectedData.style.fit && (
-                <View style={styles.modalFitSection}>
+                <View style={[styles.modalFitSection, { backgroundColor: theme.primaryPale }]}>
                   <View style={styles.modalFitHeader}>
-                    <View style={styles.modalFitIcon}>
-                      <CheckIcon size={24} color={COLORS.white} />
+                    <View style={[styles.modalFitIcon, { backgroundColor: theme.success }]}>
+                      <CheckIcon size={24} color={theme.white} />
                     </View>
-                    <Text style={styles.modalFitTitle}>Fit Assessment</Text>
+                    <Text style={[styles.modalFitTitle, { color: theme.text.primary }]}>Fit Assessment</Text>
                   </View>
-                  
+
                   {safeAnalysisResults.fit?.assessment && (
-                    <Text style={styles.modalFitAssessment}>
+                    <Text style={[styles.modalFitAssessment, { color: theme.text.primary }]}>
                       {safeAnalysisResults.fit.assessment}
                     </Text>
                   )}
-                  
+
                   {safeAnalysisResults.fit?.details && safeAnalysisResults.fit.details.length > 0 && (
                     <View style={styles.modalFitDetailsList}>
-                      <Text style={styles.modalInfoLabel}>Fit Details</Text>
+                      <Text style={[styles.modalInfoLabel, { color: theme.text.secondary }]}>Fit Details</Text>
                       {safeAnalysisResults.fit.details.map((detail, index) => (
-                        <View key={index} style={styles.modalFitDetailItem}>
-                          <View style={styles.modalFitDetailDot} />
-                          <Text style={styles.modalFitDetailText}>{detail}</Text>
+                        <View key={index} style={[styles.modalFitDetailItem, { backgroundColor: theme.surface }]}>
+                          <View style={[styles.modalFitDetailDot, { backgroundColor: theme.success }]} />
+                          <Text style={[styles.modalFitDetailText, { color: theme.text.primary }]}>{detail}</Text>
                         </View>
                       ))}
                     </View>
@@ -83,12 +83,11 @@ const StyleDetailsModal = ({
                 </View>
               )}
 
-              {/* Style Characteristics */}
               <View style={styles.modalInfoCards}>
-                <View style={styles.modalInfoCard}>
-                  <Text style={styles.modalInfoLabel}>Style Characteristics</Text>
-                  <Text style={styles.modalInfoText}>
-                    {safeAnalysisResults.style.category === 'Business_Casual' || safeAnalysisResults.style.category === 'Business Casual' ? 
+                <View style={[styles.modalInfoCard, { backgroundColor: theme.primaryPale, borderLeftColor: theme.primary }]}>
+                  <Text style={[styles.modalInfoLabel, { color: theme.text.secondary }]}>Style Characteristics</Text>
+                  <Text style={[styles.modalInfoText, { color: theme.text.secondary }]}>
+                    {safeAnalysisResults.style.category === 'Business_Casual' || safeAnalysisResults.style.category === 'Business Casual' ?
                       'This professional style balances formality with comfort, featuring structured pieces that maintain a polished appearance while allowing for flexibility in daily activities.' :
                       safeAnalysisResults.style.category === 'Casual' ?
                       'A relaxed and comfortable style that emphasizes ease of movement and practical functionality while maintaining a put-together appearance.' :
@@ -97,15 +96,14 @@ const StyleDetailsModal = ({
                       'Your style combines various elements to create a unique aesthetic that reflects your personal preferences and lifestyle needs.'}
                   </Text>
                 </View>
-                
-                {/* Style Elements */}
+
                 {safeAnalysisResults.style.elements && safeAnalysisResults.style.elements.length > 0 && (
-                  <View style={styles.modalInfoCard}>
-                    <Text style={styles.modalInfoLabel}>Key Style Elements</Text>
+                  <View style={[styles.modalInfoCard, { backgroundColor: theme.primaryPale, borderLeftColor: theme.primary }]}>
+                    <Text style={[styles.modalInfoLabel, { color: theme.text.secondary }]}>Key Style Elements</Text>
                     <View style={styles.modalStyleElementsGrid}>
                       {safeAnalysisResults.style.elements.map((element, index) => (
-                        <View key={index} style={styles.modalStyleElementBadge}>
-                          <Text style={styles.modalStyleElementText}>
+                        <View key={index} style={[styles.modalStyleElementBadge, { backgroundColor: theme.primaryPale }]}>
+                          <Text style={[styles.modalStyleElementText, { color: theme.primary }]}>
                             {element.replace(/_/g, ' ')}
                           </Text>
                         </View>
@@ -114,23 +112,21 @@ const StyleDetailsModal = ({
                   </View>
                 )}
 
-                {/* Occasion and Formality */}
-                <View style={styles.modalInfoCard}>
-                  <Text style={styles.modalInfoLabel}>Best Occasions</Text>
-                  <Text style={styles.modalInfoText}>
-                    {(safeAnalysisResults.style.occasion || safeAnalysisResults.occasion) && 
+                <View style={[styles.modalInfoCard, { backgroundColor: theme.primaryPale, borderLeftColor: theme.primary }]}>
+                  <Text style={[styles.modalInfoLabel, { color: theme.text.secondary }]}>Best Occasions</Text>
+                  <Text style={[styles.modalInfoText, { color: theme.text.secondary }]}>
+                    {(safeAnalysisResults.style.occasion || safeAnalysisResults.occasion) &&
                       `Perfect for ${(safeAnalysisResults.style.occasion || safeAnalysisResults.occasion).replace(/_/g, ' ')} occasions. `}
-                    {safeAnalysisResults.style.formality && 
+                    {safeAnalysisResults.style.formality &&
                       `Formality level: ${safeAnalysisResults.style.formality}.`}
                     {(!safeAnalysisResults.style.occasion && !safeAnalysisResults.occasion) &&
                       'Versatile style suitable for various occasions and settings.'}
                   </Text>
                 </View>
 
-                {/* Style Recommendations */}
-                <View style={styles.modalInfoCard}>
-                  <Text style={styles.modalInfoLabel}>Style Enhancement Tips</Text>
-                  <Text style={styles.modalInfoText}>
+                <View style={[styles.modalInfoCard, { backgroundColor: theme.primaryPale, borderLeftColor: theme.primary }]}>
+                  <Text style={[styles.modalInfoLabel, { color: theme.text.secondary }]}>Style Enhancement Tips</Text>
+                  <Text style={[styles.modalInfoText, { color: theme.text.secondary }]}>
                     {safeAnalysisResults.style.category === 'Business_Casual' || safeAnalysisResults.style.category === 'Business Casual' ?
                       'To enhance this style, focus on quality fabrics, proper fit, and subtle accessories. Consider adding a blazer or structured jacket for more formal occasions.' :
                       'Experiment with layering, textures, and accessories to add visual interest while maintaining the overall aesthetic. Focus on pieces that can be mixed and matched for versatility.'}
@@ -148,35 +144,31 @@ const StyleDetailsModal = ({
 const styles = StyleSheet.create({
   modalContainer: {
     flex: 1,
-    backgroundColor: COLORS.white,
   },
   modalHeader: {
     flexDirection: 'row',
     alignItems: 'center',
     paddingHorizontal: 20,
     paddingVertical: 16,
-    borderBottomWidth: StyleSheet.hairlineWidth,
-    borderBottomColor: COLORS.lightGray,
-    backgroundColor: COLORS.white,
+    borderBottomWidth: 1,
   },
   modalCloseButton: {
     paddingVertical: 8,
     paddingHorizontal: 16,
-    backgroundColor: COLORS.primary,
+    borderRadius: 8,
   },
   modalCloseText: {
-    color: COLORS.white,
-    fontSize: 9,
-    fontWeight: '800',
-    letterSpacing: 2,
+    color: '#FFFFFF',
+    fontSize: 13,
+    fontWeight: '600',
+    letterSpacing: 0.3,
     textTransform: 'uppercase',
   },
   modalTitle: {
     flex: 1,
     fontSize: 14,
-    fontWeight: '200',
-    letterSpacing: 1,
-    color: COLORS.text.primary,
+    fontWeight: '600',
+    letterSpacing: 0.3,
     textAlign: 'center',
   },
   modalHeaderSpacer: {
@@ -196,27 +188,24 @@ const styles = StyleSheet.create({
   modalStyleIcon: {
     width: 80,
     height: 80,
-    backgroundColor: 'rgba(33, 150, 243, 0.1)',
     justifyContent: 'center',
     alignItems: 'center',
     marginBottom: 16,
+    borderRadius: 12,
   },
   modalStyleName: {
     fontSize: 24,
-    fontWeight: '200',
-    letterSpacing: 1,
-    color: COLORS.text.primary,
+    fontWeight: '600',
+    letterSpacing: 0.3,
     marginBottom: 8,
     textTransform: 'capitalize',
   },
   modalStyleDescription: {
     fontSize: 16,
-    color: COLORS.text.secondary,
     textAlign: 'center',
     lineHeight: 24,
   },
   modalFitSection: {
-    backgroundColor: 'rgba(67, 160, 71, 0.05)',
     padding: 20,
     marginBottom: 20,
   },
@@ -228,20 +217,18 @@ const styles = StyleSheet.create({
   modalFitIcon: {
     width: 48,
     height: 48,
-    backgroundColor: COLORS.success,
     justifyContent: 'center',
     alignItems: 'center',
     marginRight: 16,
+    borderRadius: 8,
   },
   modalFitTitle: {
     fontSize: 14,
-    fontWeight: '200',
-    letterSpacing: 1,
-    color: COLORS.text.primary,
+    fontWeight: '600',
+    letterSpacing: 0.3,
   },
   modalFitAssessment: {
     fontSize: 16,
-    color: COLORS.text.primary,
     lineHeight: 24,
     marginBottom: 16,
   },
@@ -251,19 +238,16 @@ const styles = StyleSheet.create({
   modalFitDetailItem: {
     flexDirection: 'row',
     alignItems: 'flex-start',
-    backgroundColor: COLORS.white,
     padding: 16,
   },
   modalFitDetailDot: {
     width: 8,
     height: 8,
-    backgroundColor: COLORS.success,
     marginTop: 8,
     marginRight: 12,
   },
   modalFitDetailText: {
     fontSize: 14,
-    color: COLORS.text.primary,
     lineHeight: 20,
     flex: 1,
   },
@@ -271,22 +255,18 @@ const styles = StyleSheet.create({
     gap: 16,
   },
   modalInfoCard: {
-    backgroundColor: 'rgba(0, 0, 0, 0.02)',
     padding: 16,
     borderLeftWidth: 3,
-    borderLeftColor: COLORS.primary,
   },
   modalInfoLabel: {
-    fontSize: 9,
-    fontWeight: '800',
-    letterSpacing: 2,
+    fontSize: 12,
+    fontWeight: '600',
+    letterSpacing: 0.3,
     textTransform: 'uppercase',
-    color: COLORS.text.secondary,
     marginBottom: 8,
   },
   modalInfoText: {
     fontSize: 15,
-    color: COLORS.text.secondary,
     lineHeight: 22,
   },
   modalStyleElementsGrid: {
@@ -296,14 +276,12 @@ const styles = StyleSheet.create({
     marginTop: 8,
   },
   modalStyleElementBadge: {
-    backgroundColor: 'rgba(33, 150, 243, 0.1)',
     paddingHorizontal: 12,
     paddingVertical: 6,
   },
   modalStyleElementText: {
     fontSize: 12,
     fontWeight: '600',
-    color: COLORS.primary,
     textTransform: 'capitalize',
   },
 });

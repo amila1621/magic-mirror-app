@@ -6,6 +6,8 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import { SCREENS } from '../constants/routes';
 import useAuthStore from '../store/zustand/authStore';
 import { linkingConfig, deepLinkManager } from '../utils/deepLinking';
+import NotificationProvider from '../utils/NotificationProvider';
+import notificationService from '../services/notificationService';
 
 // Import navigators
 import AuthStackNavigator from './AuthStackNavigator';
@@ -37,7 +39,11 @@ const RootNavigator = () => {
 
   useEffect(() => {
     deepLinkManager.initialize(navigationRef.current);
-    return () => { deepLinkManager.cleanup(); };
+    notificationService.navigationRef = navigationRef;
+    return () => {
+      deepLinkManager.cleanup();
+      notificationService.navigationRef = null;
+    };
   }, []);
 
   // Re-check onboarding flag every time login state changes
@@ -66,6 +72,7 @@ const RootNavigator = () => {
   };
 
   return (
+    <NotificationProvider>
     <NavigationContainer
       ref={navigationRef}
       linking={linkingConfig}
@@ -106,6 +113,7 @@ const RootNavigator = () => {
 
       </RootStack.Navigator>
     </NavigationContainer>
+    </NotificationProvider>
   );
 };
 

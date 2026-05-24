@@ -404,13 +404,14 @@ const styles = StyleSheet.create({
   
   filterChip: {
     backgroundColor: COLORS.surface,
-    borderWidth: StyleSheet.hairlineWidth,
+    borderWidth: 1,
     borderColor: COLORS.border.primary,
     paddingHorizontal: SPACING.md,
     paddingVertical: SPACING.xs,
     marginRight: SPACING.xs,
     minHeight: 32,
     justifyContent: 'center',
+    borderRadius: 20,
   },
   
   filterChipActive: {
@@ -465,10 +466,16 @@ const styles = StyleSheet.create({
     left: 0,
     right: 0,
     backgroundColor: COLORS.white,
-    borderWidth: StyleSheet.hairlineWidth,
+    borderWidth: 1,
     borderColor: COLORS.border?.secondary || '#e5e5e5',
     maxHeight: 300,
     zIndex: 1001,
+    borderRadius: 8,
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.08,
+    shadowRadius: 6,
+    elevation: 2,
   },
   
   suggestionsList: {
@@ -477,7 +484,7 @@ const styles = StyleSheet.create({
   
   suggestionsHeader: {
     padding: SPACING.md,
-    borderBottomWidth: StyleSheet.hairlineWidth,
+    borderBottomWidth: 1,
     borderBottomColor: COLORS.border.secondary,
   },
   
@@ -491,7 +498,7 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     padding: SPACING.md,
-    borderBottomWidth: StyleSheet.hairlineWidth,
+    borderBottomWidth: 1,
     borderBottomColor: COLORS.border.secondary,
   },
   

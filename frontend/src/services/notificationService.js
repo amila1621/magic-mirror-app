@@ -163,10 +163,7 @@ class NotificationService {
   async updatePushTokenOnServer(token) {
     try {
       Logger.log('🔔 Updating push token on server...');
-      await userApi.updateProfile({ 
-        push_token: token,
-        push_notifications_enabled: true 
-      });
+      await userApi.updatePushToken(token);
       Logger.log('🔔 Push token updated on server successfully');
     } catch (error) {
       Logger.error('🔔 Error updating push token on server:', error);
@@ -177,10 +174,7 @@ class NotificationService {
   async removePushTokenFromServer() {
     try {
       Logger.log('🔔 Removing push token from server...');
-      await userApi.updateProfile({ 
-        push_token: null,
-        push_notifications_enabled: false 
-      });
+      await userApi.removePushToken();
       Logger.log('🔔 Push token removed from server successfully');
     } catch (error) {
       Logger.error('🔔 Error removing push token from server:', error);
@@ -202,6 +196,13 @@ class NotificationService {
     });
 
     Logger.log('🔔 Notification listeners set up');
+  }
+
+  // Lightweight init: only sets up listeners, does NOT register for push tokens
+  // or update the server. Useful for users who already have permissions granted.
+  setupListenersOnly() {
+    Logger.log('🔔 setupListenersOnly() called — setting up notification listeners only');
+    this.setupNotificationListeners();
   }
 
   // Handle notification received in foreground
@@ -369,5 +370,6 @@ export const {
   getPermissionsStatus,
   isSupported,
   getPushToken,
-  cleanup
+  cleanup,
+  setupListenersOnly,
 } = notificationService;

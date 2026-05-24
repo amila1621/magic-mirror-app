@@ -10,6 +10,7 @@ import {
   ActivityIndicator,
   Alert
 } from 'react-native';
+import { formatDateTime } from '../../utils/dateFormatter';
 import { useTranslation } from 'react-i18next';
 import { useNavigation, useFocusEffect } from '@react-navigation/native';
 import * as ImagePicker from 'expo-image-picker';
@@ -158,19 +159,18 @@ const LookbookScreen = () => {
     let formattedDate;
     if (typeof date === 'string') {
       try {
-        const dateObj = new Date(date);
-        formattedDate = dateObj.toLocaleDateString() + ' at ' + dateObj.toLocaleTimeString([], {hour: '2-digit', minute:'2-digit'});
+        formattedDate = formatDateTime(date);
       } catch (e) {
         formattedDate = date;
       }
     } else {
       formattedDate = date instanceof Date ?
-        date.toLocaleDateString() + ' at ' + date.toLocaleTimeString([], {hour: '2-digit', minute:'2-digit'}) :
+        formatDateTime(date) :
         'Saved outfit';
     }
 
     return (
-      <View style={[S.outfitCard, { borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: hairlineColor }]}>
+      <View style={[S.outfitCard, { borderBottomWidth: 1, borderBottomColor: hairlineColor }]}>
         <TouchableOpacity
           style={S.outfitContent}
           onPress={() => {

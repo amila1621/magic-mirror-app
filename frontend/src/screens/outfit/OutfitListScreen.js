@@ -51,7 +51,7 @@ const OutfitListScreen = () => {
   // Render an outfit item with memoization
   const renderOutfitItem = useMemoizedCallback(({ item }) => (
     <TouchableOpacity
-      style={[S.outfitItem, { borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: isDarkMode ? 'rgba(255,255,255,0.07)' : 'rgba(0,0,0,0.07)' }]}
+      style={[S.outfitItem, { borderBottomWidth: 1, borderBottomColor: isDarkMode ? 'rgba(255,255,255,0.07)' : 'rgba(0,0,0,0.07)' }]}
       onPress={() => navigateToOutfitDetail(item._id)}
     >
       {item.image_url && (
@@ -103,7 +103,7 @@ const OutfitListScreen = () => {
         </View>
       ) : error ? (
         <View style={E.center}>
-          <Text style={[E.emptyTitle, { color: '#FF3B30' }]}>{error.toUpperCase()}</Text>
+          <Text style={[E.emptyTitle, { color: theme.error }]}>{error.toUpperCase()}</Text>
           <TouchableOpacity style={[E.btnFilled, { marginTop: 16, paddingHorizontal: 28 }]} onPress={handleRefresh}>
             <Text style={E.btnText}>{t('common.retry').toUpperCase()}</Text>
           </TouchableOpacity>

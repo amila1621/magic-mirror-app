@@ -178,28 +178,6 @@ const userApi = {
     }
   },
 
-  // Get user notifications
-  getNotifications: async (page = 1, limit = 20) => {
-    try {
-      const response = await apiClient.get(`/user/notifications?page=${page}&limit=${limit}`);
-      return response;
-    } catch (error) {
-      console.error('Get notifications error:', error);
-      throw error;
-    }
-  },
-
-  // Mark notification as read
-  markNotificationRead: async (notificationId) => {
-    try {
-      const response = await apiClient.put(`/user/notifications/${notificationId}/read`);
-      return response;
-    } catch (error) {
-      console.error('Mark notification read error:', error);
-      throw error;
-    }
-  },
-
   // Get user's favorite outfits
   getFavoriteOutfits: async (page = 1, limit = 20) => {
     try {

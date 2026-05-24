@@ -120,7 +120,7 @@ const StyleInspirationScreen = ({ route, navigation }) => {
     >
       <Image source={item.image} style={styles.styleImage} resizeMode="cover" />
       <View style={styles.imageOverlay}>
-        <Text style={[E.caption, { color: 'rgba(255,255,255,0.90)' }]}>
+        <Text style={[E.caption, { color: theme.text.primary }]}>
           {'Photo by '.toUpperCase() + item.user}
         </Text>
       </View>

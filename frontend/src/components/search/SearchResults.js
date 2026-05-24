@@ -15,6 +15,7 @@ import { COLORS, TYPOGRAPHY, SPACING, RADIUS, SHADOWS } from '../../design-syste
 import { ACCESSIBILITY_ROLES } from '../../utils/accessibility';
 import Logger from '../../utils/logger';
 import Icon from '../../utils/Icons';
+import { ERROR_MESSAGES } from '../../constants/errorMessages';
 
 const { width: SCREEN_WIDTH } = Dimensions.get('window');
 const GRID_ITEM_SPACING = SPACING.sm;
@@ -230,7 +231,7 @@ const SearchResults = ({
         </Text>
         <Text style={styles.emptyStateMessage}>
           {error 
-            ? 'Something went wrong with your search. Please try again.'
+            ? ERROR_MESSAGES.SEARCH
             : 'Try adjusting your search terms or filters to find what you\'re looking for.'
           }
         </Text>
@@ -368,7 +369,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: SPACING.md,
     paddingVertical: SPACING.sm,
     backgroundColor: COLORS.surface,
-    borderBottomWidth: StyleSheet.hairlineWidth,
+    borderBottomWidth: 1,
     borderBottomColor: COLORS.border.secondary,
   },
   
@@ -392,8 +393,14 @@ const styles = StyleSheet.create({
   outfitItem: {
     backgroundColor: COLORS.white,
     overflow: 'hidden',
-    borderWidth: StyleSheet.hairlineWidth,
+    borderWidth: 1,
     borderColor: COLORS.border?.secondary || '#e5e5e5',
+    borderRadius: 8,
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.08,
+    shadowRadius: 6,
+    elevation: 2,
   },
   
   outfitItemSelected: {
@@ -496,6 +503,7 @@ const styles = StyleSheet.create({
     paddingVertical: 2,
     marginRight: SPACING.xs,
     marginBottom: SPACING.xs,
+    borderRadius: 4,
   },
   
   tagText: {
@@ -542,6 +550,7 @@ const styles = StyleSheet.create({
     backgroundColor: COLORS.primary,
     paddingHorizontal: SPACING.lg,
     paddingVertical: SPACING.sm,
+    borderRadius: 8,
   },
   
   retryButtonText: {

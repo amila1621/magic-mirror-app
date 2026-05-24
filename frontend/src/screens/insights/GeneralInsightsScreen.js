@@ -135,7 +135,7 @@ const GeneralInsightsScreen = ({ navigation, route }) => {
         key={insight.id}
         style={[styles.insightCard, {
           backgroundColor: theme.surface,
-          borderWidth: StyleSheet.hairlineWidth,
+          borderWidth: 1,
           borderColor: hairlineColor,
         }]}
       >
@@ -194,7 +194,7 @@ const GeneralInsightsScreen = ({ navigation, route }) => {
         )}
 
         <View style={[styles.cardFooter, {
-          borderTopWidth: StyleSheet.hairlineWidth,
+          borderTopWidth: 1,
           borderTopColor: isDarkMode ? 'rgba(255,255,255,0.07)' : 'rgba(0,0,0,0.07)',
         }]}>
           <TouchableOpacity
@@ -226,7 +226,7 @@ const GeneralInsightsScreen = ({ navigation, route }) => {
           <TouchableOpacity
             style={[styles.quickActionCard, {
               backgroundColor: theme.surface,
-              borderWidth: StyleSheet.hairlineWidth,
+              borderWidth: 1,
               borderColor: hairlineColor,
             }]}
             onPress={() => navigation.navigate('Main', { screen: SCREENS.CAMERA })}
@@ -238,7 +238,7 @@ const GeneralInsightsScreen = ({ navigation, route }) => {
           <TouchableOpacity
             style={[styles.quickActionCard, {
               backgroundColor: theme.surface,
-              borderWidth: StyleSheet.hairlineWidth,
+              borderWidth: 1,
               borderColor: hairlineColor,
             }]}
             onPress={() => navigation.navigate(SCREENS.STYLE_INSPIRATION)}
@@ -250,7 +250,7 @@ const GeneralInsightsScreen = ({ navigation, route }) => {
           <TouchableOpacity
             style={[styles.quickActionCard, {
               backgroundColor: theme.surface,
-              borderWidth: StyleSheet.hairlineWidth,
+              borderWidth: 1,
               borderColor: hairlineColor,
             }]}
             onPress={() => navigation.navigate(SCREENS.LOOKBOOK)}
@@ -302,7 +302,7 @@ const GeneralInsightsScreen = ({ navigation, route }) => {
         {/* Welcome Section */}
         <View style={[styles.welcomeSection, {
           backgroundColor: theme.surface,
-          borderBottomWidth: StyleSheet.hairlineWidth,
+          borderBottomWidth: 1,
           borderBottomColor: hairlineColor,
         }]}>
           <Text style={[styles.welcomeTitle, { color: theme.text.primary }]}>
@@ -316,10 +316,10 @@ const GeneralInsightsScreen = ({ navigation, route }) => {
         {/* Error Message */}
         {error && (
           <View style={[styles.errorContainer, {
-            borderLeftColor: '#FF3B30',
-            backgroundColor: 'rgba(255,59,48,0.06)',
+            borderLeftColor: theme.error,
+            backgroundColor: isDarkMode ? 'rgba(229,90,106,0.12)' : 'rgba(255,59,48,0.06)',
           }]}>
-            <Text style={[E.bodySmall, { color: '#FF3B30' }]}>{error}</Text>
+            <Text style={[E.bodySmall, { color: theme.error }]}>{error}</Text>
           </View>
         )}
 
@@ -356,9 +356,9 @@ const styles = StyleSheet.create({
   },
   loadingText: {
     marginTop: 16,
-    fontSize: 9,
-    fontWeight: '700',
-    letterSpacing: 2,
+    fontSize: 13,
+    fontWeight: '600',
+    letterSpacing: 0.3,
     textAlign: 'center',
   },
   content: {
@@ -370,8 +370,8 @@ const styles = StyleSheet.create({
   },
   welcomeTitle: {
     fontSize: 22,
-    fontWeight: '300',
-    letterSpacing: 3,
+    fontWeight: '700',
+    letterSpacing: 0,
     marginBottom: 8,
   },
   welcomeSubtitle: {
@@ -381,6 +381,7 @@ const styles = StyleSheet.create({
   errorContainer: {
     margin: 20,
     padding: 16,
+    borderRadius: 8,
     borderLeftWidth: 3,
   },
   errorText: {
@@ -392,9 +393,9 @@ const styles = StyleSheet.create({
     marginTop: 16,
   },
   quickActionsTitle: {
-    fontSize: 9,
-    fontWeight: '800',
-    letterSpacing: 2.5,
+    fontSize: 12,
+    fontWeight: '700',
+    letterSpacing: 0.3,
     marginBottom: 12,
   },
   quickActionsGrid: {
@@ -404,23 +405,29 @@ const styles = StyleSheet.create({
   },
   quickActionCard: {
     flex: 1,
+    borderRadius: 12,
     padding: 16,
     alignItems: 'center',
     gap: 8,
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 1 },
+    shadowOpacity: 0.05,
+    shadowRadius: 4,
+    elevation: 1,
   },
   quickActionText: {
-    fontSize: 8,
-    fontWeight: '800',
-    letterSpacing: 1.5,
+    fontSize: 12,
+    fontWeight: '700',
+    letterSpacing: 0.3,
     textAlign: 'center',
   },
   insightsSection: {
     paddingHorizontal: 20,
   },
   sectionTitle: {
-    fontSize: 9,
-    fontWeight: '800',
-    letterSpacing: 2.5,
+    fontSize: 12,
+    fontWeight: '700',
+    letterSpacing: 0.3,
     marginBottom: 4,
   },
   sectionSubtitle: {
@@ -429,8 +436,14 @@ const styles = StyleSheet.create({
     marginBottom: 20,
   },
   insightCard: {
+    borderRadius: 14,
     padding: 20,
-    marginBottom: 2,
+    marginBottom: 12,
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.06,
+    shadowRadius: 8,
+    elevation: 2,
   },
   cardHeader: {
     flexDirection: 'row',
@@ -450,28 +463,28 @@ const styles = StyleSheet.create({
   },
   insightTitle: {
     fontSize: 15,
-    fontWeight: '400',
-    letterSpacing: 0.3,
+    fontWeight: '600',
+    letterSpacing: 0.1,
     lineHeight: 22,
     marginBottom: 4,
   },
   insightCategory: {
-    fontSize: 8,
-    fontWeight: '700',
-    letterSpacing: 2,
+    fontSize: 12,
+    fontWeight: '600',
+    letterSpacing: 0.3,
   },
   confidenceContainer: {
     alignItems: 'center',
   },
   confidenceText: {
     fontSize: 22,
-    fontWeight: '200',
-    letterSpacing: 1,
+    fontWeight: '700',
+    letterSpacing: 0,
   },
   confidenceLabel: {
-    fontSize: 8,
-    fontWeight: '700',
-    letterSpacing: 1.5,
+    fontSize: 12,
+    fontWeight: '600',
+    letterSpacing: 0.3,
   },
   insightDescription: {
     lineHeight: 20,
@@ -481,9 +494,9 @@ const styles = StyleSheet.create({
     marginBottom: 16,
   },
   tipsTitle: {
-    fontSize: 9,
-    fontWeight: '800',
-    letterSpacing: 2,
+    fontSize: 12,
+    fontWeight: '700',
+    letterSpacing: 0.3,
     marginBottom: 8,
   },
   tipItem: {
@@ -492,9 +505,10 @@ const styles = StyleSheet.create({
     marginBottom: 4,
   },
   tipBullet: {
-    width: 4,
-    height: 4,
-    marginTop: 8,
+    width: 6,
+    height: 6,
+    borderRadius: 3,
+    marginTop: 7,
     marginRight: 8,
   },
   tipText: {
@@ -502,18 +516,18 @@ const styles = StyleSheet.create({
     lineHeight: 18,
   },
   moreTips: {
-    fontSize: 9,
-    fontWeight: '700',
-    letterSpacing: 1.5,
+    fontSize: 12,
+    fontWeight: '600',
+    letterSpacing: 0.3,
     marginTop: 4,
   },
   recommendationsContainer: {
     marginBottom: 16,
   },
   recommendationsTitle: {
-    fontSize: 9,
-    fontWeight: '800',
-    letterSpacing: 2,
+    fontSize: 12,
+    fontWeight: '700',
+    letterSpacing: 0.3,
     marginBottom: 8,
   },
   recommendationText: {
@@ -535,9 +549,9 @@ const styles = StyleSheet.create({
     gap: 4,
   },
   learnMoreText: {
-    fontSize: 9,
-    fontWeight: '800',
-    letterSpacing: 2,
+    fontSize: 12,
+    fontWeight: '700',
+    letterSpacing: 0.3,
   },
   bottomSpacing: {
     height: 32,

@@ -7,7 +7,7 @@ import {
   TouchableOpacity,
   ScrollView,
 } from 'react-native';
-import { COLORS } from '../../constants/colors';
+import { useTheme } from '../../utils/ThemeContext';
 
 const ColorDetailsModal = ({
   visible,
@@ -16,6 +16,8 @@ const ColorDetailsModal = ({
   safeAnalysisResults,
   renderProgressRing,
 }) => {
+  const { theme } = useTheme();
+
   return (
     <Modal
       visible={visible}
@@ -23,50 +25,48 @@ const ColorDetailsModal = ({
       presentationStyle="pageSheet"
       onRequestClose={onClose}
     >
-      <View style={styles.modalContainer}>
-        <View style={styles.modalHeader}>
-          <TouchableOpacity 
-            style={styles.modalCloseButton}
+      <View style={[styles.modalContainer, { backgroundColor: theme.surface }]}>
+        <View style={[styles.modalHeader, { borderBottomColor: theme.border, backgroundColor: theme.surface }]}>
+          <TouchableOpacity
+            style={[styles.modalCloseButton, { backgroundColor: theme.primary }]}
             onPress={onClose}
           >
             <Text style={styles.modalCloseText}>Done</Text>
           </TouchableOpacity>
-          <Text style={styles.modalTitle}>Color Analysis</Text>
+          <Text style={[styles.modalTitle, { color: theme.text.primary }]}>Color Analysis</Text>
           <View style={styles.modalHeaderSpacer} />
         </View>
-        
+
         <ScrollView style={styles.modalContent}>
           {selectedData.color && (
             <View style={styles.modalDetailSection}>
-              {/* Individual Color Display */}
               {selectedData.color.color && (
                 <View style={styles.modalColorDisplay}>
-                  <View style={[styles.modalColorCircle, { backgroundColor: selectedData.color.color?.toLowerCase() }]} />
-                  <Text style={styles.modalColorName}>{selectedData.color.color}</Text>
-                  <Text style={styles.modalColorDescription}>{selectedData.color.description}</Text>
+                  <View style={[styles.modalColorCircle, { backgroundColor: selectedData.color.color?.toLowerCase(), borderColor: theme.border }]} />
+                  <Text style={[styles.modalColorName, { color: theme.text.primary }]}>{selectedData.color.color}</Text>
+                  <Text style={[styles.modalColorDescription, { color: theme.text.secondary }]}>{selectedData.color.description}</Text>
                 </View>
               )}
-              
-              {/* Complete Palette Display */}
+
               {selectedData.color.palette && (
                 <View style={styles.modalPaletteSection}>
-                  <Text style={styles.modalSectionTitle}>Complete Color Palette</Text>
-                  <View style={styles.modalPaletteDisplay}>
-                    <Text style={styles.modalPaletteType}>{selectedData.color.palette}</Text>
+                  <Text style={[styles.modalSectionTitle, { color: theme.text.secondary }]}>Complete Color Palette</Text>
+                  <View style={[styles.modalPaletteDisplay, { backgroundColor: theme.primaryPale }]}>
+                    <Text style={[styles.modalPaletteType, { color: theme.text.primary }]}>{selectedData.color.palette}</Text>
                     <View style={styles.modalPaletteGrid}>
-                      <View style={styles.modalPrimaryColorSection}>
-                        <Text style={styles.modalPaletteLabel}>Primary</Text>
-                        <View style={[styles.modalPaletteColor, { backgroundColor: safeAnalysisResults.colors.primary.toLowerCase() }]} />
-                        <Text style={styles.modalPaletteColorName}>{safeAnalysisResults.colors.primary}</Text>
+                      <View style={[styles.modalPrimaryColorSection, { borderBottomColor: theme.border }]}>
+                        <Text style={[styles.modalPaletteLabel, { color: theme.text.secondary }]}>Primary</Text>
+                        <View style={[styles.modalPaletteColor, { backgroundColor: safeAnalysisResults.colors.primary.toLowerCase(), borderColor: theme.border }]} />
+                        <Text style={[styles.modalPaletteColorName, { color: theme.text.primary }]}>{safeAnalysisResults.colors.primary}</Text>
                       </View>
                       {safeAnalysisResults.colors.secondary && safeAnalysisResults.colors.secondary.length > 0 && (
                         <View style={styles.modalSecondaryColorsSection}>
-                          <Text style={styles.modalPaletteLabel}>Secondary Colors</Text>
+                          <Text style={[styles.modalPaletteLabel, { color: theme.text.secondary }]}>Secondary Colors</Text>
                           <View style={styles.modalSecondaryGrid}>
                             {safeAnalysisResults.colors.secondary.slice(0, 4).map((color, index) => (
                               <View key={index} style={styles.modalSecondaryColorItem}>
-                                <View style={[styles.modalSecondaryColor, { backgroundColor: color.toLowerCase() }]} />
-                                <Text style={styles.modalSecondaryColorName}>{color}</Text>
+                                <View style={[styles.modalSecondaryColor, { backgroundColor: color.toLowerCase(), borderColor: theme.border }]} />
+                                <Text style={[styles.modalSecondaryColorName, { color: theme.text.primary }]}>{color}</Text>
                               </View>
                             ))}
                           </View>
@@ -78,35 +78,33 @@ const ColorDetailsModal = ({
               )}
             </View>
           )}
-          
-          {/* Color Harmony Analysis */}
+
           {(selectedData.color?.harmony !== undefined || selectedData.color?.percentage) && (
             <View style={styles.modalDetailSection}>
-              <Text style={styles.modalSectionTitle}>Color Harmony Analysis</Text>
-              <View style={styles.modalHarmonyDisplay}>
+              <Text style={[styles.modalSectionTitle, { color: theme.text.secondary }]}>Color Harmony Analysis</Text>
+              <View style={[styles.modalHarmonyDisplay, { backgroundColor: theme.primaryPale }]}>
                 {renderProgressRing(selectedData.color.percentage || (safeAnalysisResults.colors.harmony_rating * 100), 120, 12)}
                 <View style={styles.modalHarmonyInfo}>
-                  <Text style={styles.modalHarmonyText}>
-                    Your color choices have {(selectedData.color.percentage || (safeAnalysisResults.colors.harmony_rating * 100)) > 80 ? 'excellent' : 
+                  <Text style={[styles.modalHarmonyText, { color: theme.text.primary }]}>
+                    Your color choices have {(selectedData.color.percentage || (safeAnalysisResults.colors.harmony_rating * 100)) > 80 ? 'excellent' :
                                               (selectedData.color.percentage || (safeAnalysisResults.colors.harmony_rating * 100)) > 60 ? 'good' : 'moderate'} harmony
                   </Text>
-                  <Text style={styles.modalHarmonyDescription}>
+                  <Text style={[styles.modalHarmonyDescription, { color: theme.text.secondary }]}>
                     {selectedData.color.description || safeAnalysisResults.colors.harmony_assessment || 'Colors work well together to create a cohesive and visually appealing outfit.'}
                   </Text>
                 </View>
               </View>
-              
-              {/* Harmony Improvement Tips */}
-              <View style={styles.modalHarmonyTips}>
-                <Text style={styles.modalInfoLabel}>Improvement Tips</Text>
+
+              <View style={[styles.modalHarmonyTips, { backgroundColor: theme.primaryPale, borderLeftColor: theme.primary }]}>
+                <Text style={[styles.modalInfoLabel, { color: theme.text.secondary }]}>Improvement Tips</Text>
                 <View style={styles.modalTipsList}>
-                  <Text style={styles.modalTipItem}>
+                  <Text style={[styles.modalTipItem, { color: theme.text.secondary }]}>
                     • Try adding a complementary accent color through accessories
                   </Text>
-                  <Text style={styles.modalTipItem}>
+                  <Text style={[styles.modalTipItem, { color: theme.text.secondary }]}>
                     • Consider varying the saturation levels for more visual depth
                   </Text>
-                  <Text style={styles.modalTipItem}>
+                  <Text style={[styles.modalTipItem, { color: theme.text.secondary }]}>
                     • Use the 60-30-10 rule: 60% dominant, 30% secondary, 10% accent
                   </Text>
                 </View>
@@ -122,35 +120,31 @@ const ColorDetailsModal = ({
 const styles = StyleSheet.create({
   modalContainer: {
     flex: 1,
-    backgroundColor: COLORS.white,
   },
   modalHeader: {
     flexDirection: 'row',
     alignItems: 'center',
     paddingHorizontal: 20,
     paddingVertical: 16,
-    borderBottomWidth: StyleSheet.hairlineWidth,
-    borderBottomColor: COLORS.lightGray,
-    backgroundColor: COLORS.white,
+    borderBottomWidth: 1,
   },
   modalCloseButton: {
     paddingVertical: 8,
     paddingHorizontal: 16,
-    backgroundColor: COLORS.primary,
+    borderRadius: 8,
   },
   modalCloseText: {
-    color: COLORS.white,
-    fontSize: 9,
-    fontWeight: '800',
-    letterSpacing: 2,
+    color: '#FFFFFF',
+    fontSize: 13,
+    fontWeight: '600',
+    letterSpacing: 0.3,
     textTransform: 'uppercase',
   },
   modalTitle: {
     flex: 1,
     fontSize: 14,
-    fontWeight: '200',
-    letterSpacing: 1,
-    color: COLORS.text.primary,
+    fontWeight: '600',
+    letterSpacing: 0.3,
     textAlign: 'center',
   },
   modalHeaderSpacer: {
@@ -164,11 +158,10 @@ const styles = StyleSheet.create({
     marginBottom: 24,
   },
   modalSectionTitle: {
-    fontSize: 9,
-    fontWeight: '800',
-    letterSpacing: 2.5,
+    fontSize: 12,
+    fontWeight: '600',
+    letterSpacing: 0.3,
     textTransform: 'uppercase',
-    color: COLORS.text.secondary,
     marginBottom: 16,
   },
   modalColorDisplay: {
@@ -179,19 +172,17 @@ const styles = StyleSheet.create({
     width: 80,
     height: 80,
     marginBottom: 16,
-    borderWidth: StyleSheet.hairlineWidth,
-    borderColor: COLORS.lightGray,
+    borderWidth: 1,
+    borderRadius: 40,
   },
   modalColorName: {
     fontSize: 24,
-    fontWeight: '200',
-    letterSpacing: 1,
-    color: COLORS.text.primary,
+    fontWeight: '600',
+    letterSpacing: 0.3,
     marginBottom: 8,
   },
   modalColorDescription: {
     fontSize: 16,
-    color: COLORS.text.secondary,
     textAlign: 'center',
     lineHeight: 24,
   },
@@ -199,13 +190,11 @@ const styles = StyleSheet.create({
     marginBottom: 24,
   },
   modalPaletteDisplay: {
-    backgroundColor: 'rgba(0, 0, 0, 0.02)',
     padding: 20,
   },
   modalPaletteType: {
     fontSize: 18,
     fontWeight: '600',
-    color: COLORS.text.primary,
     textAlign: 'center',
     marginBottom: 20,
     textTransform: 'capitalize',
@@ -216,28 +205,25 @@ const styles = StyleSheet.create({
   modalPrimaryColorSection: {
     alignItems: 'center',
     paddingBottom: 20,
-    borderBottomWidth: StyleSheet.hairlineWidth,
-    borderBottomColor: 'rgba(0, 0, 0, 0.1)',
+    borderBottomWidth: 1,
   },
   modalPaletteLabel: {
-    fontSize: 9,
-    fontWeight: '800',
-    color: COLORS.text.secondary,
+    fontSize: 12,
+    fontWeight: '600',
     marginBottom: 12,
     textTransform: 'uppercase',
-    letterSpacing: 2,
+    letterSpacing: 0.3,
   },
   modalPaletteColor: {
     width: 60,
     height: 60,
     marginBottom: 12,
-    borderWidth: StyleSheet.hairlineWidth,
-    borderColor: COLORS.lightGray,
+    borderWidth: 1,
+    borderRadius: 4,
   },
   modalPaletteColorName: {
     fontSize: 16,
     fontWeight: '600',
-    color: COLORS.text.primary,
     textTransform: 'capitalize',
   },
   modalSecondaryColorsSection: {
@@ -257,20 +243,18 @@ const styles = StyleSheet.create({
     width: 40,
     height: 40,
     marginBottom: 8,
-    borderWidth: StyleSheet.hairlineWidth,
-    borderColor: COLORS.lightGray,
+    borderWidth: 1,
+    borderRadius: 4,
   },
   modalSecondaryColorName: {
     fontSize: 12,
     fontWeight: '500',
-    color: COLORS.text.primary,
     textAlign: 'center',
     textTransform: 'capitalize',
   },
   modalHarmonyDisplay: {
     flexDirection: 'row',
     alignItems: 'center',
-    backgroundColor: 'rgba(33, 150, 243, 0.05)',
     padding: 20,
   },
   modalHarmonyInfo: {
@@ -280,27 +264,22 @@ const styles = StyleSheet.create({
   modalHarmonyText: {
     fontSize: 18,
     fontWeight: '600',
-    color: COLORS.text.primary,
     marginBottom: 8,
   },
   modalHarmonyDescription: {
     fontSize: 14,
-    color: COLORS.text.secondary,
     lineHeight: 20,
   },
   modalHarmonyTips: {
-    backgroundColor: 'rgba(33, 150, 243, 0.05)',
     padding: 16,
     marginTop: 20,
     borderLeftWidth: 3,
-    borderLeftColor: COLORS.primary,
   },
   modalInfoLabel: {
-    fontSize: 9,
-    fontWeight: '800',
-    letterSpacing: 2,
+    fontSize: 12,
+    fontWeight: '600',
+    letterSpacing: 0.3,
     textTransform: 'uppercase',
-    color: COLORS.text.secondary,
     marginBottom: 8,
   },
   modalTipsList: {
@@ -308,7 +287,6 @@ const styles = StyleSheet.create({
   },
   modalTipItem: {
     fontSize: 14,
-    color: COLORS.text.secondary,
     lineHeight: 20,
     marginBottom: 8,
   },

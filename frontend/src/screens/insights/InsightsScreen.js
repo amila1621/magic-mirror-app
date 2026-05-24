@@ -228,7 +228,7 @@ const InsightsScreen = ({ route, navigation }) => {
       Alert.alert("Success", "Outfit saved to lookbook!", [
         {
           text: "View Lookbook",
-          onPress: () => navigation.navigate("Lookbook"),
+          onPress: () => navigation.navigate(SCREENS.LOOKBOOK),
         },
         { text: "OK", style: "cancel" },
       ]);
@@ -653,7 +653,7 @@ const InsightsScreen = ({ route, navigation }) => {
     return (
       <TouchableOpacity
         key={index}
-        style={styles.trendCard}
+        style={[styles.trendCard, { backgroundColor: theme.primaryPale }]}
         onPress={() =>
           openModal("trend", {
             trend,
@@ -669,16 +669,16 @@ const InsightsScreen = ({ route, navigation }) => {
             <TrendingUpIcon size={20} color={COLORS.accent} />
           </View>
           <View style={styles.trendInfo}>
-            <Text style={styles.trendTitle}>
+            <Text style={[styles.trendTitle, { color: theme.text.primary }]}>
               {(trend.name || 'Unknown').replace(/_/g, " ")}
             </Text>
             {trend.seasonality && (
-              <Text style={styles.trendSeason}>{trend.seasonality}</Text>
+              <Text style={[styles.trendSeason, { color: theme.text.secondary }]}>{trend.seasonality}</Text>
             )}
           </View>
           <View style={styles.trendScore}>
             <View style={styles.trendScoreCircle}>
-              <Text style={styles.trendPercentage}>
+              <Text style={[styles.trendPercentage, { color: theme.accent }]}>
                 {Math.round(matchPercentage)}%
               </Text>
             </View>
@@ -695,8 +695,8 @@ const InsightsScreen = ({ route, navigation }) => {
           </View>
         </View>
         <View style={styles.trendCardFooter}>
-          <Text style={styles.trendCardHint}>Tap to explore</Text>
-          <ArrowRightIcon size={16} color={COLORS.text.secondary} />
+          <Text style={[styles.trendCardHint, { color: theme.text.secondary }]}>Tap to explore</Text>
+          <ArrowRightIcon size={16} color={theme.text.secondary} />
         </View>
       </TouchableOpacity>
     );
@@ -748,7 +748,7 @@ const InsightsScreen = ({ route, navigation }) => {
           <TouchableOpacity
             style={[styles.statCard, {
               backgroundColor: theme.surface,
-              borderWidth: StyleSheet.hairlineWidth,
+              borderWidth: 1,
               borderColor: hairlineColor,
             }]}
             onPress={() =>
@@ -769,7 +769,7 @@ const InsightsScreen = ({ route, navigation }) => {
           <TouchableOpacity
             style={[styles.statCard, {
               backgroundColor: theme.surface,
-              borderWidth: StyleSheet.hairlineWidth,
+              borderWidth: 1,
               borderColor: hairlineColor,
             }]}
           >
@@ -789,7 +789,7 @@ const InsightsScreen = ({ route, navigation }) => {
         {scoreContext?.explanation && (
           <View style={[styles.scoreContextCard, {
             backgroundColor: isDarkMode ? 'rgba(255,255,255,0.04)' : 'rgba(0,0,0,0.03)',
-            borderWidth: StyleSheet.hairlineWidth,
+            borderWidth: 1,
             borderColor: theme.primary,
           }]}>
             <Text style={[styles.scoreContextText, { color: theme.text.primary }]}>
@@ -800,7 +800,7 @@ const InsightsScreen = ({ route, navigation }) => {
 
         <TouchableOpacity
           style={[styles.shareScoreButton, {
-            borderWidth: StyleSheet.hairlineWidth,
+            borderWidth: 1,
             borderColor: theme.primary,
             backgroundColor: 'transparent',
           }]}
@@ -824,7 +824,7 @@ const InsightsScreen = ({ route, navigation }) => {
         {/* Visual Progress Bars Section */}
         <View style={[styles.progressBarsContainer, {
           backgroundColor: theme.surface,
-          borderWidth: StyleSheet.hairlineWidth,
+          borderWidth: 1,
           borderColor: hairlineColor,
         }]}>
           <Text style={[styles.progressBarsTitle, { color: theme.text.secondary }]}>QUICK INSIGHTS</Text>
@@ -844,11 +844,11 @@ const InsightsScreen = ({ route, navigation }) => {
             if (!hasQuickInsights && !styleNotes && !fitNotes) {
               return (
                 <View style={styles.noDataContainer}>
-                  <SparkleIcon size={48} color={COLORS.lightGray} />
-                  <Text style={styles.noDataText}>
+                  <SparkleIcon size={48} color={theme.muted} />
+                  <Text style={[styles.noDataText, { color: theme.text.primary }]}>
                     Quick insights will appear here once detailed analysis is complete
                   </Text>
-                  <Text style={styles.noDataSubtext}>
+                  <Text style={[styles.noDataSubtext, { color: theme.text.secondary }]}>
                     Check back for appeal ratings, body flattering analysis, and occasion suitability
                   </Text>
                 </View>
@@ -860,44 +860,44 @@ const InsightsScreen = ({ route, navigation }) => {
               return (
                 <View style={styles.backendInsightsContainer}>
                   {styleNotes && (
-                    <View style={styles.insightItem}>
+                    <View style={[styles.insightItem, { backgroundColor: isDarkMode ? 'rgba(255,255,255,0.05)' : 'rgba(0,0,0,0.03)' }]}>
                       <View style={styles.insightHeader}>
-                        <View style={styles.insightIconContainer}>
-                          <SparkleIcon size={18} color={COLORS.primary} />
+                        <View style={[styles.insightIconContainer, { backgroundColor: theme.surface }]}>
+                          <SparkleIcon size={18} color={theme.primary} />
                         </View>
-                        <Text style={styles.insightLabel}>Style Assessment</Text>
+                        <Text style={[styles.insightLabel, { color: theme.text.primary }]}>Style Assessment</Text>
                       </View>
-                      <Text style={styles.insightText}>{styleNotes}</Text>
+                      <Text style={[styles.insightText, { color: theme.text.secondary }]}>{styleNotes}</Text>
                     </View>
                   )}
-                  
+
                   {fitNotes && (
-                    <View style={styles.insightItem}>
+                    <View style={[styles.insightItem, { backgroundColor: isDarkMode ? 'rgba(255,255,255,0.05)' : 'rgba(0,0,0,0.03)' }]}>
                       <View style={styles.insightHeader}>
-                        <View style={styles.insightIconContainer}>
-                          <FullBodyIcon size={18} color={COLORS.accent} />
+                        <View style={[styles.insightIconContainer, { backgroundColor: theme.surface }]}>
+                          <FullBodyIcon size={18} color={theme.accent} />
                         </View>
-                        <Text style={styles.insightLabel}>Fit Analysis</Text>
+                        <Text style={[styles.insightLabel, { color: theme.text.primary }]}>Fit Analysis</Text>
                       </View>
-                      <Text style={styles.insightText}>{fitNotes}</Text>
+                      <Text style={[styles.insightText, { color: theme.text.secondary }]}>{fitNotes}</Text>
                     </View>
                   )}
                   
                   {occasionRating !== undefined && (
-                    <View style={styles.progressBarItem}>
+                    <View style={[styles.progressBarItem, { backgroundColor: isDarkMode ? 'rgba(255,255,255,0.05)' : 'rgba(0,0,0,0.03)' }]}>
                       <View style={styles.progressBarHeader}>
-                        <View style={styles.progressBarIconContainer}>
-                          <CalendarIcon size={20} color={COLORS.success} />
+                        <View style={[styles.progressBarIconContainer, { backgroundColor: theme.surface }]}>
+                          <CalendarIcon size={20} color={theme.success} />
                         </View>
                         <View style={styles.progressBarLabelContainer}>
-                          <Text style={styles.progressBarLabel}>Occasion Appropriateness</Text>
-                          <Text style={styles.progressBarValue}>
+                          <Text style={[styles.progressBarLabel, { color: theme.text.primary }]}>Occasion Appropriateness</Text>
+                          <Text style={[styles.progressBarValue, { color: theme.primary }]}>
                             {Math.round(occasionRating * 100)}%
                           </Text>
                         </View>
                       </View>
-                      <View style={styles.progressBarTrack}>
-                        <View 
+                      <View style={[styles.progressBarTrack, { backgroundColor: isDarkMode ? 'rgba(255,255,255,0.10)' : 'rgba(0,0,0,0.08)' }]}>
+                        <View
                           style={[
                             styles.progressBarFill,
                             styles.progressBarFillOccasion,
@@ -915,20 +915,20 @@ const InsightsScreen = ({ route, navigation }) => {
               <>
                 {/* Overall Appeal Bar */}
                 {hasOverallAppeal && (
-                  <View style={styles.progressBarItem}>
+                  <View style={[styles.progressBarItem, { backgroundColor: isDarkMode ? 'rgba(255,255,255,0.05)' : 'rgba(0,0,0,0.03)' }]}>
                     <View style={styles.progressBarHeader}>
-                      <View style={styles.progressBarIconContainer}>
-                        <SparkleIcon size={20} color={COLORS.success} />
+                      <View style={[styles.progressBarIconContainer, { backgroundColor: theme.surface }]}>
+                        <SparkleIcon size={20} color={theme.success} />
                       </View>
                       <View style={styles.progressBarLabelContainer}>
-                        <Text style={styles.progressBarLabel}>Overall Appeal</Text>
-                        <Text style={styles.progressBarValue}>
+                        <Text style={[styles.progressBarLabel, { color: theme.text.primary }]}>Overall Appeal</Text>
+                        <Text style={[styles.progressBarValue, { color: theme.primary }]}>
                           {Math.round(safeAnalysisResults.overall_appeal.confidence_rating * 100)}%
                         </Text>
                       </View>
                     </View>
-                    <View style={styles.progressBarTrack}>
-                      <View 
+                    <View style={[styles.progressBarTrack, { backgroundColor: isDarkMode ? 'rgba(255,255,255,0.10)' : 'rgba(0,0,0,0.08)' }]}>
+                      <View
                         style={[
                           styles.progressBarFill,
                           styles.progressBarFillAppeal,
@@ -937,7 +937,7 @@ const InsightsScreen = ({ route, navigation }) => {
                       />
                     </View>
                     {safeAnalysisResults.overall_appeal.flattering_assessment && (
-                      <Text style={styles.progressBarDescription}>
+                      <Text style={[styles.progressBarDescription, { color: theme.text.secondary }]}>
                         {safeAnalysisResults.overall_appeal.flattering_assessment}
                       </Text>
                     )}
@@ -946,20 +946,20 @@ const InsightsScreen = ({ route, navigation }) => {
 
                 {/* Body Flattering Bar */}
                 {hasBodyFlattering && (
-                  <View style={styles.progressBarItem}>
+                  <View style={[styles.progressBarItem, { backgroundColor: isDarkMode ? 'rgba(255,255,255,0.05)' : 'rgba(0,0,0,0.03)' }]}>
                     <View style={styles.progressBarHeader}>
-                      <View style={styles.progressBarIconContainer}>
-                        <FullBodyIcon size={20} color={COLORS.primary} />
+                      <View style={[styles.progressBarIconContainer, { backgroundColor: theme.surface }]}>
+                        <FullBodyIcon size={20} color={theme.primary} />
                       </View>
                       <View style={styles.progressBarLabelContainer}>
-                        <Text style={styles.progressBarLabel}>Body Flattering</Text>
-                        <Text style={styles.progressBarValue}>
+                        <Text style={[styles.progressBarLabel, { color: theme.text.primary }]}>Body Flattering</Text>
+                        <Text style={[styles.progressBarValue, { color: theme.primary }]}>
                           {Math.round(safeAnalysisResults.body_flattering.silhouette_rating * 100)}%
                         </Text>
                       </View>
                     </View>
-                    <View style={styles.progressBarTrack}>
-                      <View 
+                    <View style={[styles.progressBarTrack, { backgroundColor: isDarkMode ? 'rgba(255,255,255,0.10)' : 'rgba(0,0,0,0.08)' }]}>
+                      <View
                         style={[
                           styles.progressBarFill,
                           styles.progressBarFillBody,
@@ -968,7 +968,7 @@ const InsightsScreen = ({ route, navigation }) => {
                       />
                     </View>
                     {safeAnalysisResults.body_flattering.proportions_assessment && (
-                      <Text style={styles.progressBarDescription}>
+                      <Text style={[styles.progressBarDescription, { color: theme.text.secondary }]}>
                         {safeAnalysisResults.body_flattering.proportions_assessment}
                       </Text>
                     )}
@@ -977,20 +977,20 @@ const InsightsScreen = ({ route, navigation }) => {
 
                 {/* Occasion Suitability Bar */}
                 {hasOccasionData && (
-                  <View style={styles.progressBarItem}>
+                  <View style={[styles.progressBarItem, { backgroundColor: isDarkMode ? 'rgba(255,255,255,0.05)' : 'rgba(0,0,0,0.03)' }]}>
                     <View style={styles.progressBarHeader}>
-                      <View style={styles.progressBarIconContainer}>
-                        <TargetIcon size={20} color={COLORS.accent} />
+                      <View style={[styles.progressBarIconContainer, { backgroundColor: theme.surface }]}>
+                        <TargetIcon size={20} color={theme.accent} />
                       </View>
                       <View style={styles.progressBarLabelContainer}>
-                        <Text style={styles.progressBarLabel}>Occasion Suitability</Text>
-                        <Text style={styles.progressBarValue}>
+                        <Text style={[styles.progressBarLabel, { color: theme.text.primary }]}>Occasion Suitability</Text>
+                        <Text style={[styles.progressBarValue, { color: theme.primary }]}>
                           {Math.round(safeAnalysisResults.occasion_appropriateness.appropriateness_rating * 100)}%
                         </Text>
                       </View>
                     </View>
-                    <View style={styles.progressBarTrack}>
-                      <View 
+                    <View style={[styles.progressBarTrack, { backgroundColor: isDarkMode ? 'rgba(255,255,255,0.10)' : 'rgba(0,0,0,0.08)' }]}>
+                      <View
                         style={[
                           styles.progressBarFill,
                           styles.progressBarFillOccasion,
@@ -999,7 +999,7 @@ const InsightsScreen = ({ route, navigation }) => {
                       />
                     </View>
                     {safeAnalysisResults.occasion_appropriateness.context_notes && (
-                      <Text style={styles.progressBarDescription}>
+                      <Text style={[styles.progressBarDescription, { color: theme.text.secondary }]}>
                         {safeAnalysisResults.occasion_appropriateness.context_notes}
                       </Text>
                     )}
@@ -1013,7 +1013,7 @@ const InsightsScreen = ({ route, navigation }) => {
         {/* Enhanced Quick Summary */}
         <View style={[styles.quickSummaryContainer, {
           backgroundColor: theme.surface,
-          borderWidth: StyleSheet.hairlineWidth,
+          borderWidth: 1,
           borderColor: hairlineColor,
         }]}>
           <Text style={[styles.quickSummaryTitle, { color: theme.text.secondary }]}>QUICK OVERVIEW</Text>
@@ -1026,7 +1026,7 @@ const InsightsScreen = ({ route, navigation }) => {
             {safeAnalysisResults.overall_appeal?.first_impression && (
               <View style={[styles.highlightCard, {
                 backgroundColor: isDarkMode ? 'rgba(255,255,255,0.04)' : 'rgba(0,0,0,0.03)',
-                borderWidth: StyleSheet.hairlineWidth,
+                borderWidth: 1,
                 borderColor: hairlineColor,
               }]}>
                 <Text style={[styles.highlightLabel, { color: theme.primary }]}>FIRST IMPRESSION</Text>
@@ -1041,7 +1041,7 @@ const InsightsScreen = ({ route, navigation }) => {
              safeAnalysisResults.suggestions.length > 0 && (
               <View style={[styles.highlightCard, {
                 backgroundColor: isDarkMode ? 'rgba(255,255,255,0.04)' : 'rgba(0,0,0,0.03)',
-                borderWidth: StyleSheet.hairlineWidth,
+                borderWidth: 1,
                 borderColor: hairlineColor,
               }]}>
                 <Text style={[styles.highlightLabel, { color: theme.primary }]}>QUICK WIN</Text>
@@ -1128,7 +1128,7 @@ const InsightsScreen = ({ route, navigation }) => {
             rightComponent={
               <TouchableOpacity
                 style={[styles.modalCloseButton, {
-                  borderWidth: StyleSheet.hairlineWidth,
+                  borderWidth: 1,
                   borderColor: isDarkMode ? 'rgba(255,255,255,0.12)' : 'rgba(0,0,0,0.10)',
                   backgroundColor: theme.surface,
                 }]}
@@ -1146,17 +1146,16 @@ const InsightsScreen = ({ route, navigation }) => {
 
                 {/* Color Harmony Score */}
                 <View style={styles.modalColorHarmonySection}>
-                  <Text style={styles.modalSectionTitle}>Color Harmony</Text>
+                  <Text style={[styles.modalSectionTitle, { color: theme.text.primary }]}>Color Harmony</Text>
                   <View style={styles.modalHarmonyDisplay}>
                     {renderProgressRing(
                       safeAnalysisResults.colors.harmony_rating * 100,
                       120,
                       12,
-                      COLORS.primary
+                      theme.primary
                     )}
                     <View style={styles.modalHarmonyInfo}>
-                     
-                      <Text style={styles.modalHarmonyDescription}>
+                      <Text style={[styles.modalHarmonyDescription, { color: theme.text.secondary }]}>
                         {safeAnalysisResults.colors.harmony_assessment ||
                           "Colors work well together to create a cohesive and visually appealing outfit."}
                       </Text>
@@ -1166,37 +1165,37 @@ const InsightsScreen = ({ route, navigation }) => {
 
                 {/* Complete Palette Display */}
                 <View style={styles.modalPaletteSection}>
-                  <Text style={styles.modalSectionTitle}>
+                  <Text style={[styles.modalSectionTitle, { color: theme.text.primary }]}>
                     Complete Color Palette
                   </Text>
                   <View style={styles.modalPaletteDisplay}>
                     {safeAnalysisResults.colors.palette && (
-                      <Text style={styles.modalPaletteType}>
+                      <Text style={[styles.modalPaletteType, { color: theme.text.primary }]}>
                         {safeAnalysisResults.colors.palette}
                       </Text>
                     )}
                     <View style={styles.modalPaletteGrid}>
                       <View style={styles.modalPrimaryColorSection}>
-                        <Text style={styles.modalPaletteLabel}>Primary</Text>
+                        <Text style={[styles.modalPaletteLabel, { color: theme.text.secondary }]}>Primary</Text>
                         <View
                           style={[
                             styles.modalPaletteColor,
                             {
                               backgroundColor: getValidColor(
-                                safeAnalysisResults.colors.primary, 
+                                safeAnalysisResults.colors.primary,
                                 safeAnalysisResults.colors.primaryHex
                               ),
                             },
                           ]}
                         />
-                        <Text style={styles.modalPaletteColorName}>
+                        <Text style={[styles.modalPaletteColorName, { color: theme.text.primary }]}>
                           {safeAnalysisResults.colors.primary}
                         </Text>
                       </View>
                       {safeAnalysisResults.colors.secondary &&
                         safeAnalysisResults.colors.secondary.length > 0 && (
                           <View style={styles.modalSecondaryColorsSection}>
-                            <Text style={styles.modalPaletteLabel}>
+                            <Text style={[styles.modalPaletteLabel, { color: theme.text.secondary }]}>
                               Secondary Colors
                             </Text>
                             <View style={styles.modalSecondaryGrid}>
@@ -1212,14 +1211,14 @@ const InsightsScreen = ({ route, navigation }) => {
                                         styles.modalSecondaryColor,
                                         {
                                           backgroundColor: getValidColor(
-                                            color, 
+                                            color,
                                             safeAnalysisResults.colors.secondaryHex?.[index]
                                           ),
                                         },
                                       ]}
                                     />
                                     <Text
-                                      style={styles.modalSecondaryColorName}
+                                      style={[styles.modalSecondaryColorName, { color: theme.text.secondary }]}
                                     >
                                       {color}
                                     </Text>
@@ -1235,12 +1234,12 @@ const InsightsScreen = ({ route, navigation }) => {
                 {/* Color Harmony Improvement Tips */}
                 {(safeAnalysisResults.suggestions && safeAnalysisResults.suggestions.length > 0) ? (
                   <View style={styles.modalHarmonyTips}>
-                    <Text style={styles.modalInfoLabel}>Style Recommendations</Text>
+                    <Text style={[styles.modalInfoLabel, { color: theme.text.primary }]}>Style Recommendations</Text>
                     <View style={styles.modalTipsList}>
                       {safeAnalysisResults.suggestions.slice(0, 3).map((suggestion, index) => {
                         const suggestionText = typeof suggestion === 'object' ? suggestion.text || String(suggestion) : suggestion;
                         return (
-                          <Text key={index} style={styles.modalTipItem}>
+                          <Text key={index} style={[styles.modalTipItem, { color: theme.text.primary }]}>
                             • {suggestionText}
                           </Text>
                         );
@@ -1249,15 +1248,15 @@ const InsightsScreen = ({ route, navigation }) => {
                   </View>
                 ) : (
                   <View style={styles.modalHarmonyTips}>
-                    <Text style={styles.modalInfoLabel}>General Color Tips</Text>
+                    <Text style={[styles.modalInfoLabel, { color: theme.text.primary }]}>General Color Tips</Text>
                     <View style={styles.modalTipsList}>
-                      <Text style={styles.modalTipItem}>
+                      <Text style={[styles.modalTipItem, { color: theme.text.primary }]}>
                         • Try adding a complementary accent color through accessories
                       </Text>
-                      <Text style={styles.modalTipItem}>
+                      <Text style={[styles.modalTipItem, { color: theme.text.primary }]}>
                         • Consider varying the saturation levels for more visual depth
                       </Text>
-                      <Text style={styles.modalTipItem}>
+                      <Text style={[styles.modalTipItem, { color: theme.text.primary }]}>
                         • Use the 60-30-10 rule: 60% dominant, 30% secondary, 10% accent
                       </Text>
                     </View>
@@ -1278,10 +1277,10 @@ const InsightsScreen = ({ route, navigation }) => {
                         },
                       ]}
                     />
-                    <Text style={styles.modalColorName}>
+                    <Text style={[styles.modalColorName, { color: theme.text.primary }]}>
                       {selectedData.color.color}
                     </Text>
-                    <Text style={styles.modalColorDescription}>
+                    <Text style={[styles.modalColorDescription, { color: theme.text.secondary }]}>
                       {selectedData.color.description}
                     </Text>
                   </View>
@@ -1290,16 +1289,16 @@ const InsightsScreen = ({ route, navigation }) => {
                 {/* Complete Palette Display */}
                 {selectedData.color.palette && (
                   <View style={styles.modalPaletteSection}>
-                    <Text style={styles.modalSectionTitle}>
+                    <Text style={[styles.modalSectionTitle, { color: theme.text.primary }]}>
                       Complete Color Palette
                     </Text>
                     <View style={styles.modalPaletteDisplay}>
-                      <Text style={styles.modalPaletteType}>
+                      <Text style={[styles.modalPaletteType, { color: theme.text.primary }]}>
                         {selectedData.color.palette}
                       </Text>
                       <View style={styles.modalPaletteGrid}>
                         <View style={styles.modalPrimaryColorSection}>
-                          <Text style={styles.modalPaletteLabel}>Primary</Text>
+                          <Text style={[styles.modalPaletteLabel, { color: theme.text.secondary }]}>Primary</Text>
                           <View
                             style={[
                               styles.modalPaletteColor,
@@ -1311,14 +1310,14 @@ const InsightsScreen = ({ route, navigation }) => {
                               },
                             ]}
                           />
-                          <Text style={styles.modalPaletteColorName}>
+                          <Text style={[styles.modalPaletteColorName, { color: theme.text.primary }]}>
                             {safeAnalysisResults.colors.primary}
                           </Text>
                         </View>
                         {safeAnalysisResults.colors.secondary &&
                           safeAnalysisResults.colors.secondary.length > 0 && (
                             <View style={styles.modalSecondaryColorsSection}>
-                              <Text style={styles.modalPaletteLabel}>
+                              <Text style={[styles.modalPaletteLabel, { color: theme.text.secondary }]}>
                                 Secondary Colors
                               </Text>
                               <View style={styles.modalSecondaryGrid}>
@@ -1334,14 +1333,14 @@ const InsightsScreen = ({ route, navigation }) => {
                                           styles.modalSecondaryColor,
                                           {
                                             backgroundColor: getValidColor(
-                                              color, 
+                                              color,
                                               safeAnalysisResults.colors.secondaryHex?.[index]
                                             ),
                                           },
                                         ]}
                                       />
                                       <Text
-                                        style={styles.modalSecondaryColorName}
+                                        style={[styles.modalSecondaryColorName, { color: theme.text.secondary }]}
                                       >
                                         {color}
                                       </Text>
@@ -1361,7 +1360,7 @@ const InsightsScreen = ({ route, navigation }) => {
             {(selectedData.color?.harmony !== undefined ||
               selectedData.color?.percentage) && (
               <View style={styles.modalDetailSection}>
-                <Text style={styles.modalSectionTitle}>
+                <Text style={[styles.modalSectionTitle, { color: theme.text.primary }]}>
                   Color Harmony Analysis
                 </Text>
                 <View style={styles.modalHarmonyDisplay}>
@@ -1370,10 +1369,10 @@ const InsightsScreen = ({ route, navigation }) => {
                       safeAnalysisResults.colors.harmony_rating * 100,
                     120,
                     12,
-                    COLORS.primary
+                    theme.primary
                   )}
                   <View style={styles.modalHarmonyInfo}>
-                    <Text style={styles.modalHarmonyText}>
+                    <Text style={[styles.modalHarmonyText, { color: theme.text.primary }]}>
                       {safeAnalysisResults.colors.harmony_assessment ||
                         `Your color choices have ${(selectedData.color.percentage ||
                           safeAnalysisResults.colors.harmony_rating * 100) > 80
@@ -1384,7 +1383,7 @@ const InsightsScreen = ({ route, navigation }) => {
                           ? "good"
                           : "moderate"} harmony`}
                     </Text>
-                    <Text style={styles.modalHarmonyDescription}>
+                    <Text style={[styles.modalHarmonyDescription, { color: theme.text.secondary }]}>
                       {selectedData.color.description ||
                         safeAnalysisResults.colors.harmony_assessment ||
                         "Colors work well together to create a cohesive and visually appealing outfit."}
@@ -1394,17 +1393,17 @@ const InsightsScreen = ({ route, navigation }) => {
 
                 {/* Harmony Improvement Tips */}
                 <View style={styles.modalHarmonyTips}>
-                  <Text style={styles.modalInfoLabel}>Improvement Tips</Text>
+                  <Text style={[styles.modalInfoLabel, { color: theme.text.primary }]}>Improvement Tips</Text>
                   <View style={styles.modalTipsList}>
-                    <Text style={styles.modalTipItem}>
+                    <Text style={[styles.modalTipItem, { color: theme.text.primary }]}>
                       • Try adding a complementary accent color through
                       accessories
                     </Text>
-                    <Text style={styles.modalTipItem}>
+                    <Text style={[styles.modalTipItem, { color: theme.text.primary }]}>
                       • Consider varying the saturation levels for more visual
                       depth
                     </Text>
-                    <Text style={styles.modalTipItem}>
+                    <Text style={[styles.modalTipItem, { color: theme.text.primary }]}>
                       • Use the 60-30-10 rule: 60% dominant, 30% secondary, 10%
                       accent
                     </Text>
@@ -1436,7 +1435,7 @@ const InsightsScreen = ({ route, navigation }) => {
             rightComponent={
               <TouchableOpacity
                 style={[styles.modalCloseButton, {
-                  borderWidth: StyleSheet.hairlineWidth,
+                  borderWidth: 1,
                   borderColor: isDarkMode ? 'rgba(255,255,255,0.12)' : 'rgba(0,0,0,0.10)',
                   backgroundColor: theme.surface,
                 }]}
@@ -1453,13 +1452,13 @@ const InsightsScreen = ({ route, navigation }) => {
                 {/* Style Category Display */}
                 {selectedData.style.category && (
                   <View style={styles.modalStyleDisplay}>
-                    <View style={styles.modalStyleIcon}>
-                      <StyleIcon size={48} color={COLORS.primary} />
+                    <View style={[styles.modalStyleIcon, { backgroundColor: `${theme.primary}15` }]}>
+                      <StyleIcon size={48} color={theme.primary} />
                     </View>
-                    <Text style={styles.modalStyleName}>
+                    <Text style={[styles.modalStyleName, { color: theme.text.primary }]}>
                       {(selectedData.style.category || 'Unknown').replace(/_/g, " ")}
                     </Text>
-                    <Text style={styles.modalStyleDescription}>
+                    <Text style={[styles.modalStyleDescription, { color: theme.text.secondary }]}>
                       {selectedData.style.description ||
                         "Your primary style category based on outfit analysis"}
                     </Text>
@@ -1470,14 +1469,14 @@ const InsightsScreen = ({ route, navigation }) => {
                 {selectedData.style.fit && (
                   <View style={styles.modalFitSection}>
                     <View style={styles.modalFitHeader}>
-                      <View style={styles.modalFitIcon}>
-                        <CheckIcon size={24} color={COLORS.white} />
+                      <View style={[styles.modalFitIcon, { backgroundColor: theme.success }]}>
+                        <CheckIcon size={24} color={theme.white} />
                       </View>
-                      <Text style={styles.modalFitTitle}>Fit Assessment</Text>
+                      <Text style={[styles.modalFitTitle, { color: theme.text.primary }]}>Fit Assessment</Text>
                     </View>
 
                     {safeAnalysisResults.fit?.assessment && (
-                      <Text style={styles.modalFitAssessment}>
+                      <Text style={[styles.modalFitAssessment, { color: theme.text.primary }]}>
                         {safeAnalysisResults.fit.assessment}
                       </Text>
                     )}
@@ -1485,15 +1484,15 @@ const InsightsScreen = ({ route, navigation }) => {
                     {safeAnalysisResults.fit?.details &&
                       safeAnalysisResults.fit.details.length > 0 && (
                         <View style={styles.modalFitDetailsList}>
-                          <Text style={styles.modalInfoLabel}>Fit Details</Text>
+                          <Text style={[styles.modalInfoLabel, { color: theme.text.primary }]}>Fit Details</Text>
                           {safeAnalysisResults.fit.details.map(
                             (detail, index) => (
                               <View
                                 key={index}
                                 style={styles.modalFitDetailItem}
                               >
-                                <View style={styles.modalFitDetailDot} />
-                                <Text style={styles.modalFitDetailText}>
+                                <View style={[styles.modalFitDetailDot, { backgroundColor: theme.success }]} />
+                                <Text style={[styles.modalFitDetailText, { color: theme.text.primary }]}>
                                   {detail}
                                 </Text>
                               </View>
@@ -1506,11 +1505,11 @@ const InsightsScreen = ({ route, navigation }) => {
 
                 {/* Style Characteristics */}
                 <View style={styles.modalInfoCards}>
-                  <View style={styles.modalInfoCard}>
-                    <Text style={styles.modalInfoLabel}>
+                  <View style={[styles.modalInfoCard, { backgroundColor: isDarkMode ? 'rgba(255,255,255,0.05)' : 'rgba(255,255,255,0.8)', borderLeftColor: theme.primary }]}>
+                    <Text style={[styles.modalInfoLabel, { color: theme.text.primary }]}>
                       Style Characteristics
                     </Text>
-                    <Text style={styles.modalInfoText}>
+                    <Text style={[styles.modalInfoText, { color: theme.text.secondary }]}>
                       {safeAnalysisResults.style.category ===
                         "Business_Casual" ||
                       safeAnalysisResults.style.category === "Business Casual"
@@ -1528,8 +1527,8 @@ const InsightsScreen = ({ route, navigation }) => {
                   {/* Style Elements */}
                   {safeAnalysisResults.style.elements &&
                     safeAnalysisResults.style.elements.length > 0 && (
-                      <View style={styles.modalInfoCard}>
-                        <Text style={styles.modalInfoLabel}>
+                      <View style={[styles.modalInfoCard, { backgroundColor: isDarkMode ? 'rgba(255,255,255,0.05)' : 'rgba(255,255,255,0.8)', borderLeftColor: theme.primary }]}>
+                        <Text style={[styles.modalInfoLabel, { color: theme.text.primary }]}>
                           Key Style Elements
                         </Text>
                         <View style={styles.modalStyleElementsGrid}>
@@ -1537,9 +1536,9 @@ const InsightsScreen = ({ route, navigation }) => {
                             (element, index) => (
                               <View
                                 key={index}
-                                style={styles.modalStyleElementBadge}
+                                style={[styles.modalStyleElementBadge, { backgroundColor: `${theme.primary}15` }]}
                               >
-                                <Text style={styles.modalStyleElementText}>
+                                <Text style={[styles.modalStyleElementText, { color: theme.primary }]}>
                                   {(element || 'Unknown').replace(/_/g, " ")}
                                 </Text>
                               </View>
@@ -1550,9 +1549,9 @@ const InsightsScreen = ({ route, navigation }) => {
                     )}
 
                   {/* Occasion and Formality */}
-                  <View style={styles.modalInfoCard}>
-                    <Text style={styles.modalInfoLabel}>Best Occasions</Text>
-                    <Text style={styles.modalInfoText}>
+                  <View style={[styles.modalInfoCard, { backgroundColor: isDarkMode ? 'rgba(255,255,255,0.05)' : 'rgba(255,255,255,0.8)', borderLeftColor: theme.primary }]}>
+                    <Text style={[styles.modalInfoLabel, { color: theme.text.primary }]}>Best Occasions</Text>
+                    <Text style={[styles.modalInfoText, { color: theme.text.secondary }]}>
                       {(safeAnalysisResults.style.occasion ||
                         safeAnalysisResults.occasion) &&
                         `Perfect for ${(
@@ -1569,11 +1568,11 @@ const InsightsScreen = ({ route, navigation }) => {
                   </View>
 
                   {/* Style Recommendations */}
-                  <View style={styles.modalInfoCard}>
-                    <Text style={styles.modalInfoLabel}>
+                  <View style={[styles.modalInfoCard, { backgroundColor: isDarkMode ? 'rgba(255,255,255,0.05)' : 'rgba(255,255,255,0.8)', borderLeftColor: theme.primary }]}>
+                    <Text style={[styles.modalInfoLabel, { color: theme.text.primary }]}>
                       Style Enhancement Tips
                     </Text>
-                    <Text style={styles.modalInfoText}>
+                    <Text style={[styles.modalInfoText, { color: theme.text.secondary }]}>
                       {safeAnalysisResults.style.category ===
                         "Business_Casual" ||
                       safeAnalysisResults.style.category === "Business Casual"
@@ -1608,7 +1607,7 @@ const InsightsScreen = ({ route, navigation }) => {
             rightComponent={
               <TouchableOpacity
                 style={[styles.modalCloseButton, {
-                  borderWidth: StyleSheet.hairlineWidth,
+                  borderWidth: 1,
                   borderColor: isDarkMode ? 'rgba(255,255,255,0.12)' : 'rgba(0,0,0,0.10)',
                   backgroundColor: theme.surface,
                 }]}
@@ -1628,11 +1627,11 @@ const InsightsScreen = ({ route, navigation }) => {
                     <Text style={styles.modalOverviewEmoji}>🎯</Text>
                   </View>
                   <View style={styles.modalOverviewContent}>
-                    <Text style={styles.modalOverviewTitle}>
+                    <Text style={[styles.modalOverviewTitle, { color: theme.text.primary }]}>
                       {selectedData.suggestion.all.length} Personalized
                       Recommendations
                     </Text>
-                    <Text style={styles.modalOverviewSubtitle}>
+                    <Text style={[styles.modalOverviewSubtitle, { color: theme.text.secondary }]}>
                       AI-powered styling tips based on your outfit analysis
                     </Text>
                   </View>
@@ -1855,7 +1854,7 @@ const InsightsScreen = ({ route, navigation }) => {
             rightComponent={
               <TouchableOpacity
                 style={[styles.modalCloseButton, {
-                  borderWidth: StyleSheet.hairlineWidth,
+                  borderWidth: 1,
                   borderColor: isDarkMode ? 'rgba(255,255,255,0.12)' : 'rgba(0,0,0,0.10)',
                   backgroundColor: theme.surface,
                 }]}
@@ -2023,6 +2022,7 @@ const styles = StyleSheet.create({
     alignItems: "center",
     height: 150,
     justifyContent: "center",
+    borderRadius: 12,
   },
   statCardHorizontal: {
     flexDirection: "row",
@@ -2039,15 +2039,15 @@ const styles = StyleSheet.create({
   },
   statValue: {
     fontSize: 13,
-    fontWeight: "200",
-    letterSpacing: 1,
+    fontWeight: "600",
+    letterSpacing: 0,
     marginBottom: 4,
     textAlign: "center",
   },
   statLabel: {
-    fontSize: 8,
-    fontWeight: "700",
-    letterSpacing: 1.5,
+    fontSize: 12,
+    fontWeight: "600",
+    letterSpacing: 0.3,
     textAlign: "center",
   },
   statCardLeft: {
@@ -2078,19 +2078,20 @@ const styles = StyleSheet.create({
     marginRight: 12,
   },
   sectionTitle: {
-    fontSize: 9,
-    fontWeight: "800",
-    letterSpacing: 2.5,
+    fontSize: 12,
+    fontWeight: "700",
+    letterSpacing: 0.3,
   },
   subsectionTitle: {
     fontSize: 14,
-    fontWeight: "300",
-    letterSpacing: 1,
+    fontWeight: "500",
+    letterSpacing: 0,
     marginBottom: 12,
   },
 
   // Fit Assessment Styles
   fitAssessmentCard: {
+    borderRadius: 12,
     padding: 20,
     marginBottom: 16,
   },
@@ -2107,8 +2108,8 @@ const styles = StyleSheet.create({
   },
   fitScoreText: {
     fontSize: 20,
-    fontWeight: "200",
-    letterSpacing: 1,
+    fontWeight: "600",
+    letterSpacing: 0,
   },
   fitAssessmentText: {
     flex: 1,
@@ -2145,20 +2146,21 @@ const styles = StyleSheet.create({
     marginBottom: 16,
   },
   styleMainCard: {
+    borderRadius: 12,
     padding: 20,
     marginBottom: 2,
     alignItems: "center",
   },
   styleMainTitle: {
-    fontSize: 9,
-    fontWeight: "800",
-    letterSpacing: 2,
+    fontSize: 12,
+    fontWeight: "700",
+    letterSpacing: 0.3,
     marginBottom: 8,
   },
   styleMainValue: {
     fontSize: 22,
-    fontWeight: "200",
-    letterSpacing: 2,
+    fontWeight: "600",
+    letterSpacing: 0,
     textAlign: "center",
   },
   styleAttributesContainer: {
@@ -2168,24 +2170,26 @@ const styles = StyleSheet.create({
   },
   styleAttributeCard: {
     flex: 1,
+    borderRadius: 12,
     padding: 16,
     alignItems: "center",
   },
   attributeLabel: {
-    fontSize: 8,
+    fontSize: 12,
     fontWeight: "700",
-    letterSpacing: 1.5,
+    letterSpacing: 0.3,
     marginBottom: 8,
   },
   attributeValue: {
     fontSize: 14,
-    fontWeight: "300",
-    letterSpacing: 1,
+    fontWeight: "500",
+    letterSpacing: 0,
     textAlign: "center",
   },
 
   // New Style Assessment Card
   styleAssessmentCard: {
+    borderRadius: 12,
     padding: 20,
     marginBottom: 2,
   },
@@ -2205,8 +2209,8 @@ const styles = StyleSheet.create({
   },
   styleAssessmentText: {
     fontSize: 16,
-    fontWeight: "300",
-    letterSpacing: 1,
+    fontWeight: "500",
+    letterSpacing: 0,
     lineHeight: 24,
   },
   styleAssessmentSubtext: {
@@ -2223,6 +2227,7 @@ const styles = StyleSheet.create({
   },
   styleDetailCard: {
     width: "48%",
+    borderRadius: 8,
     padding: 16,
     marginBottom: 2,
     flexDirection: "row",
@@ -2239,15 +2244,15 @@ const styles = StyleSheet.create({
     flex: 1,
   },
   styleDetailLabel: {
-    fontSize: 8,
+    fontSize: 12,
     fontWeight: "700",
-    letterSpacing: 1.5,
+    letterSpacing: 0.3,
     marginBottom: 4,
   },
   styleDetailValue: {
     fontSize: 13,
-    fontWeight: "300",
-    letterSpacing: 0.5,
+    fontWeight: "500",
+    letterSpacing: 0,
   },
   elementsSection: {
     marginTop: 16,
@@ -2260,16 +2265,18 @@ const styles = StyleSheet.create({
   elementTag: {
     paddingVertical: 7,
     paddingHorizontal: 14,
-    borderWidth: StyleSheet.hairlineWidth,
+    borderRadius: 20,
+    borderWidth: 1,
   },
   elementText: {
-    fontSize: 8,
-    fontWeight: "700",
-    letterSpacing: 1.5,
+    fontSize: 12,
+    fontWeight: "600",
+    letterSpacing: 0.3,
   },
 
   // Color Analysis Styles
   harmonyHighlight: {
+    borderRadius: 12,
     padding: 16,
     marginBottom: 20,
   },
@@ -2302,8 +2309,8 @@ const styles = StyleSheet.create({
   },
   harmonyScoreTitle: {
     fontSize: 14,
-    fontWeight: "300",
-    letterSpacing: 1,
+    fontWeight: "500",
+    letterSpacing: 0,
     marginBottom: 6,
   },
   harmonyScoreDescription: {
@@ -2340,14 +2347,14 @@ const styles = StyleSheet.create({
   },
   enhancedProgressPercentage: {
     fontSize: 24,
-    fontWeight: "200",
-    letterSpacing: 1,
+    fontWeight: "700",
+    letterSpacing: 0,
     marginBottom: 2,
   },
   enhancedProgressLabel: {
-    fontSize: 8,
-    fontWeight: "700",
-    letterSpacing: 1.5,
+    fontSize: 12,
+    fontWeight: "600",
+    letterSpacing: 0.3,
   },
   progressGlow: {
     position: "absolute",
@@ -2406,7 +2413,8 @@ const styles = StyleSheet.create({
     minWidth: 70,
   },
   primaryEnhancedChip: {
-    borderWidth: StyleSheet.hairlineWidth,
+    borderRadius: 12,
+    borderWidth: 1,
     padding: 12,
     minWidth: 90,
   },
@@ -2445,28 +2453,27 @@ const styles = StyleSheet.create({
     borderColor: "rgba(0, 0, 0, 0.1)",
   },
   enhancedColorChipLabel: {
-    fontSize: 9,
-    fontWeight: "700",
-    letterSpacing: 1,
+    fontSize: 12,
+    fontWeight: "600",
+    letterSpacing: 0.3,
     textAlign: "center",
   },
   primaryEnhancedLabel: {
-    fontSize: 10,
+    fontSize: 12,
     fontWeight: "700",
-    letterSpacing: 1,
+    letterSpacing: 0.3,
     marginBottom: 2,
   },
   primaryEnhancedSubtext: {
-    fontSize: 8,
-    fontWeight: "700",
-    letterSpacing: 1.5,
+    fontSize: 12,
+    fontWeight: "600",
+    letterSpacing: 0.3,
   },
 
   // Enhanced Suggestions Styles
   quickTipsBanner: {
     flexDirection: "row",
     alignItems: "center",
-    backgroundColor: "rgba(67, 160, 71, 0.08)",
     borderRadius: 16,
     padding: 16,
     marginBottom: 20,
@@ -2519,6 +2526,7 @@ const styles = StyleSheet.create({
 
   // Enhanced Suggestion Card
   enhancedSuggestionCard: {
+    borderRadius: 12,
     overflow: "hidden",
     position: "relative",
   },
@@ -2559,20 +2567,21 @@ const styles = StyleSheet.create({
     fontSize: 18,
   },
   suggestionCategoryLabel: {
-    fontSize: 9,
-    fontWeight: "800",
-    letterSpacing: 2,
+    fontSize: 12,
+    fontWeight: "700",
+    letterSpacing: 0.3,
     flex: 1,
   },
   suggestionDifficultyBadge: {
     paddingHorizontal: 8,
     paddingVertical: 4,
-    borderWidth: StyleSheet.hairlineWidth,
+    borderRadius: 20,
+    borderWidth: 1,
   },
   suggestionDifficultyText: {
-    fontSize: 8,
-    fontWeight: "700",
-    letterSpacing: 1.5,
+    fontSize: 12,
+    fontWeight: "600",
+    letterSpacing: 0.3,
   },
 
   // Main Content
@@ -2591,9 +2600,9 @@ const styles = StyleSheet.create({
     alignSelf: "flex-start",
   },
   readMoreText: {
-    fontSize: 9,
-    fontWeight: "800",
-    letterSpacing: 2,
+    fontSize: 12,
+    fontWeight: "700",
+    letterSpacing: 0.3,
     marginRight: 4,
   },
 
@@ -2634,18 +2643,19 @@ const styles = StyleSheet.create({
   tryItButton: {
     paddingHorizontal: 16,
     paddingVertical: 8,
+    borderRadius: 20,
     borderWidth: 1,
   },
   tryItButtonText: {
-    fontSize: 9,
-    fontWeight: "800",
-    letterSpacing: 2,
+    fontSize: 12,
+    fontWeight: "700",
+    letterSpacing: 0.3,
   },
 
   // See All Suggestions Card
   seeAllSuggestionsCard: {
     padding: 20,
-    borderWidth: StyleSheet.hairlineWidth,
+    borderWidth: 1,
   },
   seeAllSuggestionsContent: {
     flexDirection: "row",
@@ -2933,14 +2943,12 @@ const styles = StyleSheet.create({
   },
   chatButton: {
     flex: 1,
-    backgroundColor: "#6366F1",
     paddingVertical: 16,
     borderRadius: 16,
     alignItems: "center",
     marginHorizontal: 4,
     flexDirection: "row",
     justifyContent: "center",
-    shadowColor: "#6366F1",
     shadowOffset: { width: 0, height: 4 },
     shadowOpacity: 0.3,
     shadowRadius: 8,

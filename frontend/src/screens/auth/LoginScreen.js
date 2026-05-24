@@ -204,7 +204,7 @@ const LoginScreen = ({ navigation }) => {
 
           {error && (
             <View
-              style={[styles.errorContainer, { borderColor: '#FF3B30', backgroundColor: 'rgba(255,59,48,0.08)' }]}
+              style={[styles.errorContainer, { borderColor: theme.error, backgroundColor: isDarkMode ? 'rgba(229,90,106,0.12)' : 'rgba(255,59,48,0.06)' }]}
               accessibilityRole={ACCESSIBILITY_ROLES.ALERT}
               accessibilityLabel={ACCESSIBILITY_LABELS.ERROR_MESSAGE}
               accessibilityLiveRegion="polite"

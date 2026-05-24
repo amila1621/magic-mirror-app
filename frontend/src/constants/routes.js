@@ -37,6 +37,8 @@ export const SCREENS = {
     HISTORY: 'History',
     
     // Outfit and style screens
+    VIRTUAL_TRYON: 'VirtualTryOn',
+    CAMERA_SEARCH: 'CameraSearch',
     OUTFIT_DETAILS: 'OutfitDetails',
     STYLE_INSPIRATION: 'StyleInspiration',
     COLOR_TRENDS: 'ColorTrends',

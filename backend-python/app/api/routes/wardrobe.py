@@ -13,6 +13,7 @@ from app.core.limiter import limiter
 from app.api.dependencies.auth import get_current_user
 from app.models.user import User
 from app.models.wardrobe_item import WardrobeItem
+from app.models.outfit import Outfit
 from app.schemas.wardrobe import (
     WardrobeItemResponse,
     WardrobeItemUpdate,
@@ -58,17 +59,33 @@ async def get_wardrobe_items(
     if season:
         stmt = stmt.where(WardrobeItem.season.ilike(f"%{season}%"))
     
-    # Count total items
-    count_result = await db.execute(stmt)
-    total = len(count_result.scalars().all())
-    
-    # Apply pagination and ordering
-    offset = (page - 1) * per_page
-    stmt = stmt.order_by(desc(WardrobeItem.created_at)).offset(offset).limit(per_page)
-    
+    # Fetch ALL matching items ordered by creation date (most recent first).
+    # We must do this in one query — executing the same statement twice exhausts
+    # the async cursor and the second call returns an empty result set.
+    stmt = stmt.order_by(desc(WardrobeItem.created_at))
     result = await db.execute(stmt)
-    items = result.scalars().all()
-    
+    items = list(result.scalars().all())
+
+    # Deduplicate: same physical garment = same category + base type (last word) +
+    # base color (first word).  Keep the record with the highest wear_count.
+    seen: dict = {}
+    for item in items:
+        base_t = (item.item_type or '').lower().split()
+        base_t = base_t[-1] if base_t else 'unknown'
+        base_c = (item.primary_color or '').lower().split()
+        base_c = base_c[0] if base_c else 'unknown'
+        key = (item.item_category or '', base_t, base_c)
+        if key not in seen or (item.wear_count or 0) > (seen[key].wear_count or 0):
+            seen[key] = item
+    items = list(seen.values())
+
+    # Post-dedup count is the authoritative total
+    total = len(items)
+
+    # Manual pagination over the deduplicated list
+    offset = (page - 1) * per_page
+    items = items[offset: offset + per_page]
+
     return WardrobeItemListResponse(
         items=[WardrobeItemResponse.model_validate(item) for item in items],
         total=total,
@@ -548,6 +565,8 @@ async def get_wardrobe_mission(
     db: AsyncSession = Depends(get_db),
 ):
     """Returns the current wardrobe health mission for the user."""
+    week_start = datetime.now(timezone.utc) - timedelta(days=7)
+
     total_result = await db.execute(
         select(func.count(WardrobeItem.id)).where(
             WardrobeItem.user_id == current_user.id,
@@ -566,14 +585,32 @@ async def get_wardrobe_mission(
     wear_counts = [getattr(i, 'wear_count', 0) or 0 for i in items]
     avg_wear = round(sum(wear_counts) / len(wear_counts), 1) if wear_counts else 0
 
+    # Count outfit analyses this week (used for add_items + rotate_wardrobe progress)
+    outfits_this_week_result = await db.execute(
+        select(func.count(Outfit.id)).where(
+            Outfit.user_id == current_user.id,
+            Outfit.created_at >= week_start,
+        )
+    )
+    outfits_this_week = outfits_this_week_result.scalar() or 0
+
+    # Count items worn this week (used for wear_forgotten progress)
+    worn_this_week_result = await db.execute(
+        select(func.count(WardrobeItem.id)).where(
+            WardrobeItem.user_id == current_user.id,
+            WardrobeItem.last_worn_date >= week_start,
+        )
+    )
+    worn_this_week = worn_this_week_result.scalar() or 0
+
     if len(never_worn) >= 5:
         target = min(3, len(never_worn))
         mission = {
             "type": "wear_forgotten",
             "title": "Rediscover Your Wardrobe",
-            "description": f"You have {len(never_worn)} items you've never worn. Wear {target} of them this week.",
+            "description": f"{len(never_worn)} items never worn — wear {target} of them this week.",
             "target": target,
-            "progress": 0,
+            "progress": min(worn_this_week, target),
             "reward_message": "Wardrobe Health +10 for rediscovering forgotten items!",
             "emoji": "🎯"
         }
@@ -581,9 +618,9 @@ async def get_wardrobe_mission(
         mission = {
             "type": "add_items",
             "title": "Build Your Wardrobe",
-            "description": "Analyse 3 more outfits this week to grow your wardrobe data.",
+            "description": "Analyse 3 outfits this week to grow your wardrobe data.",
             "target": 3,
-            "progress": 0,
+            "progress": min(outfits_this_week, 3),
             "reward_message": "More data means better style insights!",
             "emoji": "📸"
         }
@@ -591,9 +628,9 @@ async def get_wardrobe_mission(
         mission = {
             "type": "rotate_wardrobe",
             "title": "Mix It Up",
-            "description": "Your wardrobe isn't being fully used. Try a different outfit combination each day this week.",
+            "description": "Try a different outfit combination each day this week.",
             "target": 5,
-            "progress": 0,
+            "progress": min(outfits_this_week, 5),
             "reward_message": "A varied wardrobe is a healthy wardrobe!",
             "emoji": "🔄"
         }
@@ -601,9 +638,9 @@ async def get_wardrobe_mission(
         mission = {
             "type": "maintain_streak",
             "title": "Stay Consistent",
-            "description": "Keep your style streak going — analyse your outfit every day this week.",
+            "description": "Analyse your outfit every day this week.",
             "target": 7,
-            "progress": current_user.current_streak,
+            "progress": min(current_user.current_streak, 7),
             "reward_message": "Consistency is the foundation of great style!",
             "emoji": "🔥"
         }

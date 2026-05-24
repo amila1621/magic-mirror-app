@@ -84,9 +84,9 @@ const styles = StyleSheet.create({
     marginBottom: 16,
   },
   label: {
-    fontSize: 9,
-    fontWeight: '800',
-    letterSpacing: 2,
+    fontSize: 13,
+    fontWeight: '600',
+    letterSpacing: 0.3,
     marginBottom: 6,
   },
   input: {
@@ -94,11 +94,11 @@ const styles = StyleSheet.create({
     paddingVertical: 14,
     fontSize: 14,
     minHeight: 48,
+    borderRadius: 8,
   },
   errorText: {
-    fontSize: 10,
+    fontSize: 12,
     color: '#FF3B30',
-    letterSpacing: 0.5,
     marginTop: 4,
   },
 });

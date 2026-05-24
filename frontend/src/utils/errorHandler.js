@@ -6,6 +6,8 @@
 import { Alert } from 'react-native';
 import errorLogger from './errorLogger';
 import Logger from '../utils/logger';
+import { SCREENS } from '../constants/routes';
+import { ERROR_MESSAGES } from '../constants/errorMessages';
 
 class ErrorHandler {
   /**
@@ -100,7 +102,7 @@ class ErrorHandler {
               // Import auth store dynamically to avoid circular imports
               import('../store/zustand/authStore').then(({ default: useAuthStore }) => {
                 useAuthStore.getState().logout();
-                navigation.navigate('Login');
+                navigation.navigate(SCREENS.LOGIN);
               });
             }
           }
@@ -130,7 +132,7 @@ class ErrorHandler {
             text: 'Upgrade', 
             onPress: () => {
               if (navigation) {
-                navigation.navigate('Subscription');
+                navigation.navigate(SCREENS.SUBSCRIPTION);
               }
             }
           }
@@ -210,7 +212,7 @@ class ErrorHandler {
   static handleServerError(message, retryCallback) {
     Alert.alert(
       'Server Error',
-      'Something went wrong on our end. Please try again in a moment.',
+      ERROR_MESSAGES.SERVER,
       [
         { text: 'Cancel', style: 'cancel' },
         { 

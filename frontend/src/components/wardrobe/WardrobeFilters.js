@@ -8,13 +8,14 @@ import {
   Modal,
   TouchableWithoutFeedback,
 } from 'react-native';
-import { COLORS } from '../../constants/colors';
 import { CloseIcon } from '../../utils/MaterialIcons';
+import { useTheme } from '../../utils/ThemeContext';
 
 const FORMALITY_OPTIONS = ['casual', 'smart casual', 'business', 'formal'];
 const SEASON_OPTIONS = ['spring', 'summer', 'autumn', 'winter'];
 
 const WardrobeFilters = ({ filters, onFiltersChange, onClose, stats }) => {
+  const { theme } = useTheme();
   const [localFilters, setLocalFilters] = useState(filters);
 
   // Derive categories and colors from actual wardrobe stats
@@ -51,17 +52,25 @@ const WardrobeFilters = ({ filters, onFiltersChange, onClose, stats }) => {
 
   const renderSection = (title, filterType, options) => (
     <View style={styles.section}>
-      <Text style={styles.sectionTitle}>{title}</Text>
+      <Text style={[styles.sectionTitle, { color: theme.text.secondary }]}>{title}</Text>
       <View style={styles.pills}>
         {options.map(opt => {
           const active = localFilters[filterType] === opt;
           return (
             <TouchableOpacity
               key={opt}
-              style={[styles.pill, active && styles.pillActive]}
+              style={[
+                styles.pill,
+                { backgroundColor: theme.background, borderColor: theme.border },
+                active && { backgroundColor: theme.primary, borderColor: theme.primary },
+              ]}
               onPress={() => toggleFilter(filterType, opt)}
             >
-              <Text style={[styles.pillText, active && styles.pillTextActive]}>
+              <Text style={[
+                styles.pillText,
+                { color: theme.text.secondary },
+                active && { color: theme.text.inverse, fontWeight: '600' },
+              ]}>
                 {opt.charAt(0).toUpperCase() + opt.slice(1)}
               </Text>
             </TouchableOpacity>
@@ -82,15 +91,15 @@ const WardrobeFilters = ({ filters, onFiltersChange, onClose, stats }) => {
         <View style={styles.backdrop} />
       </TouchableWithoutFeedback>
 
-      <View style={styles.sheet}>
+      <View style={[styles.sheet, { backgroundColor: theme.surface, borderTopColor: theme.border }]}>
         {/* Handle bar */}
-        <View style={styles.handle} />
+        <View style={[styles.handle, { backgroundColor: theme.border }]} />
 
         {/* Header */}
-        <View style={styles.header}>
-          <Text style={styles.headerTitle}>Filter Wardrobe</Text>
+        <View style={[styles.header, { borderBottomColor: theme.border }]}>
+          <Text style={[styles.headerTitle, { color: theme.text.primary }]}>Filter Wardrobe</Text>
           <TouchableOpacity onPress={onClose} style={styles.closeBtn}>
-            <CloseIcon size={22} color={COLORS.text.secondary} />
+            <CloseIcon size={22} color={theme.text.secondary} />
           </TouchableOpacity>
         </View>
 
@@ -102,11 +111,11 @@ const WardrobeFilters = ({ filters, onFiltersChange, onClose, stats }) => {
         </ScrollView>
 
         {/* Footer */}
-        <View style={styles.footer}>
-          <TouchableOpacity style={styles.clearBtn2} onPress={clearAllFilters}>
-            <Text style={styles.clearBtnText}>Clear All</Text>
+        <View style={[styles.footer, { borderTopColor: theme.border }]}>
+          <TouchableOpacity style={[styles.clearBtn2, { borderColor: theme.border }]} onPress={clearAllFilters}>
+            <Text style={[styles.clearBtnText, { color: theme.text.secondary }]}>Clear All</Text>
           </TouchableOpacity>
-          <TouchableOpacity style={styles.applyBtn} onPress={applyFilters}>
+          <TouchableOpacity style={[styles.applyBtn, { backgroundColor: theme.primary }]} onPress={applyFilters}>
             <Text style={styles.applyBtnText}>
               Apply{activeCount > 0 ? ` (${activeCount})` : ''}
             </Text>
@@ -125,16 +134,13 @@ const styles = StyleSheet.create({
     backgroundColor: 'rgba(0,0,0,0.35)',
   },
   sheet: {
-    backgroundColor: '#FFFFFF',
     maxHeight: '75%',
     paddingBottom: 24,
-    borderTopWidth: StyleSheet.hairlineWidth,
-    borderTopColor: '#E0E0E0',
+    borderTopWidth: 1,
   },
   handle: {
     width: 32,
     height: 2,
-    backgroundColor: '#E0E0E0',
     alignSelf: 'center',
     marginTop: 10,
     marginBottom: 4,
@@ -145,15 +151,13 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     paddingHorizontal: 20,
     paddingVertical: 14,
-    borderBottomWidth: StyleSheet.hairlineWidth,
-    borderBottomColor: '#F0F0F0',
+    borderBottomWidth: 1,
   },
   headerTitle: {
-    fontSize: 9,
-    fontWeight: '800',
-    letterSpacing: 2.5,
+    fontSize: 11,
+    fontWeight: '600',
+    letterSpacing: 0.3,
     textTransform: 'uppercase',
-    color: COLORS.text?.primary || '#333333',
   },
   closeBtn: {
     padding: 4,
@@ -167,11 +171,10 @@ const styles = StyleSheet.create({
     marginBottom: 4,
   },
   sectionTitle: {
-    fontSize: 9,
-    fontWeight: '800',
-    color: COLORS.text?.secondary || '#757575',
+    fontSize: 11,
+    fontWeight: '600',
     textTransform: 'uppercase',
-    letterSpacing: 2,
+    letterSpacing: 0.3,
     marginBottom: 10,
   },
   pills: {
@@ -182,55 +185,43 @@ const styles = StyleSheet.create({
   pill: {
     paddingHorizontal: 14,
     paddingVertical: 7,
-    borderWidth: StyleSheet.hairlineWidth,
-    borderColor: '#E0E0E0',
-    backgroundColor: '#FAFAFA',
-  },
-  pillActive: {
-    backgroundColor: COLORS.primary,
-    borderColor: COLORS.primary,
+    borderWidth: 1,
+    borderRadius: 8,
   },
   pillText: {
     fontSize: 13,
-    color: COLORS.text?.secondary || '#757575',
     fontWeight: '500',
-  },
-  pillTextActive: {
-    color: '#FFFFFF',
-    fontWeight: '600',
   },
   footer: {
     flexDirection: 'row',
     gap: 12,
     paddingHorizontal: 20,
     paddingTop: 16,
-    borderTopWidth: StyleSheet.hairlineWidth,
-    borderTopColor: '#F0F0F0',
+    borderTopWidth: 1,
   },
   clearBtn2: {
     flex: 1,
     paddingVertical: 13,
     alignItems: 'center',
-    borderWidth: StyleSheet.hairlineWidth,
-    borderColor: '#E0E0E0',
+    borderWidth: 1,
+    borderRadius: 8,
   },
   clearBtnText: {
-    fontSize: 9,
-    fontWeight: '800',
-    letterSpacing: 2,
+    fontSize: 11,
+    fontWeight: '600',
+    letterSpacing: 0.3,
     textTransform: 'uppercase',
-    color: COLORS.text?.secondary || '#757575',
   },
   applyBtn: {
     flex: 2,
-    backgroundColor: COLORS.primary,
     paddingVertical: 13,
     alignItems: 'center',
+    borderRadius: 8,
   },
   applyBtnText: {
-    fontSize: 9,
-    fontWeight: '800',
-    letterSpacing: 2,
+    fontSize: 11,
+    fontWeight: '600',
+    letterSpacing: 0.3,
     textTransform: 'uppercase',
     color: '#FFFFFF',
   },

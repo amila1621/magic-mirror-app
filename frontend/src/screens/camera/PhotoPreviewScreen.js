@@ -97,7 +97,7 @@ const PhotoPreviewScreen = ({ route, navigation }) => {
 
   useEffect(() => {
     refreshQuotas();
-  }, []);
+  }, [subscriptionTier]);
 
   const handleRetakePhoto = () => {
     navigation.dispatch(
@@ -380,6 +380,7 @@ const styles = StyleSheet.create({
   pill: {
     paddingVertical: 8,
     paddingHorizontal: 16,
+    borderRadius: 20,
     borderWidth: StyleSheet.hairlineWidth,
   },
   pillActive: {
@@ -396,6 +397,7 @@ const styles = StyleSheet.create({
   // ── Tier 1: Primary CTA ───────────────────────────────────
   primaryBtn: {
     height: 58,
+    borderRadius: 12,
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'center',
@@ -414,6 +416,7 @@ const styles = StyleSheet.create({
   quota: {
     paddingHorizontal: 10,
     paddingVertical: 4,
+    borderRadius: 6,
     borderWidth: StyleSheet.hairlineWidth,
     borderColor: 'rgba(255,255,255,0.35)',
   },
@@ -426,6 +429,7 @@ const styles = StyleSheet.create({
   // ── Tier 2: Mauve pale ────────────────────────────────────
   ghostBtn: {
     height: 50,
+    borderRadius: 12,
     borderWidth: 1,
     backgroundColor: 'transparent',
     flexDirection: 'row',
