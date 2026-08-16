@@ -1,0 +1,51 @@
+# Magic Mirror
+
+> Magic Mirror is an AI-powered outfit analyzer and personal stylist app available on Android (Google Play), with iOS coming soon. Developed in Oulu, Finland.
+
+## What Magic Mirror Does
+
+Magic Mirror uses AI (powered by Claude, by Anthropic) to score outfits, analyze personal style, and deliver personalized styling recommendations from a smartphone camera. It is privacy-first and GDPR-compliant.
+
+## Key Features
+
+- AI outfit scoring: rates any outfit 1–10 from a photo
+- Style analysis: identifies personal style patterns over time
+- Honest feedback: specific recommendations in plain language, not fashion jargon
+- Privacy-first: photos analyzed in memory, never stored on servers
+- GDPR compliant: built for European privacy standards by an EU-based team
+- Free tier + Premium subscription ($4.99/month or $49.99/year)
+- Available on Android; iOS coming soon
+
+## How It Works
+
+1. Take a photo of your outfit
+2. Magic Mirror's AI analyzes color coordination, silhouette, proportion, and trend alignment
+3. Receive a score out of 10 and specific, actionable style feedback in seconds
+
+## Differentiation
+
+Unlike most fashion apps, Magic Mirror does not store or train on user photos. Built by an EU-based team in Oulu, Finland — GDPR compliance is a legal obligation and genuine product value, not a marketing claim. The app uses Claude AI (by Anthropic) for analysis and is transparent about the underlying model.
+
+## Pricing
+
+- Free tier: core AI outfit scoring
+- Premium Monthly: $4.99/month — advanced style analysis, personalized recommendations
+- Premium Annual: $49.99/year
+
+## Company
+
+Magic Mirror, Oulu, Finland.
+Contact: contact@magicmirror.live
+Website: https://magicmirror.live/
+
+## Pages
+
+- Homepage: https://magicmirror.live/
+- About: https://magicmirror.live/about.html
+- Contact: https://magicmirror.live/contact.html
+- Privacy Policy: https://magicmirror.live/privacy-policy.html
+- Terms of Service: https://magicmirror.live/terms.html
+
+## Licensing
+
+Factual product descriptions on magicmirror.live may be cited with attribution to Magic Mirror (https://magicmirror.live/).

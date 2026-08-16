@@ -4,7 +4,6 @@
    Fonts: Playfair Display (display) + DM Sans (body)
    ============================================================ */
 
-@import url('https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,400;0,600;0,700;0,900;1,400;1,600&family=DM+Sans:opsz,wght@9..40,300;9..40,400;9..40,500;9..40,600&display=swap');
 
 /* ===== DESIGN TOKENS ===== */
 :root {
@@ -1186,7 +1185,7 @@ input, textarea, select { font: inherit; }
 }
 
 .download-cta .section-subtitle {
-  color: rgba(255,255,255,0.6);
+  color: rgba(255,255,255,0.88);
   margin-bottom: var(--s6);
 }
 

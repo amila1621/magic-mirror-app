@@ -1,0 +1,221 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>About Us — Magic Mirror</title>
+  <meta name="description" content="Magic Mirror was built by a developer in Oulu, Finland who had no fashion sense and needed honest outfit feedback. The concept: Snow White's mirror, but for your wardrobe.">
+  <meta name="robots" content="index, follow">
+  <meta name="theme-color" content="#0C0910">
+  <link rel="canonical" href="https://magicmirror.live/about.html">
+
+  <meta property="og:type" content="website">
+  <meta property="og:url" content="https://magicmirror.live/about.html">
+  <meta property="og:title" content="About Us — Magic Mirror">
+  <meta property="og:description" content="Built by a developer in Oulu, Finland who had no fashion sense. Inspired by Snow White's mirror — honest outfit feedback, powered by AI.">
+  <meta property="og:image" content="https://magicmirror.live/assets/frame-3.jpg">
+
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="About Us — Magic Mirror">
+  <meta name="twitter:description" content="Built by a developer in Oulu, Finland who had no fashion sense. Inspired by Snow White's mirror — honest outfit feedback, powered by AI.">
+  <meta name="twitter:image" content="https://magicmirror.live/assets/frame-3.jpg">
+
+  <link rel="icon" type="image/png" href="assets/favicon.png">
+  <link rel="apple-touch-icon" href="assets/icon.png">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,400;0,600;0,700;0,900;1,400;1,600&family=DM+Sans:opsz,wght@9..40,300;9..40,400;9..40,500;9..40,600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="styles.css?v=2">
+
+  <style>
+    /* ═══════════════════════════════════════════════════════
+       MAGIC MIRROR — Dark Editorial Oracle Theme
+    ═══════════════════════════════════════════════════════ */
+    :root {
+      --ink:       #0C0910;
+      --ink-2:     #17112A;
+      --ink-3:     #211838;
+      --mauve:     #B87EA8;
+      --mauve-dim: rgba(184,126,168,0.13);
+      --burg:      #7B2D42;
+      --white-w:   #FAF7F3;
+      --muted-w:   rgba(250,247,243,0.44);
+      --bd:        rgba(255,255,255,0.07);
+    }
+
+    body { background: #EDD5E6; color: var(--ink); }
+
+    .site-nav { background: rgba(12,9,16,0.92); backdrop-filter: blur(20px); -webkit-backdrop-filter: blur(20px); box-shadow: 0 1px 0 rgba(255,255,255,0.07); }
+    .nav-logo-text, .nav-link { color: rgba(250,247,243,0.6); }
+    .nav-link:hover, .nav-link.active { color: var(--mauve); }
+    .nav-link::after, .nav-link.active::after { background: var(--mauve); }
+    .nav-link.active::after { width: 100%; }
+    .nav-cta { background: var(--burg); color: #FAF7F3; border-radius: 8px; padding: 0.625rem 1.25rem; font-size: 0.875rem; font-weight: 600; transition: background 0.2s; }
+    .nav-cta:hover { background: #943350; }
+    .nav-toggle span { background: #FAF7F3; }
+    .nav-drawer { background: var(--ink-2); border-top: 1px solid rgba(255,255,255,0.07); box-shadow: 0 20px 60px rgba(0,0,0,0.5); }
+    .nav-drawer .nav-link { color: rgba(250,247,243,0.6); border-color: rgba(255,255,255,0.07); }
+    .nav-drawer .btn { background: var(--burg); }
+
+    .page-hero { background: var(--ink-2); border-bottom: 1px solid rgba(255,255,255,0.06); }
+    .page-hero::before { inset: auto; opacity: 0; }
+    .page-hero-title { color: #FAF7F3; }
+    .page-hero-sub { color: rgba(250,247,243,0.55); }
+    .badge--white { background: rgba(184,126,168,0.12); color: var(--mauve); border: 1px solid rgba(184,126,168,0.25); }
+
+    .about-section { background: #EDD5E6; padding: 5rem 0; }
+    .about-content { max-width: 720px; margin: 0 auto; padding: 0 1.5rem; }
+    .about-content h2 { font-family: 'Playfair Display', serif; font-size: clamp(1.5rem, 3vw, 2rem); color: var(--ink); margin: 2.5rem 0 1rem; border-left: 3px solid var(--mauve); padding-left: 1rem; }
+    .about-content p { font-family: 'DM Sans', sans-serif; font-size: 1rem; line-height: 1.75; color: rgba(12,9,16,0.72); margin-bottom: 1.25rem; }
+    .about-content a { color: var(--burg); text-decoration: none; }
+    .about-content a:hover { text-decoration: underline; }
+
+    .coming-soon-card { background: #F3E4EF; border: 1px solid rgba(123,45,66,0.1); border-radius: 16px; padding: 3rem 2rem; text-align: center; margin: 3rem 0; }
+    .coming-soon-card p { color: rgba(12,9,16,0.55); font-size: 1rem; margin: 0; }
+
+    .site-footer { background: #07050D; border-top: 1px solid rgba(255,255,255,0.06); }
+    .footer-tagline { color: rgba(250,247,243,0.44); }
+    .footer-col-title { color: rgba(250,247,243,0.35); }
+    .footer-links a { color: rgba(250,247,243,0.44); }
+    .footer-links a:hover { color: #FAF7F3; }
+    .footer-bottom { border-top-color: rgba(255,255,255,0.07); }
+    .footer-copy { color: rgba(250,247,243,0.25); }
+    .social-link { color: rgba(250,247,243,0.44); }
+    .social-link:hover { color: var(--mauve); }
+    .nav-logo-text { color: #FAF7F3; }
+  </style>
+</head>
+<body>
+
+  <!-- ===== NAVIGATION ===== -->
+  <nav class="site-nav scrolled" id="site-nav" aria-label="Main navigation">
+    <div class="nav-inner">
+      <a href="/" class="nav-logo" aria-label="Magic Mirror home">
+        <img src="assets/icon.png" alt="Magic Mirror" width="32" height="32">
+        <span class="nav-logo-text">Magic Mirror</span>
+      </a>
+
+      <ul class="nav-links" role="list">
+        <li><a href="/" class="nav-link">Home</a></li>
+        <li><a href="/#features" class="nav-link">Features</a></li>
+        <li><a href="/#how-it-works" class="nav-link">How It Works</a></li>
+        <li><a href="/#pricing" class="nav-link">Pricing</a></li>
+        <li><a href="contact.html" class="nav-link">Contact</a></li>
+      </ul>
+
+      <a href="/#download" class="btn btn--primary nav-cta" style="padding: 0.625rem 1.25rem; font-size: 0.875rem;">
+        Download Free
+      </a>
+
+      <button class="nav-toggle" id="nav-toggle" aria-label="Toggle navigation menu" aria-expanded="false" aria-controls="nav-drawer">
+        <span></span><span></span><span></span>
+      </button>
+    </div>
+
+    <div class="nav-drawer" id="nav-drawer" role="navigation">
+      <a href="/" class="nav-link">Home</a>
+      <a href="/#features" class="nav-link">Features</a>
+      <a href="/#how-it-works" class="nav-link">How It Works</a>
+      <a href="/#pricing" class="nav-link">Pricing</a>
+      <a href="contact.html" class="nav-link">Contact</a>
+      <a href="/#download" class="btn">Download Free →</a>
+    </div>
+  </nav>
+
+  <!-- ===== PAGE HERO ===== -->
+  <header class="page-hero" aria-labelledby="page-title">
+    <div class="page-hero-content">
+      <span class="badge badge--white" style="margin-bottom: 1.5rem;">
+        <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+        Our Story
+      </span>
+      <h1 class="page-hero-title" id="page-title">About Magic Mirror</h1>
+      <p class="page-hero-sub">Built by a developer with no fashion sense, for everyone else in the same situation.</p>
+    </div>
+  </header>
+
+  <!-- ===== CONTENT ===== -->
+  <section class="about-section" aria-label="About us content">
+    <div class="about-content">
+
+      <h2>I built this for myself</h2>
+      <p>I have no fashion sense. Genuinely, none. I'm a developer — I spend my time solving problems, building things, shipping code. What to wear has never been my strong suit, and for a long time I just accepted that. But I kept wishing there was something that could just tell me, honestly, whether an outfit worked or not.</p>
+      <p>Not a friend being polite. Not a shopping algorithm pushing products. Just a straightforward, honest opinion — the way a knowledgeable friend would give it if they could see what you were wearing.</p>
+
+      <h2>The Snow White idea</h2>
+      <p>The concept came from a fairy tale. In Snow White, the magic mirror is the only character that always tells the truth. It doesn't flatter. It doesn't sugarcoat. It just answers the question directly. I thought: that's exactly what I want when I'm standing in front of my wardrobe not knowing if this outfit works.</p>
+      <p>So I built it. Magic Mirror analyzes your outfit using AI — color coordination, silhouette, fit, proportion — and gives you a score out of 10 plus specific, plain-language feedback. No fashion jargon. No upselling. Just an honest answer to the question: does this work?</p>
+
+      <h2>Who it's for</h2>
+      <p>If you have a natural eye for style, you probably don't need this app. But if you're like me — someone who cares about how they look but struggles to know if they've got it right — Magic Mirror is for you. The goal is simple: help anyone feel genuinely confident about what they're wearing, without needing to hire a personal stylist or ask someone who might just say it looks fine.</p>
+
+      <h2>How I build things</h2>
+      <p>I'm a developer based in Oulu, Finland. I build things that are new, useful, and that solve a real problem. Magic Mirror is privacy-first by principle, not as a marketing claim — your photos are analyzed in memory and never stored on any server. We're GDPR compliant because we're built in the EU and we take that seriously. The AI is powered by Claude (by Anthropic), and I'm transparent about that.</p>
+      <p>If you have questions, feedback, or just want to say hello — <a href="contact.html">reach out</a>. I'd genuinely like to hear from you.</p>
+
+    </div>
+  </section>
+
+  <!-- ===== FOOTER ===== -->
+  <footer class="site-footer" aria-label="Site footer">
+    <div class="container">
+      <div class="footer-grid">
+        <div class="footer-brand">
+          <a href="/" class="nav-logo" aria-label="Magic Mirror home">
+            <img src="assets/icon.png" alt="Magic Mirror" width="32" height="32">
+            <span class="nav-logo-text">Magic Mirror</span>
+          </a>
+          <p class="footer-tagline">Your AI-powered personal stylist. Look and feel your best, every single day.</p>
+          <div class="footer-social" aria-label="Social media links">
+            <span class="social-link" aria-label="Instagram" style="cursor:default">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <rect x="2" y="2" width="20" height="20" rx="5" ry="5"/><path d="M16 11.37A4 4 0 1 1 12.63 8 4 4 0 0 1 16 11.37z"/><line x1="17.5" y1="6.5" x2="17.51" y2="6.5"/>
+              </svg>
+            </span>
+            <span class="social-link" aria-label="TikTok" style="cursor:default">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+                <path d="M19.59 6.69a4.83 4.83 0 0 1-3.77-4.25V2h-3.45v13.67a2.89 2.89 0 0 1-2.88 2.5 2.89 2.89 0 0 1-2.89-2.89 2.89 2.89 0 0 1 2.89-2.89c.28 0 .54.04.79.1V9.01a6.33 6.33 0 0 0-.79-.05 6.34 6.34 0 0 0-6.34 6.34 6.34 6.34 0 0 0 6.34 6.34 6.34 6.34 0 0 0 6.33-6.34v-6.9a8.27 8.27 0 0 0 4.83 1.54V6.5a4.85 4.85 0 0 1-1.06-.19z"/>
+              </svg>
+            </span>
+          </div>
+        </div>
+        <div>
+          <h3 class="footer-col-title">Product</h3>
+          <ul class="footer-links" role="list">
+            <li><a href="/#features">Features</a></li>
+            <li><a href="/#how-it-works">How It Works</a></li>
+            <li><a href="/#pricing">Pricing</a></li>
+            <li><a href="/#download">Download</a></li>
+          </ul>
+        </div>
+        <div>
+          <h3 class="footer-col-title">Company</h3>
+          <ul class="footer-links" role="list">
+            <li><a href="about.html">About Us</a></li>
+            <li><a href="contact.html">Contact</a></li>
+          </ul>
+        </div>
+        <div>
+          <h3 class="footer-col-title">Legal</h3>
+          <ul class="footer-links" role="list">
+            <li><a href="privacy-policy.html">Privacy Policy</a></li>
+            <li><a href="terms.html">Terms &amp; Conditions</a></li>
+          </ul>
+        </div>
+        <div>
+          <h3 class="footer-col-title">Contact</h3>
+          <ul class="footer-links" role="list">
+            <li><a href="mailto:contact@magicmirror.live">contact@magicmirror.live</a></li>
+            <li style="color: rgba(250,247,243,0.25); font-size: 0.875rem;">Oulu, Finland</li>
+          </ul>
+        </div>
+      </div>
+      <div class="footer-bottom">
+        <p class="footer-copy">© 2026 Magic Mirror. All rights reserved.</p>
+      </div>
+    </div>
+  </footer>
+
+  <script src="main.js" defer></script>
+</body>
+</html>

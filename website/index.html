@@ -3,8 +3,8 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Magic Mirror — Your AI Fashion Oracle</title>
-  <meta name="description" content="Mirror, Mirror on the wall — who's the most stylish of them all? The AI magic mirror that scores your outfit, reveals your style truth, and grows with you.">
+  <title>Magic Mirror: AI Outfit Analyzer & Personal Stylist App</title>
+  <meta name="description" content="Get instant AI outfit scores, honest style analysis, and personal fashion advice. Magic Mirror analyzes color, fit &amp; style — privacy-first, GDPR compliant. Free on Android.">
   <meta name="keywords" content="AI fashion app, outfit scoring, style recommendations, magic mirror, lookbook app, fashion AI, outfit analysis">
   <meta name="robots" content="index, follow">
   <meta name="theme-color" content="#0C0910">
@@ -13,19 +13,22 @@
   <!-- Open Graph -->
   <meta property="og:type" content="website">
   <meta property="og:url" content="https://magicmirror.live/">
-  <meta property="og:title" content="Magic Mirror — Your AI Fashion Oracle">
-  <meta property="og:description" content="Mirror, Mirror on the wall — who's the most stylish of them all? The AI mirror that always tells the truth about your style.">
-  <meta property="og:image" content="https://magicmirror.live/assets/og-image.svg">
+  <meta property="og:title" content="Magic Mirror: AI Outfit Analyzer & Personal Stylist App">
+  <meta property="og:description" content="Get instant AI outfit scores, honest style analysis, and personal fashion advice. Privacy-first, GDPR compliant. Free on Android.">
+  <meta property="og:image" content="https://magicmirror.live/assets/frame-3.jpg">
 
   <!-- Twitter Card -->
   <meta name="twitter:card" content="summary_large_image">
-  <meta name="twitter:title" content="Magic Mirror — Your AI Fashion Oracle">
-  <meta name="twitter:description" content="The magic mirror from the classic fairy tale — reimagined for your wardrobe. It always tells the truth.">
-  <meta name="twitter:image" content="https://magicmirror.live/assets/og-image.svg">
+  <meta name="twitter:title" content="Magic Mirror: AI Outfit Analyzer & Personal Stylist App">
+  <meta name="twitter:description" content="Get instant AI outfit scores, honest style analysis, and personal fashion advice. Privacy-first, GDPR compliant. Free on Android.">
+  <meta name="twitter:image" content="https://magicmirror.live/assets/frame-3.jpg">
 
   <!-- Favicon -->
   <link rel="icon" type="image/png" href="assets/favicon.png">
   <link rel="apple-touch-icon" href="assets/icon.png">
+
+  <!-- LCP preload -->
+  <link rel="preload" as="image" href="assets/frame-3.jpg" fetchpriority="high">
 
   <!-- Fonts -->
   <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -329,6 +332,11 @@
       letter-spacing: 0.04em;
       margin-bottom: 0.5rem;
       opacity: 0.9;
+    }
+
+    #faq-title{
+      color: #FFF5F0 !important;
+
     }
 
     /* Main headline */
@@ -1203,8 +1211,8 @@
       pointer-events: none;
     }
     .download-cta .section-title { color: white; }
-    .download-cta .section-subtitle { color: rgba(255,255,255,0.6); }
-    .download-cta .eyebrow { color: rgba(255,255,255,0.55); }
+    .download-cta .section-subtitle { color: rgba(255,255,255,0.88); }
+    .download-cta .eyebrow { color: rgba(255,255,255,0.7); }
 
     .download-badge {
       background: rgba(255,255,255,0.12);
@@ -1227,6 +1235,8 @@
     .download-badge-inner small { display: block; font-size: 0.6875rem; font-weight: 400; opacity: 0.6; }
     .download-badge-inner strong { display: block; font-size: 1rem; font-weight: 700; }
 
+
+    
     /* ════════════════════════════════════════════════════
        FOOTER OVERRIDES
     ════════════════════════════════════════════════════ */
@@ -1247,6 +1257,10 @@
     .section-header .section-title { color: var(--ink-2); }
     .section-header .section-subtitle { color: var(--ink); }
 
+    /* ── FAQ — dark background needs light text ── */
+    #faq .section-header .section-title { color: #FAF7F3; }
+    #faq .section-header .section-subtitle { color: rgba(250,247,243,0.65); }
+
     /* ── MIRROR QUOTE ── */
     .mirror-quote { color: var(--mauve); }
 
@@ -1265,15 +1279,83 @@
     "@context": "https://schema.org",
     "@type": "MobileApplication",
     "name": "Magic Mirror",
-    "description": "AI-powered fashion oracle — outfit scoring, style analysis, and personalised recommendations",
-    "operatingSystem": "iOS, Android",
+    "description": "AI-powered outfit analyzer and personal stylist app. Get an instant score out of 10, detailed style breakdown, and personal fashion advice. Privacy-first, GDPR compliant, powered by Claude AI.",
+    "operatingSystem": "ANDROID",
     "applicationCategory": "LifestyleApplication",
-    "offers": [
-      { "@type": "Offer", "price": "0", "priceCurrency": "USD", "description": "Free tier" },
-      { "@type": "Offer", "price": "4.99", "priceCurrency": "USD", "description": "Premium monthly" }
+    "inLanguage": "en",
+    "url": "https://magicmirror.live/",
+    "downloadUrl": "https://play.google.com/store/apps/details?id=com.fashioninsight.app",
+    "screenshot": [
+      { "@type": "ImageObject", "url": "https://magicmirror.live/assets/frame-3.jpg", "caption": "Magic Mirror outfit analysis screen" },
+      { "@type": "ImageObject", "url": "https://magicmirror.live/assets/frame-4.jpg", "caption": "Magic Mirror style score and recommendations" },
+      { "@type": "ImageObject", "url": "https://magicmirror.live/assets/frame-5.jpg", "caption": "Magic Mirror wardrobe insights" }
     ],
-    "url": "https://magicmirror.live",
-    "contactPoint": { "@type": "ContactPoint", "email": "contact@magicmirror.live", "contactType": "customer support" }
+    "offers": [
+      { "@type": "Offer", "name": "Free", "price": "0", "priceCurrency": "USD", "availability": "https://schema.org/InStock" },
+      { "@type": "Offer", "name": "Premium Monthly", "price": "4.99", "priceCurrency": "USD", "availability": "https://schema.org/InStock" },
+      { "@type": "Offer", "name": "Premium Annual", "price": "49.99", "priceCurrency": "USD", "availability": "https://schema.org/InStock" }
+    ],
+    "publisher": { "@type": "Organization", "name": "Magic Mirror", "url": "https://magicmirror.live/" }
+  }
+  </script>
+
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "Organization",
+    "name": "Magic Mirror",
+    "url": "https://magicmirror.live/",
+    "logo": { "@type": "ImageObject", "url": "https://magicmirror.live/assets/icon.png", "width": 512, "height": 512 },
+    "description": "Creator of Magic Mirror — the AI-powered outfit analyzer app that scores your outfit and gives honest style analysis.",
+    "email": "contact@magicmirror.live",
+    "address": { "@type": "PostalAddress", "addressLocality": "Oulu", "postalCode": "90130", "addressCountry": "FI" },
+    "contactPoint": { "@type": "ContactPoint", "email": "contact@magicmirror.live", "contactType": "customer support", "availableLanguage": "English" },
+    "sameAs": ["https://play.google.com/store/apps/details?id=com.fashioninsight.app"]
+  }
+  </script>
+
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "WebSite",
+    "name": "Magic Mirror",
+    "url": "https://magicmirror.live/",
+    "description": "Magic Mirror — AI Outfit Analyzer & Personal Stylist App. Free on Android.",
+    "inLanguage": "en"
+  }
+  </script>
+
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "FAQPage",
+    "mainEntity": [
+      {
+        "@type": "Question",
+        "name": "Does Magic Mirror store my photos?",
+        "acceptedAnswer": { "@type": "Answer", "text": "No. Magic Mirror does not store your outfit photos. Photos are analyzed by the AI and the result is returned immediately — the image is not retained in any database, shared with third parties, or used for AI training. This applies to both free and Premium users." }
+      },
+      {
+        "@type": "Question",
+        "name": "Is Magic Mirror free?",
+        "acceptedAnswer": { "@type": "Answer", "text": "Yes. Magic Mirror has a free tier that includes core AI outfit scoring. A Premium subscription ($4.99/month or $49.99/year) unlocks advanced style analysis and personalized recommendations." }
+      },
+      {
+        "@type": "Question",
+        "name": "How does AI outfit scoring work?",
+        "acceptedAnswer": { "@type": "Answer", "text": "Magic Mirror analyzes a photo of your outfit using Claude AI, evaluating color coordination, silhouette, proportion, and trend alignment. It returns a score out of 10 plus specific feedback on what's working and what to improve — in plain language, not fashion jargon." }
+      },
+      {
+        "@type": "Question",
+        "name": "Is Magic Mirror GDPR compliant?",
+        "acceptedAnswer": { "@type": "Answer", "text": "Yes. Magic Mirror is fully GDPR compliant. The app is developed in Oulu, Finland — within the European Union. Photos are processed in memory only and never permanently stored on servers." }
+      },
+      {
+        "@type": "Question",
+        "name": "Is there an iOS version of Magic Mirror?",
+        "acceptedAnswer": { "@type": "Answer", "text": "Magic Mirror is currently available on Android via Google Play. An iOS version is in development. Join the waitlist via the contact page to be notified when it launches." }
+      }
+    ]
   }
   </script>
 
@@ -1301,7 +1383,7 @@ height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
 ════════════════════════════════════════════════════════════ -->
 <nav class="site-nav" id="site-nav" aria-label="Main navigation">
   <div class="nav-inner">
-    <a href="index.html" class="nav-logo" aria-label="Magic Mirror home">
+    <a href="/" class="nav-logo" aria-label="Magic Mirror home">
       <img src="assets/icon.png" alt="" width="32" height="32" style="border-radius:8px;">
       <span class="nav-logo-text">Magic Mirror</span>
     </a>
@@ -1310,6 +1392,7 @@ height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
       <li><a href="#features"    class="nav-link">Features</a></li>
       <li><a href="#privacy"     class="nav-link">Privacy</a></li>
       <li><a href="#pricing"     class="nav-link">Pricing</a></li>
+      <li><a href="about.html"   class="nav-link">About</a></li>
       <li><a href="contact.html" class="nav-link">Contact</a></li>
     </ul>
 
@@ -1333,6 +1416,7 @@ height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
         <a href="#features"    class="nav-overlay-link">Features</a>
         <a href="#privacy"     class="nav-overlay-link">Privacy</a>
         <a href="#pricing"     class="nav-overlay-link">Pricing</a>
+        <a href="about.html"   class="nav-overlay-link">About</a>
         <a href="contact.html" class="nav-overlay-link">Contact</a>
       </nav>
 
@@ -1365,9 +1449,11 @@ height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
       <p class="hero-incantation" aria-hidden="true">"Mirror, Mirror, In My Hand"</p>
 
       <h1 class="hero-title" id="hero-title">
-        Who's the most<br>
-        <em style="font-style:italic;color:var(--mauve);">stylish of them all?</em>
+        AI Outfit Analyzer<br>
+        <em style="font-style:italic;color:var(--mauve);">&amp; Personal Stylist</em>
       </h1>
+
+      <p class="hero-incantation" aria-hidden="true" style="margin-top:0.5rem;margin-bottom:0;">"Who's the most stylish of them all?"</p>
 
       <p class="hero-subtitle">
         The magic mirror from the classic fairy tale — reimagined for your wardrobe.
@@ -1387,7 +1473,7 @@ height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
 
       <div class="hero-actions">
         <!-- Google Play -->
-        <a href="https://play.google.com/store/apps/details?id=com.fashioninsight.app&pcampaignid=web_share" target="_blank" rel="noopener" class="store-badge store-badge--hero" aria-label="Get it on Google Play">
+        <a href="https://play.google.com/store/apps/details?id=com.fashioninsight.app&pcampaignid=web_share" target="_blank" rel="noopener" class="store-badge store-badge--hero" aria-label="Get it on Google Play" onclick="window.dataLayer=window.dataLayer||[];window.dataLayer.push({event:'play_store_click',click_location:'hero'});">
           <svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
             <path d="M3.18 23.76c.26.14.56.19.87.13l.09-.05 11.44-6.61-2.5-2.5-9.9 9.03zM.54 1.24C.2 1.57 0 2.1 0 2.79v18.42c0 .69.2 1.22.55 1.55l.08.07 10.32-10.32v-.24L.54 1.24zM20.3 10.12l-2.6-1.5-2.81 2.8 2.81 2.8 2.62-1.51c.75-.43.75-1.13-.02-1.59zM4.05.48l.09.05 11.44 6.61-2.5 2.5L4.05.48z"/>
           </svg>
@@ -1428,13 +1514,13 @@ height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
           <div class="phone-track" id="phoneTrack">
 
             <div class="phone-shot">
-              <img src="assets/frame-3.jpg" alt="Magic Mirror outfit analysis screen" loading="lazy">
+              <img src="assets/frame-3.jpg" alt="Magic Mirror outfit analysis screen" fetchpriority="high" width="220" height="477">
             </div>
             <div class="phone-shot">
-              <img src="assets/frame-4.jpg" alt="Magic Mirror style score and recommendations" loading="lazy">
+              <img src="assets/frame-4.jpg" alt="Magic Mirror style score and recommendations" loading="lazy" width="220" height="477">
             </div>
             <div class="phone-shot">
-              <img src="assets/frame-5.jpg" alt="Magic Mirror wardrobe insights" loading="lazy">
+              <img src="assets/frame-5.jpg" alt="Magic Mirror wardrobe insights" loading="lazy" width="220" height="477">
             </div>
 
           </div>
@@ -1869,7 +1955,7 @@ height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
         </div>
       </a>
 
-      <a href="https://play.google.com/store/apps/details?id=com.fashioninsight.app&pcampaignid=web_share" target="_blank" rel="noopener" class="download-badge" aria-label="Get it on Google Play">
+      <a href="https://play.google.com/store/apps/details?id=com.fashioninsight.app&pcampaignid=web_share" target="_blank" rel="noopener" class="download-badge" aria-label="Get it on Google Play" onclick="window.dataLayer=window.dataLayer||[];window.dataLayer.push({event:'play_store_click',click_location:'download_section'});">
         <svg width="26" height="26" viewBox="0 0 24 24" fill="white" aria-hidden="true">
           <path d="M3.18 23.76c.26.14.56.19.87.13l.09-.05 11.44-6.61-2.5-2.5-9.9 9.03zM.54 1.24C.2 1.57 0 2.1 0 2.79v18.42c0 .69.2 1.22.55 1.55l.08.07 10.32-10.32v-.24L.54 1.24zM20.3 10.12l-2.6-1.5-2.81 2.8 2.81 2.8 2.62-1.51c.75-.43.75-1.13-.02-1.59zM4.05.48l.09.05 11.44 6.61-2.5 2.5L4.05.48z"/>
         </svg>
@@ -1887,28 +1973,66 @@ height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
 <!-- ════════════════════════════════════════════════════════════
      FOOTER
 ════════════════════════════════════════════════════════════ -->
+<!-- ════════════════════════════════════════════════════════════
+     FAQ
+════════════════════════════════════════════════════════════ -->
+<section class="section" id="faq" aria-labelledby="faq-title" style="background:var(--ink-2);border-top:1px solid rgba(255,255,255,0.06);">
+  <div class="container">
+    <div class="section-header">
+      <h2 class="section-title" id="faq-title" style="color:#FAF7F3;">Frequently Asked Questions</h2>
+      <p class="section-subtitle">Everything you need to know about Magic Mirror.</p>
+    </div>
+    <div style="max-width:720px;margin:0 auto;display:flex;flex-direction:column;gap:1rem;">
+
+      <details style="background:rgba(255,255,255,0.04);border:1px solid rgba(255,255,255,0.07);border-radius:12px;padding:1.25rem 1.5rem;">
+        <summary style="font-family:'DM Sans',sans-serif;font-weight:600;color:#FAF7F3;cursor:pointer;list-style:none;display:flex;justify-content:space-between;align-items:center;">
+          Does Magic Mirror store my photos?
+        </summary>
+        <p style="margin-top:0.75rem;color:rgba(250,247,243,0.65);font-size:0.9375rem;line-height:1.7;">No. Magic Mirror does not store your outfit photos. Photos are analyzed by the AI and the result is returned immediately — the image is not retained in any database, shared with third parties, or used for AI training. This applies to both free and Premium users.</p>
+      </details>
+
+      <details style="background:rgba(255,255,255,0.04);border:1px solid rgba(255,255,255,0.07);border-radius:12px;padding:1.25rem 1.5rem;">
+        <summary style="font-family:'DM Sans',sans-serif;font-weight:600;color:#FAF7F3;cursor:pointer;list-style:none;display:flex;justify-content:space-between;align-items:center;">
+          Is Magic Mirror free?
+        </summary>
+        <p style="margin-top:0.75rem;color:rgba(250,247,243,0.65);font-size:0.9375rem;line-height:1.7;">Yes. Magic Mirror has a free tier that includes core AI outfit scoring. A Premium subscription ($4.99/month or $49.99/year) unlocks advanced style analysis and personalized recommendations.</p>
+      </details>
+
+      <details style="background:rgba(255,255,255,0.04);border:1px solid rgba(255,255,255,0.07);border-radius:12px;padding:1.25rem 1.5rem;">
+        <summary style="font-family:'DM Sans',sans-serif;font-weight:600;color:#FAF7F3;cursor:pointer;list-style:none;display:flex;justify-content:space-between;align-items:center;">
+          How does AI outfit scoring work?
+        </summary>
+        <p style="margin-top:0.75rem;color:rgba(250,247,243,0.65);font-size:0.9375rem;line-height:1.7;">Magic Mirror analyzes a photo of your outfit using Claude AI, evaluating color coordination, silhouette, proportion, and trend alignment. It returns a score out of 10 plus specific feedback on what's working and what to improve — in plain language, not fashion jargon. Results are returned in seconds.</p>
+      </details>
+
+      <details style="background:rgba(255,255,255,0.04);border:1px solid rgba(255,255,255,0.07);border-radius:12px;padding:1.25rem 1.5rem;">
+        <summary style="font-family:'DM Sans',sans-serif;font-weight:600;color:#FAF7F3;cursor:pointer;list-style:none;display:flex;justify-content:space-between;align-items:center;">
+          Is Magic Mirror GDPR compliant?
+        </summary>
+        <p style="margin-top:0.75rem;color:rgba(250,247,243,0.65);font-size:0.9375rem;line-height:1.7;">Yes. Magic Mirror is fully GDPR compliant. The app is developed in Oulu, Finland — within the European Union. Photos are processed in memory only and never permanently stored on servers. You can delete your account and all associated data at any time from within the app.</p>
+      </details>
+
+      <details style="background:rgba(255,255,255,0.04);border:1px solid rgba(255,255,255,0.07);border-radius:12px;padding:1.25rem 1.5rem;">
+        <summary style="font-family:'DM Sans',sans-serif;font-weight:600;color:#FAF7F3;cursor:pointer;list-style:none;display:flex;justify-content:space-between;align-items:center;">
+          Is there an iOS version?
+        </summary>
+        <p style="margin-top:0.75rem;color:rgba(250,247,243,0.65);font-size:0.9375rem;line-height:1.7;">Magic Mirror is currently available on Android via Google Play. An iOS version is in development and coming soon. Join our waitlist via the contact page to be notified when it launches.</p>
+      </details>
+
+    </div>
+  </div>
+</section>
+
 <footer class="site-footer" aria-label="Site footer">
   <div class="container">
     <div class="footer-grid">
 
       <div class="footer-brand">
-        <a href="index.html" class="nav-logo" aria-label="Magic Mirror home" style="margin-bottom:1rem;display:flex;">
+        <a href="/" class="nav-logo" aria-label="Magic Mirror home" style="margin-bottom:1rem;display:flex;">
           <img src="assets/icon.png" alt="" width="32" height="32" style="border-radius:8px;">
           <span class="nav-logo-text">Magic Mirror</span>
         </a>
         <p class="footer-tagline">✦ The AI oracle for your wardrobe. It always tells the truth.</p>
-        <div class="footer-social" aria-label="Social media">
-          <span class="social-link" aria-label="Instagram" style="cursor:default">
-            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-              <rect x="2" y="2" width="20" height="20" rx="5"/><path d="M16 11.37A4 4 0 1 1 12.63 8 4 4 0 0 1 16 11.37z"/><line x1="17.5" y1="6.5" x2="17.51" y2="6.5"/>
-            </svg>
-          </span>
-          <span class="social-link" aria-label="TikTok" style="cursor:default">
-            <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
-              <path d="M19.59 6.69a4.83 4.83 0 0 1-3.77-4.25V2h-3.45v13.67a2.89 2.89 0 0 1-2.88 2.5 2.89 2.89 0 0 1-2.89-2.89 2.89 2.89 0 0 1 2.89-2.89c.28 0 .54.04.79.1V9.01a6.27 6.27 0 0 0-.79-.05 6.34 6.34 0 0 0-6.34 6.34 6.34 6.34 0 0 0 12.68 0V9.41a8.16 8.16 0 0 0 4.83 1.56V7.52a4.85 4.85 0 0 1-1.07-.83z"/>
-            </svg>
-          </span>
-        </div>
       </div>
 
       <div>
@@ -1922,11 +2046,18 @@ height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
       </div>
 
       <div>
+        <h3 class="footer-col-title">Company</h3>
+        <ul class="footer-links" role="list">
+          <li><a href="about.html">About Us</a></li>
+          <li><a href="contact.html">Contact</a></li>
+        </ul>
+      </div>
+
+      <div>
         <h3 class="footer-col-title">Legal</h3>
         <ul class="footer-links" role="list">
           <li><a href="privacy-policy.html">Privacy Policy</a></li>
           <li><a href="terms.html">Terms of Service</a></li>
-          <li><a href="contact.html">Contact Us</a></li>
         </ul>
       </div>
 
