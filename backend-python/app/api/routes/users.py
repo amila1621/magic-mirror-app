@@ -10,6 +10,7 @@ from pydantic import BaseModel, Field
 logger = logging.getLogger(__name__)
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy import select, func, desc, delete
+from sqlalchemy.exc import IntegrityError
 from typing import Dict, Any, List
 from datetime import datetime, timedelta, timezone
 
@@ -352,8 +353,14 @@ async def get_style_preferences(
     if not preferences:
         preferences = StylePreference(user_id=current_user.id)
         db.add(preferences)
-        await db.commit()
-        await db.refresh(preferences)
+        try:
+            await db.commit()
+            await db.refresh(preferences)
+        except IntegrityError:
+            # A concurrent request created the row first (user_id is unique)
+            await db.rollback()
+            result = await db.execute(stmt)
+            preferences = result.scalar_one()
 
     return StylePreferenceResponse.model_validate(preferences)
 
