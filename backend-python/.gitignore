@@ -89,6 +89,3 @@ media/
 # Celery
 celerybeat-schedule
 celerybeat.pid
-
-# Alembic
-versions/
