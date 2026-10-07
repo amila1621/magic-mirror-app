@@ -239,6 +239,10 @@ async def root():
     }
 
 
+# Unprefixed liveness probe for container healthchecks (docker-compose.yml)
+app.add_api_route("/health", health.health_check, methods=["GET"], include_in_schema=False)
+
+
 if __name__ == "__main__":
     import uvicorn
     uvicorn.run(
