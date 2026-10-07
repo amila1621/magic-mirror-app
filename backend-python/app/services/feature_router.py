@@ -567,8 +567,15 @@ class FeatureRouterService:
         usage = result.scalar_one_or_none()
         
         if usage:
+            # Quota is charged when the usage record is created; give it back so
+            # failed attempts (and the fallback retry that follows) cost nothing
+            if usage.status != UsageStatus.FAILED:
+                quota = await db.get(FeatureQuota, usage.quota_id)
+                if quota:
+                    quota.refund_usage(usage.cost)
+
             usage.mark_failed(error_message, error_code)
-            
+
             # Update model load tracking
             current_load = self._load_stats.get(usage.ai_model_used, 0)
             self._load_stats[usage.ai_model_used] = max(0, current_load - 1)

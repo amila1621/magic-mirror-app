@@ -140,7 +140,13 @@ class FeatureQuota(Base):
         self.used_count += 1
         if cost is not None:
             self.total_cost = (self.total_cost or 0) + cost
-    
+
+    def refund_usage(self, cost: Optional[float] = None) -> None:
+        """Undo one increment_usage, e.g. when the attempt failed"""
+        self.used_count = max(0, self.used_count - 1)
+        if cost is not None:
+            self.total_cost = max(0.0, (self.total_cost or 0) - cost)
+
     def reset_quota(self) -> None:
         """Reset quota counters"""
         from datetime import datetime, timedelta, timezone

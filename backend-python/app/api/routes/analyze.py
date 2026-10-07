@@ -356,45 +356,12 @@ async def quick_score_analysis(
                 "ANALYSIS_ERROR"
             )
             
-            # Try fallback if available
-            fallback_result = await feature_router.get_fallback_model(
-                db, 
-                routing_result.usage_record.id
-            )
-            
-            if fallback_result:
-                try:
-                    fallback_results = await ai_service.basic_quick_analysis(
-                        image_bytes,
-                        analysis_request.dict()
-                    )
-
-                    await feature_router.mark_usage_completed(
-                        db,
-                        fallback_result.usage_record.id,
-                        fallback_results
-                    )
-
-                    return AnalysisResponse(
-                        request_id=request_id,
-                        feature_type="quick_score",
-                        model_used=fallback_result.selected_model.name + " (fallback)",
-                        status="completed",
-                        results=fallback_results,
-                        cost=fallback_result.estimated_cost,
-                        routing_info={
-                            "strategy": "fallback",
-                            "reason": fallback_result.routing_reason,
-                        },
-                        quota_remaining=fallback_result.quota.remaining_quota
-                    )
-                except Exception as fallback_err:
-                    logger.warning("Fallback analysis also failed: %s", fallback_err)
-            
+            # No fallback: there is no non-Claude model that can actually score an
+            # outfit, so report the failure rather than return made-up scores
             logger.exception("Quick score analysis failed for request %s, user %s", request_id, current_user.id)
             raise HTTPException(
-                status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
-                detail="Quick score analysis failed. Please try again."
+                status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+                detail="Outfit analysis is temporarily unavailable. Please try again shortly. This attempt did not count against your quota."
             )
 
     except HTTPException:
@@ -602,11 +569,17 @@ async def detailed_analysis(
                     )
                 except Exception as fallback_err:
                     logger.warning("Detailed analysis fallback also failed for request %s: %s", request_id, fallback_err)
+                    await feature_router.mark_usage_failed(
+                        db,
+                        fallback_result.usage_record.id,
+                        str(fallback_err),
+                        "FALLBACK_ERROR"
+                    )
 
             logger.exception("Detailed analysis failed for request %s, user %s", request_id, current_user.id)
             raise HTTPException(
-                status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
-                detail="Detailed analysis failed. Please try again."
+                status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+                detail="Outfit analysis is temporarily unavailable. Please try again shortly. This attempt did not count against your quota."
             )
 
     except HTTPException:
