@@ -1,7 +1,7 @@
 import React from 'react';
 import { View, Text, StyleSheet, Dimensions } from 'react-native';
 import Svg, { Circle, Path, G } from 'react-native-svg';
-import { COLORS } from '../../constants/colors';
+import { useTheme } from '../../utils/ThemeContext';
 
 const SCREEN_W = Dimensions.get('window').width;
 const CARD_W = SCREEN_W - 16;
@@ -9,6 +9,7 @@ const CARD_W = SCREEN_W - 16;
 // ─── Outfit Combinations ─────────────────────────────────────────────────────
 
 const OutfitCombinationsCard = ({ stats }) => {
+  const { theme } = useTheme();
   const cat = stats?.items_by_category ?? {};
   const tops = cat.tops ?? cat.top ?? cat.shirts ?? cat.blouses ?? 0;
   const bottoms = cat.bottoms ?? cat.bottom ?? cat.skirts ?? 0;
@@ -17,27 +18,27 @@ const OutfitCombinationsCard = ({ stats }) => {
   const combos = tops * Math.max(bottoms, 1) * displayFootwear;
 
   return (
-    <View style={styles.card}>
-      <Text style={styles.cardTitle}>Outfit Combinations</Text>
+    <View style={[styles.card, { backgroundColor: theme.surface, borderColor: theme.border }]}>
+      <Text style={[styles.cardTitle, { color: theme.text.secondary }]}>Outfit Combinations</Text>
       <View style={styles.comboRow}>
-        <View style={styles.comboBox}>
-          <Text style={styles.comboNum}>{tops}</Text>
-          <Text style={styles.comboLabel}>Tops</Text>
+        <View style={[styles.comboBox, { backgroundColor: theme.background }]}>
+          <Text style={[styles.comboNum, { color: theme.text.primary }]}>{tops}</Text>
+          <Text style={[styles.comboLabel, { color: theme.text.secondary }]}>Tops</Text>
         </View>
-        <Text style={styles.comboCross}>×</Text>
-        <View style={styles.comboBox}>
-          <Text style={styles.comboNum}>{bottoms}</Text>
-          <Text style={styles.comboLabel}>Bottoms</Text>
+        <Text style={[styles.comboCross, { color: theme.text.secondary }]}>×</Text>
+        <View style={[styles.comboBox, { backgroundColor: theme.background }]}>
+          <Text style={[styles.comboNum, { color: theme.text.primary }]}>{bottoms}</Text>
+          <Text style={[styles.comboLabel, { color: theme.text.secondary }]}>Bottoms</Text>
         </View>
-        <Text style={styles.comboCross}>×</Text>
-        <View style={styles.comboBox}>
-          <Text style={styles.comboNum}>{displayFootwear}</Text>
-          <Text style={styles.comboLabel}>Footwear</Text>
+        <Text style={[styles.comboCross, { color: theme.text.secondary }]}>×</Text>
+        <View style={[styles.comboBox, { backgroundColor: theme.background }]}>
+          <Text style={[styles.comboNum, { color: theme.text.primary }]}>{displayFootwear}</Text>
+          <Text style={[styles.comboLabel, { color: theme.text.secondary }]}>Footwear</Text>
         </View>
-        <Text style={styles.comboCross}>=</Text>
-        <View style={[styles.comboBox, styles.comboResult]}>
-          <Text style={[styles.comboNum, styles.comboResultNum]}>{combos}</Text>
-          <Text style={[styles.comboLabel, styles.comboResultLabel]}>Outfits</Text>
+        <Text style={[styles.comboCross, { color: theme.text.secondary }]}>=</Text>
+        <View style={[styles.comboBox, styles.comboResult, { backgroundColor: theme.primaryPale }]}>
+          <Text style={[styles.comboNum, styles.comboResultNum, { color: theme.primary }]}>{combos}</Text>
+          <Text style={[styles.comboLabel, styles.comboResultLabel, { color: theme.primary }]}>Outfits</Text>
         </View>
       </View>
     </View>
@@ -47,12 +48,13 @@ const OutfitCombinationsCard = ({ stats }) => {
 // ─── Color Palette ────────────────────────────────────────────────────────────
 
 const ColorPaletteCard = ({ stats }) => {
+  const { theme } = useTheme();
   const palette = stats?.color_palette ?? [];
   if (!palette.length) return null;
 
   return (
-    <View style={styles.card}>
-      <Text style={styles.cardTitle}>Color Palette</Text>
+    <View style={[styles.card, { backgroundColor: theme.surface, borderColor: theme.border }]}>
+      <Text style={[styles.cardTitle, { color: theme.text.secondary }]}>Color Palette</Text>
       <View style={styles.paletteRow}>
         {palette.slice(0, 10).map((c, i) => {
           const hexValid = c.hex && c.hex.startsWith('#');
@@ -61,10 +63,10 @@ const ColorPaletteCard = ({ stats }) => {
               <View
                 style={[
                   styles.swatch,
-                  { backgroundColor: hexValid ? c.hex : '#CCCCCC' },
+                  { backgroundColor: hexValid ? c.hex : '#CCCCCC', borderColor: theme.border },
                 ]}
               />
-              <Text style={styles.swatchLabel} numberOfLines={1}>
+              <Text style={[styles.swatchLabel, { color: theme.text.secondary }]} numberOfLines={1}>
                 {c.name}
               </Text>
             </View>
@@ -78,6 +80,7 @@ const ColorPaletteCard = ({ stats }) => {
 // ─── Wardrobe Health ─────────────────────────────────────────────────────────
 
 const HealthRing = ({ score }) => {
+  const { theme } = useTheme();
   const SIZE = 100;
   const R = 40;
   const CX = SIZE / 2;
@@ -86,13 +89,13 @@ const HealthRing = ({ score }) => {
   const filled = (score / 100) * circumference;
 
   const color =
-    score >= 75 ? COLORS.success :
-    score >= 45 ? COLORS.primary :
-    COLORS.accent;
+    score >= 75 ? theme.success :
+    score >= 45 ? theme.primary :
+    theme.accent;
 
   return (
     <Svg width={SIZE} height={SIZE}>
-      <Circle cx={CX} cy={CY} r={R} stroke="#F0F0F0" strokeWidth={10} fill="none" />
+      <Circle cx={CX} cy={CY} r={R} stroke={theme.border} strokeWidth={10} fill="none" />
       <Circle
         cx={CX}
         cy={CY}
@@ -109,6 +112,7 @@ const HealthRing = ({ score }) => {
 };
 
 const WardrobeHealthCard = ({ stats }) => {
+  const { theme } = useTheme();
   const score = stats?.wardrobe_health_score ?? 0;
   const neverWorn = stats?.never_worn_count ?? 0;
   const forgotten = stats?.forgotten_count ?? 0;
@@ -126,22 +130,22 @@ const WardrobeHealthCard = ({ stats }) => {
   ];
 
   return (
-    <View style={styles.card}>
-      <Text style={styles.cardTitle}>Wardrobe Health</Text>
+    <View style={[styles.card, { backgroundColor: theme.surface, borderColor: theme.border }]}>
+      <Text style={[styles.cardTitle, { color: theme.text.secondary }]}>Wardrobe Health</Text>
       <View style={styles.healthRow}>
         <View style={styles.ringWrap}>
           <HealthRing score={score} />
           <View style={styles.ringLabel}>
-            <Text style={styles.ringScore}>{score}</Text>
-            <Text style={styles.ringMax}>/100</Text>
+            <Text style={[styles.ringScore, { color: theme.text.primary }]}>{score}</Text>
+            <Text style={[styles.ringMax, { color: theme.text.secondary }]}>/100</Text>
           </View>
         </View>
         <View style={styles.healthMeta}>
-          <Text style={styles.healthLabel}>{label}</Text>
+          <Text style={[styles.healthLabel, { color: theme.text.primary }]}>{label}</Text>
           {items.map((it, i) => (
             <View key={i} style={styles.healthItem}>
-              <Text style={styles.healthItemVal}>{it.value}</Text>
-              <Text style={styles.healthItemKey}>{it.label}</Text>
+              <Text style={[styles.healthItemVal, { color: theme.primary }]}>{it.value}</Text>
+              <Text style={[styles.healthItemKey, { color: theme.text.secondary }]}>{it.label}</Text>
             </View>
           ))}
         </View>
@@ -162,26 +166,27 @@ const SEASON_COLORS = {
 };
 
 const SeasonCard = ({ stats }) => {
+  const { theme } = useTheme();
   const breakdown = stats?.season_breakdown ?? {};
   const total = stats?.total_items ?? 0;
   const entries = Object.entries(breakdown).sort((a, b) => b[1] - a[1]);
   if (!entries.length || total === 0) return null;
 
   return (
-    <View style={styles.card}>
-      <Text style={styles.cardTitle}>Season Readiness</Text>
+    <View style={[styles.card, { backgroundColor: theme.surface, borderColor: theme.border }]}>
+      <Text style={[styles.cardTitle, { color: theme.text.secondary }]}>Season Readiness</Text>
       {entries.map(([season, count]) => {
         const pct = (count / total) * 100;
-        const color = SEASON_COLORS[season] || COLORS.gray;
+        const color = SEASON_COLORS[season] || theme.gray;
         return (
           <View key={season} style={styles.seasonRow}>
-            <Text style={styles.seasonName}>
+            <Text style={[styles.seasonName, { color: theme.text.primary }]}>
               {season.charAt(0).toUpperCase() + season.slice(1)}
             </Text>
-            <View style={styles.seasonTrack}>
+            <View style={[styles.seasonTrack, { backgroundColor: theme.border }]}>
               <View style={[styles.seasonFill, { width: `${pct}%`, backgroundColor: color }]} />
             </View>
-            <Text style={styles.seasonCount}>{count}</Text>
+            <Text style={[styles.seasonCount, { color: theme.text.secondary }]}>{count}</Text>
           </View>
         );
       })}
@@ -215,27 +220,27 @@ const styles = StyleSheet.create({
   sectionTitle: {
     fontSize: 13,
     fontWeight: '700',
-    color: COLORS.text?.secondary || '#757575',
     textTransform: 'uppercase',
     letterSpacing: 0.8,
     marginBottom: 10,
     marginLeft: 2,
   },
   card: {
-    backgroundColor: '#FFFFFF',
-    borderRadius: 16,
     padding: 16,
     marginBottom: 10,
+    borderRadius: 12,
+    borderWidth: 1,
     shadowColor: '#000',
-    shadowOpacity: 0.06,
-    shadowRadius: 8,
     shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.08,
+    shadowRadius: 6,
     elevation: 2,
   },
   cardTitle: {
-    fontSize: 14,
-    fontWeight: '700',
-    color: COLORS.text?.primary || '#333333',
+    fontSize: 11,
+    fontWeight: '600',
+    letterSpacing: 0.3,
+    textTransform: 'uppercase',
     marginBottom: 14,
   },
 
@@ -248,36 +253,27 @@ const styles = StyleSheet.create({
   },
   comboBox: {
     alignItems: 'center',
-    backgroundColor: '#F8F8F8',
-    borderRadius: 10,
     paddingHorizontal: 10,
     paddingVertical: 8,
     minWidth: 52,
   },
   comboNum: {
     fontSize: 22,
-    fontWeight: '800',
-    color: COLORS.text?.primary || '#333333',
+    fontWeight: '600',
   },
   comboLabel: {
     fontSize: 10,
-    color: COLORS.text?.secondary || '#757575',
     marginTop: 2,
   },
   comboCross: {
     fontSize: 18,
     fontWeight: '400',
-    color: COLORS.text?.secondary || '#757575',
   },
-  comboResult: {
-    backgroundColor: COLORS.primary + '18',
-  },
+  comboResult: {},
   comboResultNum: {
-    color: COLORS.primary,
     fontSize: 26,
   },
   comboResultLabel: {
-    color: COLORS.primary,
     fontWeight: '600',
   },
 
@@ -294,13 +290,11 @@ const styles = StyleSheet.create({
   swatch: {
     width: 36,
     height: 36,
-    borderRadius: 18,
-    borderWidth: 2,
-    borderColor: '#F0F0F0',
+    borderRadius: 4,
+    borderWidth: 1,
   },
   swatchLabel: {
-    fontSize: 9,
-    color: COLORS.text?.secondary || '#757575',
+    fontSize: 11,
     marginTop: 3,
     textAlign: 'center',
     textTransform: 'capitalize',
@@ -325,12 +319,10 @@ const styles = StyleSheet.create({
   },
   ringScore: {
     fontSize: 24,
-    fontWeight: '800',
-    color: COLORS.text?.primary || '#333333',
+    fontWeight: '700',
   },
   ringMax: {
     fontSize: 11,
-    color: COLORS.text?.secondary || '#757575',
     marginTop: -2,
   },
   healthMeta: {
@@ -339,7 +331,6 @@ const styles = StyleSheet.create({
   healthLabel: {
     fontSize: 15,
     fontWeight: '700',
-    color: COLORS.text?.primary || '#333333',
     marginBottom: 10,
   },
   healthItem: {
@@ -351,12 +342,10 @@ const styles = StyleSheet.create({
   healthItemVal: {
     fontSize: 13,
     fontWeight: '700',
-    color: COLORS.deepTeal || '#006D77',
     minWidth: 36,
   },
   healthItemKey: {
     fontSize: 12,
-    color: COLORS.text?.secondary || '#757575',
   },
 
   // Season
@@ -368,24 +357,19 @@ const styles = StyleSheet.create({
   },
   seasonName: {
     fontSize: 12,
-    color: COLORS.text?.primary || '#333333',
     width: 70,
   },
   seasonTrack: {
     flex: 1,
-    height: 8,
-    backgroundColor: '#F0F0F0',
-    borderRadius: 4,
+    height: 2,
     overflow: 'hidden',
   },
   seasonFill: {
     height: '100%',
-    borderRadius: 4,
   },
   seasonCount: {
     fontSize: 12,
     fontWeight: '600',
-    color: COLORS.text?.secondary || '#757575',
     width: 20,
     textAlign: 'right',
   },

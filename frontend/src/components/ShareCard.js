@@ -54,8 +54,13 @@ const styles = StyleSheet.create({
   card: {
     width: CARD_WIDTH,
     backgroundColor: COLORS.white,
-    borderRadius: 16,
     overflow: 'hidden',
+    borderRadius: 12,
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.08,
+    shadowRadius: 6,
+    elevation: 2,
   },
   photo: {
     width: CARD_WIDTH,
@@ -74,7 +79,6 @@ const styles = StyleSheet.create({
   logo: {
     width: 22,
     height: 22,
-    borderRadius: 4,
     marginRight: 6,
   },
   brandName: {

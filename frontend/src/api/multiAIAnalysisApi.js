@@ -289,9 +289,9 @@ class MultiAIAnalysisApi {
     } catch (error) {
       Logger.error('Quota status check failed:', error);
       
-      // Return cached data if available
+      // Return cached data only if it's still fresh (within 1 minute)
       const cachedStatus = await this._getCachedResult(CACHE_KEYS.QUOTA_STATUS);
-      if (cachedStatus) {
+      if (cachedStatus && (Date.now() - cachedStatus.timestamp) < 60000) {
         return { ...cachedStatus.data, from_cache: true };
       }
       

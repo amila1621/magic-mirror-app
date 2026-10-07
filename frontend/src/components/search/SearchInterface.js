@@ -406,12 +406,12 @@ const styles = StyleSheet.create({
     backgroundColor: COLORS.surface,
     borderWidth: 1,
     borderColor: COLORS.border.primary,
-    borderRadius: RADIUS.full,
     paddingHorizontal: SPACING.md,
     paddingVertical: SPACING.xs,
     marginRight: SPACING.xs,
     minHeight: 32,
     justifyContent: 'center',
+    borderRadius: 20,
   },
   
   filterChipActive: {
@@ -431,7 +431,6 @@ const styles = StyleSheet.create({
   
   clearFiltersButton: {
     backgroundColor: COLORS.gray[100],
-    borderRadius: RADIUS.full,
     paddingHorizontal: SPACING.md,
     paddingVertical: SPACING.xs,
     justifyContent: 'center',
@@ -449,7 +448,6 @@ const styles = StyleSheet.create({
     top: -4,
     right: -4,
     backgroundColor: COLORS.error,
-    borderRadius: 8,
     minWidth: 16,
     height: 16,
     justifyContent: 'center',
@@ -468,10 +466,16 @@ const styles = StyleSheet.create({
     left: 0,
     right: 0,
     backgroundColor: COLORS.white,
-    borderRadius: RADIUS.md,
-    ...SHADOWS.lg,
+    borderWidth: 1,
+    borderColor: COLORS.border?.secondary || '#e5e5e5',
     maxHeight: 300,
     zIndex: 1001,
+    borderRadius: 8,
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.08,
+    shadowRadius: 6,
+    elevation: 2,
   },
   
   suggestionsList: {

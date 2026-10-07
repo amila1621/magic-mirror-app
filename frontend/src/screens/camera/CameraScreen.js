@@ -5,6 +5,7 @@ import * as ImagePicker from 'expo-image-picker';
 import { useTranslation } from 'react-i18next';
 import { COLORS } from '../../constants/colors';
 import { SCREENS } from '../../constants/routes';
+import { useTheme } from '../../utils/ThemeContext';
 
 import { CameraIcon, FlipCameraIcon, BackIcon, ImageIcon, ShieldIcon } from '../../utils/Icons';
 import { useFocusEffect } from '@react-navigation/native';
@@ -19,6 +20,7 @@ const TIMER_OPTIONS = [0, 3, 5, 10]; // 0 = off
 
 const CameraScreen = ({ navigation }) => {
   const { t } = useTranslation();
+  const { theme } = useTheme();
   const [permission, requestPermission] = useCameraPermissions();
   const [facing, setFacing] = useState('front');
   const [isCapturing, setIsCapturing] = useState(false);
@@ -166,10 +168,10 @@ const CameraScreen = ({ navigation }) => {
 
   if (!permission) {
     return (
-      <Animated.View style={[styles.permissionContainer, { opacity: fadeAnim }]}>
+      <Animated.View style={[styles.permissionContainer, { opacity: fadeAnim, backgroundColor: COLORS.black }]}>
         <View style={styles.permissionIconContainer}>
-          <CameraIcon size={50} color={COLORS.primary} />
-          <ActivityIndicator style={styles.permissionLoading} size="large" color={COLORS.primary} />
+          <CameraIcon size={50} color={theme.primary} />
+          <ActivityIndicator style={styles.permissionLoading} size="large" color={theme.primary} />
         </View>
         <Text style={styles.permissionTitle}>{t('camera.permissions.initializingTitle')}</Text>
         <Text style={styles.permissionText}>{t('camera.permissions.initializingText')}</Text>
@@ -182,9 +184,9 @@ const CameraScreen = ({ navigation }) => {
 
   if (!permission.granted) {
     return (
-      <Animated.View style={[styles.permissionContainer, { opacity: fadeAnim }]}>
+      <Animated.View style={[styles.permissionContainer, { opacity: fadeAnim, backgroundColor: COLORS.black }]}>
         <View style={styles.permissionIconContainer}>
-          <ShieldIcon size={50} color={COLORS.primary} />
+          <ShieldIcon size={50} color={theme.primary} />
         </View>
         <Text style={styles.permissionTitle}>{t('camera.permissions.accessRequiredTitle')}</Text>
         <Text style={styles.permissionText}>
@@ -193,7 +195,7 @@ const CameraScreen = ({ navigation }) => {
         <Text style={styles.permissionSubText}>
           {t('camera.permissions.privacyNote')}
         </Text>
-        <TouchableOpacity style={styles.permissionButton} onPress={requestPermission}>
+        <TouchableOpacity style={[styles.permissionButton, { backgroundColor: theme.primary }]} onPress={requestPermission}>
           <Text style={styles.permissionButtonText}>{t('camera.permissions.allowButton')}</Text>
         </TouchableOpacity>
         <TouchableOpacity style={styles.cancelButton} onPress={() => navigation.goBack()}>
@@ -251,7 +253,7 @@ const CameraScreen = ({ navigation }) => {
         accessibilityLabel={`Switch to ${facing === 'back' ? 'front' : 'back'} camera`}
         accessibilityRole={ACCESSIBILITY_ROLES.BUTTON}
       >
-        <FlipCameraIcon size={24} color={COLORS.white} />
+        <FlipCameraIcon size={24} color={theme.white} />
       </TouchableOpacity>
 
       {/* Bottom controls */}
@@ -262,7 +264,7 @@ const CameraScreen = ({ navigation }) => {
           accessibilityLabel={ACCESSIBILITY_LABELS.BACK_BUTTON}
           accessibilityRole={ACCESSIBILITY_ROLES.BUTTON}
         >
-          <BackIcon size={24} color={COLORS.white} />
+          <BackIcon size={24} color={theme.white} />
         </TouchableOpacity>
 
         <TouchableOpacity
@@ -282,7 +284,7 @@ const CameraScreen = ({ navigation }) => {
           accessibilityLabel={ACCESSIBILITY_LABELS.UPLOAD_PHOTO}
           accessibilityRole={ACCESSIBILITY_ROLES.BUTTON}
         >
-          <ImageIcon size={24} color={COLORS.white} />
+          <ImageIcon size={24} color={theme.white} />
         </TouchableOpacity>
       </View>
     </View>
@@ -316,7 +318,7 @@ const styles = StyleSheet.create({
   countdownText: {
     fontSize: 120,
     fontWeight: '800',
-    color: COLORS.white,
+    color: '#FFFFFF',
     textShadowColor: 'rgba(0,0,0,0.5)',
     textShadowOffset: { width: 0, height: 2 },
     textShadowRadius: 8,
@@ -325,48 +327,54 @@ const styles = StyleSheet.create({
     marginTop: 32,
     paddingVertical: 10,
     paddingHorizontal: 28,
-    borderRadius: 20,
-    borderWidth: 1.5,
+    borderWidth: StyleSheet.hairlineWidth,
     borderColor: 'rgba(255,255,255,0.6)',
+    borderRadius: 8,
   },
   cancelCountdownText: {
-    color: COLORS.white,
-    fontSize: 16,
-    fontWeight: '500',
+    color: '#FFFFFF',
+    fontSize: 9,
+    fontWeight: '700',
+    letterSpacing: 2.5,
   },
   // ── Timer button ───────────────────────────────────────────────────
   timerButton: {
     position: 'absolute',
     top: 70,
     left: 20,
-    backgroundColor: 'rgba(0,0,0,0.4)',
-    width: 45,
-    height: 45,
-    borderRadius: 23,
+    backgroundColor: 'rgba(0,0,0,0.5)',
+    width: 44,
+    height: 44,
     justifyContent: 'center',
     alignItems: 'center',
     zIndex: 10,
+    borderWidth: StyleSheet.hairlineWidth,
+    borderColor: 'rgba(255,255,255,0.25)',
+    borderRadius: 12,
   },
   timerButtonText: {
     color: 'rgba(255,255,255,0.8)',
-    fontSize: 20,
-    fontWeight: '600',
+    fontSize: 11,
+    fontWeight: '700',
+    letterSpacing: 1,
   },
   timerButtonTextActive: {
-    color: COLORS.primary || '#FF8370',
+    color: '#B87EA8',
   },
   // ── Flip button ────────────────────────────────────────────────────
   flipButton: {
     position: 'absolute',
     top: 70,
     right: 20,
-    backgroundColor: 'rgba(0,0,0,0.4)',
-    width: 45,
-    height: 45,
-    borderRadius: 23,
+    backgroundColor: 'rgba(0,0,0,0.5)',
+    width: 44,
+    height: 44,
     justifyContent: 'center',
     alignItems: 'center',
     zIndex: 10,
+    borderWidth: StyleSheet.hairlineWidth,
+    borderColor: 'rgba(255,255,255,0.25)',
+    borderRadius: 12,
   },
   // ── Bottom controls ────────────────────────────────────────────────
   controlsContainer: {
@@ -386,18 +394,19 @@ const styles = StyleSheet.create({
     padding: 10,
   },
   captureButton: {
-    width: 70,
-    height: 70,
-    borderRadius: 35,
-    backgroundColor: 'rgba(255, 255, 255, 0.3)',
+    width: 72,
+    height: 72,
+    borderRadius: 36,
+    borderWidth: 2,
+    borderColor: 'rgba(255,255,255,0.8)',
     justifyContent: 'center',
     alignItems: 'center',
   },
   captureButtonInner: {
-    width: 60,
-    height: 60,
-    borderRadius: 30,
-    backgroundColor: COLORS.white,
+    width: 58,
+    height: 58,
+    borderRadius: 29,
+    backgroundColor: '#FFFFFF',
   },
   disabledButton: {
     opacity: 0.5,
@@ -410,14 +419,15 @@ const styles = StyleSheet.create({
     flex: 1,
     justifyContent: 'center',
     alignItems: 'center',
-    backgroundColor: COLORS.black,
     paddingHorizontal: 24,
   },
   permissionIconContainer: {
     width: 100,
     height: 100,
-    borderRadius: 50,
+    borderRadius: 24,
     backgroundColor: 'rgba(255, 255, 255, 0.1)',
+    borderWidth: StyleSheet.hairlineWidth,
+    borderColor: 'rgba(255,255,255,0.2)',
     justifyContent: 'center',
     alignItems: 'center',
     marginBottom: 30,
@@ -427,55 +437,58 @@ const styles = StyleSheet.create({
     top: 0, left: 0, right: 0, bottom: 0,
   },
   permissionTitle: {
-    color: COLORS.white,
-    fontSize: 22,
-    fontWeight: 'bold',
+    color: '#FFFFFF',
+    fontSize: 18,
+    fontWeight: '300',
+    letterSpacing: 3,
     textAlign: 'center',
     marginBottom: 16,
   },
   permissionText: {
-    color: COLORS.white,
-    fontSize: 16,
+    color: 'rgba(255,255,255,0.8)',
+    fontSize: 13,
     textAlign: 'center',
     marginBottom: 12,
-    lineHeight: 24,
+    lineHeight: 22,
   },
   permissionSubText: {
-    color: 'rgba(255, 255, 255, 0.7)',
-    fontSize: 14,
+    color: 'rgba(255, 255, 255, 0.5)',
+    fontSize: 11,
+    letterSpacing: 0.3,
     textAlign: 'center',
     marginBottom: 30,
-    lineHeight: 20,
+    lineHeight: 18,
   },
   permissionButton: {
-    marginBottom: 16,
+    marginBottom: 12,
     paddingVertical: 14,
     paddingHorizontal: 20,
-    backgroundColor: COLORS.primary,
     borderRadius: 12,
     width: '100%',
     alignItems: 'center',
   },
   permissionButtonText: {
-    color: COLORS.white,
-    fontSize: 16,
-    fontWeight: '600',
+    color: '#FFFFFF',
+    fontSize: 9,
+    fontWeight: '700',
+    letterSpacing: 2.5,
     textAlign: 'center',
   },
   cancelButton: {
     paddingVertical: 14,
     paddingHorizontal: 20,
-    borderWidth: 1,
-    borderColor: 'rgba(255, 255, 255, 0.3)',
     borderRadius: 12,
+    borderWidth: StyleSheet.hairlineWidth,
+    borderColor: 'rgba(255, 255, 255, 0.4)',
     backgroundColor: 'transparent',
     width: '100%',
     alignItems: 'center',
   },
   cancelButtonText: {
-    color: COLORS.white,
-    fontSize: 16,
-    fontWeight: '500',
+    color: 'rgba(255,255,255,0.7)',
+    fontSize: 9,
+    fontWeight: '700',
+    letterSpacing: 2.5,
     textAlign: 'center',
   },
 });

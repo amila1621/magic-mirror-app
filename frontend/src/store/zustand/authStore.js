@@ -1,5 +1,6 @@
 import { create } from 'zustand';
 import { persist } from 'zustand/middleware';
+import AsyncStorage from '@react-native-async-storage/async-storage';
 import secureZustandStorage from '../../utils/secureZustandStorage';
 import Logger from '../../utils/logger';
 import useQuotaStore from './quotaStore';
@@ -71,6 +72,18 @@ const useAuthStore = create(
           await secureZustandStorage.removeItem('auth-storage');
         } catch (error) {
           Logger.error('Error clearing secure storage:', error);
+        }
+        // Clear onboarding flag so each new user on this device sees the welcome slider
+        try {
+          await AsyncStorage.removeItem('has_seen_onboarding');
+        } catch (error) {
+          Logger.error('Error clearing onboarding flag:', error);
+        }
+        // Clear quota status cache so the next user gets a fresh API response
+        try {
+          await AsyncStorage.removeItem('quota_status_cache');
+        } catch (error) {
+          Logger.error('Error clearing quota cache:', error);
         }
 
         // Reset quota store fully so it doesn't bleed into the next user's session

@@ -109,6 +109,26 @@ async def send_welcome_email(email: str, name: str) -> bool:
         return False
 
 
+async def send_activation_reminder_email(email: str, name: str) -> bool:
+    """Send day-3 re-engagement email to users who registered but never analysed an outfit."""
+    if not _configured():
+        logger.warning("Email not configured — skipping activation reminder to %s", email)
+        return False
+    try:
+        html = _render(
+            "activation_reminder.html",
+            subject="Your Mirror is waiting",
+            name=name or "there",
+            app_link="https://magicmirror.live",
+        )
+        await _send("Your Mirror Mirror is waiting ✨", [email], html)
+        logger.info("Activation reminder sent to %s", email)
+        return True
+    except Exception as e:
+        logger.error("Failed to send activation reminder to %s: %s", email, e)
+        return False
+
+
 async def send_premium_upgrade_email(email: str, plan_name: str) -> bool:
     """Send premium upgrade confirmation."""
     if not _configured():

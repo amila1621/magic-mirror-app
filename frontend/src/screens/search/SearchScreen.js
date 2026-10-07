@@ -11,10 +11,12 @@ import { useTranslation } from 'react-i18next';
 import { SearchInterface, SearchResults } from '../../components/search';
 import { AppHeader } from '../../components/common';
 import { searchApi } from '../../api';
-import { COLORS, SPACING } from '../../design-system/tokens';
+import { SPACING } from '../../design-system/tokens';
+import { SCREENS } from '../../constants/routes';
 import Logger from '../../utils/logger';
 import useAuthStore from '../../store/zustand/authStore';
 import { useFocusEffect } from '@react-navigation/native';
+import { useTheme } from '../../utils/ThemeContext';
 
 /**
  * Main Search Screen for Phase 3 Search & Discovery
@@ -22,6 +24,7 @@ import { useFocusEffect } from '@react-navigation/native';
  */
 const SearchScreen = ({ navigation, route }) => {
   const { t } = useTranslation();
+  const { theme, isDarkMode } = useTheme();
   // Search state
   const [searchResults, setSearchResults] = useState({});
   const [isSearching, setIsSearching] = useState(false);
@@ -161,7 +164,7 @@ const SearchScreen = ({ navigation, route }) => {
   const handleOutfitPress = useCallback((outfit) => {
     Logger.log('📱 Navigating to outfit details:', outfit.id);
     
-    navigation.navigate('OutfitDetails', {
+    navigation.navigate(SCREENS.OUTFIT_DETAILS, {
       outfitId: outfit.id,
       outfit: outfit,
       source: 'search',
@@ -173,7 +176,7 @@ const SearchScreen = ({ navigation, route }) => {
   const handleTryOnPress = useCallback((outfit) => {
     Logger.log('🎭 Navigating to virtual try-on:', outfit.id);
     
-    navigation.navigate('VirtualTryOn', {
+    navigation.navigate(SCREENS.VIRTUAL_TRYON, {
       outfit: outfit,
       source: 'search'
     });
@@ -211,7 +214,7 @@ const SearchScreen = ({ navigation, route }) => {
   const handleVisualSearch = useCallback(() => {
     Logger.log('📸 Starting visual search');
     
-    navigation.navigate('CameraSearch', {
+    navigation.navigate(SCREENS.CAMERA_SEARCH, {
       returnTo: 'Search'
     });
   }, [navigation]);
@@ -278,8 +281,8 @@ const SearchScreen = ({ navigation, route }) => {
   }, [user]);
 
   return (
-    <SafeAreaView style={styles.container}>
-      <StatusBar barStyle="dark-content" backgroundColor={COLORS.background} />
+    <SafeAreaView style={[styles.container, { backgroundColor: theme.background }]}>
+      <StatusBar barStyle={isDarkMode ? 'light-content' : 'dark-content'} backgroundColor={theme.background} />
       
       {/* Header */}
       <AppHeader
@@ -306,7 +309,7 @@ const SearchScreen = ({ navigation, route }) => {
       />
 
       {/* Search Interface */}
-      <View style={styles.searchContainer}>
+      <View style={[styles.searchContainer, { backgroundColor: theme.surface, borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: isDarkMode ? 'rgba(255,255,255,0.08)' : 'rgba(0,0,0,0.07)' }]}>
         <SearchInterface
           onSearchResults={handleSearchResults}
           onSearchStart={handleSearchStart}
@@ -342,28 +345,13 @@ const SearchScreen = ({ navigation, route }) => {
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: COLORS.background,
   },
-  
+
   searchContainer: {
-    backgroundColor: COLORS.white,
     paddingHorizontal: SPACING.md,
     paddingVertical: SPACING.sm,
-    borderBottomWidth: 1,
-    borderBottomColor: COLORS.border.secondary,
-    ...Platform.select({
-      ios: {
-        shadowColor: COLORS.black,
-        shadowOffset: { width: 0, height: 1 },
-        shadowOpacity: 0.1,
-        shadowRadius: 2,
-      },
-      android: {
-        elevation: 2,
-      },
-    }),
   },
-  
+
   resultsContainer: {
     flex: 1,
   },

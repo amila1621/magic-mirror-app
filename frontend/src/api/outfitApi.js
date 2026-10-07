@@ -445,7 +445,9 @@ const outfitApi = {
         );
 
         const response = await apiClient.post('/outfits/save', {
+          outfit_id: analysisResults.outfit_id || null,
           image_url: analysisResults.image_url || null,
+          image_hash: analysisResults.image_hash || null,
           style: analysisResults.style || 'Saved Outfit',
           style_elements: analysisResults.style_elements || [],
           colors: normalizedColors,
@@ -455,6 +457,7 @@ const outfitApi = {
           overall_tone: analysisResults.overall_tone || [],
           occasions_suited: normalizedOccasions,
           feature_type: analysisResults.feature_type || null,
+          wardrobe_items: analysisResults.wardrobe_items || [],
         });
 
         // Store the device-local image reference so Lookbook can show the thumbnail.

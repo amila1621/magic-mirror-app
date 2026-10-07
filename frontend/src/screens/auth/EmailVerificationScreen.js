@@ -2,6 +2,7 @@ import React, { useState, useEffect } from 'react';
 import {
   View,
   Text,
+  TextInput,
   StyleSheet,
   TouchableOpacity,
   Alert,
@@ -11,13 +12,16 @@ import {
   SafeAreaView
 } from 'react-native';
 import { useTranslation } from 'react-i18next';
-import { COLORS } from '../../constants/colors';
 import { authApi } from '../../api';
 import { useAuthStore } from '../../store/zustand';
-import { Input, Button } from '../../design-system';
+import { useTheme } from '../../utils/ThemeContext';
+import { makeEditorialStyles } from '../../design-system/editorial';
 
 const EmailVerificationScreen = ({ navigation, route }) => {
   const { t } = useTranslation();
+  const { theme, isDarkMode } = useTheme();
+  const E = makeEditorialStyles(theme, isDarkMode);
+
   const [verificationCode, setVerificationCode] = useState('');
   const [isLoading, setIsLoading] = useState(false);
   const [isResending, setIsResending] = useState(false);
@@ -26,8 +30,9 @@ const EmailVerificationScreen = ({ navigation, route }) => {
   const [error, setError] = useState('');
 
   const { email } = route.params || {};
-  // Read token and user from store — set there during registration before navigating here
+  // Read token/refreshToken/user from store — set there during registration before navigating here
   const token = useAuthStore((state) => state.token);
+  const refreshToken = useAuthStore((state) => state.refreshToken);
   const user = useAuthStore((state) => state.user);
 
   useEffect(() => {
@@ -54,7 +59,7 @@ const EmailVerificationScreen = ({ navigation, route }) => {
     try {
       await authApi.verifyEmail(verificationCode.trim());
       // Verification succeeded — log in and enter the app
-      useAuthStore.getState().loginSuccess({ user, token });
+      useAuthStore.getState().loginSuccess({ user, token, refreshToken });
     } catch (error) {
       setError(error.message || 'Verification failed. Please try again.');
     } finally {
@@ -88,52 +93,89 @@ const EmailVerificationScreen = ({ navigation, route }) => {
         { text: t('common.cancel'), style: 'cancel' },
         {
           text: t('common.ok'),
-          onPress: () => useAuthStore.getState().loginSuccess({ user, token })
+          onPress: () => useAuthStore.getState().loginSuccess({ user, token, refreshToken })
         }
       ]
     );
   };
 
+  const isButtonDisabled = isLoading || !verificationCode.trim();
+  const hairlineColor = isDarkMode ? 'rgba(255,255,255,0.20)' : 'rgba(0,0,0,0.15)';
+
   return (
-    <SafeAreaView style={styles.safeArea}>
+    <SafeAreaView style={[{ flex: 1, backgroundColor: theme.background }]}>
       <KeyboardAvoidingView
-        style={styles.container}
+        style={{ flex: 1, backgroundColor: theme.background }}
         behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
       >
-        <View style={styles.scrollContent}>
+        <View style={[styles.scrollContent, { backgroundColor: theme.background }]}>
+          {/* Header */}
           <View style={styles.header}>
-            <Text style={styles.title}>{t('auth.emailVerification.title')}</Text>
-            <Text style={styles.subtitle}>
+            <Text style={[E.authTitle, { textAlign: 'center', marginBottom: 12 }]}>
+              {t('auth.emailVerification.title')}
+            </Text>
+            <Text style={[E.bodySmall, { textAlign: 'center', lineHeight: 22 }]}>
               {t('auth.emailVerification.instructions')}{'\n'}
-              <Text style={styles.email}>{email}</Text>
+              <Text style={[E.bodySmall, { fontWeight: '700', color: theme.primary }]}>
+                {email}
+              </Text>
             </Text>
           </View>
 
+          {/* Form */}
           <View style={styles.formContainer}>
-            <Input
-              label={t('auth.emailVerification.title')}
-              placeholder="Enter 6-digit code"
-              value={verificationCode}
-              onChangeText={setVerificationCode}
-              error={error}
-              keyboardType="number-pad"
-              maxLength={6}
-              autoCapitalize="none"
-              autoCorrect={false}
-              returnKeyType="done"
-              onSubmitEditing={handleVerifyEmail}
-            />
+            {/* Code input */}
+            <View style={E.inputWrap}>
+              <Text style={E.inputLabel}>
+                {t('auth.emailVerification.title').toUpperCase()}
+              </Text>
+              <TextInput
+                style={[
+                  E.input,
+                  error && { borderColor: '#FF3B30' },
+                  { textAlign: 'center', fontSize: 22, fontWeight: '300', letterSpacing: 6, color: theme.text.primary }
+                ]}
+                placeholder="000000"
+                placeholderTextColor={theme.text.secondary}
+                value={verificationCode}
+                onChangeText={setVerificationCode}
+                keyboardType="number-pad"
+                maxLength={6}
+                autoCapitalize="none"
+                autoCorrect={false}
+                returnKeyType="done"
+                onSubmitEditing={handleVerifyEmail}
+              />
+              {error ? (
+                <Text style={E.inputErrorText}>{error}</Text>
+              ) : null}
+            </View>
 
-            <Button
-              title={isLoading ? t('common.loading') : t('auth.emailVerification.title')}
+            {/* Verify button */}
+            <TouchableOpacity
+              style={[
+                E.btnFilled,
+                E.btnFullWidth,
+                styles.verifyButton,
+                isButtonDisabled && {
+                  backgroundColor: isDarkMode ? 'rgba(255,255,255,0.12)' : 'rgba(0,0,0,0.12)'
+                }
+              ]}
               onPress={handleVerifyEmail}
-              disabled={isLoading || !verificationCode.trim()}
-              loading={isLoading}
-              style={styles.verifyButton}
-            />
+              disabled={isButtonDisabled}
+            >
+              {isLoading ? (
+                <ActivityIndicator color={theme.white} size="small" />
+              ) : (
+                <Text style={E.btnText}>
+                  {t('auth.emailVerification.title').toUpperCase()}
+                </Text>
+              )}
+            </TouchableOpacity>
 
+            {/* Resend section */}
             <View style={styles.resendContainer}>
-              <Text style={styles.resendText}>
+              <Text style={[E.bodySmall, { marginBottom: 8, textAlign: 'center' }]}>
                 {t('auth.emailVerification.instructions')}
               </Text>
               <TouchableOpacity
@@ -142,22 +184,25 @@ const EmailVerificationScreen = ({ navigation, route }) => {
                 style={styles.resendButton}
               >
                 <Text style={[
-                  styles.resendButtonText,
-                  (!canResend || isResending) && styles.resendButtonDisabled
+                  E.label,
+                  { color: (!canResend || isResending) ? theme.text.secondary : theme.primary, letterSpacing: 2 }
                 ]}>
-                  {isResending ? t('common.loading') :
-                   canResend ? t('auth.emailVerification.resendButton') :
-                   `${t('auth.emailVerification.resendButton')} ${resendTimer}s`}
+                  {isResending
+                    ? t('common.loading').toUpperCase()
+                    : canResend
+                      ? t('auth.emailVerification.resendButton').toUpperCase()
+                      : `${t('auth.emailVerification.resendButton').toUpperCase()} ${resendTimer}S`}
                 </Text>
               </TouchableOpacity>
             </View>
 
+            {/* Skip link */}
             <TouchableOpacity
               onPress={handleSkipVerification}
               style={styles.skipButton}
             >
-              <Text style={styles.skipButtonText}>
-                {t('auth.emailVerification.backToLogin')}
+              <Text style={[E.caption, { textDecorationLine: 'underline', letterSpacing: 1 }]}>
+                {t('auth.emailVerification.backToLogin').toUpperCase()}
               </Text>
             </TouchableOpacity>
           </View>
@@ -168,14 +213,6 @@ const EmailVerificationScreen = ({ navigation, route }) => {
 };
 
 const styles = StyleSheet.create({
-  safeArea: {
-    flex: 1,
-    backgroundColor: COLORS.background,
-  },
-  container: {
-    flex: 1,
-    backgroundColor: COLORS.background,
-  },
   scrollContent: {
     flex: 1,
     paddingHorizontal: 24,
@@ -186,27 +223,11 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     marginBottom: 40,
   },
-  title: {
-    fontSize: 28,
-    fontWeight: 'bold',
-    color: COLORS.text.primary,
-    marginBottom: 16,
-    textAlign: 'center',
-  },
-  subtitle: {
-    fontSize: 16,
-    color: COLORS.text.secondary,
-    textAlign: 'center',
-    lineHeight: 24,
-  },
-  email: {
-    fontWeight: '600',
-    color: COLORS.primary,
-  },
   formContainer: {
     flex: 1,
   },
   verifyButton: {
+    height: 50,
     marginTop: 24,
     marginBottom: 32,
   },
@@ -214,30 +235,12 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     marginBottom: 24,
   },
-  resendText: {
-    fontSize: 14,
-    color: COLORS.text.secondary,
-    marginBottom: 8,
-  },
   resendButton: {
     padding: 8,
-  },
-  resendButtonText: {
-    fontSize: 16,
-    fontWeight: '600',
-    color: COLORS.primary,
-  },
-  resendButtonDisabled: {
-    color: COLORS.text.disabled,
   },
   skipButton: {
     alignItems: 'center',
     padding: 16,
-  },
-  skipButtonText: {
-    fontSize: 16,
-    color: COLORS.text.tertiary,
-    textDecorationLine: 'underline',
   },
 });
 

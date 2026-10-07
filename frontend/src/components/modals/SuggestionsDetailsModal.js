@@ -7,13 +7,15 @@ import {
   TouchableOpacity,
   ScrollView,
 } from 'react-native';
-import { COLORS } from '../../constants/colors';
+import { useTheme } from '../../utils/ThemeContext';
 
 const SuggestionsDetailsModal = ({
   visible,
   onClose,
   selectedData,
 }) => {
+  const { theme } = useTheme();
+
   return (
     <Modal
       visible={visible}
@@ -21,56 +23,54 @@ const SuggestionsDetailsModal = ({
       presentationStyle="pageSheet"
       onRequestClose={onClose}
     >
-      <View style={styles.modalContainer}>
-        <View style={styles.modalHeader}>
-          <TouchableOpacity 
-            style={styles.modalCloseButton}
+      <View style={[styles.modalContainer, { backgroundColor: theme.surface }]}>
+        <View style={[styles.modalHeader, { borderBottomColor: theme.border, backgroundColor: theme.surface }]}>
+          <TouchableOpacity
+            style={[styles.modalCloseButton, { backgroundColor: theme.primary }]}
             onPress={onClose}
           >
             <Text style={styles.modalCloseText}>Done</Text>
           </TouchableOpacity>
-          <Text style={styles.modalTitle}>
+          <Text style={[styles.modalTitle, { color: theme.text.primary }]}>
             {selectedData.suggestion?.category ? `${selectedData.suggestion.category} Tips` : 'Style Suggestions'}
           </Text>
           <View style={styles.modalHeaderSpacer} />
         </View>
-        
+
         <ScrollView style={styles.modalContent}>
           {selectedData.suggestion?.all ? (
             <View style={styles.modalDetailSection}>
-              {/* Overview Card */}
-              <View style={styles.modalSuggestionsOverview}>
-                <View style={styles.modalOverviewIcon}>
+              <View style={[styles.modalSuggestionsOverview, { backgroundColor: theme.primaryPale }]}>
+                <View style={[styles.modalOverviewIcon, { backgroundColor: theme.success + '20' }]}>
                   <Text style={styles.modalOverviewEmoji}>🎯</Text>
                 </View>
                 <View style={styles.modalOverviewContent}>
-                  <Text style={styles.modalOverviewTitle}>
+                  <Text style={[styles.modalOverviewTitle, { color: theme.text.primary }]}>
                     {selectedData.suggestion.all.length} Personalized Recommendations
                   </Text>
-                  <Text style={styles.modalOverviewSubtitle}>
+                  <Text style={[styles.modalOverviewSubtitle, { color: theme.text.secondary }]}>
                     AI-powered styling tips based on your outfit analysis
                   </Text>
                 </View>
               </View>
-              
-              {/* Categorized Suggestions */}
-              <Text style={styles.modalSectionTitle}>All Recommendations</Text>
+
+              <Text style={[styles.modalSectionTitle, { color: theme.text.secondary }]}>All Recommendations</Text>
               {selectedData.suggestion.all.map((suggestion, index) => {
                 const suggestionText = typeof suggestion === 'object' ? suggestion.text || String(suggestion) : suggestion;
                 const getSuggestionCategory = (text) => {
                   const lowerText = text.toLowerCase();
-                  if (lowerText.includes('color') || lowerText.includes('shade')) return { icon: '🎨', label: 'Color', color: COLORS.mint };
-                  if (lowerText.includes('fit') || lowerText.includes('size')) return { icon: '📏', label: 'Fit', color: COLORS.warning };
-                  if (lowerText.includes('accessory') || lowerText.includes('jewelry')) return { icon: '💎', label: 'Accessories', color: COLORS.accent };
-                  if (lowerText.includes('style') || lowerText.includes('look')) return { icon: '✨', label: 'Style', color: COLORS.primary };
-                  return { icon: '💡', label: 'General', color: COLORS.success };
+                  if (lowerText.includes('color') || lowerText.includes('shade')) return { icon: '🎨', label: 'Color', color: theme.gold || theme.primary };
+                  if (lowerText.includes('fit') || lowerText.includes('size')) return { icon: '📏', label: 'Fit', color: theme.warning || theme.primary };
+                  if (lowerText.includes('accessory') || lowerText.includes('jewelry')) return { icon: '💎', label: 'Accessories', color: theme.accent };
+                  if (lowerText.includes('style') || lowerText.includes('look')) return { icon: '✨', label: 'Style', color: theme.primary };
+                  return { icon: '💡', label: 'General', color: theme.success };
                 };
                 const category = getSuggestionCategory(suggestionText);
-                
+
                 return (
-                  <View key={index} style={styles.modalEnhancedSuggestionCard}>
+                  <View key={index} style={[styles.modalEnhancedSuggestionCard, { backgroundColor: theme.surface, borderColor: theme.border }]}>
                     <View style={styles.modalSuggestionHeader}>
-                      <View style={styles.modalSuggestionNumber}>
+                      <View style={[styles.modalSuggestionNumber, { backgroundColor: theme.success }]}>
                         <Text style={styles.modalSuggestionNumberText}>{index + 1}</Text>
                       </View>
                       <View style={[styles.modalSuggestionCategoryBadge, { backgroundColor: `${category.color}15` }]}>
@@ -81,19 +81,19 @@ const SuggestionsDetailsModal = ({
                       </View>
                     </View>
                     <View style={styles.modalSuggestionContentEnhanced}>
-                      <Text style={styles.modalSuggestionText}>{suggestionText}</Text>
-                      <View style={styles.modalSuggestionActions}>
+                      <Text style={[styles.modalSuggestionText, { color: theme.text.primary }]}>{suggestionText}</Text>
+                      <View style={[styles.modalSuggestionActions, { borderTopColor: theme.border }]}>
                         <View style={styles.modalDifficultyIndicator}>
-                          <Text style={styles.modalDifficultyLabel}>Difficulty:</Text>
-                          <Text style={styles.modalDifficultyValue}>Easy</Text>
+                          <Text style={[styles.modalDifficultyLabel, { color: theme.text.secondary }]}>Difficulty:</Text>
+                          <Text style={[styles.modalDifficultyValue, { color: theme.success }]}>Easy</Text>
                         </View>
                         <View style={styles.modalImpactIndicator}>
-                          <Text style={styles.modalImpactLabel}>Impact:</Text>
+                          <Text style={[styles.modalImpactLabel, { color: theme.text.secondary }]}>Impact:</Text>
                           <View style={styles.modalImpactStars}>
                             {[1, 2, 3].map((star) => (
                               <Text key={star} style={[
                                 styles.modalImpactStar,
-                                { color: index < 2 ? COLORS.warning : COLORS.text.secondary }
+                                { color: index < 2 ? theme.warning || theme.primary : theme.text.secondary }
                               ]}>★</Text>
                             ))}
                           </View>
@@ -106,60 +106,58 @@ const SuggestionsDetailsModal = ({
             </View>
           ) : selectedData.suggestion?.suggestion && (
             <View style={styles.modalDetailSection}>
-              {/* Single Suggestion Detail */}
               <View style={styles.modalSingleSuggestionHeader}>
-                <View style={styles.modalSingleSuggestionBadge}>
+                <View style={[styles.modalSingleSuggestionBadge, { backgroundColor: theme.primary }]}>
                   <Text style={styles.modalSingleSuggestionNumber}>#{selectedData.suggestion.index}</Text>
                 </View>
                 {selectedData.suggestion.category && (
-                  <View style={styles.modalSingleSuggestionCategory}>
-                    <Text style={styles.modalSingleSuggestionCategoryText}>
+                  <View style={[styles.modalSingleSuggestionCategory, { backgroundColor: theme.primaryPale }]}>
+                    <Text style={[styles.modalSingleSuggestionCategoryText, { color: theme.primary }]}>
                       {selectedData.suggestion.category} Tip
                     </Text>
                   </View>
                 )}
               </View>
-              
-              <View style={styles.modalSuggestionDetail}>
-                <Text style={styles.modalSuggestionDetailText}>{selectedData.suggestion.suggestion}</Text>
-                <Text style={styles.modalSuggestionDetailDescription}>{selectedData.suggestion.description}</Text>
-                
-                <View style={styles.modalSuggestionTips}>
-                  <Text style={styles.modalInfoLabel}>How to Apply</Text>
-                  <Text style={styles.modalInfoText}>
-                    {selectedData.suggestion.suggestion.includes('accessory') ? 
+
+              <View style={[styles.modalSuggestionDetail, { backgroundColor: theme.primaryPale }]}>
+                <Text style={[styles.modalSuggestionDetailText, { color: theme.text.primary }]}>{selectedData.suggestion.suggestion}</Text>
+                <Text style={[styles.modalSuggestionDetailDescription, { color: theme.text.secondary }]}>{selectedData.suggestion.description}</Text>
+
+                <View style={[styles.modalSuggestionTips, { backgroundColor: theme.surface, borderColor: theme.border }]}>
+                  <Text style={[styles.modalInfoLabel, { color: theme.text.secondary }]}>How to Apply</Text>
+                  <Text style={[styles.modalInfoText, { color: theme.text.secondary }]}>
+                    {selectedData.suggestion.suggestion.includes('accessory') ?
                       'Consider adding a statement piece like a watch, necklace, or scarf to create visual interest and elevate your overall look.' :
                       selectedData.suggestion.suggestion.includes('color') ?
                       'Experiment with complementary colors or different shades to enhance your outfit\'s visual appeal and create better harmony.' :
                       'Try implementing this suggestion gradually and observe how it changes your overall appearance and confidence.'}
                   </Text>
                 </View>
-                
-                {/* Action Steps */}
-                <View style={styles.modalActionSteps}>
-                  <Text style={styles.modalInfoLabel}>Action Steps</Text>
+
+                <View style={[styles.modalActionSteps, { backgroundColor: theme.primaryPale }]}>
+                  <Text style={[styles.modalInfoLabel, { color: theme.text.secondary }]}>Action Steps</Text>
                   <View style={styles.modalStepsList}>
                     <View style={styles.modalStep}>
-                      <View style={styles.modalStepNumber}>
+                      <View style={[styles.modalStepNumber, { backgroundColor: theme.success }]}>
                         <Text style={styles.modalStepNumberText}>1</Text>
                       </View>
-                      <Text style={styles.modalStepText}>
+                      <Text style={[styles.modalStepText, { color: theme.text.primary }]}>
                         Identify the specific area mentioned in the suggestion
                       </Text>
                     </View>
                     <View style={styles.modalStep}>
-                      <View style={styles.modalStepNumber}>
+                      <View style={[styles.modalStepNumber, { backgroundColor: theme.success }]}>
                         <Text style={styles.modalStepNumberText}>2</Text>
                       </View>
-                      <Text style={styles.modalStepText}>
+                      <Text style={[styles.modalStepText, { color: theme.text.primary }]}>
                         Make the adjustment gradually and observe the effect
                       </Text>
                     </View>
                     <View style={styles.modalStep}>
-                      <View style={styles.modalStepNumber}>
+                      <View style={[styles.modalStepNumber, { backgroundColor: theme.success }]}>
                         <Text style={styles.modalStepNumberText}>3</Text>
                       </View>
-                      <Text style={styles.modalStepText}>
+                      <Text style={[styles.modalStepText, { color: theme.text.primary }]}>
                         Take a photo to compare before and after results
                       </Text>
                     </View>
@@ -177,7 +175,6 @@ const SuggestionsDetailsModal = ({
 const styles = StyleSheet.create({
   modalContainer: {
     flex: 1,
-    backgroundColor: COLORS.white,
   },
   modalHeader: {
     flexDirection: 'row',
@@ -185,25 +182,24 @@ const styles = StyleSheet.create({
     paddingHorizontal: 20,
     paddingVertical: 16,
     borderBottomWidth: 1,
-    borderBottomColor: COLORS.lightGray,
-    backgroundColor: COLORS.white,
   },
   modalCloseButton: {
     paddingVertical: 8,
     paddingHorizontal: 16,
-    backgroundColor: COLORS.primary,
-    borderRadius: 20,
+    borderRadius: 8,
   },
   modalCloseText: {
-    color: COLORS.white,
-    fontSize: 14,
+    color: '#FFFFFF',
+    fontSize: 13,
     fontWeight: '600',
+    letterSpacing: 0.3,
+    textTransform: 'uppercase',
   },
   modalTitle: {
     flex: 1,
-    fontSize: 18,
-    fontWeight: 'bold',
-    color: COLORS.text.primary,
+    fontSize: 14,
+    fontWeight: '600',
+    letterSpacing: 0.3,
     textAlign: 'center',
   },
   modalHeaderSpacer: {
@@ -217,24 +213,21 @@ const styles = StyleSheet.create({
     marginBottom: 24,
   },
   modalSectionTitle: {
-    fontSize: 20,
-    fontWeight: 'bold',
-    color: COLORS.text.primary,
+    fontSize: 12,
+    fontWeight: '600',
+    letterSpacing: 0.3,
+    textTransform: 'uppercase',
     marginBottom: 16,
   },
   modalSuggestionsOverview: {
     flexDirection: 'row',
     alignItems: 'center',
-    backgroundColor: 'rgba(67, 160, 71, 0.05)',
-    borderRadius: 16,
     padding: 20,
     marginBottom: 24,
   },
   modalOverviewIcon: {
     width: 48,
     height: 48,
-    borderRadius: 24,
-    backgroundColor: 'rgba(67, 160, 71, 0.1)',
     justifyContent: 'center',
     alignItems: 'center',
     marginRight: 16,
@@ -248,26 +241,17 @@ const styles = StyleSheet.create({
   modalOverviewTitle: {
     fontSize: 18,
     fontWeight: '700',
-    color: COLORS.text.primary,
     marginBottom: 4,
   },
   modalOverviewSubtitle: {
     fontSize: 14,
-    color: COLORS.text.secondary,
     lineHeight: 20,
   },
   modalEnhancedSuggestionCard: {
-    backgroundColor: COLORS.white,
-    borderRadius: 16,
     padding: 20,
     marginBottom: 16,
     borderWidth: 1,
-    borderColor: 'rgba(0, 0, 0, 0.06)',
-    shadowColor: COLORS.black,
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.05,
-    shadowRadius: 8,
-    elevation: 2,
+    borderRadius: 8,
   },
   modalSuggestionHeader: {
     flexDirection: 'row',
@@ -277,23 +261,20 @@ const styles = StyleSheet.create({
   modalSuggestionNumber: {
     width: 32,
     height: 32,
-    borderRadius: 16,
-    backgroundColor: COLORS.success,
     justifyContent: 'center',
     alignItems: 'center',
     marginRight: 16,
   },
   modalSuggestionNumberText: {
-    color: COLORS.white,
-    fontSize: 14,
-    fontWeight: 'bold',
+    color: '#FFFFFF',
+    fontSize: 12,
+    fontWeight: '700',
   },
   modalSuggestionCategoryBadge: {
     flexDirection: 'row',
     alignItems: 'center',
     paddingHorizontal: 12,
     paddingVertical: 6,
-    borderRadius: 20,
     marginLeft: 12,
   },
   modalSuggestionCategoryEmoji: {
@@ -304,14 +285,13 @@ const styles = StyleSheet.create({
     fontSize: 12,
     fontWeight: '600',
     textTransform: 'uppercase',
-    letterSpacing: 0.5,
+    letterSpacing: 0.3,
   },
   modalSuggestionContentEnhanced: {
     flex: 1,
   },
   modalSuggestionText: {
     fontSize: 15,
-    color: COLORS.text.primary,
     lineHeight: 22,
   },
   modalSuggestionActions: {
@@ -320,7 +300,6 @@ const styles = StyleSheet.create({
     marginTop: 16,
     paddingTop: 16,
     borderTopWidth: 1,
-    borderTopColor: 'rgba(0, 0, 0, 0.05)',
   },
   modalDifficultyIndicator: {
     flexDirection: 'row',
@@ -328,13 +307,11 @@ const styles = StyleSheet.create({
   },
   modalDifficultyLabel: {
     fontSize: 12,
-    color: COLORS.text.secondary,
     marginRight: 6,
   },
   modalDifficultyValue: {
     fontSize: 12,
     fontWeight: '600',
-    color: COLORS.success,
   },
   modalImpactIndicator: {
     flexDirection: 'row',
@@ -342,7 +319,6 @@ const styles = StyleSheet.create({
   },
   modalImpactLabel: {
     fontSize: 12,
-    color: COLORS.text.secondary,
     marginRight: 6,
   },
   modalImpactStars: {
@@ -358,8 +334,6 @@ const styles = StyleSheet.create({
     marginBottom: 24,
   },
   modalSingleSuggestionBadge: {
-    backgroundColor: COLORS.primary,
-    borderRadius: 12,
     paddingHorizontal: 12,
     paddingVertical: 6,
     marginRight: 12,
@@ -367,58 +341,48 @@ const styles = StyleSheet.create({
   modalSingleSuggestionNumber: {
     fontSize: 14,
     fontWeight: '700',
-    color: COLORS.white,
+    color: '#FFFFFF',
   },
   modalSingleSuggestionCategory: {
-    backgroundColor: 'rgba(33, 150, 243, 0.1)',
-    borderRadius: 8,
     paddingHorizontal: 10,
     paddingVertical: 4,
   },
   modalSingleSuggestionCategoryText: {
     fontSize: 12,
     fontWeight: '600',
-    color: COLORS.primary,
   },
   modalSuggestionDetail: {
-    backgroundColor: 'rgba(67, 160, 71, 0.05)',
-    borderRadius: 16,
     padding: 20,
   },
   modalSuggestionDetailText: {
-    fontSize: 18,
+    fontSize: 16,
     fontWeight: '600',
-    color: COLORS.text.primary,
+    letterSpacing: 0.3,
     marginBottom: 12,
-    lineHeight: 26,
+    lineHeight: 24,
   },
   modalSuggestionDetailDescription: {
     fontSize: 15,
-    color: COLORS.text.secondary,
     marginBottom: 20,
     lineHeight: 22,
   },
   modalSuggestionTips: {
-    backgroundColor: COLORS.white,
-    borderRadius: 12,
     padding: 16,
     borderWidth: 1,
-    borderColor: 'rgba(67, 160, 71, 0.2)',
+    borderRadius: 8,
   },
   modalInfoLabel: {
-    fontSize: 14,
+    fontSize: 12,
     fontWeight: '600',
-    color: COLORS.text.primary,
+    letterSpacing: 0.3,
+    textTransform: 'uppercase',
     marginBottom: 8,
   },
   modalInfoText: {
     fontSize: 15,
-    color: COLORS.text.secondary,
     lineHeight: 22,
   },
   modalActionSteps: {
-    backgroundColor: 'rgba(67, 160, 71, 0.05)',
-    borderRadius: 12,
     padding: 16,
     marginTop: 20,
   },
@@ -433,8 +397,6 @@ const styles = StyleSheet.create({
   modalStepNumber: {
     width: 24,
     height: 24,
-    borderRadius: 12,
-    backgroundColor: COLORS.success,
     justifyContent: 'center',
     alignItems: 'center',
     marginRight: 12,
@@ -443,11 +405,10 @@ const styles = StyleSheet.create({
   modalStepNumberText: {
     fontSize: 12,
     fontWeight: '700',
-    color: COLORS.white,
+    color: '#FFFFFF',
   },
   modalStepText: {
     fontSize: 14,
-    color: COLORS.text.primary,
     flex: 1,
     lineHeight: 20,
   },

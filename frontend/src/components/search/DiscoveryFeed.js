@@ -356,10 +356,14 @@ const styles = StyleSheet.create({
   
   outfitCard: {
     backgroundColor: COLORS.white,
-    borderRadius: RADIUS.lg,
     overflow: 'hidden',
     marginRight: SPACING.md,
-    ...SHADOWS.sm,
+    borderRadius: 12,
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.08,
+    shadowRadius: 6,
+    elevation: 2,
   },
   
   mediumCard: {
@@ -391,7 +395,6 @@ const styles = StyleSheet.create({
     top: SPACING.xs,
     right: SPACING.xs,
     backgroundColor: COLORS.primary,
-    borderRadius: RADIUS.sm,
     paddingHorizontal: SPACING.xs,
     paddingVertical: 2,
   },
@@ -426,10 +429,10 @@ const styles = StyleSheet.create({
   
   tag: {
     backgroundColor: COLORS.gray[100],
-    borderRadius: RADIUS.xs,
     paddingHorizontal: SPACING.xs,
     paddingVertical: 2,
     marginRight: SPACING.xs,
+    borderRadius: 4,
   },
   
   tagText: {
@@ -488,9 +491,9 @@ const styles = StyleSheet.create({
   
   retryButton: {
     backgroundColor: COLORS.primary,
-    borderRadius: RADIUS.md,
     paddingHorizontal: SPACING.lg,
     paddingVertical: SPACING.sm,
+    borderRadius: 8,
   },
   
   retryButtonText: {
@@ -524,9 +527,9 @@ const styles = StyleSheet.create({
   
   exploreButton: {
     backgroundColor: COLORS.primary,
-    borderRadius: RADIUS.md,
     paddingHorizontal: SPACING.lg,
     paddingVertical: SPACING.sm,
+    borderRadius: 8,
   },
   
   exploreButtonText: {

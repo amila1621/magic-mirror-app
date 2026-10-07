@@ -5,7 +5,8 @@ import { MaterialCommunityIcons } from '@expo/vector-icons';
 import * as Sharing from 'expo-sharing';
 import * as MediaLibrary from 'expo-media-library';
 import { COLORS } from '../../constants/colors';
-import { getLevelFromScore } from '../../utils/styleLevel';
+import { getLevelFromScore, getScoreTagline } from '../../utils/styleLevel';
+import { formatStyleScore } from '../../utils/scoreFormat';
 
 const LEVEL_ICONS = {
   'Style Beginner':    'eye-outline',
@@ -16,13 +17,6 @@ const LEVEL_ICONS = {
   'Mirror Approved':   'crown',
 };
 
-const getTagline = (score) => {
-  if (score >= 9)   return 'Mirror approved — flawless look';
-  if (score >= 7.5) return 'Seriously impressive style';
-  if (score >= 6.5) return 'Strong look, well executed';
-  if (score >= 5)   return 'Good foundation, keep refining';
-  return 'Room to grow — keep styling';
-};
 
 const ShareableScoreCard = forwardRef(({ analysisResults }, ref) => {
   const cardRef = useRef();
@@ -43,8 +37,8 @@ const ShareableScoreCard = forwardRef(({ analysisResults }, ref) => {
 
   const level     = getLevelFromScore(score);
   const levelIcon = LEVEL_ICONS[level.name] || 'star-outline';
-  const displayScore = typeof score === 'number' ? score.toFixed(1) : String(score);
-  const tagline   = getTagline(score);
+  const displayScore = formatStyleScore(score);
+  const tagline   = getScoreTagline(score);
 
   const tags = [...tone, ...keywords]
     .filter(Boolean)
@@ -153,13 +147,17 @@ const ShareableScoreCard = forwardRef(({ analysisResults }, ref) => {
 const styles = StyleSheet.create({
   shotContainer: {
     width: 320,
-    borderRadius: 14,
     overflow: 'hidden',
   },
   brandedCard: {
     backgroundColor: COLORS.accent,
-    borderRadius: 14,
     overflow: 'hidden',
+    borderRadius: 12,
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.08,
+    shadowRadius: 6,
+    elevation: 2,
   },
   accentStrip: {
     height: 4,
@@ -186,7 +184,6 @@ const styles = StyleSheet.create({
   brandDot: {
     width: 3,
     height: 3,
-    borderRadius: 2,
     backgroundColor: 'rgba(255,255,255,0.35)',
   },
   brandSub: {
@@ -197,13 +194,13 @@ const styles = StyleSheet.create({
   scoreRing: {
     width: 130,
     height: 130,
-    borderRadius: 65,
-    borderWidth: 3,
+    borderWidth: 1,
     borderColor: COLORS.primary,
     alignItems: 'center',
     justifyContent: 'center',
     backgroundColor: 'rgba(255,255,255,0.06)',
     marginTop: 4,
+    borderRadius: 65,
   },
   scoreRingInner: {
     flexDirection: 'row',
@@ -234,12 +231,12 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: 6,
-    borderRadius: 20,
     paddingHorizontal: 14,
     paddingVertical: 6,
     borderWidth: 1,
     borderColor: COLORS.gold,
     backgroundColor: `${COLORS.gold}20`,
+    borderRadius: 4,
   },
   levelName: {
     fontSize: 12,
@@ -271,7 +268,7 @@ const styles = StyleSheet.create({
     textAlign: 'center',
   },
   statLabel: {
-    fontSize: 9,
+    fontSize: 11,
     color: 'rgba(255,255,255,0.45)',
     marginTop: 2,
     textAlign: 'center',
@@ -285,21 +282,21 @@ const styles = StyleSheet.create({
   },
   tag: {
     backgroundColor: 'rgba(255,255,255,0.1)',
-    borderRadius: 20,
     paddingHorizontal: 10,
     paddingVertical: 4,
     borderWidth: 1,
     borderColor: 'rgba(255,255,255,0.2)',
+    borderRadius: 4,
   },
   tagText: {
-    fontSize: 10,
+    fontSize: 11,
     color: 'rgba(255,255,255,0.75)',
-    fontWeight: '500',
+    fontWeight: '600',
   },
   footerText: {
-    fontSize: 9,
+    fontSize: 11,
     color: 'rgba(255,255,255,0.25)',
-    letterSpacing: 0.8,
+    letterSpacing: 0.3,
     marginTop: 4,
   },
 });

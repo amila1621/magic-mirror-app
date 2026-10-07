@@ -13,6 +13,7 @@ import { BlurView } from 'expo-blur';
 import { LinearGradient } from 'expo-linear-gradient';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
 import { COLORS } from '../../constants/colors';
+import { FEATURE_TYPES as BASE_FEATURE_TYPES } from '../../constants/featureTypes';
 import Logger from '../../utils/logger';
 import MultiAIAnalysisApi from '../../api/multiAIAnalysisApi';
 
@@ -20,49 +21,33 @@ const { width, height } = Dimensions.get('window');
 
 const FEATURE_TYPES = {
   QUICK_SCORE: {
-    id: 'quick_score',
+    ...BASE_FEATURE_TYPES.QUICK_SCORE,
     title: 'Quick Score',
-    icon: 'flash',         // mdi:flash
-    description: 'Instant outfit rating and basic tips',
-    processingTime: '~1 sec',
-    tier: 'FREE',
     color: COLORS.success,
     gradient: ['#4CAF50', '#66BB6A'],
-    features: ['Overall compatibility score', 'Color harmony analysis', 'Basic styling tips']
+    features: ['Overall compatibility score', 'Color harmony analysis', 'Basic styling tips'],
   },
   DETAILED_ANALYSIS: {
-    id: 'detailed_analysis',
+    ...BASE_FEATURE_TYPES.DETAILED_ANALYSIS,
     title: 'Detailed Analysis',
-    icon: 'clipboard-text-outline',
-    description: 'AI stylist insights and recommendations',
-    processingTime: '~4 sec',
-    tier: 'PREMIUM',
     color: COLORS.primary,
     gradient: ['#2196F3', '#42A5F5'],
-    features: ['Personal style assessment', 'Trend alignment', 'Detailed recommendations', 'Occasion guidance']
+    features: ['Personal style assessment', 'Trend alignment', 'Detailed recommendations', 'Occasion guidance'],
   },
   STYLE_SEARCH: {
-    id: 'style_search',
+    ...BASE_FEATURE_TYPES.STYLE_SEARCH,
     title: 'Style Search',
-    icon: 'image-search-outline',
-    description: 'Find similar outfits and inspiration',
-    processingTime: '~2 sec',
-    tier: 'FREE',
     color: COLORS.secondary,
     gradient: ['#9C27B0', '#BA68C8'],
-    features: ['Similar outfit discovery', 'Style inspiration', 'Visual search']
+    features: ['Similar outfit discovery', 'Style inspiration', 'Visual search'],
   },
   VIRTUAL_TRYON: {
-    id: 'virtual_tryon',
+    ...BASE_FEATURE_TYPES.VIRTUAL_TRYON,
     title: 'Virtual Try-On',
-    icon: 'hanger',
-    description: 'See how items look on you',
-    processingTime: '~15 sec',
-    tier: 'PREMIUM',
     color: COLORS.accent,
     gradient: ['#FF5722', '#FF7043'],
-    features: ['Realistic try-on visualization', 'Fit preview', 'Multiple angles']
-  }
+    features: ['Realistic try-on visualization', 'Fit preview', 'Multiple angles'],
+  },
 };
 
 const FeatureSelectionModal = ({ 
@@ -335,14 +320,14 @@ const styles = StyleSheet.create({
     borderBottomColor: 'rgba(0,0,0,0.1)'
   },
   title: {
-    fontSize: 24,
-    fontWeight: '700',
+    fontSize: 20,
+    fontWeight: '600',
     color: COLORS.text,
   },
   closeButton: {
     padding: 8,
-    borderRadius: 20,
-    backgroundColor: 'rgba(0,0,0,0.1)'
+    backgroundColor: 'rgba(0,0,0,0.1)',
+    borderRadius: 8,
   },
   loadingContainer: {
     flex: 1,
@@ -363,16 +348,17 @@ const styles = StyleSheet.create({
   },
   featureCard: {
     marginBottom: 16,
-    borderRadius: 16,
     overflow: 'hidden',
-    elevation: 4,
+    borderRadius: 12,
     shadowColor: '#000',
     shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.25,
-    shadowRadius: 4
+    shadowOpacity: 0.08,
+    shadowRadius: 6,
+    elevation: 2,
   },
   featureGradient: {
-    padding: 20
+    padding: 20,
+    borderRadius: 12,
   },
   featureHeader: {
     flexDirection: 'row',
@@ -382,10 +368,10 @@ const styles = StyleSheet.create({
   featureIconContainer: {
     width: 48,
     height: 48,
-    borderRadius: 24,
     backgroundColor: 'rgba(255,255,255,0.2)',
     justifyContent: 'center',
-    alignItems: 'center'
+    alignItems: 'center',
+    borderRadius: 8,
   },
   featureInfo: {
     flex: 1,
@@ -404,11 +390,12 @@ const styles = StyleSheet.create({
   tierBadge: {
     paddingHorizontal: 8,
     paddingVertical: 4,
-    borderRadius: 12
+    borderRadius: 4,
   },
   tierText: {
-    fontSize: 12,
+    fontSize: 11,
     fontWeight: '600',
+    letterSpacing: 0.3,
     color: 'white'
   },
   featureDescription: {
@@ -421,14 +408,14 @@ const styles = StyleSheet.create({
     marginBottom: 16
   },
   quotaBar: {
-    height: 4,
+    height: 6,
     backgroundColor: 'rgba(255,255,255,0.3)',
-    borderRadius: 2,
-    marginBottom: 8
+    marginBottom: 8,
+    borderRadius: 3,
   },
   quotaProgress: {
     height: '100%',
-    borderRadius: 2
+    borderRadius: 3,
   },
   quotaText: {
     fontSize: 12,
@@ -462,7 +449,6 @@ const styles = StyleSheet.create({
     backgroundColor: 'rgba(0,0,0,0.5)',
     justifyContent: 'center',
     alignItems: 'center',
-    borderRadius: 16
   },
   unavailableText: {
     color: 'white',
@@ -472,13 +458,14 @@ const styles = StyleSheet.create({
   },
   upgradeBanner: {
     marginTop: 20,
-    borderRadius: 16,
-    overflow: 'hidden'
+    overflow: 'hidden',
+    borderRadius: 12,
   },
   upgradeGradient: {
     flexDirection: 'row',
     alignItems: 'center',
-    padding: 20
+    padding: 20,
+    borderRadius: 12,
   },
   upgradeContent: {
     flex: 1,

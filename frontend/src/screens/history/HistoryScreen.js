@@ -10,15 +10,20 @@ import {
   ActivityIndicator,
 } from 'react-native';
 import { useTranslation } from 'react-i18next';
-import { COLORS } from '../../constants/colors';
+import { useTheme } from '../../utils/ThemeContext';
+import { makeEditorialStyles } from '../../design-system/editorial';
 import { SCREENS } from '../../constants/routes'; // Import SCREENS constants
 import { FilterIcon, CalendarIcon } from '../../utils/Icons';
 import { userApi } from '../../api';
 import { getCurrentBaseUrl } from '../../api/apiClient';
 import { AppHeader } from '../../components';
+import { formatDate } from '../../utils/dateFormatter';
 
 const HistoryScreen = ({ navigation }) => {
   const { t } = useTranslation();
+  const { theme, isDarkMode } = useTheme();
+  const E = makeEditorialStyles(theme, isDarkMode);
+
   const [historyItems, setHistoryItems] = useState([]);
   const [loading, setLoading] = useState(true);
   const [filter, setFilter] = useState('all'); // 'all', 'week', 'month'
@@ -70,18 +75,13 @@ const HistoryScreen = ({ navigation }) => {
         setLoading(false);
       }
     };
-    
+
     fetchHistory();
   }, [filter]);
-  
-  const formatDate = (dateString) => {
-    const options = { year: 'numeric', month: 'short', day: 'numeric' };
-    return new Date(dateString).toLocaleDateString(undefined, options);
-  };
-  
+
   const renderHistoryItem = ({ item }) => (
     <TouchableOpacity
-      style={styles.historyItem}
+      style={[S.historyItem, { borderBottomWidth: 1, borderBottomColor: isDarkMode ? 'rgba(255,255,255,0.07)' : 'rgba(0,0,0,0.07)' }]}
       onPress={() => navigation.navigate(SCREENS.OUTFIT_DETAILS, { id: item.id })} // Use SCREENS constant
     >
       <Image
@@ -91,250 +91,170 @@ const HistoryScreen = ({ navigation }) => {
           if (raw.startsWith('http')) return raw;
           return `${getCurrentBaseUrl().replace('/api/v1', '')}${raw}`;
         })() }}
-        style={styles.historyImage}
+        style={S.historyImage}
         defaultSource={require('../../../assets/images/placeholder-outfit.png')}
       />
-      <View style={styles.historyContent}>
-        <Text style={styles.historyDate}>{formatDate(item.date)}</Text>
-        <Text style={styles.historyTitle}>{item.title}</Text>
-        <Text style={styles.historySummary} numberOfLines={2}>
+      <View style={S.historyContent}>
+        <Text style={[E.label, { marginBottom: 5 }]}>{formatDate(item.date)}</Text>
+        <Text style={[E.subheading, { fontSize: 15, letterSpacing: 1, marginBottom: 5 }]}>{item.title}</Text>
+        <Text style={[E.bodySmall, { marginBottom: 12 }]} numberOfLines={2}>
           {item.summary}
         </Text>
-        <View style={styles.historyBadge}>
-          <Text style={styles.historyBadgeText}>
-            {item.type === 'analysis' ? `📊 ${t('analysis.quickScore.title')}` : `💾 ${t('common.done')}`}
+        <View style={[E.pill, item.type !== 'analysis' && E.pillPrimary]}>
+          <Text style={[E.pillTxt, item.type !== 'analysis' && E.pillPrimaryTxt]}>
+            {item.type === 'analysis' ? t('analysis.quickScore.title').toUpperCase() : t('common.done').toUpperCase()}
           </Text>
         </View>
       </View>
     </TouchableOpacity>
   );
-  
+
   const EmptyListComponent = () => {
     if (loading) {
       return (
-        <View style={styles.emptyContainer}>
-          <ActivityIndicator size="large" color={COLORS.primary} />
-          <Text style={[styles.emptyText, {marginTop: 16}]}>{t('common.loading')}</Text>
+        <View style={E.emptyWrap}>
+          <ActivityIndicator size="large" color={theme.primary} />
+          <Text style={[E.emptySub, { marginTop: 16 }]}>{t('common.loading')}</Text>
         </View>
       );
     }
-    
+
     if (error) {
       return (
-        <View style={styles.emptyContainer}>
-          <Text style={styles.emptyTitle}>{t('common.error')}</Text>
-          <Text style={styles.emptyText}>{error}</Text>
+        <View style={E.emptyWrap}>
+          <Text style={E.emptyTitle}>{t('common.error').toUpperCase()}</Text>
+          <Text style={E.emptySub}>{error}</Text>
           <TouchableOpacity
-            style={styles.emptyButton}
+            style={[E.btnFilled, E.btnFullWidth, { marginTop: 16 }]}
             onPress={() => fetchHistory()}
           >
-            <Text style={styles.emptyButtonText}>{t('common.retry')}</Text>
+            <Text style={E.btnText}>{t('common.retry').toUpperCase()}</Text>
           </TouchableOpacity>
         </View>
       );
     }
-    
+
     return (
-      <View style={styles.emptyContainer}>
-        <Text style={styles.emptyTitle}>{t('history.empty')}</Text>
-        <Text style={styles.emptyText}>
+      <View style={E.emptyWrap}>
+        <Text style={E.emptyTitle}>{t('history.empty').toUpperCase()}</Text>
+        <Text style={E.emptySub}>
           {t('history.empty')}
         </Text>
         <TouchableOpacity
-          style={styles.emptyButton}
+          style={[E.btnFilled, { marginTop: 16, paddingHorizontal: 28 }]}
           onPress={() => navigation.navigate('Main', { screen: SCREENS.CAMERA })}
         >
-          <Text style={styles.emptyButtonText}>{t('home.analyzeOutfit')}</Text>
+          <Text style={E.btnText}>{t('home.analyzeOutfit').toUpperCase()}</Text>
         </TouchableOpacity>
       </View>
     );
   };
 
   return (
-    <SafeAreaView style={styles.container}>
+    <SafeAreaView style={E.container}>
       <AppHeader
         title={t('history.title')}
         onBackPress={() => navigation.goBack()}
         rightComponent={
-          <TouchableOpacity style={styles.filterButton}>
-            <FilterIcon size={24} color={COLORS.white} />
+          <TouchableOpacity style={S.filterButton}>
+            <FilterIcon size={24} color={theme.white} />
           </TouchableOpacity>
         }
       />
-      
-      <View style={styles.filterTabs}>
+
+      <View style={[S.filterTabs, { backgroundColor: theme.surface, borderBottomWidth: 1, borderBottomColor: isDarkMode ? 'rgba(255,255,255,0.08)' : 'rgba(0,0,0,0.06)' }]}>
         <TouchableOpacity
-          style={[styles.filterTab, filter === 'all' && styles.filterTabActive]}
+          style={[S.filterTab, filter === 'all' && { backgroundColor: theme.text.primary }]}
           onPress={() => setFilter('all')}
         >
-          <Text 
+          <Text
             style={[
-              styles.filterText, 
-              filter === 'all' && styles.filterTextActive
+              E.label,
+              { letterSpacing: 1.5 },
+              filter === 'all' && { color: theme.white },
             ]}
           >
-            {t('wardrobe.filters.all')}
+            {t('wardrobe.filters.all').toUpperCase()}
           </Text>
         </TouchableOpacity>
 
         <TouchableOpacity
-          style={[styles.filterTab, filter === 'week' && styles.filterTabActive]}
+          style={[S.filterTab, filter === 'week' && { backgroundColor: theme.text.primary }]}
           onPress={() => setFilter('week')}
         >
           <Text
             style={[
-              styles.filterText,
-              filter === 'week' && styles.filterTextActive
+              E.label,
+              { letterSpacing: 1.5 },
+              filter === 'week' && { color: theme.white },
             ]}
           >
-            {t('history.thisWeek')}
+            {t('history.thisWeek').toUpperCase()}
           </Text>
         </TouchableOpacity>
 
         <TouchableOpacity
-          style={[styles.filterTab, filter === 'month' && styles.filterTabActive]}
+          style={[S.filterTab, filter === 'month' && { backgroundColor: theme.text.primary }]}
           onPress={() => setFilter('month')}
         >
           <Text
             style={[
-              styles.filterText,
-              filter === 'month' && styles.filterTextActive
+              E.label,
+              { letterSpacing: 1.5 },
+              filter === 'month' && { color: theme.white },
             ]}
           >
-            {t('history.thisMonth')}
+            {t('history.thisMonth').toUpperCase()}
           </Text>
         </TouchableOpacity>
       </View>
-      
+
       <FlatList
         data={historyItems}
         renderItem={renderHistoryItem}
         keyExtractor={item => item.id.toString()}
-        contentContainerStyle={styles.listContent}
+        contentContainerStyle={S.listContent}
         ListEmptyComponent={EmptyListComponent}
       />
     </SafeAreaView>
   );
 };
 
-const styles = StyleSheet.create({
-  container: {
-    flex: 1,
-    backgroundColor: COLORS.background,
-  },
+const S = StyleSheet.create({
   filterButton: {
     width: 40,
     height: 40,
     justifyContent: 'center',
     alignItems: 'center',
+    borderRadius: 8,
   },
   filterTabs: {
     flexDirection: 'row',
     paddingHorizontal: 20,
-    paddingVertical: 15,
-    backgroundColor: COLORS.white,
-    borderBottomWidth: 1,
-    borderBottomColor: COLORS.lightGray,
+    paddingVertical: 12,
   },
   filterTab: {
-    paddingVertical: 8,
-    paddingHorizontal: 16,
-    borderRadius: 20,
-    marginRight: 10,
-  },
-  filterTabActive: {
-    backgroundColor: COLORS.primary,
-  },
-  filterText: {
-    color: COLORS.text.primary,
-    fontWeight: '500',
-  },
-  filterTextActive: {
-    color: COLORS.white,
-    fontWeight: '600',
+    paddingVertical: 7,
+    paddingHorizontal: 14,
+    marginRight: 8,
+    borderRadius: 8,
   },
   listContent: {
-    padding: 15,
+    paddingHorizontal: 0,
   },
   historyItem: {
     flexDirection: 'row',
-    backgroundColor: COLORS.white,
-    borderRadius: 12,
-    marginBottom: 15,
-    shadowColor: '#000',
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.1,
-    shadowRadius: 4,
-    elevation: 3,
-    overflow: 'hidden',
+    paddingHorizontal: 20,
+    paddingVertical: 16,
   },
   historyImage: {
-    width: 100,
-    height: 'auto',
-    aspectRatio: 3/4,
-    borderRadius: 0,
+    width: 90,
+    height: 120,
+    marginRight: 16,
   },
   historyContent: {
     flex: 1,
-    padding: 15,
-    justifyContent: 'space-between',
-  },
-  historyDate: {
-    fontSize: 12,
-    color: COLORS.text.tertiary,
-    marginBottom: 5,
-  },
-  historyTitle: {
-    fontSize: 16,
-    fontWeight: '600',
-    color: COLORS.text.primary,
-    marginBottom: 5,
-  },
-  historySummary: {
-    fontSize: 14,
-    color: COLORS.text.secondary,
-    marginBottom: 15,
-  },
-  historyBadge: {
-    alignSelf: 'flex-start',
-    paddingHorizontal: 10,
-    paddingVertical: 5,
-    borderRadius: 12,
-    backgroundColor: COLORS.lightGray,
-  },
-  historyBadgeText: {
-    fontSize: 12,
-    fontWeight: '500',
-    color: COLORS.text.primary,
-  },
-  emptyContainer: {
-    alignItems: 'center',
-    justifyContent: 'center',
-    paddingTop: 60,
-    paddingHorizontal: 30,
-  },
-  emptyTitle: {
-    fontSize: 20,
-    fontWeight: 'bold',
-    color: COLORS.text.primary,
-    marginBottom: 10,
-  },
-  emptyText: {
-    fontSize: 16,
-    textAlign: 'center',
-    color: COLORS.text.secondary,
-    marginBottom: 25,
-  },
-  emptyButton: {
-    paddingHorizontal: 20,
-    paddingVertical: 12,
-    backgroundColor: COLORS.primary,
-    borderRadius: 8,
-  },
-  emptyButtonText: {
-    fontSize: 16,
-    fontWeight: '600',
-    color: COLORS.white,
+    justifyContent: 'flex-start',
   },
 });
 

@@ -524,5 +524,22 @@
       "mismatch": "New passwords don't match",
       "tooShort": "Password must be at least 8 characters"
     }
+  },
+  "onboarding": {
+    "page1Title": "Welcome to Magic Mirror",
+    "page1Subtitle": "Your AI-powered personal style advisor",
+    "page2Title": "How it works",
+    "page2Step1": "Photograph your outfit",
+    "page2Step2": "AI analyses colour, fit & style",
+    "page2Step3": "Get your personal style score",
+    "page3Title": "Ready for your first look?",
+    "page3Body": "Take a photo of what you're wearing today.",
+    "ctaButton": "Analyse My First Outfit",
+    "skip": "Skip",
+    "privacyTitle": "Your privacy, our promise",
+    "privacy1": "Photos processed in memory, never stored on our servers",
+    "privacy2": "We never sell your data to anyone, ever",
+    "privacy3": "Delete your account and all data anytime",
+    "privacyLink": "Read our Privacy Policy"
   }
 }

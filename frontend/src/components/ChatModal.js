@@ -271,8 +271,9 @@ const styles = StyleSheet.create({
     gap: 8,
   },
   headerTitle: {
-    fontSize: 18,
+    fontSize: 15,
     fontWeight: '600',
+    letterSpacing: 0.3,
     color: COLORS.text.primary,
   },
   headerSpacer: {
@@ -298,17 +299,17 @@ const styles = StyleSheet.create({
   messageBubble: {
     maxWidth: '80%',
     padding: 12,
-    borderRadius: 18,
+    borderRadius: 12,
   },
   userMessageBubble: {
     backgroundColor: COLORS.primary,
-    borderBottomRightRadius: 4,
+    borderRadius: 12,
   },
   aiMessageBubble: {
     backgroundColor: COLORS.white,
-    borderBottomLeftRadius: 4,
     borderWidth: 1,
     borderColor: COLORS.lightGray,
+    borderRadius: 12,
   },
   messageText: {
     fontSize: 16,
@@ -346,8 +347,10 @@ const styles = StyleSheet.create({
     backgroundColor: COLORS.white,
   },
   quickSuggestionsTitle: {
-    fontSize: 14,
+    fontSize: 11,
     fontWeight: '600',
+    letterSpacing: 0.3,
+    textTransform: 'uppercase',
     color: COLORS.text.secondary,
     marginBottom: 8,
   },
@@ -355,10 +358,10 @@ const styles = StyleSheet.create({
     backgroundColor: COLORS.background,
     paddingHorizontal: 12,
     paddingVertical: 8,
-    borderRadius: 16,
     marginRight: 8,
     borderWidth: 1,
     borderColor: COLORS.lightGray,
+    borderRadius: 20,
   },
   quickSuggestionText: {
     fontSize: 13,
@@ -374,11 +377,11 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'flex-end',
     backgroundColor: COLORS.background,
-    borderRadius: 24,
     paddingHorizontal: 16,
     paddingVertical: 8,
     borderWidth: 1,
     borderColor: COLORS.lightGray,
+    borderRadius: 8,
   },
   textInput: {
     flex: 1,
@@ -392,9 +395,9 @@ const styles = StyleSheet.create({
     backgroundColor: COLORS.primary,
     width: 36,
     height: 36,
-    borderRadius: 18,
     justifyContent: 'center',
     alignItems: 'center',
+    borderRadius: 8,
   },
   sendButtonDisabled: {
     backgroundColor: COLORS.lightGray,

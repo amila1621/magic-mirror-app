@@ -2,8 +2,11 @@ import React from 'react';
 import { View, Text, ScrollView, StyleSheet, TouchableOpacity } from 'react-native';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
 import { LinearGradient } from 'expo-linear-gradient';
+import { useTheme } from '../utils/ThemeContext';
 
 const EnhancedAIAnalysisView = ({ analysisData, onClose }) => {
+  const { theme } = useTheme();
+
   if (!analysisData || !analysisData.enhanced) {
     return null;
   }
@@ -19,20 +22,20 @@ const EnhancedAIAnalysisView = ({ analysisData, onClose }) => {
     suggestions
   } = analysisData.enhanced;
 
-  const renderRatingBar = (rating, label, color = '#4CAF50') => (
+  const renderRatingBar = (rating, label, color) => (
     <View style={styles.ratingContainer}>
-      <Text style={styles.ratingLabel}>{label}</Text>
-      <View style={styles.ratingBarContainer}>
-        <View style={[styles.ratingBar, { width: `${rating * 100}%`, backgroundColor: color }]} />
+      <Text style={[styles.ratingLabel, { color: theme.text.secondary }]}>{label}</Text>
+      <View style={[styles.ratingBarContainer, { backgroundColor: theme.border }]}>
+        <View style={[styles.ratingBar, { width: `${rating * 100}%`, backgroundColor: color || theme.primary }]} />
       </View>
-      <Text style={styles.ratingValue}>{Math.round(rating * 100)}%</Text>
+      <Text style={[styles.ratingValue, { color: theme.text.primary }]}>{Math.round(rating * 100)}%</Text>
     </View>
   );
 
   const renderColorChip = (color) => (
     <View key={color.name} style={[styles.colorChip, { backgroundColor: color.hex }]}>
-      <Text style={[styles.colorName, { 
-        color: isLightColor(color.hex) ? '#333' : '#fff' 
+      <Text style={[styles.colorName, {
+        color: isLightColor(color.hex) ? theme.text.primary : theme.white
       }]}>
         {color.name}
       </Text>
@@ -48,24 +51,24 @@ const EnhancedAIAnalysisView = ({ analysisData, onClose }) => {
   };
 
   const renderWardrobeItem = (item, index) => (
-    <View key={index} style={styles.wardrobeItem}>
+    <View key={index} style={[styles.wardrobeItem, { backgroundColor: theme.background }]}>
       <View style={styles.itemHeader}>
-        <Text style={styles.itemType}>{item.type}</Text>
-        <View style={[styles.confidenceBadge, { 
-          backgroundColor: item.confidence > 0.8 ? '#4CAF50' : item.confidence > 0.6 ? '#FF9800' : '#F44336' 
+        <Text style={[styles.itemType, { color: theme.text.primary }]}>{item.type}</Text>
+        <View style={[styles.confidenceBadge, {
+          backgroundColor: item.confidence > 0.8 ? '#4CAF50' : item.confidence > 0.6 ? '#FF9800' : '#F44336'
         }]}>
           <Text style={styles.confidenceText}>{Math.round(item.confidence * 100)}%</Text>
         </View>
       </View>
-      <Text style={styles.itemDetails}>Category: {item.category}</Text>
-      <Text style={styles.itemDetails}>Color: {item.color}</Text>
+      <Text style={[styles.itemDetails, { color: theme.text.secondary }]}>Category: {item.category}</Text>
+      <Text style={[styles.itemDetails, { color: theme.text.secondary }]}>Color: {item.color}</Text>
       {item.pattern && item.pattern !== 'solid' && (
-        <Text style={styles.itemDetails}>Pattern: {item.pattern}</Text>
+        <Text style={[styles.itemDetails, { color: theme.text.secondary }]}>Pattern: {item.pattern}</Text>
       )}
       {item.material && (
-        <Text style={styles.itemDetails}>Material: {item.material}</Text>
+        <Text style={[styles.itemDetails, { color: theme.text.secondary }]}>Material: {item.material}</Text>
       )}
-      <Text style={styles.itemDetails}>Formality: {item.formality}</Text>
+      <Text style={[styles.itemDetails, { color: theme.text.secondary }]}>Formality: {item.formality}</Text>
     </View>
   );
 
@@ -80,23 +83,23 @@ const EnhancedAIAnalysisView = ({ analysisData, onClose }) => {
     };
 
     return (
-      <View key={index} style={styles.suggestionItem}>
-        <View style={[styles.priorityIndicator, { 
-          backgroundColor: getPriorityColor(suggestion.priority) 
+      <View key={index} style={[styles.suggestionItem, { backgroundColor: theme.background }]}>
+        <View style={[styles.priorityIndicator, {
+          backgroundColor: getPriorityColor(suggestion.priority)
         }]} />
         <View style={styles.suggestionContent}>
-          <Text style={styles.suggestionCategory}>{suggestion.category}</Text>
-          <Text style={styles.suggestionText}>{suggestion.suggestion}</Text>
+          <Text style={[styles.suggestionCategory, { color: theme.text.primary }]}>{suggestion.category}</Text>
+          <Text style={[styles.suggestionText, { color: theme.text.secondary }]}>{suggestion.suggestion}</Text>
         </View>
       </View>
     );
   };
 
   return (
-    <ScrollView style={styles.container}>
+    <ScrollView style={[styles.container, { backgroundColor: theme.background }]}>
       {/* Header */}
       <LinearGradient
-        colors={['#667eea', '#764ba2']}
+        colors={[theme.primary, theme.accent]}
         style={styles.header}
       >
         <View style={styles.headerContent}>
@@ -119,95 +122,95 @@ const EnhancedAIAnalysisView = ({ analysisData, onClose }) => {
 
       {/* Style Assessment */}
       {styleAssessment && (
-        <View style={styles.section}>
-          <Text style={styles.sectionTitle}>Style Assessment</Text>
-          <Text style={styles.primaryStyle}>{styleAssessment.primary_style}</Text>
-          {renderRatingBar(styleAssessment.style_confidence || 0.7, 'Style Confidence', '#9C27B0')}
+        <View style={[styles.section, { backgroundColor: theme.surface, borderColor: theme.border }]}>
+          <Text style={[styles.sectionTitle, { color: theme.text.secondary }]}>Style Assessment</Text>
+          <Text style={[styles.primaryStyle, { color: theme.primary }]}>{styleAssessment.primary_style}</Text>
+          {renderRatingBar(styleAssessment.style_confidence || 0.7, 'Style Confidence', theme.primary)}
           {styleAssessment.style_notes && (
-            <Text style={styles.notes}>{styleAssessment.style_notes}</Text>
+            <Text style={[styles.notes, { color: theme.text.secondary }]}>{styleAssessment.style_notes}</Text>
           )}
         </View>
       )}
 
       {/* Color Analysis */}
       {colorAnalysis && (
-        <View style={styles.section}>
-          <Text style={styles.sectionTitle}>Color Analysis</Text>
+        <View style={[styles.section, { backgroundColor: theme.surface, borderColor: theme.border }]}>
+          <Text style={[styles.sectionTitle, { color: theme.text.secondary }]}>Color Analysis</Text>
           <View style={styles.colorSection}>
             {colorAnalysis.primary_color && (
               <View style={styles.primaryColorContainer}>
-                <Text style={styles.colorSectionTitle}>Primary Color</Text>
+                <Text style={[styles.colorSectionTitle, { color: theme.text.primary }]}>Primary Color</Text>
                 {renderColorChip(colorAnalysis.primary_color)}
               </View>
             )}
             {colorAnalysis.accent_colors && colorAnalysis.accent_colors.length > 0 && (
               <View style={styles.accentColorsContainer}>
-                <Text style={styles.colorSectionTitle}>Accent Colors</Text>
+                <Text style={[styles.colorSectionTitle, { color: theme.text.primary }]}>Accent Colors</Text>
                 <View style={styles.colorChipsContainer}>
                   {colorAnalysis.accent_colors.map(renderColorChip)}
                 </View>
               </View>
             )}
           </View>
-          {renderRatingBar(colorAnalysis.color_harmony || 0.7, 'Color Harmony', '#FF5722')}
+          {renderRatingBar(colorAnalysis.color_harmony || 0.7, 'Color Harmony', theme.accent)}
           {colorAnalysis.color_notes && (
-            <Text style={styles.notes}>{colorAnalysis.color_notes}</Text>
+            <Text style={[styles.notes, { color: theme.text.secondary }]}>{colorAnalysis.color_notes}</Text>
           )}
         </View>
       )}
 
       {/* Fit Analysis */}
       {fitAnalysis && (
-        <View style={styles.section}>
-          <Text style={styles.sectionTitle}>Fit & Silhouette</Text>
-          <Text style={styles.silhouette}>{fitAnalysis.silhouette}</Text>
-          {renderRatingBar(fitAnalysis.fit_rating || 0.7, 'Fit Quality', '#00BCD4')}
+        <View style={[styles.section, { backgroundColor: theme.surface, borderColor: theme.border }]}>
+          <Text style={[styles.sectionTitle, { color: theme.text.secondary }]}>Fit & Silhouette</Text>
+          <Text style={[styles.silhouette, { color: theme.text.secondary }]}>{fitAnalysis.silhouette}</Text>
+          {renderRatingBar(fitAnalysis.fit_rating || 0.7, 'Fit Quality', theme.primary)}
           {fitAnalysis.fit_notes && (
-            <Text style={styles.notes}>{fitAnalysis.fit_notes}</Text>
+            <Text style={[styles.notes, { color: theme.text.secondary }]}>{fitAnalysis.fit_notes}</Text>
           )}
         </View>
       )}
 
       {/* Occasion Analysis */}
       {occasionAnalysis && (
-        <View style={styles.section}>
-          <Text style={styles.sectionTitle}>Occasion Suitability</Text>
-          <Text style={styles.formalityLevel}>Formality: {occasionAnalysis.formality_level}</Text>
-          <Text style={styles.season}>Season: {occasionAnalysis.season}</Text>
-          
+        <View style={[styles.section, { backgroundColor: theme.surface, borderColor: theme.border }]}>
+          <Text style={[styles.sectionTitle, { color: theme.text.secondary }]}>Occasion Suitability</Text>
+          <Text style={[styles.formalityLevel, { color: theme.text.secondary }]}>Formality: {occasionAnalysis.formality_level}</Text>
+          <Text style={[styles.season, { color: theme.text.secondary }]}>Season: {occasionAnalysis.season}</Text>
+
           {occasionAnalysis.suitable_occasions && (
             <View style={styles.occasionsContainer}>
-              <Text style={styles.occasionsTitle}>Suitable For:</Text>
+              <Text style={[styles.occasionsTitle, { color: theme.text.primary }]}>Suitable For:</Text>
               <View style={styles.occasionTags}>
                 {occasionAnalysis.suitable_occasions.map((occasion, index) => (
-                  <View key={index} style={styles.occasionTag}>
-                    <Text style={styles.occasionText}>{occasion}</Text>
+                  <View key={index} style={[styles.occasionTag, { backgroundColor: theme.primaryPale, borderColor: theme.primary }]}>
+                    <Text style={[styles.occasionText, { color: theme.primary }]}>{occasion}</Text>
                   </View>
                 ))}
               </View>
             </View>
           )}
-          
+
           {renderRatingBar(
-            occasionAnalysis.appropriateness_rating || 0.7, 
-            'Appropriateness', 
-            '#607D8B'
+            occasionAnalysis.appropriateness_rating || 0.7,
+            'Appropriateness',
+            theme.text.secondary
           )}
         </View>
       )}
 
       {/* Wardrobe Insights */}
       {wardrobeInsights && wardrobeInsights.length > 0 && (
-        <View style={styles.section}>
-          <Text style={styles.sectionTitle}>Wardrobe Breakdown</Text>
+        <View style={[styles.section, { backgroundColor: theme.surface, borderColor: theme.border }]}>
+          <Text style={[styles.sectionTitle, { color: theme.text.secondary }]}>Wardrobe Breakdown</Text>
           {wardrobeInsights.map(renderWardrobeItem)}
         </View>
       )}
 
       {/* Suggestions */}
       {suggestions && suggestions.length > 0 && (
-        <View style={styles.section}>
-          <Text style={styles.sectionTitle}>Style Suggestions</Text>
+        <View style={[styles.section, { backgroundColor: theme.surface, borderColor: theme.border }]}>
+          <Text style={[styles.sectionTitle, { color: theme.text.secondary }]}>Style Suggestions</Text>
           {suggestions.map(renderSuggestion)}
         </View>
       )}
@@ -220,7 +223,6 @@ const EnhancedAIAnalysisView = ({ analysisData, onClose }) => {
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: '#f8f9fa',
   },
   header: {
     paddingTop: 50,
@@ -235,8 +237,9 @@ const styles = StyleSheet.create({
   },
   title: {
     fontSize: 24,
-    fontWeight: 'bold',
-    color: 'white',
+    fontWeight: '200',
+    letterSpacing: 1,
+    color: '#FFFFFF',
   },
   closeButton: {
     padding: 8,
@@ -250,8 +253,8 @@ const styles = StyleSheet.create({
   },
   scoreValue: {
     fontSize: 32,
-    fontWeight: 'bold',
-    color: 'white',
+    fontWeight: '200',
+    color: '#FFFFFF',
   },
   scoreLabel: {
     fontSize: 14,
@@ -259,25 +262,19 @@ const styles = StyleSheet.create({
     marginTop: 4,
   },
   section: {
-    backgroundColor: 'white',
     margin: 16,
     padding: 20,
-    borderRadius: 12,
-    shadowColor: '#000',
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.1,
-    shadowRadius: 4,
-    elevation: 3,
+    borderWidth: StyleSheet.hairlineWidth,
   },
   sectionTitle: {
-    fontSize: 20,
-    fontWeight: 'bold',
-    color: '#333',
+    fontSize: 9,
+    fontWeight: '800',
+    letterSpacing: 2.5,
+    textTransform: 'uppercase',
     marginBottom: 16,
   },
   primaryStyle: {
     fontSize: 18,
-    color: '#9C27B0',
     fontWeight: '600',
     marginBottom: 12,
     textTransform: 'capitalize',
@@ -289,30 +286,24 @@ const styles = StyleSheet.create({
   },
   ratingLabel: {
     fontSize: 14,
-    color: '#666',
     width: 100,
   },
   ratingBarContainer: {
     flex: 1,
-    height: 8,
-    backgroundColor: '#e0e0e0',
-    borderRadius: 4,
+    height: 2,
     marginHorizontal: 12,
   },
   ratingBar: {
     height: '100%',
-    borderRadius: 4,
   },
   ratingValue: {
     fontSize: 14,
     fontWeight: '600',
-    color: '#333',
     minWidth: 40,
     textAlign: 'right',
   },
   notes: {
     fontSize: 14,
-    color: '#666',
     fontStyle: 'italic',
     marginTop: 8,
     lineHeight: 20,
@@ -329,7 +320,6 @@ const styles = StyleSheet.create({
   colorSectionTitle: {
     fontSize: 16,
     fontWeight: '600',
-    color: '#333',
     marginBottom: 8,
   },
   colorChipsContainer: {
@@ -340,7 +330,6 @@ const styles = StyleSheet.create({
   colorChip: {
     paddingHorizontal: 12,
     paddingVertical: 6,
-    borderRadius: 16,
     minWidth: 60,
     alignItems: 'center',
   },
@@ -351,21 +340,18 @@ const styles = StyleSheet.create({
   },
   silhouette: {
     fontSize: 16,
-    color: '#00BCD4',
     fontWeight: '600',
     marginBottom: 12,
     textTransform: 'capitalize',
   },
   formalityLevel: {
     fontSize: 16,
-    color: '#607D8B',
     fontWeight: '600',
     marginBottom: 8,
     textTransform: 'capitalize',
   },
   season: {
     fontSize: 16,
-    color: '#607D8B',
     fontWeight: '600',
     marginBottom: 16,
     textTransform: 'capitalize',
@@ -376,7 +362,6 @@ const styles = StyleSheet.create({
   occasionsTitle: {
     fontSize: 14,
     fontWeight: '600',
-    color: '#333',
     marginBottom: 8,
   },
   occasionTags: {
@@ -385,25 +370,19 @@ const styles = StyleSheet.create({
     gap: 8,
   },
   occasionTag: {
-    backgroundColor: '#E3F2FD',
     paddingHorizontal: 12,
     paddingVertical: 6,
-    borderRadius: 16,
-    borderWidth: 1,
-    borderColor: '#2196F3',
+    borderWidth: StyleSheet.hairlineWidth,
   },
   occasionText: {
-    color: '#2196F3',
     fontSize: 12,
     fontWeight: '600',
     textTransform: 'capitalize',
   },
   wardrobeItem: {
-    backgroundColor: '#f8f9fa',
     padding: 16,
-    borderRadius: 8,
     marginBottom: 12,
-    borderLeftWidth: 4,
+    borderLeftWidth: 2,
     borderLeftColor: '#4CAF50',
   },
   itemHeader: {
@@ -415,35 +394,29 @@ const styles = StyleSheet.create({
   itemType: {
     fontSize: 16,
     fontWeight: 'bold',
-    color: '#333',
     textTransform: 'capitalize',
   },
   confidenceBadge: {
     paddingHorizontal: 8,
     paddingVertical: 4,
-    borderRadius: 12,
   },
   confidenceText: {
-    color: 'white',
+    color: '#FFFFFF',
     fontSize: 12,
     fontWeight: 'bold',
   },
   itemDetails: {
     fontSize: 14,
-    color: '#666',
     marginBottom: 4,
     textTransform: 'capitalize',
   },
   suggestionItem: {
     flexDirection: 'row',
-    backgroundColor: '#f8f9fa',
     padding: 16,
-    borderRadius: 8,
     marginBottom: 12,
   },
   priorityIndicator: {
-    width: 4,
-    borderRadius: 2,
+    width: 2,
     marginRight: 12,
   },
   suggestionContent: {
@@ -452,13 +425,11 @@ const styles = StyleSheet.create({
   suggestionCategory: {
     fontSize: 14,
     fontWeight: '600',
-    color: '#333',
     marginBottom: 4,
     textTransform: 'capitalize',
   },
   suggestionText: {
     fontSize: 14,
-    color: '#666',
     lineHeight: 20,
   },
   footer: {

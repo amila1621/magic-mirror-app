@@ -1,8 +1,9 @@
 import React, { useState } from 'react';
 import { View, Text, TouchableOpacity, StyleSheet } from 'react-native';
-import { COLORS } from '../constants/colors';
+import { useTheme } from '../utils/ThemeContext';
 
 const SuggestionsSection = ({ suggestions = [], style }) => {
+  const { theme } = useTheme();
   const [showLow, setShowLow] = useState(false);
 
   const high    = suggestions.filter(s => s.priority === 'high');
@@ -13,7 +14,7 @@ const SuggestionsSection = ({ suggestions = [], style }) => {
   if (suggestions.length === 0) return null;
 
   return (
-    <View style={[styles.container, style]}>
+    <View style={[styles.container, { backgroundColor: theme.surface }, style]}>
       {visible.map((item, i) => {
         const isHigh = item.priority === 'high';
         const num = String(i + 1).padStart(2,);
@@ -23,18 +24,18 @@ const SuggestionsSection = ({ suggestions = [], style }) => {
             key={i}
             style={[
               styles.noteItem,
-              !isLast && styles.noteItemDivider,
+              !isLast && { borderBottomWidth: 1, borderBottomColor: theme.border },
               isHigh && styles.noteItemHighlight,
             ]}
           >
-            <Text style={styles.noteNum}>{num}</Text>
+            <Text style={[styles.noteNum, { color: theme.muted }]}>{num}</Text>
             <View style={styles.noteBody}>
               {item.category && (
-                <Text style={styles.noteCategory}>{item.category.toUpperCase()}</Text>
+                <Text style={[styles.noteCategory, { color: theme.primary }]}>{item.category.toUpperCase()}</Text>
               )}
-              <Text style={styles.noteSuggestion}>{item.suggestion}</Text>
+              <Text style={[styles.noteSuggestion, { color: theme.text.primary }]}>{item.suggestion}</Text>
               {item.reasoning ? (
-                <Text style={styles.noteReasoning}>{item.reasoning}</Text>
+                <Text style={[styles.noteReasoning, { color: theme.text.secondary }]}>{item.reasoning}</Text>
               ) : null}
             </View>
           </View>
@@ -42,13 +43,13 @@ const SuggestionsSection = ({ suggestions = [], style }) => {
       })}
 
       {low.length > 0 && !showLow && (
-        <TouchableOpacity style={styles.showMore} onPress={() => setShowLow(true)}>
-          <Text style={styles.showMoreText}>{low.length} more note{low.length > 1 ? 's' : ''} →</Text>
+        <TouchableOpacity style={[styles.showMore, { borderTopColor: theme.border }]} onPress={() => setShowLow(true)}>
+          <Text style={[styles.showMoreText, { color: theme.primary }]}>{low.length} more note{low.length > 1 ? 's' : ''} →</Text>
         </TouchableOpacity>
       )}
       {showLow && low.length > 0 && (
-        <TouchableOpacity style={styles.showMore} onPress={() => setShowLow(false)}>
-          <Text style={styles.showMoreText}>Show less ↑</Text>
+        <TouchableOpacity style={[styles.showMore, { borderTopColor: theme.border }]} onPress={() => setShowLow(false)}>
+          <Text style={[styles.showMoreText, { color: theme.primary }]}>Show less ↑</Text>
         </TouchableOpacity>
       )}
     </View>
@@ -65,10 +66,6 @@ const styles = StyleSheet.create({
     gap: 16,
     paddingVertical: 18,
   },
-  noteItemDivider: {
-    borderBottomWidth: 1,
-    borderBottomColor: COLORS.border || '#F0E8F0',
-  },
   noteItemHighlight: {
     paddingLeft: 12,
     marginLeft: -12,
@@ -76,7 +73,6 @@ const styles = StyleSheet.create({
   noteNum: {
     fontSize: 40,
     fontWeight: '800',
-    color: COLORS.muted,
     letterSpacing: 0.5,
     lineHeight: 30,
     alignSelf: 'flex-start',
@@ -87,20 +83,17 @@ const styles = StyleSheet.create({
     gap: 6,
   },
   noteCategory: {
-    fontSize: 8,
-    fontWeight: '800',
-    letterSpacing: 1.5,
-    color: COLORS.primary,
+    fontSize: 11,
+    fontWeight: '600',
+    letterSpacing: 0.3,
   },
   noteSuggestion: {
     fontSize: 15,
     fontWeight: '500',
-    color: COLORS.text?.primary || '#1C1428',
     lineHeight: 22,
   },
   noteReasoning: {
     fontSize: 13,
-    color: COLORS.text?.secondary || '#6B5B7B',
     lineHeight: 19,
     fontStyle: 'italic',
   },
@@ -108,12 +101,10 @@ const styles = StyleSheet.create({
     paddingVertical: 14,
     alignItems: 'flex-start',
     borderTopWidth: 1,
-    borderTopColor: COLORS.border || '#F0E8F0',
   },
   showMoreText: {
     fontSize: 13,
     fontWeight: '600',
-    color: COLORS.primary,
     letterSpacing: 0.2,
   },
 });

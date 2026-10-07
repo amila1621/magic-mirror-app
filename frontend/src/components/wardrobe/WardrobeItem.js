@@ -9,9 +9,9 @@ import {
   Image,
 } from 'react-native';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
-import { COLORS } from '../../constants/colors';
 import { HeartIcon, DeleteIcon } from '../../utils/MaterialIcons';
 import useWardrobeImageStore from '../../store/zustand/wardrobeImageStore';
+import { useTheme } from '../../utils/ThemeContext';
 
 const { width } = Dimensions.get('window');
 const GRID_CARD_WIDTH = (width - 32) / 3;
@@ -84,7 +84,7 @@ function getCardColor(hex, name) {
     khaki: '#A89A6B',
   };
   const key = (name || '').toLowerCase().trim();
-  return fallbacks[key] || COLORS.primary;
+  return fallbacks[key] || '#9A7FBF';
 }
 
 function isDarkColor(hex) {
@@ -98,6 +98,7 @@ function isDarkColor(hex) {
 }
 
 const WardrobeItem = ({ item, gridView, onToggleFavorite, onDelete }) => {
+  const { theme } = useTheme();
   const localImage = useWardrobeImageStore(state => state.getImage(item.id));
   const cardColor = getCardColor(item.primary_color_hex, item.primary_color);
   const iconName = getClothingIcon(item.item_type);
@@ -126,7 +127,7 @@ const WardrobeItem = ({ item, gridView, onToggleFavorite, onDelete }) => {
 
   if (gridView) {
     return (
-      <View style={[styles.gridCard, { width: GRID_CARD_WIDTH }]}>
+      <View style={[styles.gridCard, { width: GRID_CARD_WIDTH, backgroundColor: theme.surface, borderColor: theme.border }]}>
         {/* Visual block — photo if available, else color swatch */}
         <View style={[styles.gridColorBlock, { backgroundColor: cardColor }]}>
           {localImage ? (
@@ -154,16 +155,16 @@ const WardrobeItem = ({ item, gridView, onToggleFavorite, onDelete }) => {
 
         {/* Details */}
         <View style={styles.gridDetails}>
-          <Text style={styles.itemType}>{formattedType}</Text>
+          <Text style={[styles.itemType, { color: theme.text.primary }]}>{formattedType}</Text>
           <View style={styles.tagsRow}>
             {item.formality_level ? (
-              <View style={styles.tag}>
-                <Text style={styles.tagText}>{item.formality_level}</Text>
+              <View style={[styles.tag, { backgroundColor: theme.primaryPale }]}>
+                <Text style={[styles.tagText, { color: theme.primary }]}>{item.formality_level}</Text>
               </View>
             ) : null}
             {item.pattern && item.pattern !== 'solid' ? (
-              <View style={[styles.tag, styles.tagAlt]}>
-                <Text style={[styles.tagText, styles.tagTextAlt]}>{item.pattern}</Text>
+              <View style={[styles.tag, styles.tagAlt, { backgroundColor: theme.border }]}>
+                <Text style={[styles.tagText, styles.tagTextAlt, { color: theme.text.secondary }]}>{item.pattern}</Text>
               </View>
             ) : null}
           </View>
@@ -174,7 +175,7 @@ const WardrobeItem = ({ item, gridView, onToggleFavorite, onDelete }) => {
 
   // List view
   return (
-    <View style={styles.listCard}>
+    <View style={[styles.listCard, { backgroundColor: theme.surface, borderColor: theme.border }]}>
       <View style={[styles.listColorBlock, { backgroundColor: cardColor }]}>
         {localImage ? (
           <Image source={{ uri: localImage }} style={styles.listImage} resizeMode="cover" />
@@ -186,19 +187,19 @@ const WardrobeItem = ({ item, gridView, onToggleFavorite, onDelete }) => {
         )}
       </View>
       <View style={styles.listDetails}>
-        <Text style={styles.itemType} numberOfLines={1}>{formattedType}</Text>
+        <Text style={[styles.itemType, { color: theme.text.primary }]} numberOfLines={1}>{formattedType}</Text>
         <View style={styles.colorRow}>
           <View style={[styles.colorDot, { backgroundColor: cardColor }]} />
-          <Text style={styles.colorLabel}>{formattedColor}</Text>
+          <Text style={[styles.colorLabel, { color: theme.text.secondary }]}>{formattedColor}</Text>
           {item.formality_level ? (
-            <Text style={styles.separator}> · </Text>
+            <Text style={[styles.separator, { color: theme.text.tertiary }]}> · </Text>
           ) : null}
           {item.formality_level ? (
-            <Text style={styles.colorLabel}>{item.formality_level}</Text>
+            <Text style={[styles.colorLabel, { color: theme.text.secondary }]}>{item.formality_level}</Text>
           ) : null}
         </View>
         {(item.material || item.pattern) ? (
-          <Text style={styles.subDetail} numberOfLines={1}>
+          <Text style={[styles.subDetail, { color: theme.text.tertiary }]} numberOfLines={1}>
             {[item.material, item.pattern !== 'solid' ? item.pattern : null].filter(Boolean).join(' · ')}
           </Text>
         ) : null}
@@ -207,12 +208,12 @@ const WardrobeItem = ({ item, gridView, onToggleFavorite, onDelete }) => {
         <TouchableOpacity onPress={onToggleFavorite} hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}>
           <HeartIcon
             size={20}
-            color={item.is_favorite ? '#FF4D6D' : COLORS.text.secondary}
+            color={item.is_favorite ? '#FF4D6D' : theme.text.secondary}
             filled={item.is_favorite}
           />
         </TouchableOpacity>
         <TouchableOpacity onPress={handleDelete} style={styles.deleteBtn} hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}>
-          <DeleteIcon size={18} color={COLORS.text.secondary} />
+          <DeleteIcon size={18} color={theme.text.secondary} />
         </TouchableOpacity>
       </View>
     </View>
@@ -223,14 +224,14 @@ const styles = StyleSheet.create({
   // Grid card
   gridCard: {
     margin: 4,
-    borderRadius: 12,
-    backgroundColor: COLORS.white,
     overflow: 'hidden',
+    borderRadius: 8,
+    borderWidth: 1,
     shadowColor: '#000',
     shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.10,
+    shadowOpacity: 0.08,
     shadowRadius: 6,
-    elevation: 3,
+    elevation: 2,
   },
   gridColorBlock: {
     height: 100,
@@ -252,7 +253,6 @@ const styles = StyleSheet.create({
   iconBtn: {
     width: 24,
     height: 24,
-    borderRadius: 12,
     backgroundColor: 'rgba(0,0,0,0.22)',
     alignItems: 'center',
     justifyContent: 'center',
@@ -265,15 +265,15 @@ const styles = StyleSheet.create({
   listCard: {
     flexDirection: 'row',
     alignItems: 'center',
-    backgroundColor: COLORS.white,
-    borderRadius: 14,
     marginVertical: 5,
     overflow: 'hidden',
+    borderRadius: 8,
+    borderWidth: 1,
     shadowColor: '#000',
     shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.09,
+    shadowOpacity: 0.08,
     shadowRadius: 6,
-    elevation: 3,
+    elevation: 2,
   },
   listColorBlock: {
     width: 80,
@@ -306,9 +306,8 @@ const styles = StyleSheet.create({
 
   // Shared detail styles
   itemType: {
-    fontSize: 11,
-    fontWeight: '400',
-    color: COLORS.text.primary,
+    fontSize: 12,
+    fontWeight: '600',
     marginBottom: 2,
     textTransform: 'capitalize',
   },
@@ -321,23 +320,19 @@ const styles = StyleSheet.create({
   colorDot: {
     width: 8,
     height: 8,
-    borderRadius: 4,
     marginRight: 4,
     borderWidth: 1,
     borderColor: 'rgba(0,0,0,0.1)',
   },
   colorLabel: {
     fontSize: 11,
-    color: COLORS.text.secondary,
     textTransform: 'capitalize',
   },
   separator: {
     fontSize: 13,
-    color: COLORS.text.tertiary,
   },
   subDetail: {
     fontSize: 12,
-    color: COLORS.text.tertiary,
     textTransform: 'capitalize',
   },
   tagsRow: {
@@ -347,23 +342,17 @@ const styles = StyleSheet.create({
     marginTop: 2,
   },
   tag: {
-    backgroundColor: COLORS.primary + '22',
     paddingHorizontal: 6,
     paddingVertical: 2,
-    borderRadius: 8,
+    borderRadius: 4,
   },
-  tagAlt: {
-    backgroundColor: COLORS.lightGray,
-  },
+  tagAlt: {},
   tagText: {
     fontSize: 10,
-    color: COLORS.primary,
     fontWeight: '500',
     textTransform: 'capitalize',
   },
-  tagTextAlt: {
-    color: COLORS.text.secondary,
-  },
+  tagTextAlt: {},
 });
 
 export default WardrobeItem;

@@ -1,17 +1,18 @@
 import React from 'react';
 import { View, Text, StyleSheet } from 'react-native';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
-import { COLORS } from '../../constants/colors';
+import { useTheme } from '../../utils/ThemeContext';
 
-const StatCell = ({ icon, value, label, flex = 1 }) => (
+const StatCell = ({ icon, value, label, flex = 1, theme }) => (
   <View style={[styles.cell, { flex }]}>
-    <MaterialCommunityIcons name={icon} size={20} color={COLORS.primary} style={styles.cellIcon} />
-    <Text style={styles.cellValue}>{value}</Text>
-    <Text style={styles.cellLabel}>{label}</Text>
+    <MaterialCommunityIcons name={icon} size={20} color={theme.primary} style={styles.cellIcon} />
+    <Text style={[styles.cellValue, { color: theme.text.primary }]}>{value}</Text>
+    <Text style={[styles.cellLabel, { color: theme.text.secondary }]}>{label}</Text>
   </View>
 );
 
 const WardrobeStats = ({ stats }) => {
+  const { theme } = useTheme();
   if (!stats) return null;
 
   const categoryCount = stats.items_by_category
@@ -21,13 +22,13 @@ const WardrobeStats = ({ stats }) => {
     ? Object.keys(stats.items_by_color).length
     : 0;
   return (
-    <View style={styles.container}>
+    <View style={[styles.container, { backgroundColor: theme.surface, borderColor: theme.border }]}>
       <View style={styles.row}>
-        <StatCell icon="hanger" value={stats.total_items || 0} label="Items" />
-        <View style={styles.divider} />
-        <StatCell icon="shape-outline" value={categoryCount} label="Categories" />
-        <View style={styles.divider} />
-        <StatCell icon="palette-outline" value={colorCount} label="Colors" />
+        <StatCell icon="hanger" value={stats.total_items || 0} label="Items" theme={theme} />
+        <View style={[styles.divider, { backgroundColor: theme.border }]} />
+        <StatCell icon="shape-outline" value={categoryCount} label="Categories" theme={theme} />
+        <View style={[styles.divider, { backgroundColor: theme.border }]} />
+        <StatCell icon="palette-outline" value={colorCount} label="Colors" theme={theme} />
       </View>
     </View>
   );
@@ -35,17 +36,17 @@ const WardrobeStats = ({ stats }) => {
 
 const styles = StyleSheet.create({
   container: {
-    backgroundColor: COLORS.white,
     marginHorizontal: 8,
     marginTop: 12,
     marginBottom: 4,
-    borderRadius: 16,
     overflow: 'hidden',
+    borderRadius: 8,
+    borderWidth: 1,
     shadowColor: '#000',
     shadowOffset: { width: 0, height: 2 },
     shadowOpacity: 0.08,
     shadowRadius: 6,
-    elevation: 3,
+    elevation: 2,
   },
   row: {
     flexDirection: 'row',
@@ -56,7 +57,6 @@ const styles = StyleSheet.create({
   divider: {
     width: 1,
     height: 36,
-    backgroundColor: COLORS.lightGray,
   },
   cell: {
     alignItems: 'center',
@@ -67,15 +67,15 @@ const styles = StyleSheet.create({
     marginBottom: 4,
   },
   cellValue: {
-    fontSize: 17,
-    fontWeight: '700',
-    color: COLORS.text.primary,
+    fontSize: 20,
+    fontWeight: '600',
     marginBottom: 2,
-    textTransform: 'capitalize',
   },
   cellLabel: {
     fontSize: 11,
-    color: COLORS.text.secondary,
+    fontWeight: '600',
+    letterSpacing: 0.3,
+    textTransform: 'uppercase',
     textAlign: 'center',
   },
 });

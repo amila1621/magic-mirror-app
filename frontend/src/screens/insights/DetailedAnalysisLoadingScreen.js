@@ -3,7 +3,7 @@ import { View, Text, StyleSheet, SafeAreaView, TouchableOpacity, Animated } from
 import { useTranslation } from 'react-i18next';
 import * as FileSystem from 'expo-file-system';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
-import { COLORS } from '../../constants/colors';
+import { useTheme } from '../../utils/ThemeContext';
 import multiAIAnalysisApi from '../../api/multiAIAnalysisApi';
 import { SCREENS } from '../../constants/routes';
 import useWardrobeImageStore from '../../store/zustand/wardrobeImageStore';
@@ -22,6 +22,7 @@ const FALLBACK_MESSAGES = [
 
 const DetailedAnalysisLoadingScreen = ({ navigation, route }) => {
   const { t } = useTranslation();
+  const { theme } = useTheme();
   const { imageUri, mmfashionContext, userContext } = route.params || {};
   const saveImages = useWardrobeImageStore(state => state.saveImages);
 
@@ -161,22 +162,22 @@ const DetailedAnalysisLoadingScreen = ({ navigation, route }) => {
   };
 
   return (
-    <SafeAreaView style={styles.container}>
+    <SafeAreaView style={[styles.container, { backgroundColor: theme.background }]}>
       <View style={styles.content}>
         <Animated.View style={{ transform: [{ scale: pulseAnim }] }}>
           <ThinkIcon size={90} />
         </Animated.View>
         {tipsReady && (
-          <Animated.Text style={[styles.message, { opacity: fadeAnim }]}>
+          <Animated.Text style={[styles.message, { opacity: fadeAnim, color: theme.text.primary }]}>
             {displayMessages[msgIndex]}
           </Animated.Text>
         )}
-        <Text style={styles.subtext}>{t('analysis.detailed.loading')}</Text>
+        <Text style={[styles.subtext, { color: theme.text.secondary }]}>{t('analysis.detailed.loading')}</Text>
       </View>
 
-      <TouchableOpacity style={styles.cancelButton} onPress={handleCancel}>
-        <MaterialCommunityIcons name="close" size={20} color={COLORS.text?.secondary || '#757575'} />
-        <Text style={styles.cancelText}>{t('analysis.detailed.cancel')}</Text>
+      <TouchableOpacity style={[styles.cancelButton, { backgroundColor: theme.surface, borderColor: theme.border }]} onPress={handleCancel}>
+        <MaterialCommunityIcons name="close" size={20} color={theme.text.secondary} />
+        <Text style={[styles.cancelText, { color: theme.text.secondary }]}>{t('analysis.detailed.cancel')}</Text>
       </TouchableOpacity>
     </SafeAreaView>
   );
@@ -187,7 +188,6 @@ const styles = StyleSheet.create({
     flex: 1,
     justifyContent: 'center',
     alignItems: 'center',
-    backgroundColor: COLORS.background || '#FFFFFF',
   },
   content: {
     flex: 1,
@@ -198,14 +198,12 @@ const styles = StyleSheet.create({
   message: {
     fontSize: 18,
     fontWeight: '600',
-    color: COLORS.text?.primary || '#333333',
     textAlign: 'center',
     marginTop: 28,
     marginBottom: 10,
   },
   subtext: {
     fontSize: 13,
-    color: COLORS.text?.secondary || '#757575',
   },
   cancelButton: {
     flexDirection: 'row',
@@ -215,14 +213,11 @@ const styles = StyleSheet.create({
     paddingHorizontal: 24,
     marginBottom: 40,
     borderRadius: 12,
-    backgroundColor: COLORS.surface || '#FFFFFF',
     borderWidth: 1,
-    borderColor: COLORS.border || '#F0E8F0',
   },
   cancelText: {
     fontSize: 15,
     fontWeight: '500',
-    color: COLORS.text?.secondary || '#757575',
     marginLeft: 8,
   },
 });

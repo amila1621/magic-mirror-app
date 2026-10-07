@@ -6,7 +6,7 @@ import {
   TouchableOpacity,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { COLORS } from '../../constants/colors';
+import { useTheme } from '../../utils/ThemeContext';
 import { BackIcon } from '../../utils/MaterialIcons';
 
 const AppHeader = ({
@@ -14,15 +14,31 @@ const AppHeader = ({
   onBackPress,
   showBackButton = true,
   rightComponent = null,
-  backgroundColor = COLORS.background,    // Warm ivory default
-  titleColor = COLORS.deep,              // Plum default
-  backButtonColor = COLORS.deep,         // Plum default
+  backgroundColor,
+  titleColor,
+  backButtonColor,
   style,
   safeAreaStyle,
 }) => {
+  const { theme, isDarkMode } = useTheme();
+
+  const resolvedBg = backgroundColor ?? theme.surface;
+  const resolvedTitleColor = titleColor ?? theme.text.primary;
+  const resolvedBackColor = backButtonColor ?? theme.text.primary;
+
+  const borderColor = isDarkMode
+    ? 'rgba(255,255,255,0.08)'
+    : 'rgba(0,0,0,0.06)';
+
   return (
-    <SafeAreaView style={[styles.safeArea, { backgroundColor }, safeAreaStyle]}>
-      <View style={[styles.header, { backgroundColor }, style]}>
+    <SafeAreaView style={[styles.safeArea, { backgroundColor: resolvedBg }, safeAreaStyle]}>
+      <View
+        style={[
+          styles.header,
+          { backgroundColor: resolvedBg, borderBottomColor: borderColor },
+          style,
+        ]}
+      >
         <View style={styles.leftSection}>
           {showBackButton ? (
             <TouchableOpacity
@@ -30,7 +46,7 @@ const AppHeader = ({
               onPress={onBackPress}
               hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
             >
-              <BackIcon size={24} color={backButtonColor} />
+              <BackIcon size={24} color={resolvedBackColor} />
             </TouchableOpacity>
           ) : (
             <View style={styles.backButton} />
@@ -38,7 +54,9 @@ const AppHeader = ({
         </View>
 
         <View style={styles.centerSection}>
-          <Text style={[styles.headerTitle, { color: titleColor }]}>{title}</Text>
+          <Text style={[styles.headerTitle, { color: resolvedTitleColor }]}>
+            {title}
+          </Text>
         </View>
 
         <View style={styles.rightSection}>
@@ -51,7 +69,7 @@ const AppHeader = ({
 
 const styles = StyleSheet.create({
   safeArea: {
-    backgroundColor: COLORS.background,
+    // background set inline
   },
   header: {
     flexDirection: 'row',
@@ -61,8 +79,8 @@ const styles = StyleSheet.create({
     paddingTop: 12,
     paddingBottom: 16,
     minHeight: 60,
-    borderBottomWidth: 1,
-    borderBottomColor: COLORS.lightGray,  // Subtle mauve-tinted separator
+    borderBottomWidth: StyleSheet.hairlineWidth,
+    // borderBottomColor set inline (theme-aware)
   },
   leftSection: {
     width: 60,
@@ -81,13 +99,14 @@ const styles = StyleSheet.create({
     height: 40,
     justifyContent: 'center',
     alignItems: 'center',
+    // no borderRadius — square touch target
   },
   headerTitle: {
-    fontSize: 17,
+    fontSize: 14,
     fontWeight: '600',
+    letterSpacing: 0.2,
     textAlign: 'center',
-    letterSpacing: -0.2,
-    color: COLORS.deep,
+    // color set inline
   },
   rightPlaceholder: {
     width: 40,

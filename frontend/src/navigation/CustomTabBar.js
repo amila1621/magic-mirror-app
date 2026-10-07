@@ -1,8 +1,8 @@
 import React, { useRef } from 'react';
 import { View, Text, TouchableOpacity, Animated, StyleSheet } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { COLORS } from '../constants/colors';
 import { HomeIcon, CameraIcon, InsightsIcon, ProfileIcon, WardrobeIcon } from '../utils/MaterialIcons';
+import { useTheme } from '../utils/ThemeContext';
 
 const CAMERA_SIZE = 56;
 export const TAB_BAR_HEIGHT = 68;
@@ -16,6 +16,7 @@ const TABS = [
 ];
 
 export default function CustomTabBar({ state, navigation }) {
+  const { theme } = useTheme();
   const insets = useSafeAreaInsets();
   const scales = useRef(TABS.map(() => new Animated.Value(1))).current;
 
@@ -46,15 +47,20 @@ export default function CustomTabBar({ state, navigation }) {
         >
           <Animated.View style={[
             styles.cameraFab,
-            { transform: [{ scale: scales[cameraIdx] }] },
+            {
+              backgroundColor: theme.accent,
+              borderColor: theme.surface,
+              shadowColor: theme.accent,
+              transform: [{ scale: scales[cameraIdx] }],
+            },
           ]}>
-            <CameraIcon size={26} color={COLORS.white} />
+            <CameraIcon size={26} color={theme.white} />
           </Animated.View>
         </TouchableOpacity>
       </View>
 
       {/* Tab bar */}
-      <View style={styles.bar}>
+      <View style={[styles.bar, { backgroundColor: theme.surface, borderTopColor: theme.border }]}>
         {state.routes.map((route, index) => {
           const tab = TABS.find(t => t.name === route.name);
           if (!tab) return null;
@@ -76,13 +82,13 @@ export default function CustomTabBar({ state, navigation }) {
               <Animated.View
                 style={[
                   styles.iconWrap,
-                  isFocused && styles.iconWrapActive,
+                  isFocused && { backgroundColor: theme.primaryPale },
                   { transform: [{ scale: scales[index] }] },
                 ]}
               >
-                <TabIcon size={22} color={isFocused ? COLORS.primary : COLORS.muted} />
+                <TabIcon size={22} color={isFocused ? theme.primary : theme.muted} />
               </Animated.View>
-              <Text style={[styles.label, isFocused && styles.labelActive]}>
+              <Text style={[styles.label, { color: theme.muted }, isFocused && { color: theme.primary, fontWeight: '600' }]}>
                 {tab.label}
               </Text>
             </TouchableOpacity>
@@ -113,12 +119,9 @@ const styles = StyleSheet.create({
     width: CAMERA_SIZE,
     height: CAMERA_SIZE,
     borderRadius: CAMERA_SIZE / 2,
-    backgroundColor: COLORS.accent,         // Burgundy — action color
     alignItems: 'center',
     justifyContent: 'center',
     borderWidth: 3,
-    borderColor: COLORS.background,         // Ivory border matches the bar bg
-    shadowColor: COLORS.accent,             // Burgundy shadow
     shadowOffset: { width: 0, height: 4 },
     shadowOpacity: 0.40,
     shadowRadius: 12,
@@ -128,10 +131,7 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     height: TAB_BAR_HEIGHT,
-    backgroundColor: COLORS.background,     // Warm ivory
     borderTopWidth: 1,
-    borderTopColor: COLORS.lightGray,       // Mauve-tinted border
-    shadowColor: COLORS.deep,
     shadowOffset: { width: 0, height: -2 },
     shadowOpacity: 0.06,
     shadowRadius: 8,
@@ -153,18 +153,10 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
-  iconWrapActive: {
-    backgroundColor: COLORS.primaryPale,    // Mauve pale tint behind active icon
-  },
   label: {
     fontSize: 11,
     fontWeight: '500',
-    color: COLORS.muted,
     letterSpacing: 0.1,
-  },
-  labelActive: {
-    color: COLORS.primary,                  // Mauve for active label
-    fontWeight: '600',
   },
   centerSlot: {
     flex: 1,

@@ -15,6 +15,7 @@ import { COLORS, TYPOGRAPHY, SPACING, RADIUS, SHADOWS } from '../../design-syste
 import { ACCESSIBILITY_ROLES } from '../../utils/accessibility';
 import Logger from '../../utils/logger';
 import Icon from '../../utils/Icons';
+import { ERROR_MESSAGES } from '../../constants/errorMessages';
 
 const { width: SCREEN_WIDTH } = Dimensions.get('window');
 const GRID_ITEM_SPACING = SPACING.sm;
@@ -230,7 +231,7 @@ const SearchResults = ({
         </Text>
         <Text style={styles.emptyStateMessage}>
           {error 
-            ? 'Something went wrong with your search. Please try again.'
+            ? ERROR_MESSAGES.SEARCH
             : 'Try adjusting your search terms or filters to find what you\'re looking for.'
           }
         </Text>
@@ -391,9 +392,15 @@ const styles = StyleSheet.create({
   
   outfitItem: {
     backgroundColor: COLORS.white,
-    borderRadius: RADIUS.lg,
-    ...SHADOWS.sm,
     overflow: 'hidden',
+    borderWidth: 1,
+    borderColor: COLORS.border?.secondary || '#e5e5e5',
+    borderRadius: 8,
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.08,
+    shadowRadius: 6,
+    elevation: 2,
   },
   
   outfitItemSelected: {
@@ -432,7 +439,6 @@ const styles = StyleSheet.create({
     right: SPACING.xs,
     paddingHorizontal: SPACING.xs,
     paddingVertical: 2,
-    borderRadius: RADIUS.sm,
     backgroundColor: COLORS.primary,
   },
   
@@ -459,7 +465,6 @@ const styles = StyleSheet.create({
     left: SPACING.xs,
     right: SPACING.xs,
     backgroundColor: 'rgba(0, 0, 0, 0.7)',
-    borderRadius: RADIUS.sm,
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
@@ -494,11 +499,11 @@ const styles = StyleSheet.create({
   
   tag: {
     backgroundColor: COLORS.gray[100],
-    borderRadius: RADIUS.xs,
     paddingHorizontal: SPACING.xs,
     paddingVertical: 2,
     marginRight: SPACING.xs,
     marginBottom: SPACING.xs,
+    borderRadius: 4,
   },
   
   tagText: {
@@ -543,9 +548,9 @@ const styles = StyleSheet.create({
   
   retryButton: {
     backgroundColor: COLORS.primary,
-    borderRadius: RADIUS.md,
     paddingHorizontal: SPACING.lg,
     paddingVertical: SPACING.sm,
+    borderRadius: 8,
   },
   
   retryButtonText: {

@@ -3,10 +3,12 @@ import { View, Text, StyleSheet, ScrollView, TouchableOpacity, Alert } from 'rea
 import { useAIAnalysis } from '../hooks/useAIAnalysis';
 import { aiAnalysisCache } from '../utils/aiAnalysisCache';
 import { COLORS } from '../constants/colors';
+import { useTheme } from '../utils/ThemeContext';
 import { Card, Button, Loading } from '../design-system';
 import OptimizedImage from './OptimizedImage';
 
 const AIAnalysisView = ({ imageUri, analysisType = 'outfit', onAnalysisComplete }) => {
+  const { theme } = useTheme();
   const [showCacheInfo, setShowCacheInfo] = useState(false);
   const [cacheStats, setCacheStats] = useState(null);
 
@@ -108,7 +110,7 @@ const AIAnalysisView = ({ imageUri, analysisType = 'outfit', onAnalysisComplete 
             <Text style={styles.sectionTitle}>Style Assessment</Text>
             
             {analysisData.styleAssessment.primary_style && (
-              <Text style={styles.primaryStyle}>{analysisData.styleAssessment.primary_style}</Text>
+              <Text style={[styles.primaryStyle, { color: theme.primary }]}>{analysisData.styleAssessment.primary_style}</Text>
             )}
             
             {analysisData.styleAssessment.style_confidence && (
@@ -118,7 +120,7 @@ const AIAnalysisView = ({ imageUri, analysisType = 'outfit', onAnalysisComplete 
                   <View 
                     style={[
                       styles.ratingFill,
-                      { width: `${analysisData.styleAssessment.style_confidence * 100}%`, backgroundColor: '#9C27B0' }
+                      { width: `${analysisData.styleAssessment.style_confidence * 100}%`, backgroundColor: theme.primary }
                     ]}
                   />
                 </View>
@@ -210,7 +212,7 @@ const AIAnalysisView = ({ imageUri, analysisType = 'outfit', onAnalysisComplete 
             <Text style={styles.sectionTitle}>Fit & Silhouette</Text>
             
             {analysisData.fitAnalysis.silhouette && (
-              <Text style={styles.silhouette}>{analysisData.fitAnalysis.silhouette}</Text>
+              <Text style={[styles.silhouette, { color: theme.text.secondary }]}>{analysisData.fitAnalysis.silhouette}</Text>
             )}
             
             {analysisData.fitAnalysis.fit_rating && (
@@ -244,11 +246,11 @@ const AIAnalysisView = ({ imageUri, analysisType = 'outfit', onAnalysisComplete 
             <Text style={styles.sectionTitle}>Occasion Suitability</Text>
             
             {analysisData.occasionAnalysis.formality_level && (
-              <Text style={styles.formalityLevel}>Formality: {analysisData.occasionAnalysis.formality_level}</Text>
+              <Text style={[styles.formalityLevel, { color: theme.text.secondary }]}>Formality: {analysisData.occasionAnalysis.formality_level}</Text>
             )}
-            
+
             {analysisData.occasionAnalysis.season && (
-              <Text style={styles.season}>Season: {analysisData.occasionAnalysis.season}</Text>
+              <Text style={[styles.season, { color: theme.text.secondary }]}>Season: {analysisData.occasionAnalysis.season}</Text>
             )}
             
             {analysisData.occasionAnalysis.suitable_occasions && (
@@ -495,7 +497,7 @@ const AIAnalysisView = ({ imageUri, analysisType = 'outfit', onAnalysisComplete 
             <Text style={styles.sectionTitle}>Style</Text>
             
             {data.style_personality?.style_category && (
-              <Text style={styles.styleCategory}>
+              <Text style={[styles.styleCategory, { color: theme.primary }]}>
                 {data.style_personality.style_category}
               </Text>
             )}
@@ -772,7 +774,7 @@ const AIAnalysisView = ({ imageUri, analysisType = 'outfit', onAnalysisComplete 
 
   if (loading) {
     return (
-      <View style={styles.container}>
+      <View style={[styles.container, { backgroundColor: theme.background }]}>
         <Loading
           size="large"
           text={`Analyzing ${analysisType}...`}
@@ -784,10 +786,10 @@ const AIAnalysisView = ({ imageUri, analysisType = 'outfit', onAnalysisComplete 
 
   if (error) {
     return (
-      <View style={styles.container}>
+      <View style={[styles.container, { backgroundColor: theme.background }]}>
         <Card style={styles.errorCard}>
-          <Text style={styles.errorTitle}>Analysis Failed</Text>
-          <Text style={styles.errorMessage}>{error}</Text>
+          <Text style={[styles.errorTitle, { color: theme.error }]}>Analysis Failed</Text>
+          <Text style={[styles.errorMessage, { color: theme.text.secondary }]}>{error}</Text>
           <Button
             title="Retry"
             onPress={retry}
@@ -799,7 +801,7 @@ const AIAnalysisView = ({ imageUri, analysisType = 'outfit', onAnalysisComplete 
   }
 
   return (
-    <ScrollView style={styles.container}>
+    <ScrollView style={[styles.container, { backgroundColor: theme.background }]}>
       {imageUri && (
         <OptimizedImage
           source={{ uri: imageUri }}
@@ -839,7 +841,6 @@ const styles = StyleSheet.create({
   imagePreview: {
     width: '100%',
     height: 200,
-    borderRadius: 8,
     marginBottom: 16,
   },
   loadingContainer: {
@@ -851,8 +852,9 @@ const styles = StyleSheet.create({
     marginBottom: 16,
   },
   analysisTitle: {
-    fontSize: 18,
-    fontWeight: 'bold',
+    fontSize: 15,
+    fontWeight: '200',
+    letterSpacing: 1,
     color: COLORS.text.primary,
     marginBottom: 16,
   },
@@ -860,8 +862,9 @@ const styles = StyleSheet.create({
     marginBottom: 16,
   },
   sectionTitle: {
-    fontSize: 14,
-    fontWeight: '600',
+    fontSize: 9,
+    fontWeight: '800',
+    letterSpacing: 2,
     color: COLORS.text.secondary,
     marginBottom: 8,
     textTransform: 'uppercase',
@@ -871,6 +874,7 @@ const styles = StyleSheet.create({
     color: COLORS.text.primary,
     lineHeight: 24,
   },
+  // NOTE: styles using COLORS.* remain for light mode; dark mode is handled via inline overrides on key containers
   colorContainer: {
     flexDirection: 'row',
     flexWrap: 'wrap',
@@ -883,10 +887,9 @@ const styles = StyleSheet.create({
   colorSwatch: {
     width: 32,
     height: 32,
-    borderRadius: 16,
     marginBottom: 4,
-    borderWidth: 1,
-    borderColor: COLORS.border.primary,
+    borderWidth: StyleSheet.hairlineWidth,
+    borderColor: COLORS.border?.primary || '#E0E0E0',
   },
   colorName: {
     fontSize: 12,
@@ -969,23 +972,22 @@ const styles = StyleSheet.create({
     marginBottom: 12,
   },
   ratingLabel: {
-    fontSize: 12,
+    fontSize: 9,
+    fontWeight: '800',
+    letterSpacing: 2,
     color: COLORS.text.secondary,
     marginBottom: 4,
     textTransform: 'uppercase',
-    fontWeight: '600',
   },
   ratingBar: {
-    height: 8,
-    backgroundColor: COLORS.gray[200],
-    borderRadius: 4,
+    height: 2,
+    backgroundColor: COLORS.gray?.[200] || '#E0E0E0',
     overflow: 'hidden',
     marginBottom: 4,
   },
   ratingFill: {
     height: '100%',
     backgroundColor: COLORS.success,
-    borderRadius: 4,
   },
   ratingText: {
     fontSize: 14,
@@ -997,8 +999,7 @@ const styles = StyleSheet.create({
     marginTop: 8,
     padding: 12,
     backgroundColor: COLORS.success + '10',
-    borderRadius: 8,
-    borderLeftWidth: 3,
+    borderLeftWidth: 2,
     borderLeftColor: COLORS.success,
   },
   positivesTitle: {
@@ -1018,7 +1019,6 @@ const styles = StyleSheet.create({
     marginTop: 8,
     padding: 12,
     backgroundColor: COLORS.primary + '10',
-    borderRadius: 8,
   },
   featuresTitle: {
     fontSize: 12,
@@ -1043,7 +1043,6 @@ const styles = StyleSheet.create({
   styleCategory: {
     fontSize: 18,
     fontWeight: 'bold',
-    color: COLORS.primary,
     marginBottom: 8,
     textAlign: 'center',
   },
@@ -1063,12 +1062,11 @@ const styles = StyleSheet.create({
     gap: 6,
   },
   occasionTag: {
-    backgroundColor: COLORS.gray[100],
+    backgroundColor: COLORS.gray?.[100] || '#F5F5F5',
     paddingHorizontal: 8,
     paddingVertical: 4,
-    borderRadius: 12,
-    borderWidth: 1,
-    borderColor: COLORS.gray[200],
+    borderWidth: StyleSheet.hairlineWidth,
+    borderColor: COLORS.gray?.[200] || '#E0E0E0',
   },
   occasionTagText: {
     fontSize: 12,
@@ -1087,9 +1085,8 @@ const styles = StyleSheet.create({
   suggestionItem: {
     marginBottom: 12,
     padding: 12,
-    backgroundColor: COLORS.gray[50],
-    borderRadius: 8,
-    borderLeftWidth: 3,
+    backgroundColor: COLORS.gray?.[50] || '#FAFAFA',
+    borderLeftWidth: 2,
     borderLeftColor: COLORS.primary,
   },
   suggestionCategory: {
@@ -1104,7 +1101,6 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     justifyContent: 'space-around',
     backgroundColor: COLORS.primary + '10',
-    borderRadius: 12,
     padding: 16,
     marginBottom: 20,
   },
@@ -1124,7 +1120,6 @@ const styles = StyleSheet.create({
   },
   primaryStyle: {
     fontSize: 18,
-    color: '#9C27B0',
     fontWeight: '600',
     marginBottom: 12,
     textTransform: 'capitalize',
@@ -1146,31 +1141,27 @@ const styles = StyleSheet.create({
   },
   silhouette: {
     fontSize: 16,
-    color: '#00BCD4',
     fontWeight: '600',
     marginBottom: 12,
     textTransform: 'capitalize',
   },
   formalityLevel: {
     fontSize: 16,
-    color: '#607D8B',
     fontWeight: '600',
     marginBottom: 8,
     textTransform: 'capitalize',
   },
   season: {
     fontSize: 16,
-    color: '#607D8B',
     fontWeight: '600',
     marginBottom: 16,
     textTransform: 'capitalize',
   },
   wardrobeItem: {
-    backgroundColor: COLORS.gray[50],
+    backgroundColor: COLORS.gray?.[50] || '#FAFAFA',
     padding: 16,
-    borderRadius: 8,
     marginBottom: 12,
-    borderLeftWidth: 4,
+    borderLeftWidth: 2,
     borderLeftColor: '#4CAF50',
   },
   itemHeader: {
@@ -1188,7 +1179,6 @@ const styles = StyleSheet.create({
   confidenceBadge: {
     paddingHorizontal: 8,
     paddingVertical: 4,
-    borderRadius: 12,
   },
   confidenceText: {
     color: 'white',
@@ -1203,14 +1193,12 @@ const styles = StyleSheet.create({
   },
   enhancedSuggestionItem: {
     flexDirection: 'row',
-    backgroundColor: COLORS.gray[50],
+    backgroundColor: COLORS.gray?.[50] || '#FAFAFA',
     padding: 16,
-    borderRadius: 8,
     marginBottom: 12,
   },
   priorityIndicator: {
-    width: 4,
-    borderRadius: 2,
+    width: 2,
     marginRight: 12,
   },
   suggestionContent: {

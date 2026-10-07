@@ -6,20 +6,23 @@ import {
   TextInput,
   TouchableOpacity,
   ScrollView,
-  SafeAreaView,
   Alert,
   ActivityIndicator,
   KeyboardAvoidingView,
   Platform,
 } from 'react-native';
 import { useTranslation } from 'react-i18next';
-import { COLORS } from '../../constants/colors';
 import { EyeIcon, EyeSlashIcon } from '../../utils/MaterialIcons';
 import { authApi } from '../../api';
 import { AppHeader } from '../../components/common';
+import { useTheme } from '../../utils/ThemeContext';
+import { makeEditorialStyles } from '../../design-system/editorial';
 
 const ChangePasswordScreen = ({ navigation }) => {
   const { t } = useTranslation();
+  const { theme, isDarkMode } = useTheme();
+  const E = makeEditorialStyles(theme, isDarkMode);
+
   const [currentPassword, setCurrentPassword] = useState('');
   const [newPassword, setNewPassword] = useState('');
   const [confirmPassword, setConfirmPassword] = useState('');
@@ -47,52 +50,49 @@ const ChangePasswordScreen = ({ navigation }) => {
     } else if (newPassword !== confirmPassword) {
       newErrors.confirmPassword = t('changePassword.errors.mismatch');
     }
-    
+
     setErrors(newErrors);
     return Object.keys(newErrors).length === 0;
   };
 
   const handleChangePassword = async () => {
     if (!validate()) return;
-    
+
     setIsLoading(true);
-    
+
     try {
-      // Call API to change password
       await authApi.changePassword({
         current_password: currentPassword,
         password: newPassword,
-        password_confirmation: confirmPassword
+        password_confirmation: confirmPassword,
       });
-      
+
       Alert.alert(
         t('changePassword.success'),
         t('changePassword.success'),
         [
           {
             text: t('common.ok'),
-            onPress: () => navigation.goBack()
-          }
+            onPress: () => navigation.goBack(),
+          },
         ]
       );
     } catch (error) {
       console.error('Password change error:', error);
-      
-      // Handle validation errors from the server
+
       if (error.responseData && error.responseData.errors) {
         const serverErrors = {};
-        
+
         if (error.responseData.errors.current_password) {
           serverErrors.currentPassword = error.responseData.errors.current_password[0];
         }
-        
+
         if (error.responseData.errors.password) {
           serverErrors.newPassword = error.responseData.errors.password[0];
         }
-        
+
         setErrors(serverErrors);
       } else {
-        // Generic error message
         Alert.alert(
           t('common.error'),
           error.message || t('common.retry')
@@ -103,35 +103,39 @@ const ChangePasswordScreen = ({ navigation }) => {
     }
   };
 
+  const hairlineColor = isDarkMode ? 'rgba(255,255,255,0.20)' : 'rgba(0,0,0,0.15)';
+  const isDisabled = isLoading || !currentPassword || !newPassword || !confirmPassword;
+
   return (
-    
-    <View style={styles.container}>
+    <View style={{ flex: 1, backgroundColor: theme.background }}>
       <AppHeader
         title={t('changePassword.title')}
         onBackPress={() => navigation.goBack()}
       />
 
-      <KeyboardAvoidingView 
+      <KeyboardAvoidingView
         behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
-        style={styles.keyboardAvoiding}
+        style={{ flex: 1 }}
       >
         <ScrollView contentContainerStyle={styles.content}>
-          <Text style={styles.subtitle}>
+          <Text style={[E.bodySmall, { marginBottom: 24, lineHeight: 22 }]}>
             {t('changePassword.subtitle')}
           </Text>
 
-          <View style={styles.inputContainer}>
-            <Text style={styles.inputLabel}>{t('changePassword.currentPassword')}</Text>
-            <View style={styles.passwordContainer}>
+          {/* Current password */}
+          <View style={E.inputWrap}>
+            <Text style={E.inputLabel}>{t('changePassword.currentPassword').toUpperCase()}</Text>
+            <View style={[styles.passwordContainer, { borderWidth: StyleSheet.hairlineWidth, borderColor: errors.currentPassword ? '#FF3B30' : hairlineColor, backgroundColor: theme.surface }]}>
               <TextInput
-                style={styles.passwordInput}
+                style={[styles.passwordInput, { color: theme.text.primary }]}
                 placeholder={t('changePassword.currentPassword')}
+                placeholderTextColor={theme.text.secondary}
                 secureTextEntry={!showCurrentPassword}
                 value={currentPassword}
                 onChangeText={(text) => {
                   setCurrentPassword(text);
                   if (errors.currentPassword) {
-                    setErrors({...errors, currentPassword: null});
+                    setErrors({ ...errors, currentPassword: null });
                   }
                 }}
                 autoCapitalize="none"
@@ -144,22 +148,24 @@ const ChangePasswordScreen = ({ navigation }) => {
               </TouchableOpacity>
             </View>
             {errors.currentPassword && (
-              <Text style={styles.errorText}>{errors.currentPassword}</Text>
+              <Text style={E.inputErrorText}>{errors.currentPassword}</Text>
             )}
           </View>
 
-          <View style={styles.inputContainer}>
-            <Text style={styles.inputLabel}>{t('changePassword.newPassword')}</Text>
-            <View style={styles.passwordContainer}>
+          {/* New password */}
+          <View style={E.inputWrap}>
+            <Text style={E.inputLabel}>{t('changePassword.newPassword').toUpperCase()}</Text>
+            <View style={[styles.passwordContainer, { borderWidth: StyleSheet.hairlineWidth, borderColor: errors.newPassword ? '#FF3B30' : hairlineColor, backgroundColor: theme.surface }]}>
               <TextInput
-                style={styles.passwordInput}
+                style={[styles.passwordInput, { color: theme.text.primary }]}
                 placeholder={t('changePassword.newPassword')}
+                placeholderTextColor={theme.text.secondary}
                 secureTextEntry={!showNewPassword}
                 value={newPassword}
                 onChangeText={(text) => {
                   setNewPassword(text);
                   if (errors.newPassword) {
-                    setErrors({...errors, newPassword: null});
+                    setErrors({ ...errors, newPassword: null });
                   }
                 }}
                 autoCapitalize="none"
@@ -172,25 +178,27 @@ const ChangePasswordScreen = ({ navigation }) => {
               </TouchableOpacity>
             </View>
             {errors.newPassword && (
-              <Text style={styles.errorText}>{errors.newPassword}</Text>
+              <Text style={E.inputErrorText}>{errors.newPassword}</Text>
             )}
-            <Text style={styles.passwordHint}>
+            <Text style={[E.caption, { marginTop: 4 }]}>
               {t('changePassword.errors.tooShort')}
             </Text>
           </View>
 
-          <View style={styles.inputContainer}>
-            <Text style={styles.inputLabel}>{t('changePassword.confirmPassword')}</Text>
-            <View style={styles.passwordContainer}>
+          {/* Confirm password */}
+          <View style={E.inputWrap}>
+            <Text style={E.inputLabel}>{t('changePassword.confirmPassword').toUpperCase()}</Text>
+            <View style={[styles.passwordContainer, { borderWidth: StyleSheet.hairlineWidth, borderColor: errors.confirmPassword ? '#FF3B30' : hairlineColor, backgroundColor: theme.surface }]}>
               <TextInput
-                style={styles.passwordInput}
+                style={[styles.passwordInput, { color: theme.text.primary }]}
                 placeholder={t('changePassword.confirmPassword')}
+                placeholderTextColor={theme.text.secondary}
                 secureTextEntry={!showConfirmPassword}
                 value={confirmPassword}
                 onChangeText={(text) => {
                   setConfirmPassword(text);
                   if (errors.confirmPassword) {
-                    setErrors({...errors, confirmPassword: null});
+                    setErrors({ ...errors, confirmPassword: null });
                   }
                 }}
                 autoCapitalize="none"
@@ -203,106 +211,55 @@ const ChangePasswordScreen = ({ navigation }) => {
               </TouchableOpacity>
             </View>
             {errors.confirmPassword && (
-              <Text style={styles.errorText}>{errors.confirmPassword}</Text>
+              <Text style={E.inputErrorText}>{errors.confirmPassword}</Text>
             )}
           </View>
 
-          <TouchableOpacity 
+          <TouchableOpacity
             style={[
-              styles.submitButton,
-              (isLoading || !currentPassword || !newPassword || !confirmPassword) && styles.disabledButton
+              E.btnFilled,
+              E.btnFullWidth,
+              { marginTop: 20 },
+              isDisabled && { opacity: 0.4 },
             ]}
             onPress={handleChangePassword}
-            disabled={isLoading || !currentPassword || !newPassword || !confirmPassword}
+            disabled={isDisabled}
           >
             {isLoading ? (
-              <ActivityIndicator size="small" color={COLORS.white} />
+              <ActivityIndicator size="small" color={theme.white} />
             ) : (
-              <Text style={styles.submitButtonText}>{t('changePassword.saveButton')}</Text>
+              <Text style={[E.btnText, { textTransform: 'uppercase' }]}>
+                {t('changePassword.saveButton')}
+              </Text>
             )}
           </TouchableOpacity>
         </ScrollView>
       </KeyboardAvoidingView>
     </View>
- 
   );
 };
 
 const styles = StyleSheet.create({
-  container: {
-    flex: 1,
-    backgroundColor: COLORS.background,
-  },
-  keyboardAvoiding: {
-    flex: 1,
-  },
   content: {
     padding: 20,
     paddingBottom: 40,
   },
-  subtitle: {
-    fontSize: 16,
-    color: COLORS.text.secondary,
-    marginBottom: 24,
-    lineHeight: 22,
-  },
-  inputContainer: {
-    marginBottom: 20,
-  },
-  inputLabel: {
-    fontSize: 16,
-    fontWeight: '500',
-    color: COLORS.text.primary,
-    marginBottom: 8,
-  },
   passwordContainer: {
     flexDirection: 'row',
     alignItems: 'center',
-    backgroundColor: COLORS.white,
-    borderWidth: 1,
-    borderColor: COLORS.lightGray,
-    borderRadius: 8,
     height: 50,
   },
   passwordInput: {
     flex: 1,
     height: 50,
     paddingHorizontal: 16,
-    fontSize: 16,
-    color: COLORS.text.primary,
+    fontSize: 14,
   },
   eyeButton: {
     paddingHorizontal: 16,
     height: 50,
     justifyContent: 'center',
     alignItems: 'center',
-  },
-  errorText: {
-    fontSize: 14,
-    color: '#FF3B30',
-    marginTop: 4,
-  },
-  passwordHint: {
-    fontSize: 12,
-    color: COLORS.text.secondary,
-    marginTop: 4,
-  },
-  submitButton: {
-    height: 54,
-    backgroundColor: COLORS.primary,
-    borderRadius: 12,
-    justifyContent: 'center',
-    alignItems: 'center',
-    marginTop: 20,
-  },
-  disabledButton: {
-    backgroundColor: COLORS.gray,
-    elevation: 0,
-  },
-  submitButtonText: {
-    fontSize: 16,
-    fontWeight: 'bold',
-    color: COLORS.white,
   },
 });
 

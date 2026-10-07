@@ -1,163 +1,361 @@
 import React, { useState, useEffect } from 'react';
-import { View, Text, StyleSheet, TouchableOpacity, ActivityIndicator } from 'react-native';
+import {
+  View, Text, StyleSheet, TouchableOpacity,
+  ActivityIndicator, Animated,
+} from 'react-native';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
-import { COLORS } from '../../constants/colors';
 import wardrobeApi from '../../api/wardrobeApi';
+import { useTheme } from '../../utils/ThemeContext';
 
-const MISSION_ICONS = {
-  wear_forgotten: 'hanger',
-  add_items: 'camera-outline',
-  rotate_wardrobe: 'rotate-3d-variant',
-  maintain_streak: 'lightning-bolt',
+const MISSION_CONFIG = {
+  wear_forgotten: {
+    icon: 'hanger',
+    colorKey: 'gold',
+    paleKey: 'goldPale',
+    label: 'WARDROBE RESCUE',
+    cta: 'Open Wardrobe',
+    nudge: 'Pick a forgotten piece from your wardrobe and wear it today.',
+    encourage: (rem) => rem === 1 ? 'One more piece to rescue — keep going!' : `${rem} more pieces to wear — great start!`,
+  },
+  add_items: {
+    icon: 'camera-outline',
+    colorKey: 'primary',
+    paleKey: 'primaryPale',
+    label: 'STYLE CHALLENGE',
+    cta: 'Analyse an Outfit',
+    nudge: 'Snap your outfit to start your style challenge — it only takes a second.',
+    encourage: (rem) => rem === 1 ? 'Almost there — one more outfit to analyse!' : `${rem} more outfits to go, keep snapping!`,
+  },
+  rotate_wardrobe: {
+    icon: 'rotate-3d-variant',
+    colorKey: 'primary',
+    paleKey: 'primaryPale',
+    label: 'MIX IT UP',
+    cta: 'Open Wardrobe',
+    nudge: "Try a combination you haven't worn before and mix things up.",
+    encourage: (rem) => rem === 1 ? "One more mix and you're done!" : `${rem} more outfit combos to try!`,
+  },
+  maintain_streak: {
+    icon: 'lightning-bolt',
+    colorKey: 'accent',
+    paleKey: 'accentPale',
+    label: 'STREAK MISSION',
+    cta: 'Analyse Today',
+    nudge: "Analyse today's outfit to keep your streak alive.",
+    encourage: (rem) => rem === 1 ? "One more day — don't break the chain!" : `${rem} more days to hit your goal!`,
+  },
 };
 
-const WardrobeMissionCard = ({ onNavigateToWardrobe }) => {
+const WardrobeMissionCard = ({ onNavigateToWardrobe, onNavigateToCamera, horizontalPadding = 20 }) => {
+  const { theme, isDarkMode } = useTheme();
   const [mission, setMission] = useState(null);
   const [loading, setLoading] = useState(true);
+  const [error, setError] = useState(false);
+  const progressAnim = useState(new Animated.Value(0))[0];
 
   useEffect(() => {
     wardrobeApi.getWardrobeMission()
       .then(res => setMission(res.data))
-      .catch(() => {})
+      .catch(() => setError(true))
       .finally(() => setLoading(false));
   }, []);
 
+  useEffect(() => {
+    if (!mission) return;
+    const pct = mission.target > 0 ? Math.min(1, mission.progress / mission.target) : 0;
+    Animated.timing(progressAnim, {
+      toValue: pct,
+      duration: 900,
+      delay: 300,
+      useNativeDriver: false,
+    }).start();
+  }, [mission]);
+
   if (loading) {
     return (
-      <View style={styles.loadingCard}>
-        <ActivityIndicator size="small" color={COLORS.primary} />
+      <View style={[styles.card, { marginHorizontal: horizontalPadding, backgroundColor: theme.surface, borderColor: theme.border }]}>
+        <ActivityIndicator size="small" color={theme.primary} />
       </View>
     );
   }
 
-  if (!mission) return null;
+  if (error || !mission) return null;
 
-  const progressPercent = mission.target > 0
-    ? Math.min(100, Math.round((mission.progress / mission.target) * 100))
-    : 0;
+  const config = MISSION_CONFIG[mission.type] || MISSION_CONFIG.maintain_streak;
+  const missionColor = theme[config.colorKey];
+  const missionPale = theme[config.paleKey];
+  const isComplete = mission.progress >= mission.target;
+  const isNotStarted = mission.progress === 0;
+  const remaining = Math.max(0, mission.target - mission.progress);
+  const activeColor = isComplete ? theme.success : missionColor;
 
-  const isComplete = progressPercent >= 100;
-  const iconName = MISSION_ICONS[mission.type] || 'star-outline';
+  const handleCta = () => {
+    if (mission.type === 'add_items' || mission.type === 'maintain_streak') {
+      onNavigateToCamera?.();
+    } else {
+      onNavigateToWardrobe?.();
+    }
+  };
 
   return (
-    <View style={styles.card}>
-      <View style={styles.header}>
-        <View style={styles.iconWrap}>
-          <MaterialCommunityIcons name={iconName} size={20} color={COLORS.primary} />
-        </View>
-        <View style={styles.headerText}>
-          <Text style={styles.label}>THIS WEEK'S MISSION</Text>
-          <Text style={styles.title}>{mission.title}</Text>
-        </View>
-      </View>
+    <TouchableOpacity
+      style={[
+        styles.card,
+        {
+          marginHorizontal: horizontalPadding,
+          backgroundColor: theme.surface,
+          borderColor: theme.border,
+        },
+      ]}
+      onPress={handleCta}
+      activeOpacity={0.88}
+    >
+      {/* Top accent line — visual fingerprint of state/mission type */}
+    
 
-      <Text style={styles.description}>{mission.description}</Text>
+      {/* Faded background icon — editorial texture layer */}
+      <MaterialCommunityIcons
+        name={config.icon}
+        size={86}
+        color={missionColor}
+        style={[styles.bgIcon, { opacity: isDarkMode ? 0.07 : 0.06 }]}
+      />
 
-      <View style={styles.progressSection}>
-        <View style={styles.progressBar}>
-          <View style={[styles.progressFill, { width: `${progressPercent}%` }]} />
+      <View style={styles.body}>
+
+        {/* Label row */}
+        <View style={styles.labelRow}>
+          <Text style={[styles.missionLabel, { color: activeColor }]}>
+            {isComplete ? 'COMPLETE' : config.label}
+          </Text>
+          {isComplete && (
+            <View style={[styles.checkBadge, { backgroundColor: theme.success }]}>
+              <MaterialCommunityIcons name="check" size={11} color="#fff" />
+            </View>
+          )}
         </View>
-        <Text style={styles.progressText}>
-          {mission.progress}/{mission.target}
+
+        {/* Title */}
+        <Text style={[styles.title, { color: theme.text.primary }]} numberOfLines={2}>
+          {mission.title}
         </Text>
-      </View>
 
-      {isComplete ? (
-        <View style={styles.completedBanner}>
-          <MaterialCommunityIcons name="check-circle-outline" size={16} color={COLORS.primary} />
-          <Text style={styles.completedText}>{mission.reward_message}</Text>
+        {/* State-aware message */}
+        {isNotStarted && (
+          <View style={[styles.nudgeBox, { backgroundColor: missionPale }]}>
+            <MaterialCommunityIcons name="information-outline" size={13} color={missionColor} />
+            <Text style={[styles.nudgeText, { color: missionColor }]}>{config.nudge}</Text>
+          </View>
+        )}
+
+        {!isNotStarted && !isComplete && (
+          <Text style={[styles.encourageText, { color: theme.text.secondary }]}>
+            {config.encourage(remaining)}
+          </Text>
+        )}
+
+        {isComplete && mission.reward_message && (
+          <View style={[styles.rewardRow, { backgroundColor: missionPale }]}>
+            <Text style={[styles.rewardText, { color: missionColor }]} numberOfLines={2}>
+              {mission.reward_message}
+            </Text>
+          </View>
+        )}
+
+        {/* Progress bar */}
+        <View style={styles.progressSection}>
+          <View style={[styles.progressTrack, {
+            backgroundColor: isDarkMode ? 'rgba(255,255,255,0.08)' : 'rgba(0,0,0,0.06)',
+          }]}>
+            <Animated.View
+              style={[
+                styles.progressFill,
+                {
+                  backgroundColor: activeColor,
+                  width: progressAnim.interpolate({
+                    inputRange: [0, 1],
+                    outputRange: ['0%', '100%'],
+                  }),
+                },
+              ]}
+            />
+          </View>
+
+          {!isNotStarted && !isComplete && (
+            <View style={styles.progressMeta}>
+              <Text style={[styles.progressText, { color: theme.text.secondary }]}>
+                {mission.progress} of {mission.target} done
+              </Text>
+              <TouchableOpacity
+                style={[styles.ctaChip, { backgroundColor: missionPale }]}
+                onPress={handleCta}
+                activeOpacity={0.75}
+              >
+                <Text style={[styles.ctaChipText, { color: missionColor }]}>{config.cta}</Text>
+                <MaterialCommunityIcons name="chevron-right" size={13} color={missionColor} />
+              </TouchableOpacity>
+            </View>
+          )}
+
+          {isComplete && (
+            <Text style={[styles.completeText, { color: theme.success }]}>
+              Mission complete ✓
+            </Text>
+          )}
         </View>
-      ) : (
-        <TouchableOpacity style={styles.actionButton} onPress={onNavigateToWardrobe}>
-          <Text style={styles.actionButtonText}>View Wardrobe</Text>
-          <MaterialCommunityIcons name="arrow-right" size={16} color={COLORS.primary} />
-        </TouchableOpacity>
-      )}
-    </View>
+
+        {/* Full-width CTA — not-started state only */}
+        {isNotStarted && (
+          <TouchableOpacity
+            style={[styles.ctaButton, { backgroundColor: activeColor }]}
+            onPress={handleCta}
+            activeOpacity={0.82}
+          >
+            <Text style={styles.ctaButtonText}>{config.cta}</Text>
+            <MaterialCommunityIcons name="arrow-right" size={15} color="#fff" />
+          </TouchableOpacity>
+        )}
+
+      </View>
+    </TouchableOpacity>
   );
 };
 
 const styles = StyleSheet.create({
   card: {
-    backgroundColor: COLORS.white,
-    borderRadius: 12,
-    padding: 16,
-    marginHorizontal: 16,
-    marginVertical: 8,
-    shadowColor: '#000',
-    shadowOffset: { width: 0, height: 1 },
-    shadowOpacity: 0.06,
+    borderRadius: 14,
+    marginVertical: 6,
+    borderWidth: StyleSheet.hairlineWidth,
+    overflow: 'hidden',
+    shadowColor: '#1C1428',
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.08,
     shadowRadius: 8,
-    elevation: 2,
-    borderWidth: 1,
-    borderColor: COLORS.border || 'rgba(184, 126, 168, 0.15)',
+    elevation: 3,
   },
-  loadingCard: {
-    backgroundColor: COLORS.white,
-    borderRadius: 12,
-    padding: 20,
-    marginHorizontal: 16,
-    marginVertical: 8,
+  // 3px top accent line — the visual fingerprint
+  accentLine: {
+    height: 3,
+    width: '100%',
+  },
+  // Large faded icon behind content — editorial texture
+  bgIcon: {
+    position: 'absolute',
+    right: -8,
+    bottom: -6,
+  },
+  body: {
+    paddingHorizontal: 16,
+    paddingTop: 14,
+    paddingBottom: 16,
+    gap: 10,
+  },
+  labelRow: {
+    flexDirection: 'row',
     alignItems: 'center',
+    gap: 6,
   },
-  header: { flexDirection: 'row', gap: 12, marginBottom: 12, alignItems: 'flex-start' },
-  iconWrap: {
-    width: 38,
-    height: 38,
-    borderRadius: 10,
-    backgroundColor: COLORS.primaryPale,
+  missionLabel: {
+    fontSize: 9,
+    fontWeight: '800',
+    letterSpacing: 2,
+  },
+  checkBadge: {
+    width: 16,
+    height: 16,
+    borderRadius: 8,
     alignItems: 'center',
     justifyContent: 'center',
   },
-  headerText: { flex: 1 },
-  label: {
-    fontSize: 10,
+  title: {
+    fontSize: 16,
     fontWeight: '700',
-    color: COLORS.muted || COLORS.text.secondary,
-    letterSpacing: 0.8,
-    marginBottom: 3,
+    letterSpacing: 0.1,
+    lineHeight: 22,
   },
-  title: { fontSize: 15, fontWeight: '700', color: COLORS.text.primary },
-  description: {
+  nudgeBox: {
+    flexDirection: 'row',
+    alignItems: 'flex-start',
+    gap: 7,
+    borderRadius: 8,
+    paddingHorizontal: 10,
+    paddingVertical: 9,
+  },
+  nudgeText: {
+    flex: 1,
     fontSize: 13,
-    color: COLORS.text.secondary,
-    lineHeight: 19,
-    marginBottom: 14,
+    fontWeight: '500',
+    lineHeight: 18,
   },
-  progressSection: { gap: 6, marginBottom: 14 },
-  progressBar: {
-    height: 6,
-    backgroundColor: COLORS.lightGray,
-    borderRadius: 3,
+  encourageText: {
+    fontSize: 13,
+    fontWeight: '500',
+    lineHeight: 18,
+  },
+  progressSection: {
+    gap: 8,
+  },
+  progressTrack: {
+    height: 4,
+    borderRadius: 2,
     overflow: 'hidden',
   },
   progressFill: {
     height: '100%',
-    backgroundColor: COLORS.primary,
-    borderRadius: 3,
+    borderRadius: 2,
+  },
+  progressMeta: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
   },
   progressText: {
-    fontSize: 12,
-    color: COLORS.text.secondary,
+    fontSize: 11,
     fontWeight: '600',
+    letterSpacing: 0.2,
   },
-  completedBanner: {
+  completeText: {
+    fontSize: 11,
+    fontWeight: '700',
+    letterSpacing: 0.5,
+  },
+  ctaChip: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 6,
-    backgroundColor: COLORS.primaryPale,
+    gap: 2,
+    borderRadius: 20,
+    paddingHorizontal: 10,
+    paddingVertical: 4,
+  },
+  ctaChipText: {
+    fontSize: 11,
+    fontWeight: '700',
+  },
+  rewardRow: {
     borderRadius: 8,
-    paddingHorizontal: 12,
+    paddingHorizontal: 10,
     paddingVertical: 8,
   },
-  completedText: { fontSize: 13, color: COLORS.primary, fontWeight: '600', flex: 1 },
-  actionButton: {
+  rewardText: {
+    fontSize: 12,
+    fontWeight: '600',
+    lineHeight: 17,
+  },
+  ctaButton: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 4,
-    alignSelf: 'flex-start',
+    justifyContent: 'center',
+    gap: 6,
+    borderRadius: 10,
+    paddingVertical: 12,
+    marginTop: 2,
   },
-  actionButtonText: { fontSize: 13, color: COLORS.primary, fontWeight: '600' },
+  ctaButtonText: {
+    fontSize: 14,
+    fontWeight: '700',
+    color: '#FFFFFF',
+    letterSpacing: 0.2,
+  },
 });
 
 export default WardrobeMissionCard;

@@ -43,6 +43,7 @@ celery_app.conf.task_routes = {
     "app.tasks.ai_analysis.*": {"queue": "ai_processing"},
     "app.tasks.image_processing.*": {"queue": "image_processing"},
     "app.tasks.email_tasks.*": {"queue": "notifications"},
+    "app.tasks.push_tasks.*": {"queue": "notifications"},
 }
 
 # Beat schedule for periodic tasks
@@ -62,6 +63,10 @@ celery_app.conf.beat_schedule = {
     "weekly-style-summary": {
         "task": "push_tasks.send_weekly_style_summary",
         "schedule": crontab(hour=9, minute=0, day_of_week=0),
+    },
+    "send-activation-reminders": {
+        "task": "email_tasks.send_activation_reminders_batch",
+        "schedule": crontab(hour=10, minute=0),  # 10:00 UTC daily
     },
 }
 

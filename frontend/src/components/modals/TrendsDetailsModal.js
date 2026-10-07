@@ -7,7 +7,7 @@ import {
   TouchableOpacity,
   ScrollView,
 } from 'react-native';
-import { COLORS } from '../../constants/colors';
+import { useTheme } from '../../utils/ThemeContext';
 import { TrendingUpIcon } from '../../utils/MaterialIcons';
 
 const TrendsDetailsModal = ({
@@ -15,6 +15,8 @@ const TrendsDetailsModal = ({
   onClose,
   selectedData,
 }) => {
+  const { theme } = useTheme();
+
   return (
     <Modal
       visible={visible}
@@ -22,43 +24,43 @@ const TrendsDetailsModal = ({
       presentationStyle="pageSheet"
       onRequestClose={onClose}
     >
-      <View style={styles.modalContainer}>
-        <View style={styles.modalHeader}>
-          <TouchableOpacity 
-            style={styles.modalCloseButton}
+      <View style={[styles.modalContainer, { backgroundColor: theme.surface }]}>
+        <View style={[styles.modalHeader, { borderBottomColor: theme.border, backgroundColor: theme.surface }]}>
+          <TouchableOpacity
+            style={[styles.modalCloseButton, { backgroundColor: theme.primary }]}
             onPress={onClose}
           >
             <Text style={styles.modalCloseText}>Done</Text>
           </TouchableOpacity>
-          <Text style={styles.modalTitle}>Trend Analysis</Text>
+          <Text style={[styles.modalTitle, { color: theme.text.primary }]}>Trend Analysis</Text>
           <View style={styles.modalHeaderSpacer} />
         </View>
-        
+
         <ScrollView style={styles.modalContent}>
           {selectedData.trend?.trend ? (
             <View style={styles.modalDetailSection}>
               <View style={styles.modalTrendDisplay}>
-                <View style={styles.modalTrendIcon}>
-                  <TrendingUpIcon size={48} color={COLORS.accent} />
+                <View style={[styles.modalTrendIcon, { backgroundColor: theme.accentPale }]}>
+                  <TrendingUpIcon size={48} color={theme.accent} />
                 </View>
-                <Text style={styles.modalTrendName}>{selectedData.trend.trend.name.replace(/_/g, ' ')}</Text>
-                <Text style={styles.modalTrendMatch}>{selectedData.trend.matchPercentage}% Match</Text>
-                <Text style={styles.modalTrendDescription}>{selectedData.trend.description}</Text>
+                <Text style={[styles.modalTrendName, { color: theme.text.primary }]}>{selectedData.trend.trend.name.replace(/_/g, ' ')}</Text>
+                <Text style={[styles.modalTrendMatch, { color: theme.accent }]}>{selectedData.trend.matchPercentage}% Match</Text>
+                <Text style={[styles.modalTrendDescription, { color: theme.text.secondary }]}>{selectedData.trend.description}</Text>
               </View>
-              
+
               <View style={styles.modalInfoCards}>
-                <View style={styles.modalInfoCard}>
-                  <Text style={styles.modalInfoLabel}>Trend Details</Text>
-                  <Text style={styles.modalInfoText}>
+                <View style={[styles.modalInfoCard, { backgroundColor: theme.primaryPale, borderLeftColor: theme.primary }]}>
+                  <Text style={[styles.modalInfoLabel, { color: theme.text.secondary }]}>Trend Details</Text>
+                  <Text style={[styles.modalInfoText, { color: theme.text.secondary }]}>
                     This trend is currently popular and aligns well with your personal style preferences.
                     {selectedData.trend.trend.seasonality && ` Best suited for ${selectedData.trend.trend.seasonality}.`}
                   </Text>
                 </View>
-                
-                <View style={styles.modalInfoCard}>
-                  <Text style={styles.modalInfoLabel}>How to Enhance</Text>
-                  <Text style={styles.modalInfoText}>
-                    To better align with this trend, consider adding key pieces or adjusting proportions 
+
+                <View style={[styles.modalInfoCard, { backgroundColor: theme.primaryPale, borderLeftColor: theme.primary }]}>
+                  <Text style={[styles.modalInfoLabel, { color: theme.text.secondary }]}>How to Enhance</Text>
+                  <Text style={[styles.modalInfoText, { color: theme.text.secondary }]}>
+                    To better align with this trend, consider adding key pieces or adjusting proportions
                     that emphasize the trend's core elements.
                   </Text>
                 </View>
@@ -66,12 +68,12 @@ const TrendsDetailsModal = ({
             </View>
           ) : selectedData.trend?.count !== undefined && (
             <View style={styles.modalDetailSection}>
-              <Text style={styles.modalSectionTitle}>Trend Overview</Text>
-              <View style={styles.modalTrendOverview}>
-                <Text style={styles.modalTrendCount}>
+              <Text style={[styles.modalSectionTitle, { color: theme.text.secondary }]}>Trend Overview</Text>
+              <View style={[styles.modalTrendOverview, { backgroundColor: theme.accentPale }]}>
+                <Text style={[styles.modalTrendCount, { color: theme.accent }]}>
                   {selectedData.trend.count} Trend{selectedData.trend.count !== 1 ? 's' : ''} Matched
                 </Text>
-                <Text style={styles.modalTrendOverviewText}>{selectedData.trend.description}</Text>
+                <Text style={[styles.modalTrendOverviewText, { color: theme.text.secondary }]}>{selectedData.trend.description}</Text>
               </View>
             </View>
           )}
@@ -84,7 +86,6 @@ const TrendsDetailsModal = ({
 const styles = StyleSheet.create({
   modalContainer: {
     flex: 1,
-    backgroundColor: COLORS.white,
   },
   modalHeader: {
     flexDirection: 'row',
@@ -92,25 +93,24 @@ const styles = StyleSheet.create({
     paddingHorizontal: 20,
     paddingVertical: 16,
     borderBottomWidth: 1,
-    borderBottomColor: COLORS.lightGray,
-    backgroundColor: COLORS.white,
   },
   modalCloseButton: {
     paddingVertical: 8,
     paddingHorizontal: 16,
-    backgroundColor: COLORS.primary,
-    borderRadius: 20,
+    borderRadius: 8,
   },
   modalCloseText: {
-    color: COLORS.white,
-    fontSize: 14,
+    color: '#FFFFFF',
+    fontSize: 13,
     fontWeight: '600',
+    letterSpacing: 0.3,
+    textTransform: 'uppercase',
   },
   modalTitle: {
     flex: 1,
-    fontSize: 18,
-    fontWeight: 'bold',
-    color: COLORS.text.primary,
+    fontSize: 14,
+    fontWeight: '600',
+    letterSpacing: 0.3,
     textAlign: 'center',
   },
   modalHeaderSpacer: {
@@ -124,9 +124,10 @@ const styles = StyleSheet.create({
     marginBottom: 24,
   },
   modalSectionTitle: {
-    fontSize: 20,
-    fontWeight: 'bold',
-    color: COLORS.text.primary,
+    fontSize: 12,
+    fontWeight: '600',
+    letterSpacing: 0.3,
+    textTransform: 'uppercase',
     marginBottom: 16,
   },
   modalTrendDisplay: {
@@ -136,46 +137,39 @@ const styles = StyleSheet.create({
   modalTrendIcon: {
     width: 80,
     height: 80,
-    borderRadius: 40,
-    backgroundColor: 'rgba(196, 75, 140, 0.1)',
     justifyContent: 'center',
     alignItems: 'center',
     marginBottom: 16,
+    borderRadius: 12,
   },
   modalTrendName: {
     fontSize: 24,
-    fontWeight: 'bold',
-    color: COLORS.text.primary,
+    fontWeight: '600',
+    letterSpacing: 0.3,
     marginBottom: 8,
     textTransform: 'capitalize',
   },
   modalTrendMatch: {
     fontSize: 18,
     fontWeight: '600',
-    color: COLORS.accent,
     marginBottom: 8,
   },
   modalTrendDescription: {
     fontSize: 16,
-    color: COLORS.text.secondary,
     textAlign: 'center',
     lineHeight: 24,
   },
   modalTrendOverview: {
-    backgroundColor: 'rgba(196, 75, 140, 0.05)',
-    borderRadius: 16,
     padding: 20,
     alignItems: 'center',
   },
   modalTrendCount: {
     fontSize: 22,
     fontWeight: 'bold',
-    color: COLORS.accent,
     marginBottom: 8,
   },
   modalTrendOverviewText: {
     fontSize: 16,
-    color: COLORS.text.secondary,
     textAlign: 'center',
     lineHeight: 24,
   },
@@ -183,21 +177,18 @@ const styles = StyleSheet.create({
     gap: 16,
   },
   modalInfoCard: {
-    backgroundColor: 'rgba(0, 0, 0, 0.02)',
-    borderRadius: 12,
     padding: 16,
     borderLeftWidth: 3,
-    borderLeftColor: COLORS.primary,
   },
   modalInfoLabel: {
-    fontSize: 14,
+    fontSize: 12,
     fontWeight: '600',
-    color: COLORS.text.primary,
+    letterSpacing: 0.3,
+    textTransform: 'uppercase',
     marginBottom: 8,
   },
   modalInfoText: {
     fontSize: 15,
-    color: COLORS.text.secondary,
     lineHeight: 22,
   },
 });

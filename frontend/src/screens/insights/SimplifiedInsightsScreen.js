@@ -9,6 +9,7 @@ import {
   Dimensions,
 } from "react-native";
 import { COLORS } from "../../constants/colors";
+import { useTheme } from "../../utils/ThemeContext";
 import {
   StyleIcon,
   ColorLensIcon,
@@ -21,6 +22,7 @@ import { transformOutfitData } from "../../utils/outfitDataTransformer";
 const { width: screenWidth } = Dimensions.get("window");
 
 const SimplifiedInsightsScreen = ({ route, navigation }) => {
+  const { theme } = useTheme();
   const { analysisResults } = route.params || {};
 
   // Handle missing or incomplete data
@@ -113,7 +115,7 @@ const SimplifiedInsightsScreen = ({ route, navigation }) => {
   const outfitProfile = generateOutfitSummary();
 
   return (
-    <View style={styles.container}>
+    <View style={[styles.container, { backgroundColor: theme.background }]}>
       <AppHeader
         title="Outfit Analysis"
         onBackPress={() => navigation.goBack()}
@@ -125,10 +127,10 @@ const SimplifiedInsightsScreen = ({ route, navigation }) => {
       >
         {/* Stats Container - Top 3 Cards */}
         <View style={styles.statsContainer}>
-          <View style={styles.statCard}>
+          <View style={[styles.statCard, { backgroundColor: theme.surface }]}>
             {renderIcon("style", COLORS.primary)}
-            <Text style={styles.statLabel}>Style</Text>
-            <Text style={styles.statValue}>
+            <Text style={[styles.statLabel, { color: theme.text.secondary }]}>Style</Text>
+            <Text style={[styles.statValue, { color: theme.text.primary }]}>
               {safeAnalysisResults.style.category
                 .replace(/_/g, " ")
                 .split(" ")
@@ -137,18 +139,18 @@ const SimplifiedInsightsScreen = ({ route, navigation }) => {
             </Text>
           </View>
 
-          <View style={styles.statCard}>
+          <View style={[styles.statCard, { backgroundColor: theme.surface }]}>
             {renderIcon("color", COLORS.mint)}
-            <Text style={styles.statLabel}>Color Harmony</Text>
-            <Text style={styles.statValue}>
+            <Text style={[styles.statLabel, { color: theme.text.secondary }]}>Color Harmony</Text>
+            <Text style={[styles.statValue, { color: theme.text.primary }]}>
               {Math.round(safeAnalysisResults.colors.harmony_rating * 100)}%
             </Text>
           </View>
 
-          <View style={styles.statCard}>
+          <View style={[styles.statCard, { backgroundColor: theme.surface }]}>
             {renderIcon("formality", COLORS.accent)}
-            <Text style={styles.statLabel}>Formality</Text>
-            <Text style={styles.statValue}>
+            <Text style={[styles.statLabel, { color: theme.text.secondary }]}>Formality</Text>
+            <Text style={[styles.statValue, { color: theme.text.primary }]}>
               {(safeAnalysisResults.style.formality || "Casual")
                 .charAt(0)
                 .toUpperCase() +
@@ -158,13 +160,13 @@ const SimplifiedInsightsScreen = ({ route, navigation }) => {
         </View>
 
         {/* Occasion Card */}
-        <View style={styles.occasionCard}>
+        <View style={[styles.occasionCard, { backgroundColor: theme.surface }]}>
           <View style={styles.occasionLeft}>
             {renderIcon("occasion", COLORS.warning)}
           </View>
           <View style={styles.occasionRight}>
-            <Text style={styles.occasionLabel}>Perfect For</Text>
-            <Text style={styles.occasionValue}>
+            <Text style={[styles.occasionLabel, { color: theme.text.secondary }]}>Perfect For</Text>
+            <Text style={[styles.occasionValue, { color: theme.text.primary }]}>
               {(
                 safeAnalysisResults.style.occasion ||
                 safeAnalysisResults.occasion ||
@@ -182,15 +184,15 @@ const SimplifiedInsightsScreen = ({ route, navigation }) => {
         </View>
 
         {/* Style Profile Summary */}
-        <View style={styles.profileSection}>
+        <View style={[styles.profileSection, { backgroundColor: theme.surface }]}>
           <View style={styles.profileHeader}>
             <View style={styles.profileIconContainer}>
               <CheckIcon size={20} color={COLORS.white} />
             </View>
-            <Text style={styles.profileTitle}>Style Profile</Text>
+            <Text style={[styles.profileTitle, { color: theme.text.primary }]}>Style Profile</Text>
           </View>
 
-          <View style={styles.summaryCard}>
+          <View style={[styles.summaryCard, { backgroundColor: theme.background }]}>
             <View style={styles.scoreContainer}>
               <View style={styles.scoreCircle}>
                 <Text style={styles.scoreText}>{outfitProfile.score}%</Text>
@@ -199,12 +201,12 @@ const SimplifiedInsightsScreen = ({ route, navigation }) => {
             </View>
             
             <View style={styles.summaryContent}>
-              <Text style={styles.summaryText}>
+              <Text style={[styles.summaryText, { color: theme.text.primary }]}>
                 {outfitProfile.summary}
               </Text>
-              
-              <View style={styles.recommendationContainer}>
-                <Text style={styles.recommendationText}>
+
+              <View style={[styles.recommendationContainer, { backgroundColor: theme.surface }]}>
+                <Text style={[styles.recommendationText, { color: theme.text.secondary }]}>
                   {outfitProfile.recommendation}
                 </Text>
               </View>
@@ -215,11 +217,11 @@ const SimplifiedInsightsScreen = ({ route, navigation }) => {
           {safeAnalysisResults.style.elements && 
            safeAnalysisResults.style.elements.length > 0 && (
             <View style={styles.elementsContainer}>
-              <Text style={styles.elementsTitle}>Key Style Elements</Text>
+              <Text style={[styles.elementsTitle, { color: theme.text.primary }]}>Key Style Elements</Text>
               <View style={styles.elementsGrid}>
                 {safeAnalysisResults.style.elements.slice(0, 4).map((element, idx) => (
-                  <View key={idx} style={styles.elementTag}>
-                    <Text style={styles.elementText}>{element}</Text>
+                  <View key={idx} style={[styles.elementTag, { backgroundColor: theme.primaryPale }]}>
+                    <Text style={[styles.elementText, { color: theme.primary }]}>{element}</Text>
                   </View>
                 ))}
               </View>
@@ -234,7 +236,6 @@ const SimplifiedInsightsScreen = ({ route, navigation }) => {
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: "#F8FAFC",
   },
   content: {
     padding: 20,
@@ -249,12 +250,11 @@ const styles = StyleSheet.create({
   },
   statCard: {
     flex: 1,
-    backgroundColor: COLORS.white,
     borderRadius: 16,
     padding: 16,
     alignItems: "center",
     marginHorizontal: 4,
-    shadowColor: COLORS.black,
+    shadowColor: '#000',
     shadowOffset: { width: 0, height: 2 },
     shadowOpacity: 0.1,
     shadowRadius: 8,
@@ -271,25 +271,22 @@ const styles = StyleSheet.create({
   statValue: {
     fontSize: 16,
     fontWeight: "bold",
-    color: COLORS.text.primary,
     marginBottom: 4,
     textAlign: "center",
   },
   statLabel: {
     fontSize: 12,
-    color: COLORS.text.secondary,
     textAlign: "center",
   },
 
   // Occasion Card
   occasionCard: {
-    backgroundColor: COLORS.white,
     borderRadius: 16,
     padding: 20,
     flexDirection: "row",
     alignItems: "center",
     marginBottom: 20,
-    shadowColor: COLORS.black,
+    shadowColor: '#000',
     shadowOffset: { width: 0, height: 2 },
     shadowOpacity: 0.1,
     shadowRadius: 8,
@@ -303,21 +300,18 @@ const styles = StyleSheet.create({
   },
   occasionLabel: {
     fontSize: 14,
-    color: COLORS.text.secondary,
     marginBottom: 4,
   },
   occasionValue: {
     fontSize: 18,
     fontWeight: "600",
-    color: COLORS.text.primary,
   },
 
   // Style Profile Section
   profileSection: {
-    backgroundColor: COLORS.white,
     borderRadius: 20,
     padding: 20,
-    shadowColor: COLORS.black,
+    shadowColor: '#000',
     shadowOffset: { width: 0, height: 2 },
     shadowOpacity: 0.1,
     shadowRadius: 8,
@@ -340,12 +334,10 @@ const styles = StyleSheet.create({
   profileTitle: {
     fontSize: 20,
     fontWeight: "bold",
-    color: COLORS.text.primary,
   },
 
   // Summary Card
   summaryCard: {
-    backgroundColor: "#F8FAFC",
     borderRadius: 16,
     padding: 20,
     marginBottom: 16,
@@ -378,12 +370,10 @@ const styles = StyleSheet.create({
   summaryText: {
     fontSize: 16,
     lineHeight: 24,
-    color: COLORS.text.primary,
     textAlign: "center",
     marginBottom: 12,
   },
   recommendationContainer: {
-    backgroundColor: COLORS.white,
     borderRadius: 12,
     padding: 16,
     borderLeftWidth: 4,
@@ -392,7 +382,6 @@ const styles = StyleSheet.create({
   recommendationText: {
     fontSize: 14,
     lineHeight: 20,
-    color: COLORS.text.secondary,
     textAlign: "center",
     fontStyle: "italic",
   },
@@ -404,7 +393,6 @@ const styles = StyleSheet.create({
   elementsTitle: {
     fontSize: 16,
     fontWeight: "600",
-    color: COLORS.text.primary,
     marginBottom: 12,
   },
   elementsGrid: {
@@ -413,7 +401,6 @@ const styles = StyleSheet.create({
     gap: 8,
   },
   elementTag: {
-    backgroundColor: "#E6F3FF",
     borderRadius: 20,
     paddingHorizontal: 12,
     paddingVertical: 6,
@@ -421,7 +408,6 @@ const styles = StyleSheet.create({
   },
   elementText: {
     fontSize: 12,
-    color: COLORS.primary,
     fontWeight: "500",
   },
 });

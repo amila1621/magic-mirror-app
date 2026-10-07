@@ -6,14 +6,18 @@ import { AppHeader } from '../../components';
 import OptimizedFlatList from '../../components/OptimizedFlatList';
 import OptimizedImage from '../../components/OptimizedImage';
 import { useMemoizedCallback } from '../../utils/memoization';
-import { COLORS } from '../../constants/colors';
+import { useTheme } from '../../utils/ThemeContext';
+import { makeEditorialStyles } from '../../design-system/editorial';
 
 const OutfitListScreen = () => {
   const { t } = useTranslation();
+  const { theme, isDarkMode } = useTheme();
+  const E = makeEditorialStyles(theme, isDarkMode);
+
   const [outfits, setOutfits] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
-  
+
   useEffect(() => {
     // Fetch outfits when component mounts
     fetchOutfits();
@@ -22,11 +26,11 @@ const OutfitListScreen = () => {
   const fetchOutfits = async () => {
     setLoading(true);
     setError(null);
-    
+
     try {
       // Use the API service to fetch outfits from the backend
       const response = await ApiService.outfits.getAll();
-      
+
       if (response.success) {
         setOutfits(response.data || []);
       } else {
@@ -46,32 +50,32 @@ const OutfitListScreen = () => {
 
   // Render an outfit item with memoization
   const renderOutfitItem = useMemoizedCallback(({ item }) => (
-    <TouchableOpacity 
-      style={styles.outfitItem}
+    <TouchableOpacity
+      style={[S.outfitItem, { borderBottomWidth: 1, borderBottomColor: isDarkMode ? 'rgba(255,255,255,0.07)' : 'rgba(0,0,0,0.07)' }]}
       onPress={() => navigateToOutfitDetail(item._id)}
     >
       {item.image_url && (
-        <OptimizedImage 
+        <OptimizedImage
           source={{ uri: item.image_url }}
-          style={styles.outfitImage}
+          style={S.outfitImage}
           resizeMode="cover"
         />
       )}
-      <View style={styles.outfitContent}>
-        <Text style={styles.outfitTitle}>{item.title}</Text>
-        <Text style={styles.outfitDescription}>{item.description}</Text>
+      <View style={S.outfitContent}>
+        <Text style={[E.subheading, { fontSize: 15, letterSpacing: 1, marginBottom: 6 }]}>{item.title}</Text>
+        <Text style={[E.bodySmall, { marginBottom: 8 }]}>{item.description}</Text>
         {item.tags && item.tags.length > 0 && (
-          <View style={styles.tagsContainer}>
+          <View style={E.chipWrap}>
             {item.tags.map(tag => (
-              <View key={tag} style={styles.tag}>
-                <Text style={styles.tagText}>{tag}</Text>
+              <View key={tag} style={E.chip}>
+                <Text style={E.chipTxt}>{tag.toUpperCase()}</Text>
               </View>
             ))}
           </View>
         )}
       </View>
     </TouchableOpacity>
-  ), [navigateToOutfitDetail]);
+  ), [navigateToOutfitDetail, isDarkMode, E]);
 
   // Navigate to outfit detail screen with memoization
   const navigateToOutfitDetail = useMemoizedCallback((outfitId) => {
@@ -79,34 +83,36 @@ const OutfitListScreen = () => {
     // In a real app, you would use navigation:
     // navigation.navigate('OutfitDetail', { outfitId });
   }, []);
-  
+
   // Key extractor for FlatList performance
   const keyExtractor = useMemoizedCallback((item) => item._id, []);
-  
+
   // Function to extract image URLs for prefetching
   const getPrefetchImageUrls = useMemoizedCallback((item) => {
     return item.image_url ? [item.image_url] : [];
   }, []);
 
   return (
-    <View style={styles.container}>
+    <View style={E.container}>
       <AppHeader title={t('outfit.title')} onBackPress={() => console.log('Back pressed')} />
-      <Text style={styles.title}>{t('outfit.title')}</Text>
-      
+      <Text style={[E.sectionTitle, { paddingHorizontal: 20, paddingTop: 20, paddingBottom: 8 }]}>{t('outfit.title').toUpperCase()}</Text>
+
       {loading ? (
-        <ActivityIndicator size="large" color="#007AFF" />
+        <View style={E.center}>
+          <ActivityIndicator size="large" color={theme.primary} />
+        </View>
       ) : error ? (
-        <View style={styles.errorContainer}>
-          <Text style={styles.errorText}>{error}</Text>
-          <TouchableOpacity style={styles.retryButton} onPress={handleRefresh}>
-            <Text style={styles.retryButtonText}>{t('common.retry')}</Text>
+        <View style={E.center}>
+          <Text style={[E.emptyTitle, { color: theme.error }]}>{error.toUpperCase()}</Text>
+          <TouchableOpacity style={[E.btnFilled, { marginTop: 16, paddingHorizontal: 28 }]} onPress={handleRefresh}>
+            <Text style={E.btnText}>{t('common.retry').toUpperCase()}</Text>
           </TouchableOpacity>
         </View>
       ) : outfits.length === 0 ? (
-        <View style={styles.emptyContainer}>
-          <Text style={styles.emptyText}>{t('outfit.noOutfits')}</Text>
-          <TouchableOpacity style={styles.addButton} onPress={() => console.log('Add outfit')}>
-            <Text style={styles.addButtonText}>Add Your First Outfit</Text>
+        <View style={E.emptyWrap}>
+          <Text style={E.emptyTitle}>{t('outfit.noOutfits').toUpperCase()}</Text>
+          <TouchableOpacity style={[E.btnFilled, { marginTop: 16, paddingHorizontal: 28 }]} onPress={() => console.log('Add outfit')}>
+            <Text style={E.btnText}>ADD YOUR FIRST OUTFIT</Text>
           </TouchableOpacity>
         </View>
       ) : (
@@ -114,8 +120,8 @@ const OutfitListScreen = () => {
           data={outfits}
           renderItem={renderOutfitItem}
           keyExtractor={keyExtractor}
-          itemHeight={180}
-          contentContainerStyle={styles.listContainer}
+          itemHeight={160}
+          contentContainerStyle={S.listContainer}
           onRefresh={handleRefresh}
           refreshing={loading}
           prefetchImageUrls={getPrefetchImageUrls}
@@ -125,111 +131,24 @@ const OutfitListScreen = () => {
   );
 };
 
-const styles = StyleSheet.create({
-  container: {
-    flex: 1,
-    backgroundColor: '#F8F8F8',
-    padding: 16,
-  },
-  title: {
-    fontSize: 24,
-    fontWeight: 'bold',
-    marginBottom: 16,
-    color: '#333',
-  },
+const S = StyleSheet.create({
   listContainer: {
-    paddingBottom: 16,
+    paddingBottom: 24,
   },
   outfitItem: {
-    backgroundColor: '#FFFFFF',
-    borderRadius: 8,
-    padding: 16,
-    marginBottom: 12,
-    shadowColor: '#000',
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.1,
-    shadowRadius: 4,
-    elevation: 2,
     flexDirection: 'row',
+    paddingHorizontal: 20,
+    paddingVertical: 16,
     height: 160,
   },
   outfitImage: {
     width: 100,
-    height: 100,
-    borderRadius: 8,
-    marginRight: 12,
+    height: 128,
+    marginRight: 16,
   },
   outfitContent: {
     flex: 1,
-    justifyContent: 'space-between',
-  },
-  outfitTitle: {
-    fontSize: 18,
-    fontWeight: '600',
-    color: '#333',
-    marginBottom: 8,
-  },
-  outfitDescription: {
-    fontSize: 14,
-    color: '#666',
-    marginBottom: 8,
-  },
-  tagsContainer: {
-    flexDirection: 'row',
-    flexWrap: 'wrap',
-  },
-  tag: {
-    backgroundColor: '#E1F5FE',
-    borderRadius: 16,
-    paddingHorizontal: 8,
-    paddingVertical: 4,
-    marginRight: 8,
-    marginTop: 4,
-  },
-  tagText: {
-    color: '#0288D1',
-    fontSize: 12,
-  },
-  errorContainer: {
-    flex: 1,
-    justifyContent: 'center',
-    alignItems: 'center',
-  },
-  errorText: {
-    color: '#D32F2F',
-    fontSize: 16,
-    marginBottom: 16,
-    textAlign: 'center',
-  },
-  retryButton: {
-    backgroundColor: '#007AFF',
-    paddingHorizontal: 16,
-    paddingVertical: 10,
-    borderRadius: 8,
-  },
-  retryButtonText: {
-    color: '#FFFFFF',
-    fontWeight: '600',
-  },
-  emptyContainer: {
-    flex: 1,
-    justifyContent: 'center',
-    alignItems: 'center',
-  },
-  emptyText: {
-    fontSize: 16,
-    color: '#666',
-    marginBottom: 16,
-  },
-  addButton: {
-    backgroundColor: '#007AFF',
-    paddingHorizontal: 16,
-    paddingVertical: 10,
-    borderRadius: 8,
-  },
-  addButtonText: {
-    color: '#FFFFFF',
-    fontWeight: '600',
+    justifyContent: 'flex-start',
   },
 });
 

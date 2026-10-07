@@ -15,6 +15,8 @@ import Svg, {
 import { MaterialCommunityIcons } from '@expo/vector-icons';
 import { COLORS } from '../../constants/colors';
 import userApi from '../../api/userApi';
+import { getTrendIcon, getTrendColor } from '../../utils/trendUtils';
+import { useTheme } from '../../utils/ThemeContext';
 
 const SCREEN_W = Dimensions.get('window').width;
 const FULL_CARD_W = SCREEN_W - 16; // 8px padding each side (matches grid)
@@ -40,6 +42,7 @@ function smoothLinePath(pts) {
 }
 
 const ScoreCard = ({ history, loading }) => {
+  const { theme } = useTheme();
   const scores = history.map(h => h.score);
   const hasData = scores.length > 0;
 
@@ -69,21 +72,21 @@ const ScoreCard = ({ history, loading }) => {
   const gridVals = [min + range * 0.25, min + range * 0.5, min + range * 0.75];
 
   return (
-    <View style={styles.scoreCard}>
+    <View style={[styles.scoreCard, { backgroundColor: theme.surface, borderColor: theme.border }]}>
       {/* Header */}
       <View style={styles.cardHeader}>
         <View style={styles.cardTitleRow}>
-          <MaterialCommunityIcons name="chart-line" size={15} color={COLORS.primary} />
-          <Text style={styles.cardTitle}>Style Score History</Text>
+          <MaterialCommunityIcons name="chart-line" size={15} color={theme.primary} />
+          <Text style={[styles.cardTitle, { color: theme.text.secondary }]}>Style Score History</Text>
         </View>
         {latest !== null && (
           <View style={[styles.trendBadge, { backgroundColor: trendUp ? '#EAF9F1' : '#FEF0F0' }]}>
             <MaterialCommunityIcons
-              name={trendUp ? 'trending-up' : 'trending-down'}
+              name={getTrendIcon(trendUp ? 'up' : 'down')}
               size={13}
-              color={trendUp ? '#27AE60' : '#E74C3C'}
+              color={getTrendColor(trendUp ? 'up' : 'down', COLORS)}
             />
-            <Text style={[styles.trendText, { color: trendUp ? '#27AE60' : '#E74C3C' }]}>
+            <Text style={[styles.trendText, { color: getTrendColor(trendUp ? 'up' : 'down', COLORS) }]}>
               {trend > 0 ? '+' : ''}{trend.toFixed(1)}
             </Text>
           </View>
@@ -91,23 +94,23 @@ const ScoreCard = ({ history, loading }) => {
       </View>
 
       {loading ? (
-        <ActivityIndicator size="small" color={COLORS.primary} style={{ marginTop: 24 }} />
+        <ActivityIndicator size="small" color={theme.primary} style={{ marginTop: 24 }} />
       ) : !hasData ? (
         <View style={styles.emptyChart}>
-          <MaterialCommunityIcons name="chart-line-variant" size={28} color={COLORS.lightGray} />
-          <Text style={styles.emptyText}>Analyze outfits to see your score history</Text>
+          <MaterialCommunityIcons name="chart-line-variant" size={28} color={theme.border} />
+          <Text style={[styles.emptyText, { color: theme.text.secondary }]}>Analyze outfits to see your score history</Text>
         </View>
       ) : (
         <Svg width={FULL_CARD_W - 32} height={SCORE_SVG_H}>
           <Defs>
             <LinearGradient id="areaGrad" x1="0" y1="0" x2="0" y2="1">
-              <Stop offset="0" stopColor={COLORS.primary} stopOpacity="0.30" />
-              <Stop offset="1" stopColor={COLORS.primary} stopOpacity="0.00" />
+              <Stop offset="0" stopColor={theme.primary} stopOpacity="0.30" />
+              <Stop offset="1" stopColor={theme.primary} stopOpacity="0.00" />
             </LinearGradient>
             <LinearGradient id="lineGrad" x1="0" y1="0" x2="1" y2="0"
               gradientUnits="objectBoundingBox">
-              <Stop offset="0" stopColor={COLORS.primary} stopOpacity="0.4" />
-              <Stop offset="1" stopColor={COLORS.primary} stopOpacity="1" />
+              <Stop offset="0" stopColor={theme.primary} stopOpacity="0.4" />
+              <Stop offset="1" stopColor={theme.primary} stopOpacity="1" />
             </LinearGradient>
           </Defs>
 
@@ -116,7 +119,7 @@ const ScoreCard = ({ history, loading }) => {
             <Line key={i}
               x1={SPAD.left} y1={toY(v)}
               x2={FULL_CARD_W - 32 - SPAD.right} y2={toY(v)}
-              stroke={COLORS.lightGray} strokeWidth="1"
+              stroke={theme.border} strokeWidth="1"
               strokeDasharray="4,4"
             />
           ))}
@@ -135,7 +138,7 @@ const ScoreCard = ({ history, loading }) => {
           {/* Non-latest dots */}
           {pts.slice(0, -1).map((p, i) => (
             <Circle key={i} cx={p.x} cy={p.y} r={3}
-              fill={COLORS.white} stroke={COLORS.primary} strokeWidth="1.5"
+              fill={theme.surface} stroke={theme.primary} strokeWidth="1.5"
               strokeOpacity="0.5"
             />
           ))}
@@ -144,11 +147,11 @@ const ScoreCard = ({ history, loading }) => {
           {lastPt && (
             <>
               <Circle cx={lastPt.x} cy={lastPt.y} r={11}
-                fill={COLORS.primary} fillOpacity="0.12" />
+                fill={theme.primary} fillOpacity="0.12" />
               <Circle cx={lastPt.x} cy={lastPt.y} r={6}
-                fill={COLORS.white} stroke={COLORS.primary} strokeWidth="2.5" />
+                fill={theme.surface} stroke={theme.primary} strokeWidth="2.5" />
               <Circle cx={lastPt.x} cy={lastPt.y} r={2.5}
-                fill={COLORS.primary} />
+                fill={theme.primary} />
               {/* Score callout */}
               <Path
                 d={`M ${lastPt.x - 14},${lastPt.y - 32}
@@ -161,10 +164,10 @@ const ScoreCard = ({ history, loading }) => {
                     L ${lastPt.x - 2},${lastPt.y - 22}
                     L ${lastPt.x - 4},${lastPt.y - 22}
                     Q ${lastPt.x - 14},${lastPt.y - 22} ${lastPt.x - 14},${lastPt.y - 32} Z`}
-                fill={COLORS.primary}
+                fill={theme.primary}
               />
               <SvgText x={lastPt.x} y={lastPt.y - 29}
-                fontSize="10" fontWeight="700" fill={COLORS.white} textAnchor="middle">
+                fontSize="10" fontWeight="700" fill={theme.white} textAnchor="middle">
                 {latest}
               </SvgText>
             </>
@@ -173,16 +176,16 @@ const ScoreCard = ({ history, loading }) => {
           {/* X-axis date labels */}
           {xIndices.map(i => (
             <SvgText key={i} x={toX(i)} y={SPAD.top + SPLOT_H + 18}
-              fontSize="9" fill={COLORS.text.tertiary} textAnchor="middle">
+              fontSize="9" fill={theme.text.tertiary} textAnchor="middle">
               {history[i].date}
             </SvgText>
           ))}
 
           {/* Y-axis labels */}
           <SvgText x={SPAD.left - 5} y={toY(max) + 4}
-            fontSize="9" fill={COLORS.text.tertiary} textAnchor="end">{Math.round(max)}</SvgText>
+            fontSize="9" fill={theme.text.tertiary} textAnchor="end">{Math.round(max)}</SvgText>
           <SvgText x={SPAD.left - 5} y={toY(min) + 4}
-            fontSize="9" fill={COLORS.text.tertiary} textAnchor="end">{Math.round(min)}</SvgText>
+            fontSize="9" fill={theme.text.tertiary} textAnchor="end">{Math.round(min)}</SvgText>
         </Svg>
       )}
     </View>
@@ -227,6 +230,7 @@ function donutArc(cx, cy, R, r, startDeg, endDeg) {
 }
 
 const FormalityCard = ({ itemsByFormality }) => {
+  const { theme } = useTheme();
   const entries = itemsByFormality ? Object.entries(itemsByFormality) : [];
   const total = entries.reduce((s, [, v]) => s + v, 0);
   const hasData = total > 0;
@@ -243,18 +247,18 @@ const FormalityCard = ({ itemsByFormality }) => {
   });
 
   return (
-    <View style={styles.card}>
+    <View style={[styles.card, { backgroundColor: theme.surface, borderColor: theme.border }]}>
       <View style={styles.cardHeader}>
         <View style={styles.cardTitleRow}>
-          <MaterialCommunityIcons name="chart-donut" size={15} color={COLORS.primary} />
-          <Text style={styles.cardTitle}>Formality</Text>
+          <MaterialCommunityIcons name="chart-donut" size={15} color={theme.primary} />
+          <Text style={[styles.cardTitle, { color: theme.text.secondary }]}>Formality</Text>
         </View>
       </View>
 
       {!hasData ? (
         <View style={styles.emptyChart}>
-          <MaterialCommunityIcons name="chart-donut" size={28} color={COLORS.lightGray} />
-          <Text style={styles.emptyText}>No items yet</Text>
+          <MaterialCommunityIcons name="chart-donut" size={28} color={theme.border} />
+          <Text style={[styles.emptyText, { color: theme.text.secondary }]}>No items yet</Text>
         </View>
       ) : (
         <View style={styles.donutContent}>
@@ -269,15 +273,15 @@ const FormalityCard = ({ itemsByFormality }) => {
               ))}
             </Svg>
             <View style={styles.donutCenter} pointerEvents="none">
-              <Text style={styles.donutTotal}>{total}</Text>
-              <Text style={styles.donutLabel}>items</Text>
+              <Text style={[styles.donutTotal, { color: theme.text.primary }]}>{total}</Text>
+              <Text style={[styles.donutLabel, { color: theme.text.tertiary }]}>items</Text>
             </View>
           </View>
           <View style={styles.donutLegend}>
             {segments.map(seg => (
               <View key={seg.level} style={styles.legendRow}>
                 <View style={[styles.legendDot, { backgroundColor: seg.color }]} />
-                <Text style={styles.legendText} numberOfLines={1}>
+                <Text style={[styles.legendText, { color: theme.text.primary }]} numberOfLines={1}>
                   {seg.level.charAt(0).toUpperCase() + seg.level.slice(1)}
                 </Text>
               </View>
@@ -292,6 +296,7 @@ const FormalityCard = ({ itemsByFormality }) => {
 // ─── Most Worn ────────────────────────────────────────────────────────────────
 
 const MostWornCard = ({ items }) => {
+  const { theme } = useTheme();
   const worn = (items || [])
     .filter(item => item.wear_count > 0)
     .sort((a, b) => b.wear_count - a.wear_count)
@@ -300,21 +305,21 @@ const MostWornCard = ({ items }) => {
   const hasData = worn.length > 0;
 
   return (
-    <View style={styles.card}>
+    <View style={[styles.card, { backgroundColor: theme.surface, borderColor: theme.border }]}>
       <View style={styles.cardHeader}>
         <View style={styles.cardTitleRow}>
-          <MaterialCommunityIcons name="star-outline" size={15} color={COLORS.primary} />
-          <Text style={styles.cardTitle}>Most Worn</Text>
+          <MaterialCommunityIcons name="star-outline" size={15} color={theme.primary} />
+          <Text style={[styles.cardTitle, { color: theme.text.secondary }]}>Most Worn</Text>
         </View>
         {hasData && (
-          <Text style={styles.cardSubtitle}>by wear count</Text>
+          <Text style={[styles.cardSubtitle, { color: theme.text.secondary }]}>by wear count</Text>
         )}
       </View>
 
       {!hasData ? (
         <View style={styles.emptyChart}>
-          <MaterialCommunityIcons name="hanger" size={28} color={COLORS.lightGray} />
-          <Text style={styles.emptyText}>Wear count tracking starts after analysis</Text>
+          <MaterialCommunityIcons name="hanger" size={28} color={theme.border} />
+          <Text style={[styles.emptyText, { color: theme.text.secondary }]}>Wear count tracking starts after analysis</Text>
         </View>
       ) : (
         <View style={styles.wornContent}>
@@ -322,11 +327,11 @@ const MostWornCard = ({ items }) => {
             const label = `${item.primary_color ? item.primary_color + ' ' : ''}${item.item_type}`;
             return (
               <View key={item.id} style={styles.wornRow}>
-                <Text style={styles.wornLabel} numberOfLines={1}>{label}</Text>
-                <View style={styles.wornTrack}>
-                  <View style={[styles.wornFill, { width: `${(item.wear_count / maxWear) * 100}%` }]} />
+                <Text style={[styles.wornLabel, { color: theme.text.secondary }]} numberOfLines={1}>{label}</Text>
+                <View style={[styles.wornTrack, { backgroundColor: theme.border }]}>
+                  <View style={[styles.wornFill, { width: `${(item.wear_count / maxWear) * 100}%`, backgroundColor: theme.primary }]} />
                 </View>
-                <Text style={styles.wornCount}>{item.wear_count}</Text>
+                <Text style={[styles.wornCount, { color: theme.text.primary }]}>{item.wear_count}</Text>
               </View>
             );
           })}
@@ -342,9 +347,10 @@ const RANK_COLORS = ['#F5A623', '#9B9B9B', '#C47A3A'];
 const RANK_LABELS = ['1st', '2nd', '3rd'];
 
 const TopRatedRow = ({ entry, index }) => {
+  const { theme } = useTheme();
   const images = useWardrobeImageStore(state => state.images);
   const getImageByTs = useWardrobeImageStore(state => state.getImageByTs);
-  const rankColor = RANK_COLORS[index] || COLORS.primary;
+  const rankColor = RANK_COLORS[index] || theme.primary;
   const pct = (entry.score / 10) * 100;
 
   // Try wardrobe item IDs first, then fall back to timestamp match
@@ -355,7 +361,7 @@ const TopRatedRow = ({ entry, index }) => {
   return (
     <View style={styles.topRatedRow}>
       {/* Outfit thumbnail */}
-      <View style={[styles.outfitThumb, { borderColor: rankColor }]}>
+      <View style={[styles.outfitThumb, { borderColor: rankColor, backgroundColor: theme.border }]}>
         {localImage ? (
           <Image source={{ uri: localImage }} style={styles.outfitThumbImg} resizeMode="cover" />
         ) : (
@@ -368,11 +374,11 @@ const TopRatedRow = ({ entry, index }) => {
         <View style={[styles.rankBadge, { backgroundColor: rankColor + '22' }]}>
           <Text style={[styles.rankText, { color: rankColor }]}>{RANK_LABELS[index]}</Text>
         </View>
-        <Text style={styles.topRatedDate}>{entry.date}</Text>
+        <Text style={[styles.topRatedDate, { color: theme.text.secondary }]}>{entry.date}</Text>
       </View>
 
       {/* Score bar */}
-      <View style={styles.topRatedTrack}>
+      <View style={[styles.topRatedTrack, { backgroundColor: theme.border }]}>
         <View style={[styles.topRatedFill, { width: `${pct}%`, backgroundColor: rankColor }]} />
       </View>
 
@@ -385,29 +391,30 @@ const TopRatedRow = ({ entry, index }) => {
 };
 
 const TopRatedCard = ({ history, loading }) => {
+  const { theme } = useTheme();
   const top = [...(history || [])]
     .sort((a, b) => b.score - a.score)
     .slice(0, 3);
   const hasData = top.length > 0;
 
   return (
-    <View style={styles.scoreCard}>
+    <View style={[styles.scoreCard, { backgroundColor: theme.surface, borderColor: theme.border }]}>
       <View style={styles.cardHeader}>
         <View style={styles.cardTitleRow}>
-          <MaterialCommunityIcons name="trophy-outline" size={15} color={COLORS.primary} />
-          <Text style={styles.cardTitle}>Top Rated Outfits</Text>
+          <MaterialCommunityIcons name="trophy-outline" size={15} color={theme.primary} />
+          <Text style={[styles.cardTitle, { color: theme.text.secondary }]}>Top Rated Outfits</Text>
         </View>
         {hasData && (
-          <Text style={styles.cardSubtitle}>all time best</Text>
+          <Text style={[styles.cardSubtitle, { color: theme.text.secondary }]}>all time best</Text>
         )}
       </View>
 
       {loading ? (
-        <ActivityIndicator size="small" color={COLORS.primary} style={{ marginTop: 16 }} />
+        <ActivityIndicator size="small" color={theme.primary} style={{ marginTop: 16 }} />
       ) : !hasData ? (
         <View style={styles.emptyChart}>
-          <MaterialCommunityIcons name="trophy-broken" size={28} color={COLORS.lightGray} />
-          <Text style={styles.emptyText}>Analyze outfits to see your top scores</Text>
+          <MaterialCommunityIcons name="trophy-broken" size={28} color={theme.border} />
+          <Text style={[styles.emptyText, { color: theme.text.secondary }]}>Analyze outfits to see your top scores</Text>
         </View>
       ) : (
         <View style={styles.topRatedContent}>
@@ -459,27 +466,27 @@ const styles = StyleSheet.create({
 
   // Card shell
   scoreCard: {
-    backgroundColor: COLORS.white,
-    borderRadius: 16,
     padding: 16,
     minHeight: CARD_H,
+    borderRadius: 8,
+    borderWidth: 1,
     shadowColor: '#000',
     shadowOffset: { width: 0, height: 2 },
     shadowOpacity: 0.08,
     shadowRadius: 6,
-    elevation: 3,
+    elevation: 2,
   },
   card: {
     flex: 1,
     minHeight: CARD_H,
-    backgroundColor: COLORS.white,
-    borderRadius: 16,
     padding: 16,
+    borderRadius: 8,
+    borderWidth: 1,
     shadowColor: '#000',
     shadowOffset: { width: 0, height: 2 },
     shadowOpacity: 0.08,
     shadowRadius: 6,
-    elevation: 3,
+    elevation: 2,
   },
   cardHeader: {
     flexDirection: 'row',
@@ -493,9 +500,10 @@ const styles = StyleSheet.create({
     gap: 6,
   },
   cardTitle: {
-    fontSize: 13,
+    fontSize: 11,
     fontWeight: '600',
-    color: COLORS.text.primary,
+    letterSpacing: 0.3,
+    textTransform: 'uppercase',
   },
   trendBadge: {
     flexDirection: 'row',
@@ -503,7 +511,6 @@ const styles = StyleSheet.create({
     gap: 3,
     paddingHorizontal: 8,
     paddingVertical: 4,
-    borderRadius: 10,
   },
   trendText: {
     fontSize: 12,
@@ -511,7 +518,6 @@ const styles = StyleSheet.create({
   },
   cardSubtitle: {
     fontSize: 11,
-    color: COLORS.text.secondary,
   },
 
   // Empty state
@@ -524,7 +530,6 @@ const styles = StyleSheet.create({
   },
   emptyText: {
     fontSize: 12,
-    color: COLORS.text.secondary,
     textAlign: 'center',
     maxWidth: 180,
   },
@@ -548,12 +553,10 @@ const styles = StyleSheet.create({
   donutTotal: {
     fontSize: 16,
     fontWeight: '700',
-    color: COLORS.text.primary,
     lineHeight: 18,
   },
   donutLabel: {
-    fontSize: 9,
-    color: COLORS.text.tertiary,
+    fontSize: 11,
   },
   donutLegend: {
     gap: 5,
@@ -567,11 +570,9 @@ const styles = StyleSheet.create({
   legendDot: {
     width: 7,
     height: 7,
-    borderRadius: 3.5,
   },
   legendText: {
     fontSize: 11,
-    color: COLORS.text.secondary,
     flex: 1,
   },
 
@@ -587,26 +588,20 @@ const styles = StyleSheet.create({
   wornLabel: {
     width: 100,
     fontSize: 12,
-    color: COLORS.text.secondary,
     textTransform: 'capitalize',
   },
   wornTrack: {
     flex: 1,
-    height: 7,
-    backgroundColor: COLORS.lightGray,
-    borderRadius: 4,
+    height: 2,
     overflow: 'hidden',
   },
   wornFill: {
     height: '100%',
-    backgroundColor: COLORS.primary,
-    borderRadius: 4,
   },
   wornCount: {
     width: 20,
     fontSize: 11,
     fontWeight: '600',
-    color: COLORS.text.primary,
     textAlign: 'right',
   },
 
@@ -622,10 +617,8 @@ const styles = StyleSheet.create({
   outfitThumb: {
     width: 44,
     height: 44,
-    borderRadius: 10,
-    borderWidth: 2,
+    borderWidth: 1,
     overflow: 'hidden',
-    backgroundColor: COLORS.lightGray,
     alignItems: 'center',
     justifyContent: 'center',
   },
@@ -642,33 +635,28 @@ const styles = StyleSheet.create({
   rankBadge: {
     paddingHorizontal: 6,
     paddingVertical: 3,
-    borderRadius: 6,
     alignItems: 'center',
   },
   rankText: {
     fontSize: 11,
-    fontWeight: '700',
+    fontWeight: '600',
+    letterSpacing: 0.3,
   },
   topRatedDate: {
     fontSize: 10,
-    color: COLORS.text.secondary,
     flexShrink: 1,
   },
   topRatedTrack: {
     flex: 1,
-    height: 7,
-    backgroundColor: COLORS.lightGray,
-    borderRadius: 4,
+    height: 2,
     overflow: 'hidden',
   },
   topRatedFill: {
     height: '100%',
-    borderRadius: 4,
   },
   scorePill: {
     paddingHorizontal: 8,
     paddingVertical: 3,
-    borderRadius: 8,
   },
   scorePillText: {
     fontSize: 11,

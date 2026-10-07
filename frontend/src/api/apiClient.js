@@ -14,24 +14,17 @@ import { Platform } from 'react-native';
 import errorLogger from '../utils/errorLogger';
 import Logger from '../utils/logger';
 
-// Enhanced debugging for network issues
-Logger.log('API_BASE_URL from env:', API_BASE_URL);
-Logger.log('Platform OS:', Platform.OS);
-Logger.log('Platform Constants:', Platform.constants);
-
 // DNS resolution failure error message to detect
 const DNS_ERROR_MESSAGE = "Unable to resolve host";
 
 // Determine if this is running on an emulator
 const isEmulator = Platform.OS === 'android' && (
-  Platform.constants?.isEmulator || 
+  Platform.constants?.isEmulator ||
   Platform.constants?.Model?.includes('sdk') ||
   Platform.constants?.Model?.includes('emulator') ||
   Platform.constants?.Fingerprint?.includes('generic') ||
   Platform.constants?.ServerHost?.includes('10.0.2.2')
 );
-
-Logger.log('isEmulator detected:', isEmulator);
 
 // API URLs from environment variables - Security compliant
 const API_URLS = [
@@ -52,6 +45,17 @@ const API_URLS = [
   ] : [])
 ].filter(Boolean);
 
+// Log env info once on first use, not at module import time
+let didLogEnvInfo = false;
+const logEnvInfoOnce = () => {
+  if (didLogEnvInfo) return;
+  didLogEnvInfo = true;
+  Logger.log('API_BASE_URL from env:', API_BASE_URL);
+  Logger.log('Platform OS:', Platform.OS);
+  Logger.log('Platform Constants:', Platform.constants);
+  Logger.log('isEmulator detected:', isEmulator);
+};
+
 // Reset last successful URL to force fresh connection attempts
 let lastSuccessfulUrl = null;
 
@@ -61,6 +65,7 @@ let refreshPromise = null;
 
 // Find first valid URL from the list, prioritizing the last known working URL
 const getBaseUrl = () => {
+  logEnvInfoOnce();
   if (lastSuccessfulUrl) {
     Logger.log('Using last successful URL:', lastSuccessfulUrl);
     return lastSuccessfulUrl;
@@ -227,9 +232,13 @@ apiClient.interceptors.response.use(
           enhancedError.message = detail.map(err => 
             typeof err === 'object' ? (err.msg || err.message || JSON.stringify(err)) : String(err)
           ).join('; ');
+        } else if (typeof detail === 'object' && detail !== null) {
+          // detail is a structured error object (e.g. quota_exceeded) —
+          // extract a string for Error.message but preserve originals on responseData
+          enhancedError.message = detail.message || detail.error || JSON.stringify(detail);
         } else {
-          enhancedError.message = detail || 
-                                 error.response.data?.message || 
+          enhancedError.message = detail ||
+                                 error.response.data?.message ||
                                  `HTTP ${error.response.status} Error`;
         }
       } else {

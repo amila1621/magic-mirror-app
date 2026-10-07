@@ -16,7 +16,7 @@ import {
 import { MaterialCommunityIcons } from '@expo/vector-icons';
 import { useTranslation } from 'react-i18next';
 import { chatApi } from '../../api';
-import { COLORS } from '../../constants/colors';
+import { useTheme } from '../../utils/ThemeContext';
 
 const AIChatModal = ({
   visible,
@@ -28,6 +28,7 @@ const AIChatModal = ({
   onAnalyse = null,   // optional callback — shows "Analyse Outfit" button in photo mode
 }) => {
   const { t } = useTranslation();
+  const { theme } = useTheme();
   const [messages, setMessages] = useState([]);
   const [inputText, setInputText] = useState('');
   const [loading, setLoading] = useState(false);
@@ -252,39 +253,39 @@ const AIChatModal = ({
       onRequestClose={onClose}
     >
       <KeyboardAvoidingView
-        style={styles.container}
+        style={[styles.container, { backgroundColor: theme.surface }]}
         behavior="padding"
         keyboardVerticalOffset={Platform.OS === 'android' ? 30 : 0}
       >
         {/* Header */}
-        <View style={styles.header}>
+        <View style={[styles.header, { borderBottomColor: theme.border, backgroundColor: theme.surface }]}>
           <View style={styles.headerLeft}>
-            <View style={styles.aiIndicator}>
-              <Text style={styles.aiAvatar}>M</Text>
+            <View style={[styles.aiIndicator, { backgroundColor: theme.primary }]}>
+              <Text style={[styles.aiAvatar, { color: theme.white }]}>M</Text>
             </View>
-            <Text style={styles.headerTitle}>Mirror </Text>
+            <Text style={[styles.headerTitle, { color: theme.text.primary }]}>Mirror </Text>
           </View>
           <View style={styles.headerRight}>
             {isPhotoMode && onAnalyse && (
               <TouchableOpacity
-                style={styles.analyseButton}
+                style={[styles.analyseButton, { backgroundColor: theme.primary }]}
                 onPress={() => { onClose(); onAnalyse(); }}
               >
-                <MaterialCommunityIcons name="magnify-scan" size={15} color={COLORS.white} style={{ marginRight: 5 }} />
-                <Text style={styles.analyseButtonText}>{t('chat.quickScore')}</Text>
+                <MaterialCommunityIcons name="magnify-scan" size={15} color={theme.white} style={{ marginRight: 5 }} />
+                <Text style={[styles.analyseButtonText, { color: theme.white }]}>{t('chat.quickScore')}</Text>
               </TouchableOpacity>
             )}
             <TouchableOpacity
               onPress={resetChat}
               style={styles.headerButton}
             >
-              <MaterialCommunityIcons name="refresh" size={20} color={COLORS.text.secondary} />
+              <MaterialCommunityIcons name="refresh" size={20} color={theme.text.secondary} />
             </TouchableOpacity>
             <TouchableOpacity
               onPress={onClose}
               style={styles.headerButton}
             >
-              <MaterialCommunityIcons name="close" size={24} color={COLORS.text.secondary} />
+              <MaterialCommunityIcons name="close" size={24} color={theme.text.secondary} />
             </TouchableOpacity>
           </View>
         </View>
@@ -292,7 +293,7 @@ const AIChatModal = ({
         {/* Messages */}
         <ScrollView
           ref={scrollViewRef}
-          style={styles.messagesContainer}
+          style={[styles.messagesContainer, { backgroundColor: theme.background }]}
           contentContainerStyle={styles.messagesContent}
           onContentSizeChange={() => scrollViewRef.current?.scrollToEnd({ animated: true })}
           onLayout={() => scrollViewRef.current?.scrollToEnd({ animated: false })}
@@ -305,19 +306,19 @@ const AIChatModal = ({
                 style={styles.photoPreviewImage}
                 resizeMode="cover"
               />
-              <Text style={styles.photoPreviewLabel}>{t('chat.yourOutfit')}</Text>
+              <Text style={[styles.photoPreviewLabel, { color: theme.text.secondary, backgroundColor: theme.surface }]}>{t('chat.yourOutfit')}</Text>
             </View>
           )}
 
           {isInitializing ? (
             <View style={styles.initializingContainer}>
-              <ActivityIndicator size="small" color={COLORS.primary} />
-              <Text style={styles.initializingText}>{t('chat.initializing')}</Text>
+              <ActivityIndicator size="small" color={theme.primary} />
+              <Text style={[styles.initializingText, { color: theme.text.secondary }]}>{t('chat.initializing')}</Text>
             </View>
           ) : initFailed ? (
             <View style={styles.initializingContainer}>
-              <MaterialCommunityIcons name="wifi-off" size={24} color={COLORS.error} />
-              <Text style={[styles.initializingText, { color: COLORS.error, marginTop: 8 }]}>
+              <MaterialCommunityIcons name="wifi-off" size={24} color={theme.error} />
+              <Text style={[styles.initializingText, { color: theme.error, marginTop: 8 }]}>
                 {t('chat.errors.initFailed')}
               </Text>
             </View>
@@ -332,19 +333,25 @@ const AIChatModal = ({
               >
                 <View style={[
                   styles.messageBubble,
-                  message.role === 'user' ? styles.userBubble : styles.aiBubble,
+                  message.role === 'user'
+                    ? [styles.userBubble, { backgroundColor: theme.primary }]
+                    : [styles.aiBubble, { backgroundColor: theme.background, borderColor: theme.border }],
                   message.isError && styles.errorBubble
                 ]}>
                   <Text style={[
                     styles.messageText,
-                    message.role === 'user' ? styles.userText : styles.aiText,
-                    message.isError && styles.errorText
+                    message.role === 'user'
+                      ? [styles.userText, { color: theme.white }]
+                      : [styles.aiText, { color: theme.text.primary }],
+                    message.isError && { color: theme.error }
                   ]}>
                     {message.content}
                   </Text>
                   <Text style={[
                     styles.messageTime,
-                    message.role === 'user' ? styles.userTimeText : styles.aiTimeText
+                    message.role === 'user'
+                      ? [styles.userTimeText, { color: theme.white }]
+                      : [styles.aiTimeText, { color: theme.text.secondary }]
                   ]}>
                     {formatTime(message.timestamp)}
                   </Text>
@@ -352,12 +359,12 @@ const AIChatModal = ({
               </View>
             ))
           )}
-          
+
           {loading && (
             <View style={[styles.messageContainer, styles.aiMessage]}>
-              <View style={[styles.messageBubble, styles.aiBubble, styles.loadingBubble]}>
-                <ActivityIndicator size="small" color={COLORS.primary} />
-                <Text style={styles.loadingText}>{t('chat.typing')}</Text>
+              <View style={[styles.messageBubble, styles.aiBubble, styles.loadingBubble, { backgroundColor: theme.background, borderColor: theme.border }]}>
+                <ActivityIndicator size="small" color={theme.primary} />
+                <Text style={[styles.loadingText, { color: theme.text.secondary }]}>{t('chat.typing')}</Text>
               </View>
             </View>
           )}
@@ -365,16 +372,16 @@ const AIChatModal = ({
 
         {/* Quick Suggestions */}
         {quickSuggestions.length > 0 && messages.length <= 2 && !loading && (
-          <View style={styles.suggestionsContainer}>
-            <Text style={styles.suggestionsTitle}>{t('chat.suggestionsTitle')}</Text>
+          <View style={[styles.suggestionsContainer, { borderTopColor: theme.border, backgroundColor: theme.surface }]}>
+            <Text style={[styles.suggestionsTitle, { color: theme.text.secondary }]}>{t('chat.suggestionsTitle')}</Text>
             <ScrollView horizontal showsHorizontalScrollIndicator={false}>
               {quickSuggestions.map((suggestion, index) => (
                 <TouchableOpacity
                   key={index}
-                  style={styles.suggestionChip}
+                  style={[styles.suggestionChip, { backgroundColor: theme.primary + '10', borderColor: theme.primary + '20' }]}
                   onPress={() => handleQuickSuggestion(suggestion)}
                 >
-                  <Text style={styles.suggestionText} numberOfLines={2}>
+                  <Text style={[styles.suggestionText, { color: theme.primary }]} numberOfLines={2}>
                     {suggestion}
                   </Text>
                 </TouchableOpacity>
@@ -384,14 +391,14 @@ const AIChatModal = ({
         )}
 
         {/* Input */}
-        <View style={styles.inputContainer}>
-          <View style={styles.inputWrapper}>
+        <View style={[styles.inputContainer, { borderTopColor: theme.border, backgroundColor: theme.surface }]}>
+          <View style={[styles.inputWrapper, { backgroundColor: theme.border }]}>
             <TextInput
-              style={styles.textInput}
+              style={[styles.textInput, { color: theme.text.primary }]}
               value={inputText}
               onChangeText={setInputText}
               placeholder={t('chat.placeholder')}
-              placeholderTextColor={COLORS.text.secondary}
+              placeholderTextColor={theme.text.secondary}
               multiline
               maxLength={1000}
               editable={!loading}
@@ -401,15 +408,16 @@ const AIChatModal = ({
             <TouchableOpacity
               style={[
                 styles.sendButton,
-                (!inputText.trim() || loading) && styles.sendButtonDisabled
+                { backgroundColor: theme.primary },
+                (!inputText.trim() || loading) && [styles.sendButtonDisabled, { backgroundColor: theme.muted }]
               ]}
               onPress={() => sendMessage()}
               disabled={!inputText.trim() || loading}
             >
-              <MaterialCommunityIcons 
-                name="send" 
-                size={20} 
-                color={(!inputText.trim() || loading) ? COLORS.text.secondary : COLORS.white} 
+              <MaterialCommunityIcons
+                name="send"
+                size={20}
+                color={(!inputText.trim() || loading) ? theme.text.secondary : theme.white}
               />
             </TouchableOpacity>
           </View>
@@ -422,7 +430,6 @@ const AIChatModal = ({
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: COLORS.white,
   },
   header: {
     flexDirection: 'row',
@@ -432,8 +439,6 @@ const styles = StyleSheet.create({
     paddingBottom: 12,
     paddingTop: Platform.OS === 'ios' ? 50 : 12,
     borderBottomWidth: 1,
-    borderBottomColor: COLORS.lightGray,
-    backgroundColor: COLORS.white,
     minHeight: Platform.OS === 'ios' ? 94 : 56,
   },
   headerLeft: {
@@ -444,21 +449,19 @@ const styles = StyleSheet.create({
   aiIndicator: {
     width: 36,
     height: 36,
-    borderRadius: 18,
-    backgroundColor: COLORS.primary,
     justifyContent: 'center',
     alignItems: 'center',
     marginRight: 10,
+    borderRadius: 12,
   },
   aiAvatar: {
-    color: COLORS.white,
     fontSize: 16,
-    fontWeight: 'bold',
+    fontWeight: '800',
   },
   headerTitle: {
-    fontSize: 17,
+    fontSize: 15,
     fontWeight: '600',
-    color: COLORS.text.primary,
+    letterSpacing: 0.3,
   },
   headerRight: {
     flexDirection: 'row',
@@ -470,7 +473,6 @@ const styles = StyleSheet.create({
   },
   messagesContainer: {
     flex: 1,
-    backgroundColor: COLORS.background,
   },
   messagesContent: {
     padding: 16,
@@ -479,10 +481,9 @@ const styles = StyleSheet.create({
   photoPreviewContainer: {
     alignSelf: 'center',
     marginBottom: 16,
-    borderRadius: 12,
     overflow: 'hidden',
     borderWidth: 1,
-    borderColor: COLORS.lightGray,
+    borderRadius: 12,
   },
   photoPreviewImage: {
     width: 200,
@@ -490,10 +491,8 @@ const styles = StyleSheet.create({
   },
   photoPreviewLabel: {
     fontSize: 12,
-    color: COLORS.text.secondary,
     textAlign: 'center',
     paddingVertical: 6,
-    backgroundColor: COLORS.white,
   },
   initializingContainer: {
     alignItems: 'center',
@@ -504,7 +503,6 @@ const styles = StyleSheet.create({
   initializingText: {
     marginTop: 12,
     fontSize: 14,
-    color: COLORS.text.secondary,
     textAlign: 'center',
   },
   messageContainer: {
@@ -518,27 +516,21 @@ const styles = StyleSheet.create({
   },
   messageBubble: {
     maxWidth: '85%',
-    borderRadius: 18,
     paddingHorizontal: 16,
     paddingVertical: 12,
-    shadowColor: COLORS.black,
-    shadowOffset: { width: 0, height: 1 },
-    shadowOpacity: 0.1,
-    shadowRadius: 2,
-    elevation: 2,
+    borderRadius: 12,
   },
   userBubble: {
-    backgroundColor: COLORS.primary,
+    borderRadius: 12,
   },
   aiBubble: {
-    backgroundColor: COLORS.white,
     borderWidth: 1,
-    borderColor: COLORS.lightGray,
+    borderRadius: 12,
   },
   errorBubble: {
     backgroundColor: '#FFE5E5',
-    borderColor: COLORS.error,
     borderWidth: 1,
+    borderRadius: 12,
   },
   loadingBubble: {
     flexDirection: 'row',
@@ -550,107 +542,85 @@ const styles = StyleSheet.create({
     lineHeight: 22,
     marginBottom: 4,
   },
-  userText: {
-    color: COLORS.white,
-  },
-  aiText: {
-    color: COLORS.text.primary,
-  },
-  errorText: {
-    color: COLORS.error,
-  },
+  userText: {},
+  aiText: {},
+  errorText: {},
   messageTime: {
     fontSize: 12,
     opacity: 0.7,
   },
-  userTimeText: {
-    color: COLORS.white,
-  },
-  aiTimeText: {
-    color: COLORS.text.secondary,
-  },
+  userTimeText: {},
+  aiTimeText: {},
   loadingText: {
     marginLeft: 8,
-    color: COLORS.text.secondary,
     fontSize: 14,
   },
   suggestionsContainer: {
     paddingHorizontal: 16,
     paddingVertical: 12,
     borderTopWidth: 1,
-    borderTopColor: COLORS.lightGray,
-    backgroundColor: COLORS.white,
   },
   suggestionsTitle: {
-    fontSize: 14,
+    fontSize: 11,
     fontWeight: '600',
-    color: COLORS.text.secondary,
+    letterSpacing: 0.3,
+    textTransform: 'uppercase',
     marginBottom: 8,
   },
   suggestionChip: {
-    backgroundColor: COLORS.primary + '10',
-    borderRadius: 16,
     paddingHorizontal: 12,
     paddingVertical: 8,
     marginRight: 8,
     borderWidth: 1,
-    borderColor: COLORS.primary + '20',
     maxWidth: 200,
+    borderRadius: 20,
   },
   suggestionText: {
     fontSize: 14,
-    color: COLORS.primary,
     fontWeight: '500',
   },
   inputContainer: {
     paddingHorizontal: 16,
     paddingVertical: 12,
     borderTopWidth: 1,
-    borderTopColor: COLORS.lightGray,
-    backgroundColor: COLORS.white,
   },
   inputWrapper: {
     flexDirection: 'row',
     alignItems: 'flex-end',
-    backgroundColor: COLORS.lightGray,
-    borderRadius: 20,
     paddingHorizontal: 16,
     paddingVertical: 8,
     minHeight: 44,
+    borderRadius: 8,
   },
   textInput: {
     flex: 1,
     fontSize: 16,
-    color: COLORS.text.primary,
     maxHeight: 100,
     paddingVertical: 8,
   },
   sendButton: {
     width: 36,
     height: 36,
-    borderRadius: 18,
-    backgroundColor: COLORS.primary,
     justifyContent: 'center',
     alignItems: 'center',
     marginLeft: 8,
+    borderRadius: 8,
   },
-  sendButtonDisabled: {
-    backgroundColor: COLORS.gray,
-  },
+  sendButtonDisabled: {},
   analyseButton: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
-    backgroundColor: COLORS.primary,
-    borderRadius: 20,
     paddingHorizontal: 14,
     paddingVertical: 8,
     marginRight: 6,
+    borderRadius: 8,
   },
   analyseButtonText: {
-    color: COLORS.white,
-    fontSize: 14,
+    fontSize: 12,
     fontWeight: '600',
+    letterSpacing: 0.3,
+    textTransform: 'uppercase',
   },
 });
 

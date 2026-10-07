@@ -10,10 +10,12 @@ import {
   ActivityIndicator,
   Alert
 } from 'react-native';
+import { formatDateTime } from '../../utils/dateFormatter';
 import { useTranslation } from 'react-i18next';
 import { useNavigation, useFocusEffect } from '@react-navigation/native';
 import * as ImagePicker from 'expo-image-picker';
-import { COLORS } from '../../constants/colors';
+import { useTheme } from '../../utils/ThemeContext';
+import { makeEditorialStyles } from '../../design-system/editorial';
 import { SCREENS } from '../../constants/routes';
 import outfitApi from '../../api/outfitApi';
 import { getCurrentBaseUrl } from '../../api/apiClient';
@@ -25,10 +27,15 @@ import { AppHeader } from '../../components';
 
 const LookbookScreen = () => {
   const { t } = useTranslation();
+  const { theme, isDarkMode } = useTheme();
+  const E = makeEditorialStyles(theme, isDarkMode);
   const navigation = useNavigation();
   const [outfits, setOutfits] = useState([]);
   const [loading, setLoading] = useState(true);
   const { updateUser } = useAuthStore();
+
+  const hairlineColor = isDarkMode ? 'rgba(255,255,255,0.07)' : 'rgba(0,0,0,0.07)';
+  const cardBorderColor = isDarkMode ? 'rgba(255,255,255,0.10)' : 'rgba(0,0,0,0.08)';
 
   // Fetch lookbook data every time the screen comes into focus
   useFocusEffect(
@@ -38,25 +45,25 @@ const LookbookScreen = () => {
         try {
           const response = await outfitApi.getLookbook();
           console.log('Lookbook API response:', response);
-          
+
           // Handle Python backend lookbook format: {recent: [], favorites: [], total_outfits: N, total_favorites: N}
           let lookbookData = [];
-          
+
           if (response.data) {
             // Combine recent and favorites arrays
             const recent = response.data.recent || [];
             const favorites = response.data.favorites || [];
-            
+
             // Favorites first, then recent (removing duplicates)
             const favoriteIds = new Set(favorites.map(f => f.id));
             const recentFiltered = recent.filter(r => !favoriteIds.has(r.id));
-            
+
             lookbookData = [...favorites, ...recentFiltered];
             console.log('Parsed lookbook data:', lookbookData.length, 'items');
           } else {
             console.log('Unexpected response format:', response);
           }
-          
+
           setOutfits(lookbookData);
 
           // Update the saved outfits count in the global state
@@ -152,31 +159,30 @@ const LookbookScreen = () => {
     let formattedDate;
     if (typeof date === 'string') {
       try {
-        const dateObj = new Date(date);
-        formattedDate = dateObj.toLocaleDateString() + ' at ' + dateObj.toLocaleTimeString([], {hour: '2-digit', minute:'2-digit'});
+        formattedDate = formatDateTime(date);
       } catch (e) {
         formattedDate = date;
       }
     } else {
-      formattedDate = date instanceof Date ? 
-        date.toLocaleDateString() + ' at ' + date.toLocaleTimeString([], {hour: '2-digit', minute:'2-digit'}) : 
+      formattedDate = date instanceof Date ?
+        formatDateTime(date) :
         'Saved outfit';
     }
-    
+
     return (
-      <View style={styles.outfitCard}>
-        <TouchableOpacity 
-          style={styles.outfitContent}
+      <View style={[S.outfitCard, { borderBottomWidth: 1, borderBottomColor: hairlineColor }]}>
+        <TouchableOpacity
+          style={S.outfitContent}
           onPress={() => {
             // Navigate to outfit details screen with the outfit ID
-            navigation.navigate(SCREENS.OUTFIT_DETAILS, { 
+            navigation.navigate(SCREENS.OUTFIT_DETAILS, {
               outfitId: item.id || item._id,
               // Pass extra data that might be useful
-              outfit: item 
+              outfit: item
             });
           }}
         >
-          <View style={styles.imageContainer}>
+          <View style={S.imageContainer}>
             {(item.thumbnail_url || item.image_url) ? (
               <Image
                 source={{ uri: item.thumbnail_url || (
@@ -189,52 +195,53 @@ const LookbookScreen = () => {
               />
             ) : (
               <TouchableOpacity
-                style={styles.imagePlaceholder}
+                style={[S.imagePlaceholder, { backgroundColor: isDarkMode ? 'rgba(255,255,255,0.05)' : 'rgba(0,0,0,0.04)' }]}
                 onPress={() => handleRelinkPhoto(item, index)}
                 activeOpacity={0.7}
               >
-                <Text style={styles.placeholderIcon}>📷</Text>
-                <Text style={styles.placeholderText}>Photo unavailable</Text>
-                <Text style={styles.relinkText}>Tap to re-link</Text>
+                <Text style={S.placeholderIcon}>📷</Text>
+                <Text style={[E.caption, { textAlign: 'center' }]}>Photo unavailable</Text>
+                <Text style={[E.caption, { color: theme.primary, marginTop: 2, textAlign: 'center' }]}>Tap to re-link</Text>
               </TouchableOpacity>
             )}
           </View>
-          <View style={styles.outfitInfo}>
-            <Text style={styles.outfitDate}>Saved on: {formattedDate}</Text>
+          <View style={S.outfitInfo}>
+            <Text style={E.label}>SAVED ON</Text>
+            <Text style={[E.bodySmall, { marginTop: 4 }]}>{formattedDate}</Text>
           </View>
         </TouchableOpacity>
-        
+
         {/* Delete Button */}
-        <TouchableOpacity 
-          style={styles.deleteButton}
+        <TouchableOpacity
+          style={S.deleteButton}
           onPress={() => handleDeleteOutfit(item.id || item._id, index)}
         >
-          <DeleteIcon size={20} color={COLORS.error} />
+          <DeleteIcon size={20} color="#FF3B30" />
         </TouchableOpacity>
       </View>
     );
   };
 
   return (
-    <SafeAreaView style={styles.container}>
+    <SafeAreaView style={[E.container, { backgroundColor: theme.surface }]}>
      <AppHeader
        title={t('outfit.lookbook')}
        onBackPress={() => navigation.goBack()}
      />
 
       {loading ? (
-        <View style={styles.loadingContainer}>
-          <ActivityIndicator size="large" color={COLORS.primary} />
-          <Text style={styles.loadingText}>{t('common.loading')}</Text>
+        <View style={E.center}>
+          <ActivityIndicator size="large" color={theme.primary} />
+          <Text style={[E.bodySmall, { marginTop: 12 }]}>{t('common.loading')}</Text>
         </View>
       ) : outfits.length === 0 ? (
-        <View style={styles.emptyContainer}>
-          <Text style={styles.emptyText}>{t('outfit.noOutfits')}</Text>
-          <TouchableOpacity 
-            style={styles.createButton}
+        <View style={E.emptyWrap}>
+          <Text style={E.emptyTitle}>{t('outfit.noOutfits').toUpperCase()}</Text>
+          <TouchableOpacity
+            style={[E.btnFilled, { marginTop: 16, paddingHorizontal: 28 }]}
             onPress={() => navigation.navigate('Main', { screen: SCREENS.CAMERA })}
           >
-            <Text style={styles.createButtonText}>Create Your First Look</Text>
+            <Text style={E.btnText}>CREATE YOUR FIRST LOOK</Text>
           </TouchableOpacity>
         </View>
       ) : (
@@ -242,7 +249,7 @@ const LookbookScreen = () => {
           data={outfits}
           keyExtractor={(item) => item.id?.toString() || item._id?.toString() || Math.random().toString()}
           renderItem={({ item, index }) => renderOutfitItem({ item, index })}
-          contentContainerStyle={styles.listContainer}
+          contentContainerStyle={S.listContainer}
           showsVerticalScrollIndicator={false}
         />
       )}
@@ -250,72 +257,33 @@ const LookbookScreen = () => {
   );
 };
 
-const styles = StyleSheet.create({
-  container: {
-    flex: 1,
-    backgroundColor: COLORS.white,
-  },
-  header: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'center',
-    padding: 16,
-    borderBottomWidth: 1,
-    borderBottomColor: COLORS.lightGray,
-  },
-  headerTitle: {
-    fontSize: 24,
-    fontWeight: 'bold',
-    color: COLORS.text.primary,
-  },
-  addButton: {
-    backgroundColor: COLORS.primary,
-    paddingHorizontal: 12,
-    paddingVertical: 6,
-    borderRadius: 20,
-    flexDirection: 'row',
-    alignItems: 'center',
-  },
-  buttonIcon: {
-    marginRight: 4,
-  },
-  addButtonText: {
-    color: COLORS.white,
-    fontWeight: '600',
-  },
+const S = StyleSheet.create({
   listContainer: {
-    padding: 16,
+    paddingBottom: 24,
   },
   outfitCard: {
     flexDirection: 'row',
-    backgroundColor: COLORS.white,
-    borderRadius: 12,
-    marginBottom: 16,
-    shadowColor: '#000',
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.1,
-    shadowRadius: 4,
-    elevation: 3,
-    overflow: 'hidden',
     alignItems: 'center',
+    paddingHorizontal: 20,
   },
   outfitContent: {
     flex: 1,
     flexDirection: 'row',
+    paddingVertical: 16,
   },
   deleteButton: {
-    padding: 16,
+    padding: 12,
     justifyContent: 'center',
     alignItems: 'center',
   },
   imageContainer: {
-    width: 120,
-    height: 120,
+    width: 90,
+    height: 90,
+    marginRight: 16,
   },
   imagePlaceholder: {
     width: '100%',
     height: '100%',
-    backgroundColor: COLORS.lightGray,
     justifyContent: 'center',
     alignItems: 'center',
     padding: 4,
@@ -324,80 +292,9 @@ const styles = StyleSheet.create({
     fontSize: 22,
     marginBottom: 3,
   },
-  placeholderText: {
-    fontSize: 11,
-    color: COLORS.text.secondary,
-    textAlign: 'center',
-  },
-  relinkText: {
-    fontSize: 10,
-    color: COLORS.primary,
-    marginTop: 2,
-    textAlign: 'center',
-  },
   outfitInfo: {
     flex: 1,
-    padding: 16,
     justifyContent: 'center',
-  },
-  outfitTitle: {
-    fontSize: 18,
-    fontWeight: '600',
-    color: COLORS.text.primary,
-    marginBottom: 4,
-  },
-  outfitDate: {
-    fontSize: 16,
-    color: COLORS.text.primary,
-  },
-  tagsContainer: {
-    flexDirection: 'row',
-    flexWrap: 'wrap',
-  },
-  tag: {
-    backgroundColor: COLORS.lightGray,
-    paddingHorizontal: 8,
-    paddingVertical: 4,
-    borderRadius: 16,
-    marginRight: 6,
-    marginBottom: 6,
-  },
-  tagText: {
-    fontSize: 12,
-    color: COLORS.text.secondary,
-  },
-  loadingContainer: {
-    flex: 1,
-    justifyContent: 'center',
-    alignItems: 'center',
-  },
-  loadingText: {
-    marginTop: 12,
-    fontSize: 16,
-    color: COLORS.text.secondary,
-  },
-  emptyContainer: {
-    flex: 1,
-    justifyContent: 'center',
-    alignItems: 'center',
-    padding: 24,
-  },
-  emptyText: {
-    fontSize: 18,
-    color: COLORS.text.secondary,
-    textAlign: 'center',
-    marginBottom: 24,
-  },
-  createButton: {
-    backgroundColor: COLORS.primary,
-    paddingHorizontal: 24,
-    paddingVertical: 12,
-    borderRadius: 24,
-  },
-  createButtonText: {
-    color: COLORS.white,
-    fontSize: 16,
-    fontWeight: '600',
   },
 });
 

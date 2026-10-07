@@ -11,7 +11,8 @@ import {
 import { useFocusEffect } from '@react-navigation/native';
 import { useTranslation } from 'react-i18next';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
-import { COLORS } from '../../constants/colors';
+import { useTheme } from '../../utils/ThemeContext';
+import { makeEditorialStyles } from '../../design-system/editorial';
 import { FilterIcon, GridIcon, ListIcon } from '../../utils/MaterialIcons';
 import { AppHeader } from '../../components/common';
 import wardrobeApi from '../../api/wardrobeApi';
@@ -23,6 +24,9 @@ import WardrobeInsights from '../../components/wardrobe/WardrobeInsights';
 
 const WardrobeScreen = ({ navigation }) => {
   const { t } = useTranslation();
+  const { theme, isDarkMode } = useTheme();
+  const E = makeEditorialStyles(theme, isDarkMode);
+
   const [wardrobeItems, setWardrobeItems] = useState([]);
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
@@ -36,7 +40,19 @@ const WardrobeScreen = ({ navigation }) => {
     try {
       setError(null);
       const response = await wardrobeApi.getWardrobe(activeFilters);
-      setWardrobeItems(response.data?.items || []);
+      const rawItems = response.data?.items || [];
+      // Safety net: deduplicate by category + last word of type + first word of color
+      const seen = new Map();
+      for (const item of rawItems) {
+        const baseType = (item.item_type || '').toLowerCase().trim().split(/\s+/).pop() || 'unknown';
+        const baseColor = (item.primary_color || '').toLowerCase().trim().split(/\s+/)[0] || 'unknown';
+        const key = `${item.item_category || ''}|${baseType}|${baseColor}`;
+        const existing = seen.get(key);
+        if (!existing || (item.wear_count || 0) > (existing.wear_count || 0)) {
+          seen.set(key, item);
+        }
+      }
+      setWardrobeItems(Array.from(seen.values()));
     } catch (err) {
       console.error('Error loading wardrobe:', err);
       setWardrobeItems([]);
@@ -117,42 +133,46 @@ const WardrobeScreen = ({ navigation }) => {
   );
 
   const EmptyState = () => (
-    <View style={styles.emptyState}>
-      <MaterialCommunityIcons name="hanger" size={72} color={COLORS.lightGray} />
-      <Text style={styles.emptyTitle}>
-        {hasActiveFilters ? t('wardrobe.noFilterResults') : t('wardrobe.empty')}
+    <View style={E.emptyWrap}>
+      <MaterialCommunityIcons
+        name="hanger"
+        size={72}
+        color={isDarkMode ? 'rgba(255,255,255,0.15)' : 'rgba(0,0,0,0.12)'}
+      />
+      <Text style={[E.emptyTitle, { marginTop: 20 }]}>
+        {(hasActiveFilters ? t('wardrobe.noFilterResults') : t('wardrobe.empty')).toUpperCase()}
       </Text>
-      <Text style={styles.emptySubtitle}>
+      <Text style={E.emptySub}>
         {hasActiveFilters ? t('wardrobe.clearFilters') : t('wardrobe.addItems')}
       </Text>
       {hasActiveFilters && (
-        <TouchableOpacity style={styles.clearBtn} onPress={clearFilters}>
-          <Text style={styles.clearBtnText}>{t('wardrobe.clearFilters')}</Text>
+        <TouchableOpacity style={[E.btnOutline, { marginTop: 20, paddingHorizontal: 28 }]} onPress={clearFilters}>
+          <Text style={E.btnTextDark}>{t('wardrobe.clearFilters').toUpperCase()}</Text>
         </TouchableOpacity>
       )}
     </View>
   );
 
   const headerRight = (
-    <View style={styles.headerActions}>
+    <View style={S.headerActions}>
       <TouchableOpacity
-        style={[styles.headerBtn, showFilters && styles.headerBtnActive]}
+        style={[S.headerBtn, showFilters && S.headerBtnActive, { borderWidth: 1, borderColor: 'rgba(255,255,255,0.25)', borderRadius: 8 }]}
         onPress={() => setShowFilters(!showFilters)}
       >
-        <FilterIcon size={20} color={COLORS.white} />
+        <FilterIcon size={20} color={theme.primary} />
         {activeFilterCount > 0 && (
-          <View style={styles.filterBadge}>
-            <Text style={styles.filterBadgeText}>{activeFilterCount}</Text>
+          <View style={S.filterBadge}>
+            <Text style={[E.label, { color: theme.primary, letterSpacing: 0 }]}>{activeFilterCount}</Text>
           </View>
         )}
       </TouchableOpacity>
       <TouchableOpacity
-        style={styles.headerBtn}
+        style={[S.headerBtn, { borderWidth: 1, borderColor: 'rgba(255,255,255,0.25)', borderRadius: 8 }]}
         onPress={() => setGridView(!gridView)}
       >
         {gridView
-          ? <ListIcon size={20} color={COLORS.white} />
-          : <GridIcon size={20} color={COLORS.white} />
+          ? <ListIcon size={20} color={theme.primary} />
+          : <GridIcon size={20} color={theme.primary} />
         }
       </TouchableOpacity>
     </View>
@@ -160,18 +180,18 @@ const WardrobeScreen = ({ navigation }) => {
 
   if (loading) {
     return (
-      <View style={styles.safeArea}>
+      <View style={[E.container, { backgroundColor: theme.background }]}>
         <AppHeader title={t('wardrobe.title')} showBackButton={true}
         onBackPress={() => navigation.goBack()} />
-        <View style={styles.centered}>
-          <ActivityIndicator size="large" color={COLORS.primary} />
+        <View style={E.center}>
+          <ActivityIndicator size="large" color={theme.primary} />
         </View>
       </View>
     );
   }
 
   return (
-    <View style={styles.safeArea}>
+    <View style={[E.container, { backgroundColor: theme.background }]}>
       <AppHeader
         title={t('wardrobe.title')}
         showBackButton={true}
@@ -191,10 +211,10 @@ const WardrobeScreen = ({ navigation }) => {
 
       {/* Error banner */}
       {error && (
-        <View style={styles.errorBanner}>
-          <Text style={styles.errorText}>{error}</Text>
+        <View style={[S.errorBanner, { borderWidth: 1, borderColor: '#FF3B30', backgroundColor: isDarkMode ? 'rgba(255,59,48,0.08)' : 'rgba(255,59,48,0.06)' }]}>
+          <Text style={[E.bodySmall, { color: '#FF3B30', flex: 1 }]}>{error}</Text>
           <TouchableOpacity onPress={() => loadWardrobe(filters)}>
-            <Text style={styles.retryText}>{t('common.retry')}</Text>
+            <Text style={[E.label, { color: theme.primary, letterSpacing: 1.5, marginLeft: 12 }]}>{t('common.retry').toUpperCase()}</Text>
           </TouchableOpacity>
         </View>
       )}
@@ -214,17 +234,17 @@ const WardrobeScreen = ({ navigation }) => {
             </>
           ) : null
         }
-        ListHeaderComponentStyle={styles.statsWrapper}
+        ListHeaderComponentStyle={S.statsWrapper}
         contentContainerStyle={[
-          gridView ? styles.gridContainer : styles.listContainer,
-          wardrobeItems.length === 0 && styles.emptyContainer,
+          gridView ? S.gridContainer : S.listContainer,
+          wardrobeItems.length === 0 && S.emptyContainer,
         ]}
         refreshControl={
           <RefreshControl
             refreshing={refreshing}
             onRefresh={onRefresh}
-            colors={[COLORS.primary]}
-            tintColor={COLORS.primary}
+            colors={[theme.primary]}
+            tintColor={theme.primary}
           />
         }
         ListEmptyComponent={EmptyState}
@@ -234,17 +254,7 @@ const WardrobeScreen = ({ navigation }) => {
   );
 };
 
-const styles = StyleSheet.create({
-  safeArea: {
-    flex: 1,
-    backgroundColor: COLORS.background,
-  },
-  centered: {
-    flex: 1,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-
+const S = StyleSheet.create({
   // Header action buttons (right side of AppHeader)
   headerActions: {
     flexDirection: 'row',
@@ -253,14 +263,12 @@ const styles = StyleSheet.create({
   headerBtn: {
     width: 34,
     height: 34,
-    borderRadius: 17,
-    backgroundColor: 'rgba(255,255,255,0.2)',
     alignItems: 'center',
     justifyContent: 'center',
     position: 'relative',
   },
   headerBtnActive: {
-    backgroundColor: 'rgba(255,255,255,0.35)',
+    backgroundColor: 'rgba(255,255,255,0.15)',
   },
   filterBadge: {
     position: 'absolute',
@@ -268,15 +276,9 @@ const styles = StyleSheet.create({
     right: -2,
     width: 14,
     height: 14,
-    borderRadius: 7,
-    backgroundColor: COLORS.accent,
     alignItems: 'center',
     justifyContent: 'center',
-  },
-  filterBadgeText: {
-    fontSize: 9,
-    color: COLORS.white,
-    fontWeight: '700',
+    backgroundColor: '#FF3B30',
   },
 
   // Stats
@@ -299,62 +301,14 @@ const styles = StyleSheet.create({
     flexGrow: 1,
   },
 
-  // Empty state
-  emptyState: {
-    flex: 1,
-    alignItems: 'center',
-    justifyContent: 'center',
-    paddingHorizontal: 40,
-    paddingVertical: 80,
-  },
-  emptyTitle: {
-    fontSize: 20,
-    fontWeight: '600',
-    color: COLORS.text.primary,
-    textAlign: 'center',
-    marginTop: 20,
-    marginBottom: 10,
-  },
-  emptySubtitle: {
-    fontSize: 15,
-    color: COLORS.text.secondary,
-    textAlign: 'center',
-    lineHeight: 22,
-    marginBottom: 24,
-  },
-  clearBtn: {
-    backgroundColor: COLORS.primary,
-    paddingHorizontal: 28,
-    paddingVertical: 12,
-    borderRadius: 24,
-  },
-  clearBtnText: {
-    color: COLORS.white,
-    fontSize: 15,
-    fontWeight: '600',
-  },
-
   // Error
   errorBanner: {
-    backgroundColor: '#FFF0F3',
     marginHorizontal: 16,
     marginTop: 8,
     padding: 12,
-    borderRadius: 10,
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'center',
-  },
-  errorText: {
-    fontSize: 13,
-    color: '#C0392B',
-    flex: 1,
-  },
-  retryText: {
-    fontSize: 13,
-    color: COLORS.primary,
-    fontWeight: '600',
-    marginLeft: 12,
   },
 });
 

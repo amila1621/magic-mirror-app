@@ -1,0 +1,69 @@
+{% block content %}
+<!-- Heading -->
+<table width="100%" cellpadding="0" cellspacing="0" style="margin-bottom:28px;">
+  <tr>
+    <td align="center">
+      <h2 style="margin:0 0 10px;font-size:24px;font-weight:700;color:#111827;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Helvetica,Arial,sans-serif;">Your Mirror is ready, {{ name }}.</h2>
+      <p style="margin:0;color:#6B7280;font-size:15px;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Helvetica,Arial,sans-serif;">You signed up — but we haven't seen you yet.</p>
+    </td>
+  </tr>
+</table>
+
+<!-- Value Card -->
+<table width="100%" cellpadding="0" cellspacing="0" style="background:#F5F5F5;border-radius:10px;padding:24px;margin:0 0 24px;">
+  <tr>
+    <td style="padding-bottom:16px;font-weight:600;color:#111827;font-size:13px;letter-spacing:1px;text-transform:uppercase;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Helvetica,Arial,sans-serif;">Here's what you're missing</td>
+  </tr>
+
+  <!-- Step 1 -->
+  <tr><td style="padding-bottom:16px;">
+    <table width="100%" cellpadding="0" cellspacing="0"><tr>
+      <td width="34" valign="top" style="padding-top:2px;">
+        <div style="width:24px;height:24px;background:#B87EA8;border-radius:50%;text-align:center;line-height:24px;color:#fff;font-size:12px;font-weight:700;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Helvetica,Arial,sans-serif;">1</div>
+      </td>
+      <td style="padding-left:12px;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Helvetica,Arial,sans-serif;">
+        <div style="color:#111827;font-size:15px;font-weight:600;margin-bottom:3px;">Photograph your outfit</div>
+        <div style="color:#6B7280;font-size:13px;line-height:1.5;">Open the app, tap the camera button, and take a quick photo of what you're wearing.</div>
+      </td>
+    </tr></table>
+  </td></tr>
+
+  <!-- Step 2 -->
+  <tr><td style="padding-bottom:16px;">
+    <table width="100%" cellpadding="0" cellspacing="0"><tr>
+      <td width="34" valign="top" style="padding-top:2px;">
+        <div style="width:24px;height:24px;background:#7B2D42;border-radius:50%;text-align:center;line-height:24px;color:#fff;font-size:12px;font-weight:700;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Helvetica,Arial,sans-serif;">2</div>
+      </td>
+      <td style="padding-left:12px;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Helvetica,Arial,sans-serif;">
+        <div style="color:#111827;font-size:15px;font-weight:600;margin-bottom:3px;">AI analyses your look</div>
+        <div style="color:#6B7280;font-size:13px;line-height:1.5;">Our AI checks colour harmony, fit, style category, and occasion suitability — in seconds.</div>
+      </td>
+    </tr></table>
+  </td></tr>
+
+  <!-- Step 3 -->
+  <tr><td>
+    <table width="100%" cellpadding="0" cellspacing="0"><tr>
+      <td width="34" valign="top" style="padding-top:2px;">
+        <div style="width:24px;height:24px;background:#C9A870;border-radius:50%;text-align:center;line-height:24px;color:#fff;font-size:12px;font-weight:700;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Helvetica,Arial,sans-serif;">3</div>
+      </td>
+      <td style="padding-left:12px;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Helvetica,Arial,sans-serif;">
+        <div style="color:#111827;font-size:15px;font-weight:600;margin-bottom:3px;">Get your style score</div>
+        <div style="color:#6B7280;font-size:13px;line-height:1.5;">See your personal style DNA evolve with every outfit you analyse. Build your Lookbook over time.</div>
+      </td>
+    </tr></table>
+  </td></tr>
+</table>
+
+<!-- CTA -->
+<table width="100%" cellpadding="0" cellspacing="0" style="margin:8px 0 24px;">
+  <tr>
+    <td align="center">
+      <a href="{{ app_link }}" style="display:inline-block;background:#7B2D42;color:#ffffff!important;text-decoration:none;padding:14px 36px;border-radius:8px;font-size:15px;font-weight:600;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Helvetica,Arial,sans-serif;">Analyse My First Outfit →</a>
+    </td>
+  </tr>
+</table>
+
+<hr style="border:none;border-top:1px solid #E5E7EB;margin:24px 0;" />
+<p style="color:#9CA3AF;font-size:13px;text-align:center;margin:0;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Helvetica,Arial,sans-serif;">Takes less than 30 seconds. No subscription required to get started.</p>
+{% endblock %}

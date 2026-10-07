@@ -1,6 +1,6 @@
 import React from 'react';
 import { View, Text, StyleSheet } from 'react-native';
-import { COLORS } from '../constants/colors';
+import { useTheme } from '../utils/ThemeContext';
 import {
   WardrobeIcon,
   StyleIcon,
@@ -32,6 +32,7 @@ const CATEGORY_ICONS = {
  * @param {object} style - Optional container style override
  */
 const DetectedItemBadge = ({ category, type, color, color_hex, confidence, style }) => {
+  const { theme } = useTheme();
   const IconComponent = CATEGORY_ICONS[category?.toLowerCase()] || WardrobeIcon;
   const label = type
     ? type.replace(/_/g, ' ').replace(/\b\w/g, c => c.toUpperCase())
@@ -40,34 +41,34 @@ const DetectedItemBadge = ({ category, type, color, color_hex, confidence, style
   const isValidHex = color_hex && /^#[0-9A-Fa-f]{6}$/.test(color_hex);
 
   return (
-    <View style={[styles.container, style]}>
-      <IconComponent size={20} color={COLORS.primary || '#FF8370'} style={styles.icon} />
-      <Text style={styles.label} numberOfLines={1}>{label}</Text>
+    <View style={[styles.container, { backgroundColor: theme.primaryPale, borderColor: theme.border }, style]}>
+      <IconComponent size={20} color={theme.primary} style={styles.icon} />
+      <Text style={[styles.label, { color: theme.text.secondary }]} numberOfLines={1}>{label}</Text>
       {(color || isValidHex) && (
         <View style={styles.colorRow}>
           {isValidHex && (
             <View style={[styles.swatch, { backgroundColor: color_hex }]} />
           )}
           {color && (
-            <Text style={styles.colorText} numberOfLines={1}>{color}</Text>
+            <Text style={[styles.colorText, { color: theme.text.secondary }]} numberOfLines={1}>{color}</Text>
           )}
         </View>
       )}
       {confidence != null && (
-        <Text style={styles.confidence}>{Math.round(confidence * 100)}%</Text>
+        <Text style={[styles.confidence, { color: theme.text.secondary }]}>{Math.round(confidence * 100)}%</Text>
       )}
     </View>
   );
 };
 
 const styles = StyleSheet.create({
-  container:  { flexDirection: 'row', alignItems: 'center', paddingVertical: 7, paddingHorizontal: 2 },
+  container:  { flexDirection: 'row', alignItems: 'center', paddingVertical: 7, paddingHorizontal: 8, borderWidth: 1, borderRadius: 8 },
   icon:       { marginRight: 10 },
-  label:      { flex: 1, fontSize: 14, color: COLORS.text?.primary || '#333333' },
+  label:      { flex: 1, fontSize: 14 },
   colorRow:   { flexDirection: 'row', alignItems: 'center', marginLeft: 8 },
-  swatch:     { width: 12, height: 12, borderRadius: 6, marginRight: 5, borderWidth: 1, borderColor: 'rgba(0,0,0,0.12)' },
-  colorText:  { fontSize: 12, color: COLORS.text?.secondary || '#757575', maxWidth: 80 },
-  confidence: { fontSize: 12, color: COLORS.text?.secondary || '#757575', marginLeft: 8 },
+  swatch:     { width: 12, height: 12, marginRight: 5, borderWidth: 1, borderColor: 'rgba(0,0,0,0.12)', borderRadius: 6 },
+  colorText:  { fontSize: 12, maxWidth: 80 },
+  confidence: { fontSize: 12, marginLeft: 8 },
 });
 
 export default DetectedItemBadge;

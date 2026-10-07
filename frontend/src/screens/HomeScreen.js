@@ -11,12 +11,15 @@ import {
   Dimensions,
   RefreshControl,
   Image,
+  Animated,
 } from 'react-native';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
+import Svg, { Circle } from 'react-native-svg';
 import { useTranslation } from 'react-i18next';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { LIGHT_THEME, COLORS } from '../constants/colors';
+import { STYLE_ACCENT_BY_KEY } from '../constants/styleAccents';
 import { SCREENS } from '../constants/routes';
 import { useTheme } from '../utils/ThemeContext';
 import { useAuthStore } from '../store/zustand';
@@ -32,7 +35,11 @@ import { useAccessibility } from '../hooks/useAccessibility';
 import Logger from '../utils/logger';
 import StreakBadge from '../components/common/StreakBadge';
 import MilestoneCelebration from '../components/common/MilestoneCelebration';
+import { makeEditorialStyles } from '../design-system/editorial';
 import WardrobeMissionCard from '../components/wardrobe/WardrobeMissionCard';
+import { getLevelFromScore, getScoreTagline } from '../utils/styleLevel';
+import { getTrendIcon, getTrendColor } from '../utils/trendUtils';
+import { formatRelativeDay } from '../utils/dateFormatter';
 
 // Style inspiration keys — titles are resolved via t() inside the component
 const STYLE_INSPIRATION_KEYS = [
@@ -86,7 +93,7 @@ const COLOR_TRENDS = [
   { id: '2', name: 'Gold',     color: LIGHT_THEME.gold },
   { id: '3', name: 'Burgundy', color: LIGHT_THEME.accent },
   { id: '4', name: 'Plum',     color: LIGHT_THEME.deep },
-  { id: '5', name: 'Ivory',    color: '#C4B8CC' },
+  { id: '5', name: 'Ivory',    color: LIGHT_THEME.text.tertiary },
 ];
 
 const STYLE_CATEGORY_KEYS = ['minimalist', 'bohemian', 'streetwear', 'classic', 'preppy',
@@ -94,6 +101,7 @@ const STYLE_CATEGORY_KEYS = ['minimalist', 'bohemian', 'streetwear', 'classic', 
 
 // Palette for outfit cards when no photo is available
 const OUTFIT_PALETTE = ['#B87EA8', '#7B2D42', '#3A2E4A', '#C9A870', '#9A6890', '#5A4E6A', '#C4607A'];
+
 
 const OutfitThumbnailCard = React.memo(({ item, onPress }) => {
   const [imgError, setImgError] = useState(false);
@@ -142,16 +150,16 @@ const thumbStyles = StyleSheet.create({
   card: {
     width: 165,
     marginRight: 12,
-    borderRadius: 16,
+    borderRadius: 12,
     backgroundColor: COLORS.surface,
     overflow: 'hidden',
     borderWidth: 1,
-    borderColor: COLORS.lightGray,
-    shadowColor: COLORS.deep,
-    shadowOpacity: 0.07,
-    shadowRadius: 8,
+    borderColor: 'rgba(0,0,0,0.10)',
+    shadowColor: '#000',
     shadowOffset: { width: 0, height: 2 },
-    elevation: 3,
+    shadowOpacity: 0.08,
+    shadowRadius: 6,
+    elevation: 2,
   },
   visual: {
     width: '100%',
@@ -168,11 +176,13 @@ const thumbStyles = StyleSheet.create({
     marginBottom: 8,
   },
   noPhotoLabel: {
-    fontSize: 13,
-    fontWeight: '600',
+    fontSize: 12,
+    fontWeight: '800',
+    letterSpacing: 0.3,
     color: '#fff',
     textAlign: 'center',
     opacity: 0.9,
+    textTransform: 'uppercase',
   },
   scrim: {
     ...StyleSheet.absoluteFillObject,
@@ -184,13 +194,14 @@ const thumbStyles = StyleSheet.create({
     bottom: 8,
     right: 8,
     backgroundColor: 'rgba(255,255,255,0.92)',
-    borderRadius: 10,
+    borderRadius: 8,
     paddingHorizontal: 8,
     paddingVertical: 3,
   },
   scoreText: {
-    fontSize: 11,
-    fontWeight: '700',
+    fontSize: 12,
+    fontWeight: '800',
+    letterSpacing: 0.3,
     color: COLORS.deep,
   },
   savedDot: {
@@ -206,48 +217,20 @@ const thumbStyles = StyleSheet.create({
     padding: 10,
   },
   cardTitle: {
-    fontSize: 13,
-    fontWeight: '700',
+    fontSize: 12,
+    fontWeight: '800',
+    letterSpacing: 0.3,
     color: '#1a1a1a',
+    textTransform: 'uppercase',
   },
   cardStyle: {
-    fontSize: 11,
+    fontSize: 12,
     color: '#757575',
     marginTop: 2,
+    letterSpacing: 0.3,
   },
 });
 
-// Per-style accent colours used when Unsplash image is unavailable (keyed by i18n key)
-const STYLE_ACCENT_BY_KEY = {
-  'minimalist':  '#1C1428',
-  'bohemian':    '#C9813A',
-  'streetwear':  '#2D2D2D',
-  'classic':     '#8B7DB8',
-  'preppy':      '#4A90D9',
-  'vintage':     '#B87333',
-  'athleisure':  '#9A8AA8',
-  'casualChic':  '#E8967A',
-  'glam':        '#7B2D42',
-  'edgy':        '#3D3D3D',
-  'hanfu':        '#8B0000',
-  'shanghaiChic': '#C9813A',
-  'chinaStreet':  '#2D2D2D',
-  'guochao':      '#CC0000',
-  'harajuku':     '#FF69B4',
-  'moriGirl':     '#A8C5A0',
-  'shibuya':      '#7B68B0',
-  'wabisabi':     '#B5A99A',
-  'kStreet':      '#3A3A3A',
-  'hanbokModern': '#4A7B9D',
-  'kpop':         '#FF4081',
-  'seoulChic':    '#6C5CE7',
-  'parisian':     '#2C3E50',
-  'hauteCouture': '#C0A060',
-  'latinVibes':   '#E74C3C',
-  'iberianChic':  '#8E44AD',
-  'nordic':       '#4A90D9',
-  'scandinavian': '#9A8AA8',
-};
 const STYLE_FALLBACK_COLOR = '#B87EA8';
 
 const StyleInspirationCard = React.memo(({ item, onPress }) => {
@@ -283,14 +266,9 @@ const inspStyles = StyleSheet.create({
   card: {
     width: '48%',
     height: 200,
-    borderRadius: 14,
+    borderRadius: 12,
     overflow: 'hidden',
     marginBottom: 12,
-    shadowColor: '#000',
-    shadowOpacity: 0.1,
-    shadowRadius: 6,
-    shadowOffset: { width: 0, height: 2 },
-    elevation: 3,
   },
   visual: {
     flex: 1,
@@ -305,16 +283,67 @@ const inspStyles = StyleSheet.create({
     padding: 12,
   },
   title: {
-    fontSize: 15,
-    fontWeight: '700',
+    fontSize: 12,
+    fontWeight: '800',
+    letterSpacing: 0.3,
     color: '#fff',
+    textTransform: 'uppercase',
   },
   credit: {
-    fontSize: 10,
-    color: 'rgba(255,255,255,0.7)',
-    marginTop: 2,
+    fontSize: 12,
+    color: 'rgba(255,255,255,0.65)',
+    marginTop: 3,
+    letterSpacing: 0.3,
   },
 });
+
+// ── Score Ring ────────────────────────────────────────────────────────────────
+const RING_STROKE = 5;
+
+const ScoreRing = React.memo(({ score, size = 108 }) => {
+  const radius = (size - RING_STROKE * 2) / 2;
+  const circumference = 2 * Math.PI * radius;
+  const pct = Math.max(0, Math.min(10, score)) / 10;
+  const offset = circumference * (1 - pct);
+  const cx = size / 2;
+  const cy = size / 2;
+  return (
+    <View style={{ width: size, height: size, alignItems: 'center', justifyContent: 'center' }}>
+      <Svg width={size} height={size} style={StyleSheet.absoluteFill}>
+        <Circle cx={cx} cy={cy} r={radius} stroke="rgba(28,20,40,0.08)" strokeWidth={RING_STROKE} fill="none" />
+        <Circle
+          cx={cx} cy={cy} r={radius}
+          stroke={COLORS.gold} strokeWidth={RING_STROKE} fill="none"
+          strokeDasharray={circumference}
+          strokeDashoffset={offset}
+          strokeLinecap="round"
+          rotation={-90}
+          origin={`${cx}, ${cy}`}
+        />
+      </Svg>
+      <Text style={[ringStyles.num, size < 90 && { fontSize: 20, lineHeight: 24 }]}>{score}</Text>
+      <Text style={[ringStyles.denom, size < 90 && { fontSize: 9 }]}>/10</Text>
+    </View>
+  );
+});
+
+const ringStyles = StyleSheet.create({
+  num: {
+    fontSize: 28,
+    fontWeight: '600',
+    color: COLORS.gold,
+    letterSpacing: 0.3,
+    lineHeight: 32,
+  },
+  denom: {
+    fontSize: 10,
+    fontWeight: '700',
+    color: COLORS.muted,
+    letterSpacing: 0.8,
+    textTransform: 'uppercase',
+  },
+});
+// ─────────────────────────────────────────────────────────────────────────────
 
 const bsStyles = StyleSheet.create({
   wrapper: {
@@ -325,34 +354,34 @@ const bsStyles = StyleSheet.create({
   premiumBanner: {
     flexDirection: 'row',
     alignItems: 'center',
-    borderRadius: 16,
+    borderRadius: 12,
     padding: 14,
     backgroundColor: COLORS.accent,
-    elevation: 4,
-    shadowColor: COLORS.accent,
-    shadowOffset: { width: 0, height: 4 },
-    shadowOpacity: 0.28,
-    shadowRadius: 8,
-  },
-  // Privacy banner — ivory surface with border
-  privacyBanner: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    borderRadius: 16,
-    padding: 14,
-    backgroundColor: COLORS.surface,
-    borderWidth: 1,
-    borderColor: COLORS.border,
-    elevation: 2,
-    shadowColor: COLORS.deep,
+    shadowColor: '#000',
     shadowOffset: { width: 0, height: 2 },
     shadowOpacity: 0.08,
     shadowRadius: 6,
+    elevation: 2,
+  },
+  // Privacy banner — ivory surface with hairline border
+  privacyBanner: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    borderRadius: 12,
+    padding: 14,
+    backgroundColor: COLORS.surface,
+    borderWidth: 1,
+    borderColor: 'rgba(0,0,0,0.10)',
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.08,
+    shadowRadius: 6,
+    elevation: 2,
   },
   bannerIconWrap: {
     width: 40,
     height: 40,
-    borderRadius: 12,
+    borderRadius: 8,
     backgroundColor: 'rgba(255,255,255,0.18)',
     justifyContent: 'center',
     alignItems: 'center',
@@ -362,37 +391,39 @@ const bsStyles = StyleSheet.create({
     flex: 1,
   },
   bannerEyebrow: {
-    fontSize: 10,
-    fontWeight: '700',
-    letterSpacing: 0.8,
+    fontSize: 12,
+    fontWeight: '600',
+    letterSpacing: 0.3,
     color: COLORS.white,
     textTransform: 'uppercase',
     marginBottom: 2,
     opacity: 0.85,
   },
   premiumTitle: {
-    fontSize: 14,
-    fontWeight: '700',
+    fontSize: 16,
+    fontWeight: '500',
     color: COLORS.white,
-    letterSpacing: -0.1,
+    letterSpacing: 0.3,
   },
   privacyTitle: {
-    fontSize: 14,
-    fontWeight: '600',
+    fontSize: 16,
+    fontWeight: '500',
     color: COLORS.deep,
-    letterSpacing: -0.1,
+    letterSpacing: 0.3,
   },
   premiumCta: {
     backgroundColor: COLORS.white,
     paddingHorizontal: 14,
     paddingVertical: 7,
-    borderRadius: 10,
+    borderRadius: 8,
     marginRight: 8,
   },
   premiumCtaText: {
-    fontSize: 13,
-    fontWeight: '700',
+    fontSize: 12,
+    fontWeight: '600',
+    letterSpacing: 0.3,
     color: COLORS.accent,
+    textTransform: 'uppercase',
   },
   privacyCta: {
     paddingHorizontal: 10,
@@ -400,9 +431,11 @@ const bsStyles = StyleSheet.create({
     marginRight: 4,
   },
   privacyCtaText: {
-    fontSize: 13,
+    fontSize: 12,
     fontWeight: '600',
+    letterSpacing: 0.3,
     color: COLORS.primary,
+    textTransform: 'uppercase',
   },
   dismissBtn: {
     width: 28,
@@ -415,6 +448,77 @@ const bsStyles = StyleSheet.create({
 const PREMIUM_BANNER_KEY = 'premium_banner_dismissals';
 
 const PRIVACY_BANNER_KEY = 'privacy_banner_dismissals';
+
+const GetStartedBanner = React.memo(({ onPress, horizontalPadding }) => (
+  <TouchableOpacity
+    onPress={onPress}
+    activeOpacity={0.88}
+    style={[gsBannerStyles.card, { marginHorizontal: horizontalPadding }]}
+  >
+    <View style={gsBannerStyles.topRow}>
+      <MaterialCommunityIcons name="shimmer" size={22} color={LIGHT_THEME.gold} />
+      <Text style={gsBannerStyles.eyebrow}>WELCOME TO MAGIC MIRROR</Text>
+    </View>
+    <Text style={gsBannerStyles.title}>Discover your{'\n'}Style be Confident</Text>
+    <Text style={gsBannerStyles.sub}>
+      Take a photo of your outfit and get AI feedback in seconds — colour, fit, style score.
+    </Text>
+    <View style={gsBannerStyles.cta}>
+      <MaterialCommunityIcons name="camera-plus-outline" size={16} color="#fff" style={{ marginRight: 8 }} />
+      <Text style={gsBannerStyles.ctaText}>ANALYSE MY FIRST OUTFIT</Text>
+    </View>
+  </TouchableOpacity>
+));
+
+const gsBannerStyles = StyleSheet.create({
+  card: {
+    backgroundColor: LIGHT_THEME.deep,
+    borderRadius: 16,
+    padding: 24,
+    marginVertical: 12,
+  },
+  topRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    marginBottom: 14,
+    gap: 8,
+  },
+  eyebrow: {
+    color: LIGHT_THEME.gold,
+    fontSize: 12,
+    fontWeight: '700',
+    letterSpacing: 0.3,
+    textTransform: 'uppercase',
+  },
+  title: {
+    color: '#FFFFFF',
+    fontSize: 28,
+    fontWeight: '500',
+    lineHeight: 34,
+    marginBottom: 12,
+  },
+  sub: {
+    color: 'rgba(255,255,255,0.65)',
+    fontSize: 16,
+    lineHeight: 24,
+    marginBottom: 20,
+  },
+  cta: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    backgroundColor: LIGHT_THEME.accent,
+    borderRadius: 10,
+    paddingVertical: 13,
+    paddingHorizontal: 20,
+    alignSelf: 'flex-start',
+  },
+  ctaText: {
+    color: '#FFFFFF',
+    fontSize: 12,
+    fontWeight: '700',
+    letterSpacing: 1,
+  },
+});
 
 const SmartBanner = ({ isPremium, onNavigate }) => {
   const [dismissCount, setDismissCount] = useState(null);
@@ -491,7 +595,6 @@ const SmartBanner = ({ isPremium, onNavigate }) => {
   );
 };
 
-
 const getGreetingKey = () => {
   const hour = new Date().getHours();
   if (hour >= 5 && hour < 12) return 'home.greetingMorning';
@@ -537,6 +640,7 @@ const HomeScreen = ({ navigation }) => {
   const { user: profile, isLoggedIn } = useAuthStore();
   const token = useAuthStore((state) => state.token);
   const { theme, isDarkMode } = useTheme();
+  const E = makeEditorialStyles(theme, isDarkMode);
   const { isReduceMotion } = useAccessibility();
   const insets = useSafeAreaInsets();
   
@@ -1036,35 +1140,35 @@ const HomeScreen = ({ navigation }) => {
     },
     loadingText: {
       marginTop: 16,
-      fontSize: 16,
+      fontSize: 12,
+      fontWeight: '600',
+      letterSpacing: 0.3,
       color: theme.text.secondary,
+      textTransform: 'uppercase',
     },
     greeting: {
       fontSize: 26,
-      fontWeight: '700',
+      fontWeight: '500',
       color: COLORS.deep,
       marginBottom: 4,
-      letterSpacing: -0.5,
+      letterSpacing: 0.3,
     },
     subGreeting: {
-      fontSize: 13,
+      fontSize: 12,
+      fontWeight: '600',
       color: COLORS.muted,
-      letterSpacing: 0.1,
+      letterSpacing: 0.3,
+      textTransform: 'uppercase',
     },
     avatar: {
       height: 44,
       width: 44,
       borderRadius: 22,
       backgroundColor: theme.white,
-      borderColor: theme.primary,
+      borderColor: isDarkMode ? 'rgba(255,255,255,0.20)' : 'rgba(0,0,0,0.10)',
       borderWidth: 1,
       justifyContent: 'center',
       alignItems: 'center',
-      shadowColor: '#000',
-      shadowOffset: { width: 0, height: 4 },
-      shadowOpacity: 0.15,
-      shadowRadius: 8,
-      elevation: 6,
     },
     avatarImage: {
       height: 44,
@@ -1073,60 +1177,67 @@ const HomeScreen = ({ navigation }) => {
     },
     avatarText: {
       fontSize: 18,
-      fontWeight: 'bold',
+      fontWeight: '500',
       color: theme.white,
     },
     quickActionsTitle: {
-      fontSize: 20,
-      fontWeight: 'bold',
+      fontSize: 12,
+      fontWeight: '600',
+      letterSpacing: 0.3,
       color: theme.text.primary,
       marginBottom: 16,
+      textTransform: 'uppercase',
     },
     actionCard: {
       width: '32%',
       backgroundColor: theme.surface,
-      borderRadius: 16,
+      borderRadius: 12,
       padding: 16,
       alignItems: 'center',
-      shadowColor: isDarkMode ? theme.black : '#000',
-      shadowOffset: { width: 0, height: 2 },
-      shadowOpacity: isDarkMode ? 0.3 : 0.1,
-      shadowRadius: 8,
-      elevation: isDarkMode ? 8 : 4,
+      borderWidth: 1,
+      borderColor: isDarkMode ? 'rgba(255,255,255,0.10)' : 'rgba(0,0,0,0.08)',
       height: 140,
       justifyContent: 'center',
+      shadowColor: '#000',
+      shadowOffset: { width: 0, height: 2 },
+      shadowOpacity: 0.08,
+      shadowRadius: 6,
+      elevation: 2,
     },
     primaryActionCard: {
-      backgroundColor: COLORS.accent,       // Burgundy — it's an action, not a brand moment
-      shadowColor: COLORS.accent,
-      shadowOffset: { width: 0, height: 4 },
-      shadowOpacity: 0.3,
-      shadowRadius: 8,
-      elevation: 8,
+      backgroundColor: COLORS.accent,
       position: 'relative',
-      borderRadius: 20,
+      borderRadius: 12,
     },
     actionCardText: {
-      fontSize: 14,
+      fontSize: 12,
       fontWeight: '600',
+      letterSpacing: 0.3,
       color: theme.text.primary,
       textAlign: 'center',
+      textTransform: 'uppercase',
     },
     primaryActionText: {
       color: theme.white,
-      fontSize: 16,
-      fontWeight: 'bold',
+      fontSize: 12,
+      fontWeight: '600',
+      letterSpacing: 0.3,
+      textTransform: 'uppercase',
     },
     sectionTitle: {
-      fontSize: 20,
-      fontWeight: 'bold',
+      fontSize: 12,
+      fontWeight: '600',
+      letterSpacing: 0.3,
       color: theme.text.primary,
+      textTransform: 'uppercase',
     },
     seeAllText: {
-      fontSize: 14,
+      fontSize: 12,
       fontWeight: '600',
+      letterSpacing: 0.3,
       color: theme.primary,
       marginRight: 4,
+      textTransform: 'uppercase',
     },
     outfitCard: {
       width: 280,
@@ -1134,33 +1245,43 @@ const HomeScreen = ({ navigation }) => {
       backgroundColor: theme.surface,
       marginRight: 16,
       overflow: 'hidden',
-      elevation: isDarkMode ? 8 : 3,
-      shadowColor: isDarkMode ? theme.black : '#000',
-      shadowOpacity: isDarkMode ? 0.3 : 0.1,
-      shadowOffset: { width: 0, height: isDarkMode ? 4 : 1 },
-      shadowRadius: isDarkMode ? 8 : 2,
+      borderWidth: 1,
+      borderColor: isDarkMode ? 'rgba(255,255,255,0.10)' : 'rgba(0,0,0,0.08)',
+      shadowColor: '#000',
+      shadowOffset: { width: 0, height: 2 },
+      shadowOpacity: 0.08,
+      shadowRadius: 6,
+      elevation: 2,
     },
     outfitTitle: {
-      fontSize: 16,
-      fontWeight: 'bold',
+      fontSize: 12,
+      fontWeight: '600',
+      letterSpacing: 0.3,
       color: theme.text.primary,
       marginBottom: 4,
+      textTransform: 'uppercase',
     },
     outfitDescription: {
-      fontSize: 14,
+      fontSize: 12,
       color: theme.text.secondary,
       marginBottom: 8,
+      lineHeight: 17,
     },
     matchScoreText: {
       fontSize: 12,
       fontWeight: '600',
+      letterSpacing: 0.3,
       color: theme.deepTeal,
+      textTransform: 'uppercase',
     },
     emptyListText: {
-      fontSize: 16,
+      fontSize: 12,
+      fontWeight: '600',
+      letterSpacing: 0.3,
       textAlign: 'center',
       color: theme.text.secondary,
       marginBottom: 16,
+      textTransform: 'uppercase',
     },
     emptyListButton: {
       backgroundColor: theme.primary,
@@ -1169,15 +1290,20 @@ const HomeScreen = ({ navigation }) => {
       borderRadius: 8,
     },
     emptyListButtonText: {
-      fontSize: 14,
+      fontSize: 12,
       fontWeight: '600',
+      letterSpacing: 0.3,
       color: theme.white,
+      textTransform: 'uppercase',
     },
     endOfListText: {
       textAlign: 'center',
       color: theme.text.secondary,
       marginVertical: 16,
-      fontSize: 14,
+      fontSize: 12,
+      fontWeight: '600',
+      letterSpacing: 0.3,
+      textTransform: 'uppercase',
     },
   });
 
@@ -1190,9 +1316,10 @@ const HomeScreen = ({ navigation }) => {
     );
   }
 
-  const firstName = profile?.name?.split(' ')[0] || 'You';
+  const firstName = profile?.name || 'You';
   const isPremium = !!profile?.is_premium;
-  const todayStr = new Date().toLocaleDateString(i18n.language, { weekday: 'long', month: 'long', day: 'numeric' });
+  const isNewUser = (profile?.total_analyses_count ?? 0) === 0 && savedOutfits.length === 0;
+  const todayStr = formatRelativeDay(new Date(), i18n.language);
 
   return (
     <SafeAreaView style={dynamicStyles.container} edges={['bottom', 'left', 'right']}>
@@ -1220,7 +1347,7 @@ const HomeScreen = ({ navigation }) => {
         <View style={[styles.header, { paddingHorizontal: responsiveDims.horizontalPadding, paddingTop: insets.top + 16 }]}>
           <View style={{ flex: 1 }}>
             <Text style={styles.headerEyebrow}>{getGreetingLabel()}</Text>
-            <Text style={styles.headerName}>{firstName} <Text style={styles.headerStar}>✦</Text></Text>
+            <Text style={styles.headerName}>{firstName} </Text>
             <Text style={styles.headerDate}>{todayStr}</Text>
           </View>
           <TouchableOpacity
@@ -1232,136 +1359,76 @@ const HomeScreen = ({ navigation }) => {
           </TouchableOpacity>
         </View>
 
-        {/* Streak */}
-          <StreakBadge />
-          <MilestoneCelebration />
-          <WardrobeMissionCard onNavigateToWardrobe={() => navigation.navigate(SCREENS.WARDROBE)} />
-
-        {/* ── Style DNA Hero Card ── */}
-        <View style={[styles.scoreSection, { paddingHorizontal: responsiveDims.horizontalPadding }]}>
-          {styleDNA ? (
-            // Full DNA profile — dark hero card with score badge
-            <View style={styles.dnaHeroCard}>
-              <View style={styles.dnaHeroTop}>
-                <View style={styles.dnaHeroIconWrap}>
-                  <MaterialCommunityIcons name="dna" size={18} color={COLORS.gold} />
-                </View>
-                <View style={{ flex: 1 }}>
-                  <Text style={styles.dnaHeroEyebrow}>YOUR STYLE DNA</Text>
-                  <Text style={styles.dnaHeroArchetype} numberOfLines={1}>{styleDNA.style_archetype}</Text>
-                </View>
-                {styleScore?.score != null && (
-                  <View style={styles.dnaHeroScoreBadge}>
-                    <Text style={styles.dnaHeroScoreNum}>{styleScore.score}</Text>
-                    <Text style={styles.dnaHeroScoreLabel}>score</Text>
+        {/* ── New User Banner OR Streak/Mission/DNA ── */}
+        {isNewUser ? (
+          <GetStartedBanner
+            onPress={() => navigation.navigate(SCREENS.CAMERA)}
+            horizontalPadding={responsiveDims.horizontalPadding}
+          />
+        ) : (
+          <>
+            <StreakBadge />
+            <MilestoneCelebration />
+            {/* ── Mission (60%) + Score Ring (40%) row ── */}
+            <View style={[styles.insightRow, { marginHorizontal: responsiveDims.horizontalPadding }]}>
+              <View style={{ flex: 6 }}>
+                <WardrobeMissionCard
+                  onNavigateToWardrobe={() => navigation.navigate(SCREENS.WARDROBE)}
+                  onNavigateToCamera={() => navigation.navigate(SCREENS.CAMERA)}
+                  horizontalPadding={0}
+                />
+              </View>
+              <View style={styles.insightScoreCard}>
+                <Text style={styles.insightScoreEyebrow}>YOUR Score </Text>
+                <ScoreRing score={styleScore?.score ?? 0} size={86} />
+                {/* <Text style={styles.insightScoreLabel}>
+                  {styleDNA
+                    ? 'STYLE DNA'
+                    : styleScore?.score != null
+                      ? 'SCORE'
+                      : `0/5 LOOKS`}
+                </Text> */}
+                <Text style={styles.insightScoreSentence}>
+                  {getScoreTagline(styleScore?.score ?? null, styleScore?.trend_direction)}
+                </Text>
+                {styleScore?.trend_direction && styleScore.trend_direction !== 'stable' && (
+                  <View style={[styles.insightTrendPill, {
+                    backgroundColor: styleScore.trend_direction === 'up'
+                      ? 'rgba(90,158,122,0.15)'
+                      : 'rgba(192,57,43,0.12)',
+                  }]}>
+                    <MaterialCommunityIcons
+                      name={getTrendIcon(styleScore.trend_direction)}
+                      size={12}
+                      color={getTrendColor(styleScore.trend_direction, COLORS)}
+                    />
                   </View>
                 )}
               </View>
-              <Text style={styles.dnaHeroSense}>{styleDNA.fashion_sense}</Text>
-             
             </View>
-          ) : styleScore?.score != null ? (
-            // Score exists, DNA not yet generated — show score card
-            <View style={styles.scoreCard}>
-              <View style={styles.scoreLeft}>
-                <Text style={styles.scoreEyebrow}>YOUR STYLE SCORE</Text>
-                <Text style={styles.scoreNumber}>{styleScore.score}</Text>
-                <View style={styles.scoreMetaRow}>
-                  {styleScore.trend_direction !== 'stable' && (
-                    <MaterialCommunityIcons
-                      name={styleScore.trend_direction === 'up' ? 'trending-up' : 'trending-down'}
-                      size={16}
-                      color={styleScore.trend_direction === 'up' ? COLORS.success : COLORS.error}
-                    />
-                  )}
-                  <Text style={styles.scoreConfidence}>{styleScore.confidence} confidence</Text>
-                </View>
-              </View>
-              <View style={styles.scoreRight}>
-                <Text style={styles.scoreSamples}>{styleScore.sample_size}</Text>
-                <Text style={styles.scoreSamplesLabel}>looks analysed</Text>
-              </View>
-            </View>
-          ) : (
-            // Nothing yet — teaser
-            <View style={styles.scoreEmptyCard}>
-              <MaterialCommunityIcons name="dna" size={24} color={COLORS.muted} style={{ marginBottom: 8 }} />
-              <Text style={styles.scoreEmptyTitle}>Your Style DNA</Text>
-              <Text style={styles.scoreEmptyBody}>Analyse 5 looks to unlock your personal style profile</Text>
-              <View style={styles.scoreDotsRow}>
-                {[0,1,2,3,4].map(i => (
-                  <View key={i} style={[styles.scoreDot, { backgroundColor: i < (styleScore?.sample_size || 0) ? COLORS.primary : COLORS.border }]} />
-                ))}
-              </View>
-            </View>
-          )}
-        </View>
+          </>
+        )}
 
-        {/* ── Analyse CTA ── */}
-        <TouchableOpacity
-          style={[styles.analyzeCtaCard, { marginHorizontal: responsiveDims.horizontalPadding }]}
-          onPress={() => navigation.navigate(SCREENS.CAMERA)}
-          activeOpacity={0.88}
-        >
-          <View style={styles.analyzeCtaIcon}>
-            <MaterialCommunityIcons name="camera-plus-outline" size={24} color={COLORS.white} />
-          </View>
-          <View style={styles.analyzeCtaBody}>
-            <Text style={styles.analyzeCtaTitle}>{t('home.analyzeOutfit')}</Text>
-            <Text style={styles.analyzeCtaSub}>Get instant feedback on your look</Text>
-          </View>
-          <MaterialCommunityIcons name="chevron-right" size={22} color="rgba(255,255,255,0.7)" />
-        </TouchableOpacity>
-
-          {/* Your Outfits Section */}
-        {/* <View style={styles.section}>
-          <View style={styles.sectionHeader}>
-            <Text style={styles.sectionTitle}>Your Recent Outfits</Text>
-            <TouchableOpacity 
-              style={styles.seeAllButton}
-              onPress={() => navigation.navigate(SCREENS.LOOKBOOK)}
-            >
-              <Text style={dynamicStyles.seeAllText}>See All</Text>
-              <ArrowRightIcon size={16} color={COLORS.primary} />
-            </TouchableOpacity>
-          </View>
-          
-          {loadingOutfits ? (
-            // Show skeleton/shimmer loading state for outfits
-            <View style={styles.loadingOutfitsContainer}>
-              {[1, 2, 3].map((item) => (
-                <View key={`skeleton-recent-${item}`} style={styles.skeletonOutfitCard}>
-                  <View style={styles.skeletonImage} />
-                  <View style={styles.skeletonDetails}>
-                    <View style={styles.skeletonTitle} />
-                    <View style={styles.skeletonDescription} />
-                    <View style={styles.skeletonScore} />
-                  </View>
-                </View>
-              ))}
+        {/* ── Analyse CTA — hidden for new users (GetStartedBanner has the CTA) ── */}
+        {!isNewUser && (
+          <TouchableOpacity
+            style={[styles.analyzeCtaCard, { marginHorizontal: responsiveDims.horizontalPadding }]}
+            onPress={() => navigation.navigate(SCREENS.CAMERA)}
+            activeOpacity={0.88}
+          >
+            <View style={styles.analyzeCtaIcon}>
+              <MaterialCommunityIcons name="camera-plus-outline" size={24} color={COLORS.white} />
             </View>
-          ) : (
-            <FlatList
-              data={featuredOutfits}
-              keyExtractor={(item) => item.id}
-              renderItem={renderOutfitCard}
-              horizontal
-              showsHorizontalScrollIndicator={false}
-              contentContainerStyle={styles.outfitList}
-              ListEmptyComponent={
-                <View style={styles.emptyListContainer}>
-                  <Text style={styles.emptyListText}>No outfits yet. Add your first one!</Text>
-                  <TouchableOpacity 
-                    style={styles.emptyListButton}
-                    onPress={() => navigation.navigate(SCREENS.CAMERA)}
-                  >
-                    <Text style={styles.emptyListButtonText}>Add Outfit</Text>
-                  </TouchableOpacity>
-                </View>
-              }
-            />
-          )}
-        </View> */}
+            <View style={styles.analyzeCtaBody}>
+              <Text style={styles.analyzeCtaTitle}>{t('home.analyzeOutfit')}</Text>
+              <Text style={styles.analyzeCtaSub}>Get instant feedback on your look</Text>
+            </View>
+            <MaterialCommunityIcons name="chevron-right" size={22} color="rgba(255,255,255,0.7)" />
+          </TouchableOpacity>
+        )}
+
+       
+        
         
         {/* ── Recent Looks ── */}
         <View style={[styles.section, { marginBottom: 20 }]}>
@@ -1381,8 +1448,8 @@ const HomeScreen = ({ navigation }) => {
                 <View key={`sk-${i}`} style={[thumbStyles.card, { marginLeft: i === 1 ? responsiveDims.horizontalPadding : 0 }]}>
                   <View style={[thumbStyles.visual, { backgroundColor: COLORS.lightGray }]} />
                   <View style={{ padding: 10 }}>
-                    <View style={{ height: 12, backgroundColor: COLORS.lightGray, borderRadius: 6, marginBottom: 6 }} />
-                    <View style={{ height: 10, backgroundColor: COLORS.primaryPale, borderRadius: 6, width: '60%' }} />
+                    <View style={{ height: 12, backgroundColor: COLORS.lightGray, borderRadius: 4, marginBottom: 6 }} />
+                    <View style={{ height: 10, backgroundColor: COLORS.primaryPale, borderRadius: 4, width: '60%' }} />
                   </View>
                 </View>
               ))}
@@ -1402,7 +1469,7 @@ const HomeScreen = ({ navigation }) => {
               contentContainerStyle={{ paddingHorizontal: responsiveDims.horizontalPadding, paddingVertical: 4 }}
               ListEmptyComponent={
                 <TouchableOpacity
-                  style={[styles.recentEmptyCard, { marginLeft: responsiveDims.horizontalPadding }]}
+                  style={[styles.recentEmptyCard, { backgroundColor: theme.surface }]}
                   onPress={() => navigation.navigate(SCREENS.CAMERA)}
                   activeOpacity={0.85}
                 >
@@ -1489,8 +1556,11 @@ const styles = StyleSheet.create({
   },
   loadingText: {
     marginTop: 16,
-    fontSize: 16,
+    fontSize: 12,
+    fontWeight: '600',
+    letterSpacing: 0.3,
     color: LIGHT_THEME.text.secondary,
+    textTransform: 'uppercase',
   },
   // ── v5 Header ──
   header: {
@@ -1499,18 +1569,18 @@ const styles = StyleSheet.create({
     paddingBottom: 20,
   },
   headerEyebrow: {
-    fontSize: 10,
+    fontSize: 12,
     fontWeight: '600',
-    letterSpacing: 1.2,
+    letterSpacing: 0.3,
     color: COLORS.muted,
     textTransform: 'uppercase',
     marginBottom: 4,
   },
   headerName: {
-    fontSize: 27,
-    fontWeight: '700',
+    fontSize: 28,
+    fontWeight: '500',
     color: COLORS.deep,
-    letterSpacing: -0.5,
+    letterSpacing: 0.3,
   },
   headerStar: {
     color: COLORS.primary,
@@ -1518,9 +1588,11 @@ const styles = StyleSheet.create({
   },
   headerDate: {
     fontSize: 12,
+    fontWeight: '600',
     color: COLORS.muted,
     marginTop: 4,
-    letterSpacing: 0.1,
+    letterSpacing: 0.3,
+    textTransform: 'uppercase',
   },
   bellBtn: {
     width: 44,
@@ -1528,115 +1600,236 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     alignItems: 'center',
   },
-  // ── Score Card ──
+  // ── Score / DNA Cards ──
   scoreSection: {
     marginBottom: 20,
   },
+  // Score-only card
   scoreCard: {
-    flexDirection: 'row',
-    alignItems: 'center',
     backgroundColor: COLORS.surface,
-    borderRadius: 20,
+    borderRadius: 16,
     padding: 20,
     borderWidth: 1,
-    borderColor: COLORS.border,
-    shadowColor: COLORS.deep,
+    borderColor: 'rgba(0,0,0,0.08)',
+    shadowColor: '#000',
     shadowOffset: { width: 0, height: 2 },
     shadowOpacity: 0.07,
     shadowRadius: 8,
-    elevation: 3,
+    elevation: 2,
   },
-  scoreLeft: {
-    flex: 1,
+  scoreTopRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    marginBottom: 16,
   },
   scoreEyebrow: {
-    fontSize: 10,
+    fontSize: 11,
     fontWeight: '700',
-    letterSpacing: 1,
-    color: COLORS.muted,
+    letterSpacing: 1.2,
+    color: COLORS.gold,
     textTransform: 'uppercase',
-    marginBottom: 4,
   },
-  scoreNumber: {
-    fontSize: 56,
-    fontWeight: '800',
-    color: COLORS.deep,
-    lineHeight: 60,
-    letterSpacing: -2,
-  },
-  scoreMetaRow: {
+  scoreTrendPill: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: 4,
-    marginTop: 4,
+    borderWidth: 1,
+    borderRadius: 20,
+    paddingHorizontal: 10,
+    paddingVertical: 4,
   },
-  scoreConfidence: {
-    fontSize: 12,
-    color: COLORS.muted,
-  },
-  scoreRight: {
-    alignItems: 'center',
-    paddingLeft: 16,
-  },
-  scoreSamples: {
-    fontSize: 32,
+  scoreTrendText: {
+    fontSize: 10,
     fontWeight: '700',
+    letterSpacing: 0.8,
+    textTransform: 'uppercase',
+  },
+  scoreBody: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 20,
+  },
+  scoreMetaRight: {
+    flex: 1,
+  },
+  scoreSamplesNum: {
+    fontSize: 40,
+    fontWeight: '500',
+    color: COLORS.deep,
+    letterSpacing: 0.3,
+    lineHeight: 44,
+  },
+  scoreSamplesLbl: {
+    fontSize: 10,
+    fontWeight: '700',
+    letterSpacing: 1,
+    color: 'rgba(154,138,168,0.8)',
+    textTransform: 'uppercase',
+    marginBottom: 12,
+  },
+  scoreConfBadge: {
+    backgroundColor: COLORS.primaryPale,
+    borderRadius: 20,
+    paddingHorizontal: 10,
+    paddingVertical: 5,
+    alignSelf: 'flex-start',
+  },
+  scoreConfText: {
+    fontSize: 10,
+    fontWeight: '700',
+    letterSpacing: 0.8,
     color: COLORS.primary,
-    letterSpacing: -1,
+    textTransform: 'uppercase',
   },
-  scoreSamplesLabel: {
-    fontSize: 11,
-    color: COLORS.muted,
-    textAlign: 'center',
-    marginTop: 2,
-  },
+  // Empty state card
   scoreEmptyCard: {
     backgroundColor: COLORS.surface,
-    borderRadius: 20,
+    borderRadius: 16,
     padding: 20,
     borderWidth: 1,
-    borderColor: COLORS.border,
-    alignItems: 'flex-start',
+    borderColor: 'rgba(0,0,0,0.08)',
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.07,
+    shadowRadius: 8,
+    elevation: 2,
+  },
+  scoreEmptyTop: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 10,
+    marginBottom: 14,
   },
   scoreEmptyTitle: {
-    fontSize: 16,
+    fontSize: 11,
     fontWeight: '700',
-    color: COLORS.deep,
-    marginBottom: 6,
+    letterSpacing: 1.2,
+    color: COLORS.gold,
+    textTransform: 'uppercase',
   },
   scoreEmptyBody: {
-    fontSize: 13,
-    color: COLORS.muted,
-    lineHeight: 18,
-    marginBottom: 16,
+    fontSize: 20,
+    fontWeight: '500',
+    color: COLORS.deep,
+    lineHeight: 28,
+    marginBottom: 20,
   },
   scoreDotsRow: {
     flexDirection: 'row',
+    alignItems: 'center',
     gap: 8,
   },
   scoreDot: {
-    width: 10,
-    height: 10,
-    borderRadius: 5,
+    width: 12,
+    height: 12,
+    borderRadius: 6,
+    backgroundColor: COLORS.border,
+  },
+  scoreDotFilled: {
+    backgroundColor: COLORS.gold,
+  },
+  scoreDotsCount: {
+    fontSize: 10,
+    fontWeight: '700',
+    letterSpacing: 0.8,
+    color: COLORS.muted,
+    textTransform: 'uppercase',
+    marginLeft: 4,
+  },
+  scoreEmptyCta: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+    backgroundColor: COLORS.accent,
+    borderRadius: 10,
+    paddingVertical: 12,
+    paddingHorizontal: 16,
+    marginTop: 20,
+    alignSelf: 'flex-start',
+  },
+  scoreEmptyCtaText: {
+    fontSize: 11,
+    fontWeight: '700',
+    letterSpacing: 1,
+    color: COLORS.white,
+    textTransform: 'uppercase',
+  },
+  // ── Mission + Score row ──
+  insightRow: {
+    flexDirection: 'row',
+    alignItems: 'stretch',
+    gap: 10,
+    marginBottom: 20,
+  },
+  insightScoreCard: {
+    flex: 4,
+    borderRadius: 14,
+    marginVertical: 6,
+    borderWidth: StyleSheet.hairlineWidth,
+    borderColor: COLORS.border,
+    backgroundColor: COLORS.surface,
+    overflow: 'hidden',
+    shadowColor: '#1C1428',
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.08,
+    shadowRadius: 8,
+    elevation: 3,
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 4,
+    paddingBottom: 14,
+  },
+  insightScoreEyebrow: {
+    fontSize: 8,
+    fontWeight: '800',
+    letterSpacing: 2.5,
+    color: 'rgba(201,168,112,0.75)',
+    textTransform: 'uppercase',
+    marginTop: 14,
+  },
+  insightScoreLabel: {
+    fontSize: 9,
+    fontWeight: '800',
+    letterSpacing: 1.8,
+    color: COLORS.deep,
+    textTransform: 'uppercase',
+    textAlign: 'center',
+    paddingHorizontal: 8,
+    opacity: 0.7,
+  },
+  insightScoreSentence: {
+    fontSize: 9,
+    fontWeight: '500',
+    color: COLORS.muted,
+    textAlign: 'center',
+    paddingHorizontal: 10,
+    lineHeight: 13,
+  },
+  insightTrendPill: {
+    borderRadius: 20,
+    paddingHorizontal: 8,
+    paddingVertical: 4,
+    marginTop: 2,
   },
   // ── Analyze CTA ──
   analyzeCtaCard: {
     flexDirection: 'row',
     alignItems: 'center',
     backgroundColor: COLORS.accent,
-    borderRadius: 18,
+    borderRadius: 12,
     padding: 18,
     marginBottom: 20,
-    shadowColor: COLORS.accent,
-    shadowOffset: { width: 0, height: 6 },
-    shadowOpacity: 0.32,
-    shadowRadius: 12,
-    elevation: 8,
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.08,
+    shadowRadius: 6,
+    elevation: 2,
   },
   analyzeCtaIcon: {
     width: 48,
     height: 48,
-    borderRadius: 14,
+    borderRadius: 8,
     backgroundColor: 'rgba(255,255,255,0.18)',
     justifyContent: 'center',
     alignItems: 'center',
@@ -1646,10 +1839,11 @@ const styles = StyleSheet.create({
     flex: 1,
   },
   analyzeCtaTitle: {
-    fontSize: 17,
-    fontWeight: '700',
+    fontSize: 12,
+    fontWeight: '600',
+    letterSpacing: 0.3,
     color: COLORS.white,
-    letterSpacing: -0.3,
+    textTransform: 'uppercase',
     marginBottom: 3,
   },
   analyzeCtaSub: {
@@ -1660,10 +1854,10 @@ const styles = StyleSheet.create({
   recentEmptyCard: {
     width: 165,
     height: 200,
-    borderRadius: 16,
-    borderWidth: 1.5,
+    borderRadius: 12,
+    borderWidth: 1,
     borderStyle: 'dashed',
-    borderColor: COLORS.lightGray,
+    borderColor: 'rgba(0,0,0,0.15)',
     backgroundColor: COLORS.surface,
     justifyContent: 'center',
     alignItems: 'center',
@@ -1671,19 +1865,26 @@ const styles = StyleSheet.create({
   },
   recentEmptyText: {
     fontSize: 12,
+    fontWeight: '600',
+    letterSpacing: 0.3,
     color: COLORS.muted,
     textAlign: 'center',
     paddingHorizontal: 10,
+    textTransform: 'uppercase',
   },
   greeting: {
     fontSize: 24,
-    fontWeight: 'bold',
+    fontWeight: '500',
     color: LIGHT_THEME.text.primary,
     marginBottom: 4,
+    letterSpacing: 0.3,
   },
   subGreeting: {
-    fontSize: 16,
+    fontSize: 12,
+    fontWeight: '600',
     color: LIGHT_THEME.text.secondary,
+    letterSpacing: 0.3,
+    textTransform: 'uppercase',
   },
   profileButton: {
     height: 44,
@@ -1698,15 +1899,12 @@ const styles = StyleSheet.create({
     backgroundColor: LIGHT_THEME.primary,
     justifyContent: 'center',
     alignItems: 'center',
-    shadowColor: '#000',
-    shadowOffset: { width: 0, height: 4 },
-    shadowOpacity: 0.15,
-    shadowRadius: 8,
-    elevation: 6,
+    borderWidth: 1,
+    borderColor: 'rgba(0,0,0,0.10)',
   },
   avatarText: {
     fontSize: 18,
-    fontWeight: 'bold',
+    fontWeight: '500',
     color: LIGHT_THEME.white,
   },
   avatarEmoji: {
@@ -1721,6 +1919,10 @@ const styles = StyleSheet.create({
     marginVertical: 16,
     borderRadius: 12,
     padding: 16,
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.08,
+    shadowRadius: 6,
     elevation: 2,
   },
   premiumContent: {
@@ -1728,10 +1930,11 @@ const styles = StyleSheet.create({
     marginRight: 16,
   },
   premiumTitle: {
-    fontSize: 18,
-    fontWeight: 'bold',
+    fontSize: 16,
+    fontWeight: '500',
     color: LIGHT_THEME.white,
     marginBottom: 4,
+    letterSpacing: 0.3,
   },
   premiumDescription: {
     fontSize: 14,
@@ -1745,19 +1948,23 @@ const styles = StyleSheet.create({
     borderRadius: 8,
   },
   premiumButtonText: {
-    fontSize: 14,
-    fontWeight: 'bold',
+    fontSize: 12,
+    fontWeight: '600',
+    letterSpacing: 0.3,
     color: LIGHT_THEME.deepTeal,
+    textTransform: 'uppercase',
   },
   quickActionsSection: {
     marginHorizontal: 20,
     marginBottom: 28,
   },
   quickActionsTitle: {
-    fontSize: 20,
-    fontWeight: 'bold',
+    fontSize: 12,
+    fontWeight: '600',
+    letterSpacing: 0.3,
     color: LIGHT_THEME.text.primary,
     marginBottom: 16,
+    textTransform: 'uppercase',
   },
   quickActionsGrid: {
     flexDirection: 'row',
@@ -1766,31 +1973,28 @@ const styles = StyleSheet.create({
   actionCard: {
     width: '32%',
     backgroundColor: LIGHT_THEME.white,
-    borderRadius: 16,
+    borderRadius: 12,
     padding: 16,
     alignItems: 'center',
-    shadowColor: '#000',
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.1,
-    shadowRadius: 8,
-    elevation: 4,
+    borderWidth: 1,
+    borderColor: 'rgba(0,0,0,0.08)',
     height: 140,
     justifyContent: 'center',
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.08,
+    shadowRadius: 6,
+    elevation: 2,
   },
   primaryActionCard: {
     backgroundColor: COLORS.accent,
-    shadowColor: COLORS.accent,
-    shadowOffset: { width: 0, height: 4 },
-    shadowOpacity: 0.3,
-    shadowRadius: 8,
-    elevation: 8,
     position: 'relative',
-    borderRadius: 20,
+    borderRadius: 12,
   },
   actionIconContainer: {
     height: 56,
     width: 56,
-    borderRadius: 28,
+    borderRadius: 12,
     justifyContent: 'center',
     alignItems: 'center',
     marginBottom: 12,
@@ -1811,15 +2015,19 @@ const styles = StyleSheet.create({
     borderWidth: 1,
   },
   actionCardText: {
-    fontSize: 14,
+    fontSize: 12,
     fontWeight: '600',
+    letterSpacing: 0.3,
     color: LIGHT_THEME.text.primary,
     textAlign: 'center',
+    textTransform: 'uppercase',
   },
   primaryActionText: {
     color: LIGHT_THEME.white,
-    fontSize: 16,
-    fontWeight: 'bold',
+    fontSize: 12,
+    fontWeight: '600',
+    letterSpacing: 0.3,
+    textTransform: 'uppercase',
   },
   actionArrow: {
     position: 'absolute',
@@ -1828,7 +2036,7 @@ const styles = StyleSheet.create({
     backgroundColor: 'rgba(255, 255, 255, 0.2)',
     width: 24,
     height: 24,
-    borderRadius: 12,
+    borderRadius: 8,
     justifyContent: 'center',
     alignItems: 'center',
   },
@@ -1846,20 +2054,23 @@ const styles = StyleSheet.create({
     marginBottom: 12,
   },
   sectionTitle: {
-    fontSize: 19,
+    fontSize: 12,
     fontWeight: '600',
+    letterSpacing: 0.3,
     color: COLORS.deep,
-    letterSpacing: -0.3,
+    textTransform: 'uppercase',
   },
   seeAllButton: {
     flexDirection: 'row',
     alignItems: 'center',
   },
   seeAllText: {
-    fontSize: 13,
-    fontWeight: '500',
+    fontSize: 12,
+    fontWeight: '600',
+    letterSpacing: 0.3,
     color: COLORS.primary,
     marginRight: 4,
+    textTransform: 'uppercase',
   },
   outfitList: {
     paddingLeft: 20,
@@ -1882,16 +2093,18 @@ const styles = StyleSheet.create({
     backgroundColor: LIGHT_THEME.white,
     marginRight: 16,
     overflow: 'hidden',
-    elevation: 3,
+    borderWidth: 1,
+    borderColor: 'rgba(0,0,0,0.08)',
     shadowColor: '#000',
-    shadowOpacity: 0.1,
-    shadowOffset: { width: 0, height: 1 },
-    shadowRadius: 2,
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.08,
+    shadowRadius: 6,
+    elevation: 2,
   },
   outfitImage: {
     width: '100%',
     height: 180,
-    backgroundColor: LIGHT_THEME.secondary, // Placeholder color
+    backgroundColor: LIGHT_THEME.secondary,
   },
   savedBadge: {
     position: 'absolute',
@@ -1900,43 +2113,45 @@ const styles = StyleSheet.create({
     backgroundColor: COLORS.primary,
     paddingHorizontal: 10,
     paddingVertical: 5,
-    borderRadius: 12,
-    elevation: 3,
-    shadowColor: COLORS.deep,
-    shadowOpacity: 0.15,
-    shadowOffset: { width: 0, height: 2 },
-    shadowRadius: 4,
+    borderRadius: 20,
   },
   savedBadgeText: {
     color: LIGHT_THEME.white,
     fontSize: 12,
-    fontWeight: 'bold',
+    fontWeight: '600',
+    letterSpacing: 0.3,
+    textTransform: 'uppercase',
   },
   outfitDetails: {
     padding: 12,
   },
   outfitTitle: {
-    fontSize: 16,
-    fontWeight: 'bold',
+    fontSize: 12,
+    fontWeight: '600',
+    letterSpacing: 0.3,
     color: LIGHT_THEME.text.primary,
     marginBottom: 4,
+    textTransform: 'uppercase',
   },
   outfitDescription: {
-    fontSize: 14,
+    fontSize: 12,
     color: LIGHT_THEME.text.secondary,
     marginBottom: 8,
+    lineHeight: 17,
   },
   matchScoreContainer: {
     backgroundColor: COLORS.goldPale,
     alignSelf: 'flex-start',
     paddingHorizontal: 8,
     paddingVertical: 4,
-    borderRadius: 12,
+    borderRadius: 20,
   },
   matchScoreText: {
     fontSize: 12,
     fontWeight: '600',
+    letterSpacing: 0.3,
     color: COLORS.deep,
+    textTransform: 'uppercase',
   },
   styleCard: {
     width: 160,
@@ -1958,12 +2173,12 @@ const styles = StyleSheet.create({
   styleImage: {
     width: '100%',
     height: '100%',
-    backgroundColor: LIGHT_THEME.secondary, // Placeholder color
+    backgroundColor: LIGHT_THEME.secondary,
   },
   styleImageVertical: {
     width: '100%',
     height: '100%',
-    backgroundColor: LIGHT_THEME.secondary, // Placeholder color
+    backgroundColor: LIGHT_THEME.secondary,
   },
   styleGradient: {
     position: 'absolute',
@@ -1982,19 +2197,24 @@ const styles = StyleSheet.create({
     backgroundColor: 'rgba(0,0,0,0.4)',
   },
   styleTitle: {
-    fontSize: 16,
-    fontWeight: 'bold',
+    fontSize: 12,
+    fontWeight: '600',
+    letterSpacing: 0.3,
     color: LIGHT_THEME.white,
+    textTransform: 'uppercase',
   },
   styleTitleVertical: {
-    fontSize: 16,
-    fontWeight: 'bold',
+    fontSize: 12,
+    fontWeight: '600',
+    letterSpacing: 0.3,
     color: LIGHT_THEME.white,
+    textTransform: 'uppercase',
   },
   styleUserText: {
     fontSize: 12,
-    color: 'rgba(255, 255, 255, 0.8)',
-    marginTop: 4,
+    color: 'rgba(255, 255, 255, 0.75)',
+    marginTop: 3,
+    letterSpacing: 0.3,
   },
   colorTrendPill: {
     height: 40,
@@ -2005,12 +2225,11 @@ const styles = StyleSheet.create({
     marginRight: 12,
   },
   colorTrendText: {
-    fontSize: 14,
+    fontSize: 12,
     fontWeight: '600',
+    letterSpacing: 0.3,
     color: LIGHT_THEME.white,
-    textShadowColor: 'rgba(0,0,0,0.25)',
-    textShadowOffset: { width: 0, height: 1 },
-    textShadowRadius: 2,
+    textTransform: 'uppercase',
   },
   emptyListContainer: {
     width: 280,
@@ -2022,10 +2241,13 @@ const styles = StyleSheet.create({
     paddingHorizontal: 20,
   },
   emptyListText: {
-    fontSize: 16,
+    fontSize: 12,
+    fontWeight: '600',
+    letterSpacing: 0.3,
     textAlign: 'center',
     color: LIGHT_THEME.text.secondary,
     marginBottom: 16,
+    textTransform: 'uppercase',
   },
   emptyListButton: {
     backgroundColor: LIGHT_THEME.primary,
@@ -2034,9 +2256,11 @@ const styles = StyleSheet.create({
     borderRadius: 8,
   },
   emptyListButtonText: {
-    fontSize: 14,
+    fontSize: 12,
     fontWeight: '600',
+    letterSpacing: 0.3,
     color: LIGHT_THEME.white,
+    textTransform: 'uppercase',
   },
   styleLoadingFooter: {
     flexDirection: 'row',
@@ -2056,11 +2280,8 @@ const styles = StyleSheet.create({
     backgroundColor: LIGHT_THEME.white,
     marginRight: 16,
     overflow: 'hidden',
-    elevation: 2,
-    shadowColor: '#000',
-    shadowOpacity: 0.1,
-    shadowOffset: { width: 0, height: 1 },
-    shadowRadius: 2,
+    borderWidth: 1,
+    borderColor: 'rgba(0,0,0,0.08)',
   },
   skeletonImage: {
     width: '100%',
@@ -2088,7 +2309,7 @@ const styles = StyleSheet.create({
     width: '40%',
     height: 24,
     backgroundColor: '#EBEBEB',
-    borderRadius: 12,
+    borderRadius: 4,
   },
   styleGridContainer: {
     paddingHorizontal: 12,
@@ -2098,89 +2319,85 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     justifyContent: 'space-between',
   },
-  styleCardVertical: {
-    width: '48%', // Almost half width with a small gap
-    height: 200,
-    borderRadius: 12,
-    overflow: 'hidden',
-    marginBottom: 16,
-    position: 'relative',
-  },
   endOfListText: {
     textAlign: 'center',
     color: LIGHT_THEME.text.secondary,
     marginVertical: 16,
-    fontSize: 14,
+    fontSize: 12,
+    fontWeight: '600',
+    letterSpacing: 0.3,
+    textTransform: 'uppercase',
   },
   // ── Style DNA hero card ──
   dnaHeroCard: {
     backgroundColor: COLORS.surface,
-    borderRadius: 20,
+    borderRadius: 16,
     padding: 20,
     borderWidth: 1,
-    borderColor: COLORS.border,
-    shadowColor: COLORS.deep,
+    borderColor: 'rgba(0,0,0,0.08)',
+    shadowColor: '#000',
     shadowOffset: { width: 0, height: 2 },
     shadowOpacity: 0.07,
     shadowRadius: 8,
-    elevation: 3,
+    elevation: 2,
   },
   dnaHeroTop: {
     flexDirection: 'row',
     alignItems: 'center',
-    marginBottom: 12,
+    gap: 10,
+    marginBottom: 14,
   },
   dnaHeroIconWrap: {
-    width: 34,
-    height: 34,
-    borderRadius: 10,
+    width: 30,
+    height: 30,
+    borderRadius: 8,
     backgroundColor: COLORS.goldPale,
     justifyContent: 'center',
     alignItems: 'center',
-    marginRight: 10,
   },
   dnaHeroEyebrow: {
-    fontSize: 9,
+    flex: 1,
+    fontSize: 11,
     fontWeight: '700',
     letterSpacing: 1.2,
-    color: COLORS.muted,
+    color: COLORS.gold,
     textTransform: 'uppercase',
-    marginBottom: 2,
   },
   dnaHeroArchetype: {
-    fontSize: 18,
-    fontWeight: '700',
+    fontSize: 24,
+    fontWeight: '500',
     color: COLORS.deep,
-    letterSpacing: -0.4,
+    letterSpacing: 0.3,
+    lineHeight: 30,
+    marginBottom: 10,
   },
   dnaHeroScoreBadge: {
     alignItems: 'center',
-    backgroundColor: COLORS.primaryPale,
-    borderRadius: 12,
-    paddingHorizontal: 12,
-    paddingVertical: 6,
+    backgroundColor: COLORS.goldPale,
+    borderRadius: 10,
+    paddingHorizontal: 10,
+    paddingVertical: 5,
     borderWidth: 1,
-    borderColor: COLORS.border,
-    marginLeft: 10,
+    borderColor: 'rgba(201,168,112,0.35)',
   },
   dnaHeroScoreNum: {
-    fontSize: 22,
-    fontWeight: '700',
+    fontSize: 20,
+    fontWeight: '600',
     color: COLORS.deep,
-    letterSpacing: -0.5,
+    letterSpacing: 0.3,
   },
   dnaHeroScoreLabel: {
-    fontSize: 9,
+    fontSize: 10,
+    fontWeight: '700',
     color: COLORS.muted,
     textTransform: 'uppercase',
-    letterSpacing: 0.5,
+    letterSpacing: 0.8,
     marginTop: 1,
   },
   dnaHeroSense: {
-    fontSize: 13,
+    fontSize: 14,
     color: COLORS.muted,
-    lineHeight: 19,
-    marginBottom: 14,
+    lineHeight: 22,
   },
   dnaHeroChips: {
     flexDirection: 'row',
@@ -2188,17 +2405,17 @@ const styles = StyleSheet.create({
     gap: 8,
   },
   dnaHeroChip: {
-    backgroundColor: COLORS.primaryPale,
+    backgroundColor: 'rgba(184,126,168,0.15)',
     borderRadius: 20,
     paddingHorizontal: 12,
     paddingVertical: 5,
-    borderWidth: 1,
-    borderColor: COLORS.border,
   },
   dnaHeroChipText: {
-    fontSize: 12,
-    color: COLORS.deep,
-    fontWeight: '500',
+    fontSize: 11,
+    fontWeight: '700',
+    letterSpacing: 0.8,
+    color: COLORS.primary,
+    textTransform: 'uppercase',
   },
 });
 

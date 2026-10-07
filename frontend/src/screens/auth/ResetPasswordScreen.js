@@ -13,14 +13,18 @@ import {
   SafeAreaView,
 } from 'react-native';
 import { useTranslation } from 'react-i18next';
-import { COLORS } from '../../constants/colors';
 import { SCREENS } from '../../constants/routes';
 import { authApi } from '../../api';
 import { EyeIcon, EyeSlashIcon } from '../../utils/MaterialIcons';
 import { BackIcon } from '../../utils/MaterialIcons';
+import { useTheme } from '../../utils/ThemeContext';
+import { makeEditorialStyles } from '../../design-system/editorial';
 
 const ResetPasswordScreen = ({ navigation, route }) => {
   const { t } = useTranslation();
+  const { theme, isDarkMode } = useTheme();
+  const E = makeEditorialStyles(theme, isDarkMode);
+
   const { token } = route.params || {};
 
   const [password, setPassword] = useState('');
@@ -69,34 +73,59 @@ const ResetPasswordScreen = ({ navigation, route }) => {
     }
   };
 
+  const hairlineColor = isDarkMode ? 'rgba(255,255,255,0.20)' : 'rgba(0,0,0,0.15)';
+  const errorColor = '#FF3B30';
+
   return (
-    <SafeAreaView style={styles.safeArea}>
+    <SafeAreaView style={[{ flex: 1, backgroundColor: theme.background }]}>
       <KeyboardAvoidingView
-        style={styles.container}
+        style={{ flex: 1 }}
         behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
         keyboardVerticalOffset={10}
       >
-        <ScrollView contentContainerStyle={styles.scrollContent} keyboardShouldPersistTaps="handled">
-          <View style={styles.header}>
-            <TouchableOpacity style={styles.backButton} onPress={() => navigation.navigate(SCREENS.LOGIN)}>
-              <BackIcon size={24} color={COLORS.white} />
+        <ScrollView
+          contentContainerStyle={styles.scrollContent}
+          keyboardShouldPersistTaps="handled"
+        >
+          {/* Square header — no radius, no elevation */}
+          <View style={[styles.header, { backgroundColor: theme.primary }]}>
+            <TouchableOpacity
+              style={styles.backButton}
+              onPress={() => navigation.navigate(SCREENS.LOGIN)}
+            >
+              <BackIcon size={24} color={theme.white} />
             </TouchableOpacity>
-            <Text style={styles.headerTitle}>{t('auth.resetPassword.title')}</Text>
+            <Text style={[E.headerTitle, { color: theme.white }]}>
+              {t('auth.resetPassword.title').toUpperCase()}
+            </Text>
             <View style={styles.backButtonPlaceholder} />
           </View>
 
           <View style={styles.formContainer}>
             <View style={styles.titleContainer}>
-              <Text style={styles.title}>{t('auth.resetPassword.title')}</Text>
-              <Text style={styles.subtitle}>{t('auth.resetPassword.subtitle')}</Text>
+              <Text style={[E.authTitle, { textAlign: 'center', marginBottom: 10 }]}>
+                {t('auth.resetPassword.title')}
+              </Text>
+              <Text style={[E.bodySmall, { textAlign: 'center', lineHeight: 22 }]}>
+                {t('auth.resetPassword.subtitle')}
+              </Text>
             </View>
 
-            <View style={styles.inputContainer}>
-              <Text style={styles.inputLabel}>{t('auth.resetPassword.newPasswordLabel')}</Text>
-              <View style={styles.passwordContainer}>
+            {/* New Password */}
+            <View style={E.inputWrap}>
+              <Text style={E.inputLabel}>
+                {t('auth.resetPassword.newPasswordLabel').toUpperCase()}
+              </Text>
+              <View style={[
+                E.input,
+                styles.passwordRow,
+                { paddingVertical: 0, paddingHorizontal: 0 },
+                errors.password && { borderColor: errorColor }
+              ]}>
                 <TextInput
-                  style={styles.passwordInput}
+                  style={[styles.passwordInput, { color: theme.text.primary }]}
                   placeholder={t('auth.passwordPlaceholder')}
+                  placeholderTextColor={theme.text.secondary}
                   secureTextEntry={!showPassword}
                   value={password}
                   onChangeText={setPassword}
@@ -104,19 +133,33 @@ const ResetPasswordScreen = ({ navigation, route }) => {
                   autoCorrect={false}
                   autoComplete="new-password"
                 />
-                <TouchableOpacity style={styles.eyeButton} onPress={() => setShowPassword(!showPassword)}>
+                <TouchableOpacity
+                  style={styles.eyeButton}
+                  onPress={() => setShowPassword(!showPassword)}
+                >
                   {showPassword ? <EyeIcon /> : <EyeSlashIcon />}
                 </TouchableOpacity>
               </View>
-              {errors.password && <Text style={styles.fieldError}>{errors.password}</Text>}
+              {errors.password && (
+                <Text style={E.inputErrorText}>{errors.password}</Text>
+              )}
             </View>
 
-            <View style={styles.inputContainer}>
-              <Text style={styles.inputLabel}>{t('auth.resetPassword.confirmPasswordLabel')}</Text>
-              <View style={styles.passwordContainer}>
+            {/* Confirm Password */}
+            <View style={E.inputWrap}>
+              <Text style={E.inputLabel}>
+                {t('auth.resetPassword.confirmPasswordLabel').toUpperCase()}
+              </Text>
+              <View style={[
+                E.input,
+                styles.passwordRow,
+                { paddingVertical: 0, paddingHorizontal: 0 },
+                errors.confirmPassword && { borderColor: errorColor }
+              ]}>
                 <TextInput
-                  style={styles.passwordInput}
+                  style={[styles.passwordInput, { color: theme.text.primary }]}
                   placeholder={t('auth.register.confirmPasswordPlaceholder')}
+                  placeholderTextColor={theme.text.secondary}
                   secureTextEntry={!showConfirmPassword}
                   value={confirmPassword}
                   onChangeText={setConfirmPassword}
@@ -125,27 +168,45 @@ const ResetPasswordScreen = ({ navigation, route }) => {
                   autoComplete="new-password"
                   onSubmitEditing={handleReset}
                 />
-                <TouchableOpacity style={styles.eyeButton} onPress={() => setShowConfirmPassword(!showConfirmPassword)}>
+                <TouchableOpacity
+                  style={styles.eyeButton}
+                  onPress={() => setShowConfirmPassword(!showConfirmPassword)}
+                >
                   {showConfirmPassword ? <EyeIcon /> : <EyeSlashIcon />}
                 </TouchableOpacity>
               </View>
-              {errors.confirmPassword && <Text style={styles.fieldError}>{errors.confirmPassword}</Text>}
+              {errors.confirmPassword && (
+                <Text style={E.inputErrorText}>{errors.confirmPassword}</Text>
+              )}
             </View>
 
+            {/* Reset button */}
             <TouchableOpacity
-              style={[styles.resetButton, (isLoading || !password || !confirmPassword) && styles.disabledButton]}
+              style={[
+                E.btnFilled,
+                E.btnFullWidth,
+                styles.actionButton,
+                (isLoading || !password || !confirmPassword) && {
+                  backgroundColor: isDarkMode ? 'rgba(255,255,255,0.12)' : 'rgba(0,0,0,0.12)'
+                }
+              ]}
               onPress={handleReset}
               disabled={isLoading || !password || !confirmPassword}
             >
               {isLoading ? (
-                <ActivityIndicator color={COLORS.white} size="small" />
+                <ActivityIndicator color={theme.white} size="small" />
               ) : (
-                <Text style={styles.resetButtonText}>{t('auth.resetPassword.resetButton')}</Text>
+                <Text style={E.btnText}>{t('auth.resetPassword.resetButton').toUpperCase()}</Text>
               )}
             </TouchableOpacity>
 
-            <TouchableOpacity style={styles.backToLogin} onPress={() => navigation.navigate(SCREENS.LOGIN)}>
-              <Text style={styles.backToLoginText}>{t('auth.forgotPassword.backToLogin')}</Text>
+            <TouchableOpacity
+              style={styles.backToLogin}
+              onPress={() => navigation.navigate(SCREENS.LOGIN)}
+            >
+              <Text style={[E.label, { color: theme.primary, letterSpacing: 1.5 }]}>
+                {t('auth.forgotPassword.backToLogin').toUpperCase()}
+              </Text>
             </TouchableOpacity>
           </View>
         </ScrollView>
@@ -155,40 +216,24 @@ const ResetPasswordScreen = ({ navigation, route }) => {
 };
 
 const styles = StyleSheet.create({
-  safeArea: {
-    flex: 1,
-    backgroundColor: COLORS.background,
-  },
-  container: {
-    flex: 1,
-  },
   scrollContent: {
     flexGrow: 1,
   },
   header: {
-    backgroundColor: COLORS.primary,
     paddingTop: 60,
     paddingBottom: 30,
     paddingHorizontal: 20,
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    borderBottomLeftRadius: 30,
-    borderBottomRightRadius: 30,
-    elevation: 3,
+    // No borderRadius — square editorial header
   },
   backButton: {
     padding: 8,
-    borderRadius: 20,
-    backgroundColor: 'rgba(255, 255, 255, 0.1)',
+    // No borderRadius
   },
   backButtonPlaceholder: {
     width: 40,
-  },
-  headerTitle: {
-    fontSize: 20,
-    fontWeight: 'bold',
-    color: COLORS.white,
   },
   formContainer: {
     flex: 1,
@@ -199,43 +244,15 @@ const styles = StyleSheet.create({
     marginBottom: 32,
     alignItems: 'center',
   },
-  title: {
-    fontSize: 26,
-    fontWeight: 'bold',
-    color: COLORS.text.primary,
-    marginBottom: 10,
-    textAlign: 'center',
-  },
-  subtitle: {
-    fontSize: 15,
-    color: COLORS.text.secondary,
-    textAlign: 'center',
-    lineHeight: 22,
-  },
-  inputContainer: {
-    marginBottom: 20,
-  },
-  inputLabel: {
-    fontSize: 14,
-    color: COLORS.text.primary,
-    marginBottom: 8,
-    fontWeight: '500',
-  },
-  passwordContainer: {
+  passwordRow: {
     flexDirection: 'row',
     alignItems: 'center',
-    backgroundColor: COLORS.white,
-    borderWidth: 1,
-    borderColor: COLORS.periwinkle,
-    borderRadius: 8,
-    height: 50,
   },
   passwordInput: {
     flex: 1,
     height: 50,
     paddingHorizontal: 16,
-    fontSize: 16,
-    color: COLORS.text.primary,
+    fontSize: 14,
   },
   eyeButton: {
     paddingHorizontal: 16,
@@ -243,39 +260,14 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     alignItems: 'center',
   },
-  fieldError: {
-    color: COLORS.error,
-    fontSize: 12,
-    marginTop: 4,
-    marginLeft: 4,
-  },
-  resetButton: {
-    height: 54,
-    backgroundColor: COLORS.deepTeal,
-    borderRadius: 12,
-    justifyContent: 'center',
-    alignItems: 'center',
-    elevation: 2,
+  actionButton: {
+    height: 50,
     marginTop: 8,
     marginBottom: 20,
-  },
-  disabledButton: {
-    backgroundColor: COLORS.gray,
-    elevation: 0,
-  },
-  resetButtonText: {
-    fontSize: 16,
-    color: COLORS.white,
-    fontWeight: 'bold',
   },
   backToLogin: {
     alignItems: 'center',
     padding: 12,
-  },
-  backToLoginText: {
-    fontSize: 14,
-    color: COLORS.accent,
-    fontWeight: '600',
   },
 });
 

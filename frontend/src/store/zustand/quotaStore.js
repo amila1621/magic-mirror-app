@@ -3,50 +3,8 @@ import { persist } from 'zustand/middleware';
 import secureZustandStorage from '../../utils/secureZustandStorage';
 import Logger from '../../utils/logger';
 import MultiAIAnalysisApi from '../../api/multiAIAnalysisApi';
-
-// Feature types and their properties
-export const FEATURE_TYPES = {
-  QUICK_SCORE: {
-    id: 'quick_score',
-    name: 'Quick Score',
-    icon: '⚡',
-    description: 'Instant outfit rating and basic tips',
-    processingTime: '~1 sec',
-    defaultLimit: 20,
-    period: 'daily',
-    tier: 'free'
-  },
-  DETAILED_ANALYSIS: {
-    id: 'detailed_analysis',
-    name: 'Detailed Analysis',
-    icon: '📝',
-    description: 'AI stylist insights and recommendations',
-    processingTime: '~4 sec',
-    defaultLimit: 10,
-    period: 'monthly',
-    tier: 'free'
-  },
-  STYLE_SEARCH: {
-    id: 'style_search',
-    name: 'Style Search',
-    icon: '🔍',
-    description: 'Find similar outfits and inspiration',
-    processingTime: '~2 sec',
-    defaultLimit: 20,
-    period: 'daily',
-    tier: 'free'
-  },
-  VIRTUAL_TRYON: {
-    id: 'virtual_tryon',
-    name: 'Virtual Try-On',
-    icon: '👗',
-    description: 'See how items look on you',
-    processingTime: '~15 sec',
-    defaultLimit: 0,
-    period: 'monthly',
-    tier: 'premium'
-  }
-};
+import { FEATURE_TYPES } from '../../constants/featureTypes';
+export { FEATURE_TYPES };
 
 // Helper function to get feature type by ID
 export const getFeatureType = (featureId) => {
@@ -95,11 +53,17 @@ const useQuotaStore = create(
               ? new Date(apiData.next_reset).getTime()
               : get().calculateResetTime(featureInfo?.period || 'daily');
 
+            const usedCount = apiData.used_count ?? updatedQuotas[featureId]?.used ?? 0;
+            const quotaLimit = apiData.quota_limit ?? featureInfo?.defaultLimit ?? updatedQuotas[featureId]?.limit ?? 0;
+            const resetPeriod = apiData.reset_period ?? featureInfo?.period ?? 'daily';
             updatedQuotas[featureId] = {
-              used: apiData.used_count ?? updatedQuotas[featureId]?.used ?? 0,
-              limit: apiData.quota_limit ?? featureInfo?.defaultLimit ?? updatedQuotas[featureId]?.limit ?? 0,
-              period: apiData.reset_period ?? featureInfo?.period ?? 'daily',
-              resetAt: nextResetMs
+              used: usedCount,
+              limit: quotaLimit,
+              remaining: apiData.remaining ?? Math.max(0, quotaLimit - usedCount),
+              period: resetPeriod,
+              reset_period: resetPeriod,
+              resetAt: nextResetMs,
+              can_use: apiData.can_use ?? (usedCount < quotaLimit),
             };
           }
 
@@ -276,14 +240,25 @@ const useQuotaStore = create(
         return subscriptionTier === 'premium';
       },
 
-      // Reset all used counts to zero (called on logout)
+      // Reset all used counts to zero and revert to free defaults (called on logout)
       resetUsedCounts: () => {
+        const freeLimits = {
+          quick_score: 20,
+          detailed_analysis: 10,
+          style_search: 20,
+          virtual_tryon: 0,
+        };
         const currentQuotas = get().quotas;
         const updatedQuotas = {};
         for (const [featureId, quota] of Object.entries(currentQuotas)) {
-          updatedQuotas[featureId] = { ...quota, used: 0, resetAt: null };
+          updatedQuotas[featureId] = {
+            ...quota,
+            used: 0,
+            resetAt: null,
+            limit: freeLimits[featureId] ?? quota.limit,
+          };
         }
-        set({ quotas: updatedQuotas });
+        set({ quotas: updatedQuotas, subscriptionTier: 'free' });
       },
 
       // Update subscription tier

@@ -25,7 +25,10 @@ def send_daily_outfit_reminders():
 def send_weekly_style_summary():
     """Scheduled task: runs every Sunday at 9:00 AM UTC"""
     async def _run():
-        from app.services.push_notification_service import send_push_notification
+        from app.services.push_notification_service import (
+            send_push_notifications_batch,
+            verify_push_receipts,
+        )
         from app.core.database import async_session_factory
         from app.models.user import User
         from sqlalchemy import select, and_
@@ -41,21 +44,29 @@ def send_weekly_style_summary():
             )
             users = result.scalars().all()
 
-            sent = 0
-            failed = 0
-            for user in users:
-                success = await send_push_notification(
-                    push_token=user.push_token,
-                    title="Your Weekly Style Report is ready 📊",
-                    body="See your best outfit, score trends, and your tip for next week.",
-                    data={"type": "weekly_report", "screen": "WeeklyReport"}
-                )
-                if success:
-                    sent += 1
-                else:
-                    failed += 1
+            if not users:
+                return {"sent": 0, "failed": 0, "total_eligible": 0}
 
-            logger.info(f"Weekly summaries: {sent} sent, {failed} failed out of {len(users)} users")
-            return {"sent": sent, "failed": failed, "total_eligible": len(users)}
+            push_tokens = [user.push_token for user in users]
+
+            batch_result = await send_push_notifications_batch(
+                push_tokens=push_tokens,
+                title="Your Weekly Style Report is ready 📊",
+                body="See your best outfit, score trends, and your tip for next week.",
+                data={"type": "weekly_report", "screen": "WeeklyReport"}
+            )
+
+            if batch_result["tickets"]:
+                await verify_push_receipts(batch_result["tickets"])
+
+            logger.info(
+                f"Weekly summaries: {batch_result['sent']} sent, "
+                f"{batch_result['failed']} failed out of {len(users)} users"
+            )
+            return {
+                "sent": batch_result["sent"],
+                "failed": batch_result["failed"],
+                "total_eligible": len(users),
+            }
 
     return asyncio.run(_run())

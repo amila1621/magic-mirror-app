@@ -70,6 +70,7 @@ class UserProfile(BaseModel):
     is_verified: bool
     is_premium: bool
     is_active: bool
+    push_notifications_enabled: bool = False
     provider: Optional[str]
     privacy_settings: Optional[Dict[str, Any]]
     subscription_tier: str = "free"
@@ -97,6 +98,7 @@ class UserProfile(BaseModel):
                 "is_verified": True,
                 "is_premium": False,
                 "is_active": True,
+                "push_notifications_enabled": True,
                 "provider": "email",
                 "privacy_settings": {
                     "public_profile": False,

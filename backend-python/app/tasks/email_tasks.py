@@ -77,6 +77,43 @@ def send_premium_upgrade_confirmation(self, user_email: str, plan_name: str):
         raise self.retry(exc=exc, countdown=60)
 
 
+@celery_app.task(name="email_tasks.send_activation_reminders_batch", bind=True, max_retries=2)
+def send_activation_reminders_batch(self):
+    """Daily task: find users registered ~3 days ago with 0 analyses, send re-engagement email."""
+    from datetime import datetime, timezone, timedelta
+    from sqlalchemy import select
+    from app.core.database import AsyncSessionLocal
+    from app.models.user import User
+
+    async def _run():
+        async with AsyncSessionLocal() as db:
+            cutoff_start = datetime.now(timezone.utc) - timedelta(days=3, hours=1)
+            cutoff_end   = datetime.now(timezone.utc) - timedelta(days=2, hours=23)
+            stmt = select(User).where(
+                User.created_at >= cutoff_start,
+                User.created_at <= cutoff_end,
+                User.total_analyses_count == 0,
+                User.is_active == True,
+                User.email_verified_at.isnot(None),
+            )
+            result = await db.execute(stmt)
+            users = result.scalars().all()
+            logger.info("Activation reminder: found %d eligible users", len(users))
+            sent = 0
+            for user in users:
+                ok = await email_service.send_activation_reminder_email(user.email, user.name)
+                if ok:
+                    sent += 1
+            return {"eligible": len(users), "sent": sent}
+
+    try:
+        result = asyncio.run(_run())
+        return result
+    except Exception as exc:
+        logger.error("send_activation_reminders_batch failed: %s", exc)
+        raise self.retry(exc=exc, countdown=300)
+
+
 @celery_app.task(name="email_tasks.send_batch_notifications")
 def send_batch_notifications(notifications: List[Dict[str, Any]]):
     results = []
