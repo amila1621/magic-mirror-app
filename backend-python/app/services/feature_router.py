@@ -568,8 +568,10 @@ class FeatureRouterService:
         
         if usage:
             # Quota is charged when the usage record is created; give it back so
-            # failed attempts (and the fallback retry that follows) cost nothing
-            if usage.status != UsageStatus.FAILED:
+            # failed attempts (and the fallback retry that follows) cost nothing.
+            # Only refund attempts that never completed: routes also call this when
+            # post-processing fails after a successful (already paid) AI call.
+            if usage.status in (UsageStatus.PENDING, UsageStatus.PROCESSING):
                 quota = await db.get(FeatureQuota, usage.quota_id)
                 if quota:
                     quota.refund_usage(usage.cost)
