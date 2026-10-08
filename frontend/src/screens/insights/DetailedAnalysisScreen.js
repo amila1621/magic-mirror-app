@@ -32,42 +32,12 @@ import { AppHeader } from '../../components';
 import ErrorBoundary from '../../components/ErrorBoundary';
 import SuggestionsSection from '../../components/SuggestionsSection';
 import ColorPaletteDisplay from '../../components/ColorPaletteDisplay';
-import OccasionScoreList from '../../components/OccasionScoreList';
 import ScoreProgressBar from '../../components/ScoreProgressBar';
 import QuotaExceededState from '../../components/QuotaExceededState';
 import ShareCard from '../../components/ShareCard';
 import ShareableScoreCard from '../../components/analysis/ShareableScoreCard';
+import AccordionSection from '../../components/analysis/AccordionSection';
 import { AIChatModal } from '../../components/chat';
-import Svg, { Circle, G } from 'react-native-svg';
-
-const RING_SIZE = 58;
-const RING_STROKE = 5;
-const RING_R = (RING_SIZE - RING_STROKE) / 2;
-const RING_C = RING_SIZE / 2;
-const RING_CIRCUMFERENCE = 2 * Math.PI * RING_R;
-
-const VolumeRing = ({ value = 0, color, label }) => {
-  const filled = RING_CIRCUMFERENCE * Math.min(Math.max(value, 0), 1);
-  const gap = RING_CIRCUMFERENCE - filled;
-  return (
-    <View style={{ alignItems: 'center', gap: 5 }}>
-      <Svg width={RING_SIZE} height={RING_SIZE}>
-        <G rotation="-90" origin={`${RING_C},${RING_C}`}>
-          <Circle cx={RING_C} cy={RING_C} r={RING_R} stroke="#EDE8F0" strokeWidth={RING_STROKE} fill="none" />
-          <Circle
-            cx={RING_C} cy={RING_C} r={RING_R}
-            stroke={color}
-            strokeWidth={RING_STROKE}
-            fill="none"
-            strokeDasharray={`${filled} ${gap}`}
-            strokeLinecap="round"
-          />
-        </G>
-      </Svg>
-      <Text style={{ fontSize: 12, fontWeight: '800', letterSpacing: 0.9, color: COLORS.muted }}>{label}</Text>
-    </View>
-  );
-};
 import { getLevelFromScore } from '../../utils/styleLevel';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import PushPermissionModal from '../../components/PushPermissionModal';
@@ -107,7 +77,8 @@ const DetailedAnalysisScreen = ({ navigation, route }) => {
     try {
       const token = await notificationService.registerForPushNotificationsAsync();
       if (token) {
-        await userApi.updatePushToken(token);
+        await userApi.updatePushToken(token); // also turns the preference on server-side
+        useAuthStore.getState().updateUser({ push_notifications_enabled: true });
         notificationService.setupNotificationListeners();
       }
     } catch (_) {}
@@ -312,8 +283,6 @@ const DetailedAnalysisScreen = ({ navigation, route }) => {
   const fitProportion     = analysis.fit_proportion     || {};
   const fitTop            = fitProportion.top_descriptor    || null;
   const fitBottom         = fitProportion.bottom_descriptor || null;
-  const fitTopVol         = fitProportion.top_volume    != null ? Math.min(Math.max(fitProportion.top_volume, 0), 1)    : null;
-  const fitBottomVol      = fitProportion.bottom_volume != null ? Math.min(Math.max(fitProportion.bottom_volume, 0), 1) : null;
   const fitBalance        = fitProportion.balance       || null;
   const fitHighlights     = fitProportion.fit_highlights || [];
   const fitWatch          = fitProportion.fit_watch      || null;
@@ -347,6 +316,14 @@ const DetailedAnalysisScreen = ({ navigation, route }) => {
   };
 
   const hasTrend = trendAlignment.fashion_forward_score != null || trendAlignment.longevity_score != null;
+  // Claude's silhouette is usually a full sentence; the one-word descriptors make a scannable title
+  const fitTitle = fitTop && fitBottom ? `${fitTop} top · ${fitBottom} bottom` : fitProportion.silhouette;
+  const paletteColors = palette.colors || colorAnalysis.colors || [];
+  const paletteTitle = paletteColors
+    .map(c => (typeof c === 'string' ? c : c?.name))
+    .filter(Boolean)
+    .slice(0, 3)
+    .join(' · ');
 
   return (
     <ErrorBoundary>
@@ -404,6 +381,12 @@ const DetailedAnalysisScreen = ({ navigation, route }) => {
             {overallImpression.text ? (
               <Text style={styles.edLedeQuote}>"{overallImpression.text}"</Text>
             ) : null}
+            {psychology.impression ? (
+              <View style={styles.edLedeImpression}>
+                <Text style={styles.edLedeImpressionLabel}>HOW OTHERS SEE IT</Text>
+                <Text style={E.body}>{psychology.impression}</Text>
+              </View>
+            ) : null}
             <View style={styles.edLedeFooter}>
               {result?.model_used && (
                 <View style={styles.modelPill}>
@@ -422,22 +405,24 @@ const DetailedAnalysisScreen = ({ navigation, route }) => {
             </View>
           </View>
 
-
-
-          {/* ── 3. SECTION: THE LOOK ── */}
-          {styleBreakdown.primary_category && (
+          {/* ── 3. STYLE SUGGESTIONS ── */}
+          {suggestions.length > 0 && (
             <View style={styles.sectionHead}>
-              <Text style={styles.sectionHeadLabel}>THE LOOK</Text>
+              <Text style={styles.sectionHeadLabel}>STYLE SUGGESTIONS</Text>
               <View style={styles.sectionHeadRule} />
             </View>
           )}
+          {suggestions.length > 0 && (
+            <SuggestionsSection
+              suggestions={suggestions}
+              collapsedCount={1}
+              style={styles.suggestionsTransparent}
+            />
+          )}
 
-          {/* ── 4. THE LOOK — full-width editorial layout ── */}
+          {/* ── 4. THE LOOK — category title always visible, detail on tap ── */}
           {styleBreakdown.primary_category && (
-            <View style={styles.lookSection}>
-
-              {/* Headline — category name as display type */}
-              <Text style={styles.lookHeadline}>{styleBreakdown.primary_category}</Text>
+            <AccordionSection label="THE LOOK" title={styleBreakdown.primary_category}>
 
               {/* Style elements as flowing prose */}
               {styleBreakdown.style_elements?.length > 0 && (
@@ -497,70 +482,23 @@ const DetailedAnalysisScreen = ({ navigation, route }) => {
                 </View>
               )}
 
-            </View>
+            </AccordionSection>
           )}
 
-          {/* ── 5. COLOR PALETTE ── */}
-          {(palette.colors?.length > 0 || colorAnalysis.colors?.length > 0) && (
-            <View style={styles.sectionHead}>
-              <Text style={styles.sectionHeadLabel}>COLOR STORY</Text>
-              <View style={styles.sectionHeadRule} />
-            </View>
-          )}
-          {(palette.colors?.length > 0 || colorAnalysis.colors?.length > 0) && (
-            <ColorPaletteDisplay
-              colors={palette.colors || colorAnalysis.colors || []}
-              scheme={colorTheory.scheme}
-              explanation={colorTheory.explanation}
-              psychology={psychology}
-            />
-          )}
-
-          {/* ── 7. FIT & PROPORTION — bento grid ── */}
+          {/* ── 5. FIT & FORM — silhouette title always visible, detail on tap ── */}
           {fitProportion.silhouette && (
-            <View style={styles.sectionHead}>
-              <Text style={styles.sectionHeadLabel}>FIT & FORM</Text>
-              <View style={styles.sectionHeadRule} />
-            </View>
-          )}
-          {fitProportion.silhouette && (
-            <View style={styles.fitSection}>
+            <AccordionSection label="FIT & FORM" title={fitTitle}>
 
-              {/* Silhouette — display headline */}
-              <View style={styles.fitHeadBlock}>
-                {/* <Text style={styles.fitMetaLabel}>SILHOUETTE</Text> */}
-                <Text style={styles.fitSilhouetteTitle}>{fitProportion.silhouette}</Text>
-               
-              </View>
-
-              {/* Volume — horizontal rings */}
-              {(fitTop || fitBottom) && (
-                <>
-                  <View style={styles.fitDivider} />
-                  <View style={styles.fitVolBlock}>
-                    <Text style={styles.fitMetaLabel}>VOLUME DISTRIBUTION</Text>
-                    <View style={styles.fitVolRings}>
-                      {fitTop && fitTopVol !== null && (
-                        <View style={styles.fitVolItem}>
-                          <VolumeRing value={fitTopVol} color={COLORS.primary} label="TOP" />
-                          <Text style={styles.fitVolDesc}>{fitTop}</Text>
-                        </View>
-                      )}
-                      {fitBottom && fitBottomVol !== null && (
-                        <View style={styles.fitVolItem}>
-                          <VolumeRing value={fitBottomVol} color={COLORS.accent} label="BTM" />
-                          <Text style={[styles.fitVolDesc, { color: COLORS.accent }]}>{fitBottom}</Text>
-                        </View>
-                      )}
-                    </View>
-                  </View>
-                </>
+              {/* Full silhouette sentence — the title is the short descriptor version */}
+              {fitTitle !== fitProportion.silhouette && (
+                <Text style={[E.body, { marginBottom: 18 }]}>
+                  {fitProportion.silhouette.charAt(0).toUpperCase() + fitProportion.silhouette.slice(1)}
+                </Text>
               )}
 
               {/* Highlights — editorial dash list */}
               {fitHighlights.length > 0 && (
                 <>
-                  <View style={styles.fitDivider} />
                   <View style={styles.fitHighlightsList}>
                     {fitHighlights.map((h, i) => (
                       <View key={i} style={styles.fitHighlightLine}>
@@ -597,32 +535,39 @@ const DetailedAnalysisScreen = ({ navigation, route }) => {
                 </>
               )}
 
-            </View>
+            </AccordionSection>
           )}
 
-          {/* ── 8. OCCASIONS ── */}
-          {occasions.length > 0 && (
-            <View style={styles.sectionHead}>
-              <Text style={styles.sectionHeadLabel}>WHERE TO WEAR</Text>
-              <View style={styles.sectionHeadRule} />
-            </View>
-          )}
-          {occasions.length > 0 && (
-            <OccasionScoreList occasions={occasions} />
+          {/* ── 6. COLOR STORY — swatches always visible, explanation on tap ── */}
+          {paletteColors.length > 0 && (
+            <AccordionSection
+              label="COLOR STORY"
+              title={paletteTitle}
+              preview={
+                <ColorPaletteDisplay colors={paletteColors} style={styles.colorPreview} />
+              }
+            >
+              {colorTheory.explanation ? (
+                <Text style={[E.body, { color: COLORS.text?.secondary || '#9A8AA8' }]}>{colorTheory.explanation}</Text>
+              ) : null}
+              {psychology.mood ? (
+                <View style={styles.fitWatchBlock}>
+                  <Text style={styles.fitMetaLabel}>MOOD</Text>
+                  <Text style={E.body}>{psychology.mood}</Text>
+                </View>
+              ) : null}
+              {/* psychology.impression is shown in the Style Verdict section */}
+              {/* Older results keyed psychology by color name instead of mood/impression */}
+              {!psychology.mood && !psychology.impression && Object.entries(psychology).map(([key, meaning]) => (
+                <View key={key} style={styles.fitWatchBlock}>
+                  <Text style={styles.fitMetaLabel}>{String(key).toUpperCase()}</Text>
+                  <Text style={E.body}>{String(meaning)}</Text>
+                </View>
+              ))}
+            </AccordionSection>
           )}
 
-          {/* ── 9. SUGGESTIONS ── */}
-          {suggestions.length > 0 && (
-            <View style={styles.sectionHead}>
-              <Text style={styles.sectionHeadLabel}>STYLE NOTES</Text>
-              <View style={styles.sectionHeadRule} />
-            </View>
-          )}
-          {suggestions.length > 0 && (
-            <SuggestionsSection suggestions={suggestions} />
-          )}
-
-          {/* ── 10. ASK THE MIRROR — bottom CTA ── */}
+          {/* ── 7. ASK THE MIRROR — bottom CTA ── */}
           <TouchableOpacity style={styles.askMirrorFeatured} onPress={openChat} activeOpacity={0.85}>
             <View style={styles.askMirrorBody}>
               <Text style={[E.body, { color: '#FFFFFF', fontWeight: '700', marginBottom: 4 }]}>Ask the Mirror</Text>
@@ -778,6 +723,8 @@ const styles = StyleSheet.create({
   edLedeQuote:      { fontSize: 18, color: COLORS.text?.primary || '#1C1428', fontStyle: 'italic',
                       lineHeight: 28, marginBottom: 20, letterSpacing: 0.1 },
   edLedeFooter:     { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
+  edLedeImpression:      { marginBottom: 20 },
+  edLedeImpressionLabel: { fontSize: 8, fontWeight: '800', letterSpacing: 1.5, color: COLORS.muted, marginBottom: 6 },
 
   // Share score + model pill — reused in lede footer
   heroShareScoreBtn:  { flexDirection: 'row', alignItems: 'center', gap: 5, backgroundColor: COLORS.gold + '14',
@@ -791,9 +738,12 @@ const styles = StyleSheet.create({
   sectionHeadLabel: { fontSize: 9, fontWeight: '800', letterSpacing: 2, color: COLORS.muted },
   sectionHeadRule:  { flex: 1, height: 1, backgroundColor: COLORS.border || '#F0E8F0' },
 
+  suggestionsTransparent: { backgroundColor: 'transparent' },
+
+  // ── Color story ─────────────────────────────────────────────────────────────
+  colorPreview:     { paddingHorizontal: 0, marginTop: 12, marginBottom: 0, backgroundColor: 'transparent' },
+
   // ── THE LOOK section ────────────────────────────────────────────────────────
-  lookSection:      { marginHorizontal: 16, marginBottom: 20 },
-  lookHeadline:     { fontSize: 32, fontWeight: '800', color: COLORS.text?.primary || '#1C1428', letterSpacing: -1, lineHeight: 36, marginBottom: 10, textTransform: 'capitalize' },
   lookStyleDesc:    { color: COLORS.text?.secondary || '#6B5B7B', lineHeight: 24, marginBottom: 20, letterSpacing: 0.1 },
   lookStatsBar:     { flexDirection: 'row', alignItems: 'stretch', borderTopWidth: 1, borderTopColor: COLORS.border || '#F0E8F0', paddingTop: 16 },
   lookStat:         { flex: 1, gap: 4, paddingHorizontal: 4 },
@@ -805,7 +755,7 @@ const styles = StyleSheet.create({
 
   // ── Ask the Mirror — featured ────────────────────────────────────────────────
   askMirrorFeatured: { flexDirection: 'row', alignItems: 'center', marginHorizontal: 16, marginBottom: 12,
-                       backgroundColor: COLORS.deep || '#1C1428', padding: 18,
+                       backgroundColor: COLORS.deep || '#1C1428', padding: 18, borderRadius: 3,
                        borderWidth: 1, borderColor: COLORS.gold + '30',
                        shadowColor: COLORS.deep, shadowOpacity: 0.2, shadowRadius: 12, shadowOffset: { width: 0, height: 4 }, elevation: 4 },
   askMirrorIconWrap: { width: 48, height: 48, borderRadius: 24, backgroundColor: COLORS.gold + '18',
@@ -820,19 +770,10 @@ const styles = StyleSheet.create({
   cardTitle:        { fontSize: 15, fontWeight: '700', color: COLORS.text?.primary || '#1C1428', flex: 1 },
 
   // ── Fit & Form — open editorial anatomy ──────────────────────────────────────
-  fitSection:          { marginHorizontal: 16, marginBottom: 20 },
-  fitHeadBlock:        { marginBottom: 4 },
   fitMetaLabel:        { fontSize: 8, fontWeight: '800', letterSpacing: 1.5, color: COLORS.muted, marginBottom: 6 },
-  fitSilhouetteTitle:  { fontSize: 36, fontWeight: '800', color: COLORS.text?.primary || '#1C1428',
-                         letterSpacing: -1, lineHeight: 40, textTransform: 'capitalize', marginBottom: 12 },
   fitBalanceRow:       { flexDirection: 'row', alignItems: 'center', gap: 10 },
   fitBalanceValue:     { fontSize: 13, fontWeight: '600', color: COLORS.text?.secondary || '#6B5B7B', textTransform: 'capitalize' },
   fitDivider:          { height: 1, backgroundColor: COLORS.border || '#F0E8F0', marginVertical: 18 },
-  fitVolBlock:         { gap: 12 },
-  fitVolRings:         { flexDirection: 'row', gap: 28, paddingTop: 4 },
-  fitVolItem:          { alignItems: 'center', gap: 6 },
-  fitVolDesc:          { fontSize: 11, fontWeight: '600', color: COLORS.text?.primary || '#1C1428',
-                         textTransform: 'capitalize', textAlign: 'center' },
   fitHighlightsList:   { gap: 12 },
   fitHighlightLine:    { flexDirection: 'row', gap: 12, alignItems: 'flex-start' },
   fitHighlightDash:    { fontSize: 16, color: COLORS.primary, fontWeight: '700', lineHeight: 22 },

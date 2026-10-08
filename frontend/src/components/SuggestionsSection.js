@@ -2,14 +2,18 @@ import React, { useState } from 'react';
 import { View, Text, TouchableOpacity, StyleSheet } from 'react-native';
 import { useTheme } from '../utils/ThemeContext';
 
-const SuggestionsSection = ({ suggestions = [], style }) => {
+// collapsedCount: how many notes show before "N more notes" (default: high + medium)
+const SuggestionsSection = ({ suggestions = [], style, collapsedCount }) => {
   const { theme } = useTheme();
   const [showLow, setShowLow] = useState(false);
 
   const high    = suggestions.filter(s => s.priority === 'high');
   const medium  = suggestions.filter(s => s.priority === 'medium');
-  const low     = suggestions.filter(s => s.priority === 'low');
-  const visible = [...high, ...medium, ...(showLow ? low : [])];
+  const rest    = suggestions.filter(s => s.priority !== 'high' && s.priority !== 'medium');
+  const ordered = [...high, ...medium, ...rest];
+  const shownByDefault = collapsedCount ?? high.length + medium.length;
+  const visible = showLow ? ordered : ordered.slice(0, shownByDefault);
+  const low     = ordered.slice(shownByDefault);
 
   if (suggestions.length === 0) return null;
 
@@ -44,7 +48,7 @@ const SuggestionsSection = ({ suggestions = [], style }) => {
 
       {low.length > 0 && !showLow && (
         <TouchableOpacity style={[styles.showMore, { borderTopColor: theme.border }]} onPress={() => setShowLow(true)}>
-          <Text style={[styles.showMoreText, { color: theme.primary }]}>{low.length} more note{low.length > 1 ? 's' : ''} →</Text>
+          <Text style={[styles.showMoreText, { color: theme.primary }]}>{low.length} more suggestion{low.length > 1 ? 's' : ''} →</Text>
         </TouchableOpacity>
       )}
       {showLow && low.length > 0 && (

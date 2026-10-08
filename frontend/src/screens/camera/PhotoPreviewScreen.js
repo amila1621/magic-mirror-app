@@ -247,7 +247,7 @@ const PhotoPreviewScreen = ({ route, navigation }) => {
             activeOpacity={0.85}
           >
             <View style={styles.btnInner}>
-              <SparkleIcon size={18} color={theme.white} style={{ marginRight: 8 }} />
+              <SparkleIcon size={20} color={theme.white} style={{ marginRight: 8 }} />
               <Text style={[styles.primaryBtnText, { color: theme.white }]}>
                 {t('camera.preview.analyzeButton').toUpperCase()}
               </Text>
@@ -265,7 +265,7 @@ const PhotoPreviewScreen = ({ route, navigation }) => {
           activeOpacity={0.7}
         >
           <View style={styles.btnInner}>
-            <SparkleIcon size={17} color={theme.primary} style={{ marginRight: 8 }} />
+            <SparkleIcon size={20} color={theme.primary} style={{ marginRight: 8 }} />
             <Text style={[styles.ghostBtnText, { color: theme.primary }]}>
               {t('camera.preview.quickScoreButton').toUpperCase()}
             </Text>
@@ -297,7 +297,7 @@ const PhotoPreviewScreen = ({ route, navigation }) => {
             }
           }}
         >
-          <MessageCircleIcon size={16} color={theme.primary} style={{ marginRight: 6 }} />
+          <MessageCircleIcon size={19} color={theme.primary} style={{ marginRight: 6 }} />
           <Text style={[styles.utilityText, { color: theme.primary }]}>
             {t('camera.preview.talkToMirrorButton')}
           </Text>
@@ -366,9 +366,9 @@ const styles = StyleSheet.create({
     marginBottom: 12,
   },
   groupLabel: {
-    fontSize: 9,
+    fontSize: 12,
     fontWeight: '800',
-    letterSpacing: 2.5,
+    letterSpacing: 1.5,
     marginBottom: 12,
   },
   pillRow: {
@@ -378,17 +378,17 @@ const styles = StyleSheet.create({
     marginBottom: 16,
   },
   pill: {
-    paddingVertical: 8,
-    paddingHorizontal: 16,
+    paddingVertical: 9,
+    paddingHorizontal: 14,
     borderRadius: 20,
     borderWidth: StyleSheet.hairlineWidth,
   },
   pillActive: {
   },
   pillText: {
-    fontSize: 9,
+    fontSize: 13,
     fontWeight: '700',
-    letterSpacing: 1.5,
+    letterSpacing: 0.6,
   },
   pillTextActive: {
     fontWeight: '800',
@@ -409,9 +409,9 @@ const styles = StyleSheet.create({
     alignItems: 'center',
   },
   primaryBtnText: {
-    fontSize: 9,
+    fontSize: 15,
     fontWeight: '800',
-    letterSpacing: 2.5,
+    letterSpacing: 1,
   },
   quota: {
     paddingHorizontal: 10,
@@ -421,7 +421,7 @@ const styles = StyleSheet.create({
     borderColor: 'rgba(255,255,255,0.35)',
   },
   quotaText: {
-    fontSize: 9,
+    fontSize: 12,
     fontWeight: '700',
     letterSpacing: 1,
   },
@@ -439,12 +439,12 @@ const styles = StyleSheet.create({
     marginBottom: 28,
   },
   ghostBtnText: {
-    fontSize: 9,
+    fontSize: 15,
     fontWeight: '800',
-    letterSpacing: 2.5,
+    letterSpacing: 1,
   },
   ghostQuota: {
-    fontSize: 9,
+    fontSize: 12,
     fontWeight: '500',
     letterSpacing: 1,
   },
@@ -458,8 +458,8 @@ const styles = StyleSheet.create({
     marginBottom: 4,
   },
   utilityText: {
-    fontSize: 12,
-    fontWeight: '500',
+    fontSize: 15,
+    fontWeight: '600',
     letterSpacing: 0.5,
   },
 
@@ -469,9 +469,9 @@ const styles = StyleSheet.create({
     paddingVertical: 10,
   },
   escapeText: {
-    fontSize: 9,
+    fontSize: 13,
     fontWeight: '700',
-    letterSpacing: 2,
+    letterSpacing: 1.2,
   },
 });
 

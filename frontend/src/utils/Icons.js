@@ -124,6 +124,10 @@ export const FlipCameraIcon = ({ size = DEFAULT_SIZE, color = DEFAULT_COLOR, ...
   <MaterialCommunityIcons name="camera-flip-outline" size={size} color={color} {...props} />
 );
 
+export const TimerIcon = ({ size = DEFAULT_SIZE, color = DEFAULT_COLOR, ...props }) => (
+  <MaterialCommunityIcons name="timer-outline" size={size} color={color} {...props} />
+);
+
 // ─── Insight / Social Icons ───────────────────────────────────────────────────
 
 // mdi:heart / mdi:heart-outline

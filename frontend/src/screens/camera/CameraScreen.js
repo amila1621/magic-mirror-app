@@ -7,7 +7,7 @@ import { COLORS } from '../../constants/colors';
 import { SCREENS } from '../../constants/routes';
 import { useTheme } from '../../utils/ThemeContext';
 
-import { CameraIcon, FlipCameraIcon, BackIcon, ImageIcon, ShieldIcon } from '../../utils/Icons';
+import { CameraIcon, FlipCameraIcon, TimerIcon, BackIcon, ImageIcon, ShieldIcon } from '../../utils/Icons';
 import { useFocusEffect } from '@react-navigation/native';
 import {
   ACCESSIBILITY_LABELS,
@@ -240,9 +240,11 @@ const CameraScreen = ({ navigation }) => {
         accessibilityHint="Tap to cycle through timer options: off, 3s, 5s, 10s"
         accessibilityRole={ACCESSIBILITY_ROLES.BUTTON}
       >
-        <Text style={[styles.timerButtonText, timerOption > 0 && styles.timerButtonTextActive]}>
-          {timerOption === 0 ? '⏱' : `${timerOption}s`}
-        </Text>
+        {timerOption === 0 ? (
+          <TimerIcon size={24} color={theme.white} />
+        ) : (
+          <Text style={[styles.timerButtonText, styles.timerButtonTextActive]}>{`${timerOption}s`}</Text>
+        )}
       </TouchableOpacity>
 
       {/* Flip button — top right */}
@@ -354,9 +356,9 @@ const styles = StyleSheet.create({
   },
   timerButtonText: {
     color: 'rgba(255,255,255,0.8)',
-    fontSize: 11,
-    fontWeight: '700',
-    letterSpacing: 1,
+    fontSize: 16,
+    fontWeight: '800',
+    letterSpacing: 0.3,
   },
   timerButtonTextActive: {
     color: '#B87EA8',
