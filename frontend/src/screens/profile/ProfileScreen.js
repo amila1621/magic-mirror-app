@@ -84,7 +84,7 @@ const ProfileScreen = () => {
     email: authUser?.email || '',
     profileImage: authUser?.profileImage || null,
     subscription: authUser?.subscription || 'free',
-    notifications: authUser?.notifications !== undefined ? authUser.notifications : true,
+    notifications: authUser?.push_notifications_enabled === true,
     analyzedOutfitsCount: authUser?.analyzedOutfitsCount || 0,
     savedOutfitsCount: authUser?.savedOutfitsCount || 0,
     totalCombinations: 0,
@@ -110,6 +110,7 @@ const ProfileScreen = () => {
         const mappedUserData = {
           ...userData,
           subscription: userData.is_premium ? 'premium' : 'free',
+          notifications: !!userData.push_notifications_enabled,
         };
         
         // Ensure we update all user fields including activity data
@@ -198,6 +199,7 @@ const ProfileScreen = () => {
           setUser(prevUser => ({
             ...prevUser,
             subscription: freshSubscription,
+            notifications: !!profilePayload.push_notifications_enabled,
           }));
           updateUser({ ...profilePayload, subscription: freshSubscription });
 
@@ -242,71 +244,57 @@ const ProfileScreen = () => {
     }, 500);
   };
 
+  // Notifications are persisted by notificationService (PUT /user/push-token enables,
+  // disable saves push_notifications_enabled=false), not by the generic profile update.
+  const applyNotificationsToggle = async (enable) => {
+    const setEnabled = (value) => {
+      setUser(prevUser => ({ ...prevUser, notifications: value }));
+      updateUser({ push_notifications_enabled: value });
+    };
+
+    setEnabled(enable); // optimistic
+    const success = enable
+      ? await notificationService.enableNotifications()
+      : await notificationService.disableNotifications();
+
+    if (!success) {
+      setEnabled(!enable);
+      Alert.alert(
+        enable ? 'Notification Setup Failed' : 'Settings Update Failed',
+        enable
+          ? 'Unable to enable push notifications. Please check your device settings and try again.'
+          : 'Failed to update notification settings. Please try again later.'
+      );
+      return;
+    }
+
+    Alert.alert(
+      enable ? 'Notifications Enabled' : 'Notifications Disabled',
+      enable
+        ? 'You will now receive push notifications for outfit analyses, style trends, and promotions.'
+        : 'You will no longer receive push notifications.'
+    );
+  };
+
   const _applyToggle = async (setting) => {
     const newValue = !user[setting];
+
+    if (setting === 'notifications') {
+      await applyNotificationsToggle(newValue);
+      return;
+    }
+
     const newUserData = {
       ...user,
       [setting]: newValue
     };
-    
+
     // Update local state first for responsive UI
     setUser(newUserData);
-    
+
     // Update in Zustand store
     updateUser({ [setting]: newValue });
-    
-    // Handle notifications setting with push notification service
-    if (setting === 'notifications') {
-      try {
-        if (newValue) {
-          // Enable notifications
-          const success = await notificationService.enableNotifications();
-          
-          if (!success) {
-            // If notification service fails, revert the setting
-            setUser(prevUser => ({
-              ...prevUser,
-              [setting]: false
-            }));
-            updateUser({ [setting]: false });
-            Alert.alert(
-              'Notification Setup Failed', 
-              'Unable to enable push notifications. Please check your device settings and try again.'
-            );
-            return;
-          }
-          
-          // Show success message
-          Alert.alert(
-            'Notifications Enabled', 
-            'You will now receive push notifications for outfit analyses, style trends, and promotions.'
-          );
-        } else {
-          // Disable notifications
-          await notificationService.disableNotifications();
-          
-          // Show confirmation message
-          Alert.alert(
-            'Notifications Disabled', 
-            'You will no longer receive push notifications.'
-          );
-        }
-      } catch (error) {
-        console.error('Error toggling notifications:', error);
-        // Revert the state on error
-        setUser(prevUser => ({
-          ...prevUser,
-          [setting]: !newValue
-        }));
-        updateUser({ [setting]: !newValue });
-        Alert.alert(
-          'Settings Update Failed', 
-          'Failed to update notification settings. Please try again later.'
-        );
-        return;
-      }
-    }
-    
+
     // Persist to backend for all settings
     try {
       await userApi.updateProfile({ [setting]: newValue });
@@ -362,8 +350,9 @@ const ProfileScreen = () => {
           text: t('profile.logout'),
           onPress: async () => {
             try {
-              // Cleanup notifications before logging out
-              await notificationService.disableNotifications();
+              // Stop pushes to this device but keep the user's preference, so
+              // NotificationProvider can re-register after the next login
+              await notificationService.removePushTokenFromServer();
               notificationService.cleanup();
             } catch (_) {
               // Non-fatal — proceed with logout regardless

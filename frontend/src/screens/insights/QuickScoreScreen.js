@@ -510,7 +510,8 @@ async function handleEnablePushNotifications(setShowPushPrompt) {
   try {
     const token = await notificationService.registerForPushNotificationsAsync();
     if (token) {
-      await userApi.updatePushToken(token);
+      await userApi.updatePushToken(token); // also turns the preference on server-side
+      useAuthStore.getState().updateUser({ push_notifications_enabled: true });
       notificationService.setupNotificationListeners();
     }
   } catch (_) {}

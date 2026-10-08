@@ -152,9 +152,13 @@ async def remove_push_token(
     current_user: User = Depends(get_current_user),
     db: AsyncSession = Depends(get_db),
 ):
-    """Remove push notification token and disable push notifications"""
+    """Remove this device's push token (e.g. on logout).
+
+    Keeps push_notifications_enabled as the user's preference, so the app can
+    re-register after the next login; opting out goes through PUT /user/profile.
+    Without a token the user gets no pushes either way.
+    """
     current_user.push_token = None
-    current_user.push_notifications_enabled = False
     await db.commit()
     return {"message": "Push token removed successfully"}
 

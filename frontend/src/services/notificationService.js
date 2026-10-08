@@ -20,6 +20,7 @@ class NotificationService {
     this.expoPushToken = null;
     this.notificationListener = null;
     this.responseListener = null;
+    this.lastHandledResponseId = null;
   }
 
   // Initialize notification service
@@ -36,7 +37,7 @@ class NotificationService {
         return null;
       }
       
-      if (!user?.notifications) {
+      if (!user?.push_notifications_enabled) {
         Logger.log('🔔 Push notifications disabled in user settings');
         return null;
       }
@@ -181,8 +182,33 @@ class NotificationService {
     }
   }
 
-  // Set up notification listeners
+  // Re-register a device the user has already opted in on (e.g. after logging back in).
+  // Never prompts: only proceeds if the OS permission is already granted.
+  async restoreRegistration() {
+    try {
+      const status = await this.getPermissionsStatus();
+      if (status !== 'granted') {
+        Logger.log('🔔 Permission not granted, not re-registering push token');
+        this.setupNotificationListeners();
+        return false;
+      }
+      const token = await this.registerForPushNotificationsAsync();
+      if (token) {
+        this.expoPushToken = token;
+        await this.updatePushTokenOnServer(token);
+      }
+      this.setupNotificationListeners();
+      return !!token;
+    } catch (error) {
+      Logger.error('🔔 Error restoring push registration:', error);
+      return false;
+    }
+  }
+
+  // Set up notification listeners (safe to call repeatedly — replaces existing ones)
   setupNotificationListeners() {
+    this.removeListeners();
+
     // This listener is fired whenever a notification is received while the app is foregrounded
     this.notificationListener = Notifications.addNotificationReceivedListener(notification => {
       Logger.log('🔔 Notification received in foreground:', notification);
@@ -215,11 +241,31 @@ class NotificationService {
     // For example, show a custom in-app notification
   }
 
+  // A tap on a notification that launched the app from a closed state never reaches the
+  // response listener; call this once navigation is ready and the user is logged in.
+  async handleInitialNotification() {
+    try {
+      const response = await Notifications.getLastNotificationResponseAsync();
+      if (response) {
+        // Clear it so a later normal launch doesn't replay the same tap
+        await Notifications.clearLastNotificationResponseAsync();
+        this.handleNotificationResponse(response);
+      }
+    } catch (error) {
+      Logger.error('🔔 Error reading launch notification:', error);
+    }
+  }
+
   // Handle notification tap/interaction
   handleNotificationResponse(response) {
     const { notification } = response;
+    // The same response can arrive from the listener and from getLastNotificationResponseAsync
+    const responseId = notification.request.identifier;
+    if (responseId && responseId === this.lastHandledResponseId) return;
+    this.lastHandledResponseId = responseId;
+
     const { data } = notification.request.content;
-    
+
     Logger.log('🔔 User interacted with notification:', data);
     
     // Handle navigation based on notification data
@@ -247,8 +293,9 @@ class NotificationService {
         break;
       case 'daily_reminder':
         Logger.log('🔔 Navigate to Camera for daily reminder');
+        // Camera is a tab inside the root "Main" screen; React Navigation 7 needs the parent
         if (this.navigationRef?.current) {
-          this.navigationRef.current.navigate('Camera');
+          this.navigationRef.current.navigate('Main', { screen: 'Camera' });
         }
         break;
       case 'weekly_report':
@@ -297,17 +344,17 @@ class NotificationService {
     }
   }
 
-  // Disable notifications
+  // Disable notifications (the user's explicit opt-out — logout only removes the token)
   async disableNotifications() {
     try {
       Logger.log('🔔 Disabling notifications...');
-      
+
+      // Save the preference first so a failed token removal can't leave it enabled
+      await userApi.updateProfile({ push_notifications_enabled: false });
+
       // Remove token from server
       await this.removePushTokenFromServer();
-      
-      // Update user preference
-      await userApi.updateProfile({ notifications: false });
-      
+
       // Clean up local state
       this.expoPushToken = null;
       
@@ -341,18 +388,21 @@ class NotificationService {
     return this.expoPushToken;
   }
 
-  // Cleanup listeners
-  cleanup() {
+  removeListeners() {
     if (this.notificationListener) {
       Notifications.removeNotificationSubscription(this.notificationListener);
       this.notificationListener = null;
     }
-    
+
     if (this.responseListener) {
       Notifications.removeNotificationSubscription(this.responseListener);
       this.responseListener = null;
     }
-    
+  }
+
+  // Cleanup listeners
+  cleanup() {
+    this.removeListeners();
     Logger.log('🔔 Notification service cleaned up');
   }
 }

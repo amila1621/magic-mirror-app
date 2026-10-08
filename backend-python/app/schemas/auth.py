@@ -129,6 +129,7 @@ class UserResponse(BaseModel):
     provider: Optional[str] = Field(None, description="Authentication provider")
     subscription_tier: Optional[str] = "free"
     subscription_status: Optional[str] = "none"
+    push_notifications_enabled: bool = False
     created_at: datetime = Field(..., description="Account creation date")
 
     model_config = ConfigDict(

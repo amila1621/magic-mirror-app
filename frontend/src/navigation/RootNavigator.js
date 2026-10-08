@@ -67,9 +67,20 @@ const RootNavigator = () => {
     return () => sub.remove();
   }, []);
 
+  const [navReady, setNavReady] = useState(false);
+
   const onNavigationReady = () => {
     deepLinkManager.setReady(true);
+    setNavReady(true);
   };
+
+  // A notification tap that launched the app from closed: route it once the
+  // main tabs are mounted (logged in and past onboarding)
+  useEffect(() => {
+    if (navReady && isLoggedIn && hasSeenOnboarding === true) {
+      notificationService.handleInitialNotification();
+    }
+  }, [navReady, isLoggedIn, hasSeenOnboarding]);
 
   return (
     <NotificationProvider>

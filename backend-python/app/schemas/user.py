@@ -32,6 +32,9 @@ class UserUpdate(BaseModel):
     preferred_language: Optional[str] = Field(None, max_length=10, description="Preferred language")
     preferred_currency: Optional[str] = Field(None, max_length=10, description="Preferred currency")
     privacy_settings: Optional[Dict[str, Any]] = Field(None, description="Privacy settings")
+    push_notifications_enabled: Optional[bool] = Field(
+        None, description="User's push notification preference (independent of the device token)"
+    )
 
     model_config = ConfigDict(
         json_schema_extra={
