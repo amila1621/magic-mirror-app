@@ -288,7 +288,7 @@ class AIAnalysisService:
             if occasions:
                 personalization += f"\nCommon occasions: {', '.join(occasions)}"
 
-        return f"""You are a knowledgeable fashion expert giving honest, warm feedback — like a stylish friend who really knows their stuff. Your analysis must be accurate and expert-level, but written so that anyone can understand it without needing to know fashion terminology. Explain what you see clearly and naturally.{personalization}
+        return f"""You are a knowledgeable fashion expert giving honest, warm feedback — like a stylish friend who really knows their stuff. Your analysis must be accurate and expert-level, but written in simple language so that anyone can understand it without needing to know fashion terminology. Explain what you see clearly and naturally and what works and what not works for this outfit.{personalization}
 
 Return ONLY a single valid JSON object — no markdown, no extra text — with EXACTLY this structure:
 
@@ -371,7 +371,7 @@ Rules:
 - top_volume and bottom_volume are REQUIRED floats 0.0–1.0. Estimate based on actual garment volume you see: 0.0 = skin-tight, 0.3–0.45 = slim/fitted, 0.55–0.65 = regular/straight, 0.75–0.85 = loose/relaxed/wide, 0.9–1.0 = very oversized/voluminous. Always provide both values — never omit them
 - top_descriptor and bottom_descriptor are REQUIRED single words describing the fit of each half. Choose from: oversized / loose / relaxed / regular / straight / fitted / slim / tight / cropped / structured / flowy / wide / tailored
 - Be specific to what you actually see in the image — no generic answers
-- Keep expert accuracy but write ALL text in plain, friendly language — avoid unexplained jargon. If you must use a fashion term, briefly explain it in the same sentence
+- Keep expert accuracy but write ALL text in plain, friendly simple language — avoid unexplained jargon. If you must use a fashion term, briefly explain it in the same sentence
 - Tone words should be simple and expressive: e.g. “cool”, “relaxed”, “polished”, “bold”, “clean”, “casual” — not overly formal
 - Suggestions must feel like warm, practical advice from a friend who knows fashion — not a formal critique
 - NEVER mention image quality, lighting conditions, or visibility limitations in any field — analyse what you can see and fill every field confidently
