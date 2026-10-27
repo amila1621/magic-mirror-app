@@ -4,6 +4,8 @@ Chat Service - Mirror AI Style Advisor
 Multi-turn conversation with optional image context (outfit_id or base64 photo)
 """
 
+import base64
+import binascii
 import logging
 import json
 from typing import Optional, List, Dict, Any
@@ -16,6 +18,7 @@ from sqlalchemy import select
 from app.core.config import get_settings
 from app.models.outfit import Outfit
 from app.models.user import User
+from app.services.image_service import ImageService
 
 settings = get_settings()
 logger = logging.getLogger(__name__)
@@ -99,6 +102,25 @@ def _build_outfit_context(outfit: Outfit) -> str:
         parts.append(f"Top suggestion: {text}")
 
     return "; ".join(parts) if parts else "No analysis data available"
+
+
+async def _sanitize_image_base64(image_base64: str) -> str:
+    """Decode a client photo, run it through ImageService and return clean JPEG base64.
+
+    Raises HTTPException(400) if the data is not a valid image.
+    """
+    if image_base64.startswith("data:"):
+        image_base64 = image_base64.split(",", 1)[-1]
+    try:
+        raw = base64.b64decode(image_base64, validate=True)
+    except (binascii.Error, ValueError):
+        raise HTTPException(status_code=400, detail="Invalid image data")
+
+    # The filename only satisfies ImageService's extension check; the output is always JPEG.
+    result = await ImageService().process_upload(raw, "chat_photo.jpg")
+    if not result["success"]:
+        raise HTTPException(status_code=400, detail=result["message"])
+    return base64.b64encode(result["image_data"]).decode("ascii")
 
 
 class ChatService:
@@ -232,16 +254,19 @@ class ChatService:
 
             # Build conversation messages from history
             messages = []
-            image_already_sent = False
             for entry in (conversation_history or []):
                 role = entry.get("role")
                 content = entry.get("content", "")
                 if not role or role not in ("user", "assistant"):
                     continue
-                # Detect if a prior user message already included the image block
-                if role == "user" and isinstance(content, list):
-                    if any(block.get("type") == "image" for block in content):
-                        image_already_sent = True
+                # Keep only text from client-supplied history. Images must not reach
+                # Claude unprocessed; the photo is re-attached below after being
+                # resized and stripped of metadata.
+                if isinstance(content, list):
+                    content = "\n".join(
+                        block.get("text", "") for block in content
+                        if isinstance(block, dict) and block.get("type") == "text"
+                    )
                 if isinstance(content, str):
                     content = content.strip()
                     if not content:
@@ -258,15 +283,10 @@ class ChatService:
             # block is lost after turn 1. By re-injecting here, Claude always has the photo
             # in its context window regardless of how many turns have passed.
             if image_base64:
-                # Detect actual media type from base64 prefix to avoid Anthropic 400 errors
-                if image_base64.startswith("iVBORw0KGgo"):
-                    detected_media_type = "image/png"
-                elif image_base64.startswith("UklGR"):
-                    detected_media_type = "image/webp"
-                elif image_base64.startswith("R0lGOD"):
-                    detected_media_type = "image/gif"
-                else:
-                    detected_media_type = "image/jpeg"
+                # Same pipeline as /analyze: auto-orient, downscale to 1200px and
+                # re-encode as JPEG, which drops EXIF metadata such as GPS location.
+                image_base64 = await _sanitize_image_base64(image_base64)
+                detected_media_type = "image/jpeg"
 
                 def _image_block(b64: str) -> dict:
                     return {
