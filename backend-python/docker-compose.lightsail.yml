@@ -72,6 +72,7 @@ services:
       - MAIL_PORT=${MAIL_PORT:-587}
       - MAIL_TLS=${MAIL_TLS:-True}
       - UNSPLASH_ACCESS_KEY=${UNSPLASH_ACCESS_KEY}
+      - FASHN_API_KEY=${FASHN_API_KEY:-}
     volumes:
       - ./uploads:/app/uploads
       - ./logs:/app/logs
