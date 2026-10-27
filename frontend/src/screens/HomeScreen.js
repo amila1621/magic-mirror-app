@@ -1427,6 +1427,24 @@ const HomeScreen = ({ navigation }) => {
           </TouchableOpacity>
         )}
 
+        {/* ── Virtual Try-On CTA (Premium; the screen handles upgrade and consent) ── */}
+        {!isNewUser && (
+          <TouchableOpacity
+            style={[styles.analyzeCtaCard, styles.tryOnCtaCard, { marginHorizontal: responsiveDims.horizontalPadding }]}
+            onPress={() => navigation.navigate(SCREENS.VIRTUAL_TRYON, { garmentSource: 'gallery' })}
+            activeOpacity={0.88}
+          >
+            <View style={styles.analyzeCtaIcon}>
+              <MaterialCommunityIcons name="hanger" size={24} color={COLORS.white} />
+            </View>
+            <View style={styles.analyzeCtaBody}>
+              <Text style={styles.analyzeCtaTitle}>{t('virtualTryOn.title')}</Text>
+              <Text style={styles.analyzeCtaSub}>{t('virtualTryOn.homeSubtitle')}</Text>
+            </View>
+            <MaterialCommunityIcons name="chevron-right" size={22} color="rgba(255,255,255,0.7)" />
+          </TouchableOpacity>
+        )}
+
        
         
         
@@ -1837,6 +1855,9 @@ const styles = StyleSheet.create({
   },
   analyzeCtaBody: {
     flex: 1,
+  },
+  tryOnCtaCard: {
+    backgroundColor: COLORS.primary,
   },
   analyzeCtaTitle: {
     fontSize: 12,

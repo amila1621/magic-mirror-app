@@ -72,7 +72,7 @@ Users photograph an outfit and get AI feedback on it. Analysis runs on the backe
 
 Be explicit about these with users, reviewers and new developers.
 
-- **Virtual try-on is not functional.** The `/analyze/tryon` endpoint and UI entry points exist and are Premium-only, but the backend returns a **placeholder result image**; no try-on model (CatVTON) is actually called.
+- **Virtual try-on needs FASHN set up.** It is Premium-only, needs separate in-app consent, and runs only when `FASHN_API_KEY` is set on the server (otherwise it returns 503). It handles clothing (tops, bottoms, one-pieces), not shoes or accessories.
 - **No offline analysis.** Every analysis, chat and insight requires a network connection to the backend. Nothing runs on-device.
 - **No ads.** There is no advertising SDK in the app. The free tier is limited by quotas only.
 - **The `services/fashion_analysis/` ML pipeline is not used.** That folder (clothing detector, colour analyser, outfit scorer) is a separate experiment. Nothing in the deployed API imports it. All live analysis is done by Claude.
@@ -97,7 +97,7 @@ Limits are enforced per feature on the backend (`app/services/feature_router.py`
 | Detailed Analysis | 5 per month | Unlimited (999/month cap) |
 | Style Search | 5 per day | Unlimited (999/day cap) |
 | Talk to the Mirror (chat) | 20 messages per day | Unlimited (999/day cap) |
-| Virtual Try-On | Not available | 10 per day (placeholder output, see Limitations) |
+| Virtual Try-On | Not available | 30 per month (FASHN Try-On v1.6) |
 
 Usage is refunded only when an analysis fails before it completes.
 
@@ -222,7 +222,7 @@ All routes are under `/api/v1`. Unless marked public, routes require `Authorizat
 | POST | `/quick` | Quick Score. 30/min |
 | POST | `/detailed` | Detailed Analysis. 10/min |
 | POST | `/search` | Style Search. 15/min |
-| POST | `/tryon` | Premium only; placeholder output. 5/min |
+| POST | `/tryon` | FASHN try-on; Premium + consent required. 5/min |
 | POST | `/batch` | 5/min |
 | POST | `/caption` | 20/min |
 | GET | `/quota/status` | Remaining usage per feature |
@@ -238,7 +238,7 @@ All routes are under `/api/v1`. Unless marked public, routes require `Authorizat
 `POST /discuss` (20/min), `GET /starter/{outfit_id}`, `GET /suggestions/{outfit_id}`
 
 ### User — `/api/v1/user`
-`GET|PUT /profile`, `DELETE /account`, `PUT|DELETE /push-token`, `GET /export`, `POST /export/email`, `GET|POST|PUT|DELETE /style-preferences`, `GET /stats`, `GET /activity`, `GET /history`, `GET /score-history`, `GET /style-score`, `GET /preferences/recommendations`, `GET /style-profile`, `GET /weekly-report`
+`GET|PUT /profile`, `DELETE /account`, `PUT|DELETE /push-token`, `GET /export`, `POST /export/email`, `GET|POST|PUT|DELETE /style-preferences`, `GET /stats`, `GET /activity`, `GET /history`, `GET /score-history`, `GET /style-score`, `GET /preferences/recommendations`, `GET /style-profile`, `GET /weekly-report`, `POST|DELETE /tryon-consent`
 
 ### Insights and content
 - `/api/v1/insights`: `GET /fashion-insights`, `GET /fashion-insights/public` (public)
@@ -296,6 +296,7 @@ Create `frontend/.env` with the API URL and client ID keys (see below). A missin
 - Email: `MAIL_USERNAME`, `MAIL_PASSWORD`, `MAIL_FROM`, `MAIL_SERVER`, `MAIL_PORT`, `MAIL_TLS`
 - Payments: `STRIPE_SECRET_KEY`, `STRIPE_WEBHOOK_SECRET`, `STRIPE_PUBLISHABLE_KEY`, `STRIPE_PRICE_MONTHLY`, `STRIPE_PRICE_ANNUAL`, `REVENUECAT_WEBHOOK_SECRET`
 - Images: `UNSPLASH_ACCESS_KEY`
+- Virtual try-on: `FASHN_API_KEY`, `FASHN_TIMEOUT_SECONDS`
 - Ops: `FLOWER_USER`, `FLOWER_PASSWORD`, `ADMIN_SECRET_KEY`, `ADMIN_ALLOWED_IPS`
 
 ### Mobile app environment variables (names only)

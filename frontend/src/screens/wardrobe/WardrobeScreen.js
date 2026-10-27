@@ -21,6 +21,17 @@ import WardrobeFilters from '../../components/wardrobe/WardrobeFilters';
 import WardrobeStats from '../../components/wardrobe/WardrobeStats';
 import WardrobeCharts from '../../components/wardrobe/WardrobeCharts';
 import WardrobeInsights from '../../components/wardrobe/WardrobeInsights';
+import { SCREENS } from '../../constants/routes';
+
+// Wardrobe categories → FASHN try-on categories
+const TRYON_CATEGORY = {
+  tops: 'tops',
+  outerwear: 'tops',
+  bottoms: 'bottoms',
+  dresses: 'one-pieces',
+  dress: 'one-pieces',
+  'one-pieces': 'one-pieces',
+};
 
 const WardrobeScreen = ({ navigation }) => {
   const { t } = useTranslation();
@@ -129,6 +140,16 @@ const WardrobeScreen = ({ navigation }) => {
       gridView={gridView}
       onToggleFavorite={() => toggleFavorite(item)}
       onDelete={() => deleteItem(item)}
+      // Try-on handles clothing only (not footwear or accessories). The item's
+      // photo is the whole outfit it was detected in, so tell FASHN which part to use.
+      onTryOn={TRYON_CATEGORY[(item.item_category || '').toLowerCase()]
+        ? (localImage) => navigation.navigate(SCREENS.VIRTUAL_TRYON, {
+          garmentUri: localImage,
+          garmentSource: 'wardrobe',
+          category: TRYON_CATEGORY[item.item_category.toLowerCase()],
+          garmentPhotoType: 'model',
+        })
+        : undefined}
     />
   );
 

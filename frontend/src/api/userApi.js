@@ -339,6 +339,28 @@ const userApi = {
     }
   },
 
+  // Record consent to send try-on photos to FASHN (required before /analyze/tryon)
+  acceptTryOnConsent: async () => {
+    try {
+      const response = await apiClient.post('/user/tryon-consent');
+      return response;
+    } catch (error) {
+      console.error('Accept try-on consent error:', error);
+      throw error;
+    }
+  },
+
+  // Withdraw try-on consent
+  withdrawTryOnConsent: async () => {
+    try {
+      const response = await apiClient.delete('/user/tryon-consent');
+      return response;
+    } catch (error) {
+      console.error('Withdraw try-on consent error:', error);
+      throw error;
+    }
+  },
+
   getScoreHistory: async (limit = 30) => {
     try {
       const response = await apiClient.get(`/user/score-history?limit=${limit}`);

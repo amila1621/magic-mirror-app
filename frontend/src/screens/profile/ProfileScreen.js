@@ -606,11 +606,18 @@ const ProfileScreen = () => {
               const total = quota?.limit ?? feature.defaultLimit;
               const usedPct = total > 0 ? Math.min(100, ((total - remaining) / total) * 100) : 100;
               const timeLeft = getTimeUntilReset(feature.id);
-              const isComingSoon = feature.id === 'style_search' || feature.id === 'virtual_tryon';
+              const isComingSoon = feature.id === 'style_search';
+              const isTryOn = feature.id === 'virtual_tryon';
               const isUnlimited = total >= 999;
 
+              // Try-on card opens the try-on screen (it handles upgrade and consent)
+              const Card = isTryOn ? TouchableOpacity : View;
+              const cardProps = isTryOn
+                ? { onPress: () => navigation.navigate(SCREENS.VIRTUAL_TRYON, { garmentSource: 'gallery' }) }
+                : {};
+
               return (
-                <View key={feature.id} style={[E.quotaCard, (isLocked || isComingSoon) && E.quotaCardDim]}>
+                <Card key={feature.id} {...cardProps} style={[E.quotaCard, (isLocked || isComingSoon) && E.quotaCardDim]}>
                   <Text style={E.quotaCardName}>{feature.name.toUpperCase()}</Text>
                   {isComingSoon ? (
                     <Text style={[E.quotaOf, { fontSize: 9 }]}>COMING SOON</Text>
@@ -637,7 +644,7 @@ const ProfileScreen = () => {
                       </Text>
                     </>
                   )}
-                </View>
+                </Card>
               );
             })}
           </View>

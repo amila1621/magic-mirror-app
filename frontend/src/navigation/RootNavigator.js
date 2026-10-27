@@ -18,6 +18,7 @@ import OutfitDetailsScreen from '../screens/outfit/OutfitDetailsScreen';
 import StyleInspirationScreen from '../screens/style/StyleInspirationScreen';
 import ColorTrendsScreen from '../screens/style/ColorTrendsScreen';
 import HistoryScreen from '../screens/history/HistoryScreen';
+import VirtualTryOnScreen from '../screens/tryon/VirtualTryOnScreen';
 import LookbookScreen from '../screens/outfit/LookbookScreen';
 import ChangePasswordScreen from '../screens/profile/ChangePasswordScreen';
 import PrivacyPolicyScreen from '../screens/profile/PrivacyPolicyScreen';
@@ -119,6 +120,7 @@ const RootNavigator = () => {
             <RootStack.Screen name={SCREENS.PRIVACY_POLICY} component={PrivacyPolicyScreen} />
             <RootStack.Screen name={SCREENS.TERMS_OF_SERVICE} component={TermsOfServiceScreen} />
             <RootStack.Screen name={SCREENS.SUBSCRIPTION} component={SubscriptionScreen} />
+            <RootStack.Screen name={SCREENS.VIRTUAL_TRYON} component={VirtualTryOnScreen} />
           </>
         )}
 

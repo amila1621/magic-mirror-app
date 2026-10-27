@@ -595,7 +595,7 @@
               },
               {
                 "label": "Outfit photos",
-                "text": "photos you take or choose for analysis or chat. These are processed temporarily and are not stored on our servers."
+                "text": "photos you take or choose for analysis, chat or virtual try-on. These are processed temporarily and are not stored on our servers."
               },
               {
                 "label": "Analysis results",
@@ -638,7 +638,8 @@
               "Our server resizes the photo in memory and forwards it to Anthropic's Claude API for analysis. The photo is never written to disk or kept on our servers.",
               "We use Anthropic under a zero data retention arrangement: Anthropic does not store your photo or the analysis after the request completes, and does not use it to train its models.",
               "We store the analysis result as text, not the photo.",
-              "You can delete photos from your device at any time. Deleting a photo does not delete analysis results already saved; you can delete those separately or by deleting your account."
+              "You can delete photos from your device at any time. Deleting a photo does not delete analysis results already saved; you can delete those separately or by deleting your account.",
+              "Virtual Try-On (Premium) only runs after you give separate consent in the app. Your photo and the clothing photo are resized, stripped of metadata, and sent without your name or email to FASHN, our try-on provider. They are sent and returned directly (not stored on FASHN's servers or CDN), and neither we nor FASHN keep them or use them to train models. The result is shown on your device and saved only if you choose to."
             ]
           }
         ]
@@ -712,6 +713,10 @@
                 "text": "AI outfit analysis and chat. Receives resized outfit photos, your chat messages and relevant style preferences. Zero data retention."
               },
               {
+                "label": "FASHN (UK)",
+                "text": "Virtual Try-On, only with your consent. Receives your try-on photo and the clothing photo, without your name or email. Images are not stored or used for training; processed under FASHN's data processing agreement. FASHN LTD is a UK company; it may use its own subprocessors, including in the USA and Southeast Asia, under its data processing agreement and the EU standard contractual clauses."
+              },
+              {
                 "label": "Hetzner Online (EU)",
                 "text": "hosts our servers and database in EU data centres."
               },
@@ -754,7 +759,7 @@
         "blocks": [
           {
             "type": "p",
-            "text": "Our servers and database are in the EU. Some providers (Anthropic, RevenueCat and Expo) are in the United States. Where data leaves the EU/EEA, we rely on the EU–US Data Privacy Framework where the provider is certified, or on the European Commission's Standard Contractual Clauses."
+            "text": "Our servers and database are in the EU. Some providers (Anthropic, RevenueCat and Expo) are in the United States, and FASHN (Virtual Try-On, with your consent) is a UK company whose subprocessors may process try-on photos in the United States and Southeast Asia. The UK is covered by an EU adequacy decision. Where data leaves the EU/EEA, we rely on the EU–US Data Privacy Framework where the provider is certified, or on the European Commission's Standard Contractual Clauses."
           }
         ]
       },
@@ -905,5 +910,49 @@
         ]
       }
     ]
+  },
+  "virtualTryOn": {
+    "title": "Virtual Try-On",
+    "homeSubtitle": "See how clothes look on you",
+    "intro": "Add a photo of yourself and a photo of the clothing. We'll show you wearing it.",
+    "yourPhoto": "Your photo",
+    "yourPhotoHint": "Clear, well-lit, front-facing. Upper or full body.",
+    "garment": "Clothing",
+    "garmentHint": "A product photo or someone wearing it.",
+    "choosePhoto": "Choose a photo",
+    "takePhoto": "Take photo",
+    "fromGallery": "Choose from gallery",
+    "run": "Try it on",
+    "running": "Creating your try-on… this takes about 10 seconds.",
+    "remaining": "Try-ons left this month: {{count}}",
+    "save": "Save to Photos",
+    "saved": "Saved to your photos",
+    "share": "Share",
+    "tryAnother": "Try another",
+    "premiumTitle": "Virtual Try-On is a Premium feature",
+    "premiumBody": "Upgrade to Premium to see clothes on you before you buy or wear them.",
+    "upgrade": "See Premium",
+    "consent": {
+      "title": "Before your first try-on",
+      "intro": "To create a try-on, your photo and the clothing photo are sent to our try-on provider, FASHN.",
+      "points": [
+        "Photos are resized and stripped of location and device data before they are sent.",
+        "FASHN may process them on servers outside the EU, under a data processing agreement.",
+        "Neither we nor FASHN keep your photos or the result, and they are not used to train AI models.",
+        "Your name and email are never sent.",
+        "You can withdraw this consent at any time by contacting us."
+      ],
+      "policyLink": "Read our Privacy Policy",
+      "agree": "I agree",
+      "decline": "Not now"
+    },
+    "errors": {
+      "quota_exceeded": "You've used all your try-ons for this month. They reset at the start of next month.",
+      "tryon_bad_input": "We couldn't use these photos. Try a clear, front-facing photo of yourself and a clear photo of the clothing.",
+      "tryon_unavailable": "Virtual try-on is temporarily unavailable. Please try again later.",
+      "tryon_timeout": "This took too long. Please try again.",
+      "network_error": "Couldn't connect. Check your internet connection and try again.",
+      "generic": "Something went wrong. Please try again."
+    }
   }
 }

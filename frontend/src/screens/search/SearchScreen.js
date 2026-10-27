@@ -8,6 +8,7 @@ import {
   BackHandler
 } from 'react-native';
 import { useTranslation } from 'react-i18next';
+import * as FileSystem from 'expo-file-system';
 import { SearchInterface, SearchResults } from '../../components/search';
 import { AppHeader } from '../../components/common';
 import { searchApi } from '../../api';
@@ -172,15 +173,26 @@ const SearchScreen = ({ navigation, route }) => {
     });
   }, [navigation, currentQuery]);
 
-  // Handle try-on press
-  const handleTryOnPress = useCallback((outfit) => {
-    Logger.log('🎭 Navigating to virtual try-on:', outfit.id);
-    
-    navigation.navigate(SCREENS.VIRTUAL_TRYON, {
-      outfit: outfit,
-      source: 'search'
-    });
-  }, [navigation]);
+  // Handle try-on press: download the result photo to the cache so it can be
+  // uploaded as the garment image (VirtualTryOnScreen deletes it afterwards)
+  const handleTryOnPress = useCallback(async (outfit) => {
+    const imageUrl = outfit.imageUrl || outfit.thumbnailUrl;
+    if (!imageUrl) return;
+    try {
+      const { uri } = await FileSystem.downloadAsync(
+        imageUrl,
+        `${FileSystem.cacheDirectory}tryon-garment-${Date.now()}.jpg`
+      );
+      navigation.navigate(SCREENS.VIRTUAL_TRYON, {
+        garmentUri: uri,
+        garmentSource: 'search',
+        garmentPhotoType: 'model',
+      });
+    } catch (error) {
+      Logger.error('Could not prepare try-on image:', error);
+      Alert.alert(t('virtualTryOn.title'), t('virtualTryOn.errors.network_error'));
+    }
+  }, [navigation, t]);
 
   // Handle load more
   const handleLoadMore = useCallback(() => {

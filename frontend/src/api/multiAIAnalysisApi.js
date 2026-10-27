@@ -208,54 +208,46 @@ class MultiAIAnalysisApi {
   }
 
   /**
-   * Virtual Try-On - Generate try-on visualization with CatVTON
-   * @param {string} personImageUri - Person/model image
-   * @param {string} garmentImageUri - Garment to try on  
-   * @param {Object} options - Try-on options
-   * @returns {Promise<Object>} Try-on job details
+   * Virtual Try-On via FASHN (Premium; needs try-on consent).
+   * The server resizes both photos and strips EXIF before they reach FASHN,
+   * and never stores the result.
+   * @param {string} personImageUri - Local URI of the user's photo
+   * @param {string} garmentImageUri - Local URI of the garment photo
+   * @param {Object} options - { category: 'auto'|'tops'|'bottoms'|'one-pieces',
+   *                             garmentPhotoType: 'auto'|'flat-lay'|'model' }
+   * @returns {Promise<{resultImage: string, quotaRemaining: number}>} resultImage is a JPEG data URI
+   * @throws Error with .code (e.g. consent_required, premium_required, quota_exceeded,
+   *         tryon_bad_input, tryon_unavailable) and .status
    */
   static async virtualTryOn(personImageUri, garmentImageUri, options = {}) {
+    const formData = new FormData();
+    formData.append('image', { uri: personImageUri, type: 'image/jpeg', name: 'person.jpg' });
+    formData.append('garment_image', { uri: garmentImageUri, type: 'image/jpeg', name: 'garment.jpg' });
+    formData.append('request_data', JSON.stringify({
+      category: options.category || 'auto',
+      garment_photo_type: options.garmentPhotoType || 'auto',
+    }));
+
     try {
-      Logger.network('Virtual Try-On', 'Starting try-on generation');
-
-      const formData = new FormData();
-      formData.append('person_image', {
-        uri: personImageUri,
-        type: 'image/jpeg',
-        name: 'person.jpg'
-      });
-      
-      formData.append('garment_image', {
-        uri: garmentImageUri,
-        type: 'image/jpeg', 
-        name: 'garment.jpg'
-      });
-
-      formData.append('options', JSON.stringify({
-        quality: 'high', // high, medium, fast
-        preserve_person_features: true,
-        auto_crop_garment: true,
-        return_intermediate_steps: false,
-        ...options
-      }));
-
       const response = await apiClient.post(ENDPOINTS.VIRTUAL_TRYON, formData, {
-        headers: {
-          'Content-Type': 'multipart/form-data',
-        },
+        headers: { 'Content-Type': 'multipart/form-data' },
         transformRequest: (data) => data,
-        timeout: 60000, // 60s timeout for GPU processing
+        timeout: 60000, // FASHN takes ~8-15s; server gives up after 45s
       });
-
       return {
-        ...response.data,
-        feature_type: 'virtual_tryon',
-        timestamp: new Date().toISOString()
+        resultImage: response.data?.results?.result_image,
+        quotaRemaining: response.data?.quota_remaining,
       };
-
     } catch (error) {
-      Logger.error('Virtual Try-On failed:', error);
-      throw new Error(`Virtual try-on failed: ${error.message}`);
+      const detail = error.responseData?.detail;
+      const tryOnError = new Error(
+        (typeof detail === 'object' && detail?.message) || error.message || 'Virtual try-on failed'
+      );
+      tryOnError.code = (typeof detail === 'object' && detail?.error) ||
+        (error.noResponse ? 'network_error' : 'tryon_failed');
+      tryOnError.status = error.status;
+      Logger.error('Virtual Try-On failed:', tryOnError.code, tryOnError.status);
+      throw tryOnError;
     }
   }
 

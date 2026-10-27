@@ -300,7 +300,7 @@ const useQuotaStore = create(
           quick_score: 999,
           detailed_analysis: 999,
           style_search: 999,
-          virtual_tryon: 10
+          virtual_tryon: 30
         };
 
         const updatedQuotas = {};

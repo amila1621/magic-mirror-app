@@ -97,7 +97,7 @@ function isDarkColor(hex) {
   return luminance < 0.55;
 }
 
-const WardrobeItem = ({ item, gridView, onToggleFavorite, onDelete }) => {
+const WardrobeItem = ({ item, gridView, onToggleFavorite, onDelete, onTryOn }) => {
   const { theme } = useTheme();
   const localImage = useWardrobeImageStore(state => state.getImage(item.id));
   const cardColor = getCardColor(item.primary_color_hex, item.primary_color);
@@ -140,6 +140,11 @@ const WardrobeItem = ({ item, gridView, onToggleFavorite, onDelete }) => {
           )}
           {/* Actions overlaid on visual block */}
           <View style={styles.gridActions}>
+            {onTryOn && localImage ? (
+              <TouchableOpacity style={styles.iconBtn} onPress={() => onTryOn(localImage)} hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}>
+                <MaterialCommunityIcons name="hanger" size={18} color="rgba(255,255,255,0.85)" />
+              </TouchableOpacity>
+            ) : null}
             <TouchableOpacity style={styles.iconBtn} onPress={onToggleFavorite} hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}>
               <HeartIcon
                 size={18}
@@ -205,6 +210,11 @@ const WardrobeItem = ({ item, gridView, onToggleFavorite, onDelete }) => {
         ) : null}
       </View>
       <View style={styles.listActions}>
+        {onTryOn && localImage ? (
+          <TouchableOpacity onPress={() => onTryOn(localImage)} hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}>
+            <MaterialCommunityIcons name="hanger" size={20} color={theme.text.secondary} />
+          </TouchableOpacity>
+        ) : null}
         <TouchableOpacity onPress={onToggleFavorite} hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}>
           <HeartIcon
             size={20}

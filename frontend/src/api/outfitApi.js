@@ -889,66 +889,6 @@ const outfitApi = {
     });
   },
 
-  // Virtual Try-On - See how items look on you (15s response)
-  virtualTryOn: async (imageUri, occasion) => {
-    return retryRequest(async () => {
-      try {
-        Logger.debug('🚀 VIRTUAL TRY-ON REQUEST');
-        Logger.log('Image URI:', imageUri);
-        Logger.log('Occasion:', occasion);
-        
-        // Create form data for image upload
-        const formData = new FormData();
-        
-        // Add the image file
-        const filename = imageUri.split('/').pop();
-        const match = /\.(\w+)$/.exec(filename);
-        const type = match ? `image/${match[1]}` : 'image/jpeg';
-        
-        formData.append('image', {
-          uri: imageUri,
-          name: filename,
-          type,
-        });
-        
-        // Add analysis request for virtual try-on
-        const analysisRequest = {
-          occasion: occasion || 'casual',
-          use_preferences: true,
-          include_virtual_tryon: true
-        };
-        formData.append('analysis_request', JSON.stringify(analysisRequest));
-        
-        const authToken = useAuthStore.getState().token;
-        
-        Logger.log('🚀 Sending request to /analyze/tryon');
-        
-        // Make the API request to the new virtual try-on endpoint
-        const response = await apiClient.post('/analyze/tryon', formData, {
-          headers: {
-            'Content-Type': 'multipart/form-data',
-            'Authorization': `Bearer ${authToken}`,
-          },
-          timeout: 30000, // 30 second timeout for virtual try-on
-        });
-        
-        Logger.debug('✅ Virtual try-on response received');
-        Logger.log('Response status:', response.status);
-        Logger.log('Response data keys:', Object.keys(response.data || {}));
-        
-        return {
-          ...response,
-          featureType: 'virtual_tryon',
-          processingTime: response.data?.processing_time || '15s',
-          quotaUsed: true
-        };
-      } catch (error) {
-        Logger.error('❌ Virtual try-on error:', error);
-        throw error;
-      }
-    });
-  },
-
   // Quick Score with base64 image data
   quickScoreBase64: async (base64Data, occasion) => {
     return retryRequest(async () => {
@@ -1097,7 +1037,7 @@ const outfitApi = {
               quick_score: { used: 0, limit: 10, period: 'daily' },
               detailed_analysis: { used: 0, limit: 3, period: 'monthly' },
               style_search: { used: 0, limit: 20, period: 'daily' },
-              virtual_tryon: { used: 0, limit: 10, period: 'monthly' }
+              virtual_tryon: { used: 0, limit: 0, period: 'monthly' }
             }
           }
         };
