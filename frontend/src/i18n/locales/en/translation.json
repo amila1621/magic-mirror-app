@@ -541,5 +541,369 @@
     "privacy2": "We never sell your data to anyone, ever",
     "privacy3": "Delete your account and all data anytime",
     "privacyLink": "Read our Privacy Policy"
+  },
+  "privacyPolicy": {
+    "lastUpdated": "Last updated: 27 October 2026",
+    "summaryTitle": "Privacy at a glance",
+    "summary": [
+      "Your outfit photos are stored on your device, not on our servers.",
+      "To analyse an outfit, a copy of the photo is sent to our server and on to our AI provider, Anthropic (Claude). It is processed in memory and not saved by us or by Anthropic.",
+      "We store the results of the analysis (scores, style notes, suggestions) so you can see your history and get recommendations.",
+      "We do not sell your data, show ads, or use advertising trackers.",
+      "You can export your data or delete your account at any time from the app."
+    ],
+    "sections": [
+      {
+        "id": "who-we-are",
+        "icon": "domain",
+        "title": "1. Who We Are",
+        "blocks": [
+          {
+            "type": "p",
+            "text": "This policy explains how Helyon Lab (\"we\", \"us\") handles your personal data when you use the Magic Mirror AI Outfit Stylist app and the magicmirror.live website. Helyon Lab is the data controller."
+          },
+          {
+            "type": "ul",
+            "items": [
+              {
+                "label": "Email",
+                "text": "contact@magicmirror.live"
+              },
+              {
+                "label": "Address",
+                "text": "Nahatehtankatu 10 D69, 90130 Oulu, Finland"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "id": "collect",
+        "icon": "clipboard-list-outline",
+        "title": "2. Data We Collect",
+        "blocks": [
+          {
+            "type": "ul",
+            "items": [
+              {
+                "label": "Account data",
+                "text": "email address, name, password (stored only as a secure hash) and sign-in method (email or Google)."
+              },
+              {
+                "label": "Profile and preferences",
+                "text": "style preferences and profile answers you choose to give, language and notification settings."
+              },
+              {
+                "label": "Outfit photos",
+                "text": "photos you take or choose for analysis or chat. These are processed temporarily and are not stored on our servers."
+              },
+              {
+                "label": "Analysis results",
+                "text": "scores, style categories, colours, suggestions, chat messages with the AI stylist, and a fingerprint (hash) of each analysed photo used to detect duplicates. The photo cannot be recreated from the fingerprint."
+              },
+              {
+                "label": "Wardrobe and lookbook",
+                "text": "items and outfits you save, favourites and tags."
+              },
+              {
+                "label": "Usage data",
+                "text": "features used, quota usage, streaks and timestamps."
+              },
+              {
+                "label": "Subscription data",
+                "text": "plan, status, renewal dates and store transaction IDs, received from Google Play or the App Store via RevenueCat. We never receive your card or payment details."
+              },
+              {
+                "label": "Device and technical data",
+                "text": "push notification token, device type, operating system version, and IP address in server logs."
+              },
+              {
+                "label": "Support messages",
+                "text": "what you send us through the contact form or by email."
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "id": "photos",
+        "icon": "image-outline",
+        "title": "3. How Your Photos Are Handled",
+        "blocks": [
+          {
+            "type": "ul",
+            "items": [
+              "You take or select a photo. It is saved in the app's private storage on your device, which other apps cannot access.",
+              "When you request an analysis or chat about a photo, the app sends the photo to our server over an encrypted connection (HTTPS).",
+              "Our server resizes the photo in memory and forwards it to Anthropic's Claude API for analysis. The photo is never written to disk or kept on our servers.",
+              "We use Anthropic under a zero data retention arrangement: Anthropic does not store your photo or the analysis after the request completes, and does not use it to train its models.",
+              "We store the analysis result as text, not the photo.",
+              "You can delete photos from your device at any time. Deleting a photo does not delete analysis results already saved; you can delete those separately or by deleting your account."
+            ]
+          }
+        ]
+      },
+      {
+        "id": "use",
+        "icon": "cog-outline",
+        "title": "4. Why We Use Your Data",
+        "blocks": [
+          {
+            "type": "p",
+            "text": "We use your data only for the purposes below, each with a legal basis under the GDPR:"
+          },
+          {
+            "type": "ul",
+            "items": [
+              {
+                "label": "Running your account and providing analyses, chat, wardrobe and history",
+                "text": "performance of our contract with you."
+              },
+              {
+                "label": "Processing outfit photos",
+                "text": "performance of our contract, at your request each time you analyse a photo."
+              },
+              {
+                "label": "Subscriptions",
+                "text": "performance of our contract."
+              },
+              {
+                "label": "Push notifications",
+                "text": "your consent, which you can withdraw at any time in the app or device settings."
+              },
+              {
+                "label": "Security, fraud and abuse prevention",
+                "text": "our legitimate interest in keeping the service safe."
+              },
+              {
+                "label": "Improving the service with aggregated, non-identifying statistics",
+                "text": "our legitimate interest."
+              },
+              {
+                "label": "Answering support requests",
+                "text": "performance of our contract or our legitimate interest."
+              },
+              {
+                "label": "Meeting legal obligations",
+                "text": "legal obligation."
+              }
+            ]
+          },
+          {
+            "type": "p",
+            "text": "We do not use your photos or analyses to train AI models, and we do not use them for advertising."
+          }
+        ]
+      },
+      {
+        "id": "sharing",
+        "icon": "account-group-outline",
+        "title": "5. Who We Share Data With",
+        "blocks": [
+          {
+            "type": "p",
+            "text": "We share data only with service providers that process it on our behalf, under contracts that require them to protect it:"
+          },
+          {
+            "type": "ul",
+            "items": [
+              {
+                "label": "Anthropic (USA)",
+                "text": "AI outfit analysis and chat. Receives resized outfit photos, your chat messages and relevant style preferences. Zero data retention."
+              },
+              {
+                "label": "Hetzner Online (EU)",
+                "text": "hosts our servers and database in EU data centres."
+              },
+              {
+                "label": "Google (Google Sign-In)",
+                "text": "sign-in, if you choose it. Shares your name, email and Google account ID with us."
+              },
+              {
+                "label": "Google Play and Apple App Store",
+                "text": "process all subscription payments. Payment details are handled entirely by Google or Apple under their own privacy policies."
+              },
+              {
+                "label": "RevenueCat (USA)",
+                "text": "manages subscription status. Receives an anonymous app user ID and purchase records."
+              },
+              {
+                "label": "Expo (USA)",
+                "text": "delivers push notifications. Receives your push token and notification content."
+              },
+              {
+                "label": "Zoho (EU data centre)",
+                "text": "sends account emails (verification, password reset, data export) and handles support email."
+              }
+            ]
+          },
+          {
+            "type": "p",
+            "text": "Images in the Style Inspiration section come from Unsplash through our server; we do not send your personal data to Unsplash."
+          },
+          {
+            "type": "p",
+            "text": "We may disclose data if required by law or to protect our rights, or to a successor if our business is sold or merged, in which case we will notify you. We never sell personal data."
+          }
+        ]
+      },
+      {
+        "id": "transfers",
+        "icon": "earth",
+        "title": "6. International Transfers",
+        "blocks": [
+          {
+            "type": "p",
+            "text": "Our servers and database are in the EU. Some providers (Anthropic, RevenueCat and Expo) are in the United States. Where data leaves the EU/EEA, we rely on the EU–US Data Privacy Framework where the provider is certified, or on the European Commission's Standard Contractual Clauses."
+          }
+        ]
+      },
+      {
+        "id": "retention",
+        "icon": "database-clock-outline",
+        "title": "7. How Long We Keep Data",
+        "blocks": [
+          {
+            "type": "ul",
+            "items": [
+              {
+                "label": "Photos on your device",
+                "text": "until you delete them or uninstall the app."
+              },
+              {
+                "label": "Photos on our servers",
+                "text": "not stored; held in memory only during processing."
+              },
+              {
+                "label": "Account, analysis results, wardrobe and chat history",
+                "text": "while your account is active. Deleted immediately when you delete your account; any copies in backups are removed within 30 days."
+              },
+              {
+                "label": "Subscription records",
+                "text": "deleted within 30 days of account deletion. Payment records are kept by Google Play or Apple under their own policies."
+              },
+              {
+                "label": "Server logs (including IP addresses)",
+                "text": "24 hours."
+              },
+              {
+                "label": "Support messages",
+                "text": "24 hours after your request is closed."
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "id": "rights",
+        "icon": "account-check-outline",
+        "title": "8. Your Rights",
+        "blocks": [
+          {
+            "type": "h",
+            "text": "In the app (no request needed)"
+          },
+          {
+            "type": "ul",
+            "items": [
+              {
+                "label": "Delete your account and all data",
+                "text": "Profile → Settings → Delete Account. This permanently and immediately removes your outfits, style preferences, analysis history and all personal data from our servers. It cannot be undone."
+              },
+              {
+                "label": "Export your data",
+                "text": "Profile → Settings → Export My Data. Your analysis history and account data are sent to your registered email in a machine-readable format."
+              },
+              {
+                "label": "Correct your data",
+                "text": "edit your profile in the app."
+              },
+              {
+                "label": "Turn off notifications and control camera and photo access",
+                "text": "in the app or your device settings."
+              }
+            ]
+          },
+          {
+            "type": "h",
+            "text": "By contacting us"
+          },
+          {
+            "type": "p",
+            "text": "Under the GDPR you can also ask us at contact@magicmirror.live to access a full copy of your data, restrict processing, or object to processing based on our legitimate interests. You can withdraw consent at any time without affecting earlier processing. We respond within one month."
+          },
+          {
+            "type": "p",
+            "text": "You have the right to complain to a supervisory authority. In Finland this is the Data Protection Ombudsman (tietosuoja.fi); you can also complain in the EU country where you live."
+          }
+        ]
+      },
+      {
+        "id": "age",
+        "icon": "account-lock-outline",
+        "title": "9. Age Requirement",
+        "blocks": [
+          {
+            "type": "p",
+            "text": "Magic Mirror is intended for adults. You must be 18 or older to use the app. We do not knowingly collect data from anyone under 18. If you believe a minor has given us data, contact us and we will delete it."
+          }
+        ]
+      },
+      {
+        "id": "security",
+        "icon": "shield-lock-outline",
+        "title": "10. Security",
+        "blocks": [
+          {
+            "type": "ul",
+            "items": [
+              "All traffic between the app, our servers and our providers is encrypted (HTTPS/TLS).",
+              "Sign-in tokens are stored in your device's secure keychain.",
+              "Passwords are stored only as salted hashes.",
+              "Access to production systems is restricted, and admin tools are not publicly reachable."
+            ]
+          },
+          {
+            "type": "p",
+            "text": "No system is perfectly secure. If a breach affects your data, we will notify you and the authorities as required by law."
+          }
+        ]
+      },
+      {
+        "id": "changes",
+        "icon": "update",
+        "title": "11. Changes to This Policy",
+        "blocks": [
+          {
+            "type": "p",
+            "text": "When this policy changes we will update the \"Last updated\" date, and we will tell you in the app about significant changes before they take effect."
+          }
+        ]
+      },
+      {
+        "id": "contact-privacy",
+        "icon": "email-outline",
+        "title": "12. Contact Us",
+        "blocks": [
+          {
+            "type": "p",
+            "text": "For privacy questions or requests, contact Helyon Lab:"
+          },
+          {
+            "type": "ul",
+            "items": [
+              {
+                "label": "Email",
+                "text": "contact@magicmirror.live"
+              },
+              {
+                "label": "Address",
+                "text": "Nahatehtankatu 10 D69, 90130 Oulu, Finland"
+              }
+            ]
+          }
+        ]
+      }
+    ]
   }
 }

@@ -4,7 +4,7 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Privacy Policy — Magic Mirror</title>
-  <meta name="description" content="Read how Magic Mirror collects, uses, and protects your personal data. Privacy-first architecture — your photos stay on your device.">
+  <meta name="description" content="How Helyon Lab handles your personal data in Magic Mirror: what we collect, how outfit photos are processed, who we share data with, and your GDPR rights.">
   <meta name="robots" content="index, follow">
   <meta name="theme-color" content="#0C0910">
   <link rel="canonical" href="https://magicmirror.live/privacy-policy.html">
@@ -70,7 +70,7 @@
       border-color: rgba(184,126,168,0.22) !important;
     }
     .legal-content > div[style] p:first-child { color: var(--burg) !important; }
-    .legal-content > div[style] p:last-child { color: rgba(12,9,16,0.65) !important; }
+    .legal-content > div[style] li { color: rgba(12,9,16,0.65) !important; }
 
     /* FOOTER — stays dark */
     .site-footer { background: #07050D; border-top: 1px solid rgba(255,255,255,0.06); }
@@ -112,7 +112,7 @@
   <header class="page-hero" aria-labelledby="page-title">
     <div class="page-hero-content">
       <h1 class="page-hero-title" id="page-title">Privacy Policy</h1>
-      <p class="page-hero-sub">Your photos stay on your device. We built Magic Mirror with privacy as our foundation.</p>
+      <p class="page-hero-sub">What we collect, how your outfit photos are processed, and the choices you have.</p>
     </div>
   </header>
 
@@ -125,132 +125,142 @@
         <nav class="legal-toc" aria-label="Table of contents">
           <p class="legal-toc-title">Contents</p>
           <ol class="legal-toc-list">
-            <li><a href="#privacy-promise">1. Our Privacy Promise</a></li>
-            <li><a href="#collect">2. Information We Collect</a></li>
-            <li><a href="#use">3. How We Use Your Information</a></li>
-            <li><a href="#photos">4. How We Handle Your Photos</a></li>
-            <li><a href="#safeguards">5. Technical Privacy Safeguards</a></li>
-            <li><a href="#security">6. Data Security</a></li>
-            <li><a href="#retention">7. Data Retention &amp; Storage</a></li>
-            <li><a href="#rights">8. Your Rights &amp; In-App Controls</a></li>
-            <li><a href="#third-party">9. Third-Party Services</a></li>
-            <li><a href="#changes">10. Changes to Privacy Policy</a></li>
-            <li><a href="#contact-privacy">11. Contact Us</a></li>
+            <li><a href="#who-we-are">1. Who We Are</a></li>
+            <li><a href="#collect">2. Data We Collect</a></li>
+            <li><a href="#photos">3. How Your Photos Are Handled</a></li>
+            <li><a href="#use">4. Why We Use Your Data</a></li>
+            <li><a href="#sharing">5. Who We Share Data With</a></li>
+            <li><a href="#transfers">6. International Transfers</a></li>
+            <li><a href="#retention">7. How Long We Keep Data</a></li>
+            <li><a href="#rights">8. Your Rights</a></li>
+            <li><a href="#age">9. Age Requirement</a></li>
+            <li><a href="#security">10. Security</a></li>
+            <li><a href="#changes">11. Changes to This Policy</a></li>
+            <li><a href="#contact-privacy">12. Contact Us</a></li>
           </ol>
         </nav>
 
-        <!-- Content -->
+        <!-- Content (generated from frontend/src/i18n/locales/en/translation.json → privacyPolicy) -->
         <article class="legal-content" aria-label="Privacy policy">
-          <span class="last-updated">Last updated: March 2026</span>
+          <span class="last-updated">Last updated: 27 October 2026</span>
 
-          <!-- Privacy-first highlight box -->
+          <!-- Summary box -->
           <div style="background: rgba(255,131,112,0.06); border: 1px solid rgba(255,131,112,0.2); border-radius: 12px; padding: 1.25rem 1.5rem; margin-bottom: 2rem;">
-            <p style="font-weight: 600; color: var(--coral); margin-bottom: 0.375rem; font-size: 0.9375rem;">Privacy-First Design</p>
-            <p style="color: var(--gray-600); font-size: 0.9375rem; margin: 0;">Your photos stay on your device. We built Magic Mirror with privacy as our foundation — your images are stored locally and only analysis data is processed on our servers.</p>
+            <p style="font-weight: 600; color: var(--coral); margin-bottom: 0.375rem; font-size: 0.9375rem;">Privacy at a glance</p>
+            <ul style="margin: 0;">
+              <li>Your outfit photos are stored on your device, not on our servers.</li>
+              <li>To analyse an outfit, a copy of the photo is sent to our server and on to our AI provider, Anthropic (Claude). It is processed in memory and not saved by us or by Anthropic.</li>
+              <li>We store the results of the analysis (scores, style notes, suggestions) so you can see your history and get recommendations.</li>
+              <li>We do not sell your data, show ads, or use advertising trackers.</li>
+              <li>You can export your data or delete your account at any time from the app.</li>
+            </ul>
           </div>
 
-          <h2 id="privacy-promise">1. Our Privacy Promise</h2>
-          <p>Magic Mirror is built with a privacy-first architecture. We respect your privacy and are committed to protecting your personal data through innovative local-first technology that keeps your photos secure on your device while still providing powerful AI analysis.</p>
-
-          <h2 id="collect">2. Information We Collect</h2>
-          <p>We may collect, use, store and transfer different kinds of personal data about you:</p>
-          <ul>
-            <li><strong>Identity Data:</strong> name, username or similar identifier</li>
-            <li><strong>Contact Data:</strong> email address</li>
-            <li><strong>Profile Data:</strong> your preferences, feedback and survey responses</li>
-            <li><strong>Usage Data:</strong> information about how you use our app and services</li>
-            <li><strong>Technical Data:</strong> device information, IP address, browser type</li>
-          </ul>
-
-          <h2 id="use">3. How We Use Your Information</h2>
-          <p>We will only use your personal data when the law allows us to. Most commonly, we will use your personal data in the following circumstances:</p>
-          <ul>
-            <li>To provide and maintain our service</li>
-            <li>To improve and personalise your experience</li>
-            <li>To analyse outfit photos and provide fashion insights</li>
-            <li>To communicate with you about our services</li>
-            <li>To comply with legal obligations</li>
-          </ul>
-
-          <h2 id="photos">4. How We Handle Your Photos (Local-First)</h2>
-          <p>Your photos are your property and stay on your device. Here's exactly how our privacy-first system works:</p>
-
-          <h3>Photo Storage</h3>
-          <ul>
-            <li>Photos are stored exclusively on your device in a private, encrypted directory</li>
-            <li>Maximum 500MB local storage with automatic cleanup of oldest photos</li>
-            <li>Other apps cannot access your Magic Mirror photos</li>
-            <li>You can delete photos anytime from your device</li>
-          </ul>
-
-          <h3>AI Analysis Process</h3>
-          <ul>
-            <li>Your photo is resized and optimised on our server, then forwarded to Claude AI (Anthropic) for analysis</li>
-            <li>Original high-resolution photos never leave your device — only the optimised version is transmitted</li>
-            <li>Anthropic does not store or retain your image after the analysis request completes</li>
-            <li>Anthropic does not use API inputs (including your photos) to train their AI models</li>
-            <li>Images are held in memory only during processing — never written to disk on our servers</li>
-            <li>Analysis results (style insights) are stored to power your wardrobe history and recommendations</li>
-          </ul>
-
-          <h2 id="safeguards">5. Technical Privacy Safeguards</h2>
-          <ul>
-            <li>Device-level encryption protects local photo storage</li>
-            <li>HTTPS encryption for all data transmission</li>
-            <li>Authentication tokens stored in device secure keychain</li>
-            <li>Automatic cleanup prevents data accumulation</li>
-            <li>Privacy flags in our database track local-first processing</li>
-          </ul>
-
-          <h2 id="security">6. Data Security</h2>
-          <p>We have put in place appropriate security measures to prevent your personal data from being accidentally lost, used or accessed in an unauthorised way, altered or disclosed. We limit access to your personal data to those employees, agents, contractors and other third parties who have a business need to know.</p>
-
-          <h2 id="retention">7. Data Retention &amp; Storage</h2>
-          <ul>
-            <li><strong>Photos:</strong> Stored indefinitely on your device until you delete them</li>
-            <li><strong>Analysis Results:</strong> Stored to improve recommendations, can be deleted on request</li>
-            <li><strong>Account Data:</strong> Kept while your account is active</li>
-            <li><strong>Server Data:</strong> No permanent photo storage on our servers</li>
-          </ul>
-
-          <h2 id="rights">8. Your Privacy Rights &amp; Controls</h2>
-
-          <h3>In-App Controls (No Request Needed)</h3>
-          <p>You can exercise these rights directly inside the app — no email or request required:</p>
-          <ul>
-            <li><strong>Delete your account and all data</strong> — go to Profile → Settings → Delete Account. This permanently removes your outfits, style preferences, analysis history, and all personal data from our servers. This action is immediate and cannot be undone.</li>
-            <li><strong>Export your data</strong> — go to Profile → Settings → Export My Data. Your full analysis history and account data is sent to your registered email address.</li>
-            <li>Delete photos from your device anytime via your device gallery or in-app</li>
-            <li>View and manage local storage in app settings</li>
-            <li>Control camera and photo permissions via your device settings</li>
-          </ul>
-
-          <h3>Rights You Can Exercise by Contacting Us</h3>
-          <p>For requests not covered by in-app controls, contact us at <a href="mailto:contact@magicmirror.live">contact@magicmirror.live</a>:</p>
-          <ul>
-            <li>Access a full copy of the personal data we hold about you</li>
-            <li>Correct inaccurate or incomplete personal data</li>
-            <li>Object to certain processing of your personal data</li>
-            <li>Lodge a complaint with your local data protection authority (EU users: your national DPA)</li>
-          </ul>
-
-          <h2 id="third-party">9. Third-Party Services</h2>
-          <p>We use select third-party services to provide AI analysis while maintaining privacy:</p>
-          <ul>
-            <li><strong>Claude AI (Anthropic):</strong> Powers outfit analysis. Your image is sent to Anthropic's API for the duration of the request only — it is not stored, retained, or used for model training. See <a href="https://anthropic.com/legal/privacy" target="_blank" rel="noopener">anthropic.com/legal/privacy</a> for details.</li>
-            <li><strong>AWS (Cloud Infrastructure):</strong> Secure, encrypted data transmission and processing</li>
-            <li>All third parties are contractually bound to protect your data</li>
-          </ul>
-
-          <h2 id="changes">10. Changes to Privacy Policy</h2>
-          <p>We may update our Privacy Policy from time to time. We will notify you of any changes by posting the new Privacy Policy on this page and updating the "Last updated" date.</p>
-
-          <h2 id="contact-privacy">11. Contact Us</h2>
-          <p>If you have any questions about this Privacy Policy, please contact us:</p>
+          <h2 id="who-we-are">1. Who We Are</h2>
+          <p>This policy explains how Helyon Lab ("we", "us") handles your personal data when you use the Magic Mirror AI Outfit Stylist app and the magicmirror.live website. Helyon Lab is the data controller.</p>
           <ul>
             <li><strong>Email:</strong> <a href="mailto:contact@magicmirror.live">contact@magicmirror.live</a></li>
             <li><strong>Address:</strong> Nahatehtankatu 10 D69, 90130 Oulu, Finland</li>
           </ul>
+
+          <h2 id="collect">2. Data We Collect</h2>
+          <ul>
+            <li><strong>Account data:</strong> email address, name, password (stored only as a secure hash) and sign-in method (email or Google).</li>
+            <li><strong>Profile and preferences:</strong> style preferences and profile answers you choose to give, language and notification settings.</li>
+            <li><strong>Outfit photos:</strong> photos you take or choose for analysis or chat. These are processed temporarily and are not stored on our servers.</li>
+            <li><strong>Analysis results:</strong> scores, style categories, colours, suggestions, chat messages with the AI stylist, and a fingerprint (hash) of each analysed photo used to detect duplicates. The photo cannot be recreated from the fingerprint.</li>
+            <li><strong>Wardrobe and lookbook:</strong> items and outfits you save, favourites and tags.</li>
+            <li><strong>Usage data:</strong> features used, quota usage, streaks and timestamps.</li>
+            <li><strong>Subscription data:</strong> plan, status, renewal dates and store transaction IDs, received from Google Play or the App Store via RevenueCat. We never receive your card or payment details.</li>
+            <li><strong>Device and technical data:</strong> push notification token, device type, operating system version, and IP address in server logs.</li>
+            <li><strong>Support messages:</strong> what you send us through the contact form or by email.</li>
+          </ul>
+
+          <h2 id="photos">3. How Your Photos Are Handled</h2>
+          <ul>
+            <li>You take or select a photo. It is saved in the app's private storage on your device, which other apps cannot access.</li>
+            <li>When you request an analysis or chat about a photo, the app sends the photo to our server over an encrypted connection (HTTPS).</li>
+            <li>Our server resizes the photo in memory and forwards it to Anthropic's Claude API for analysis. The photo is never written to disk or kept on our servers.</li>
+            <li>We use Anthropic under a zero data retention arrangement: Anthropic does not store your photo or the analysis after the request completes, and does not use it to train its models.</li>
+            <li>We store the analysis result as text, not the photo.</li>
+            <li>You can delete photos from your device at any time. Deleting a photo does not delete analysis results already saved; you can delete those separately or by deleting your account.</li>
+          </ul>
+
+          <h2 id="use">4. Why We Use Your Data</h2>
+          <p>We use your data only for the purposes below, each with a legal basis under the GDPR:</p>
+          <ul>
+            <li><strong>Running your account and providing analyses, chat, wardrobe and history:</strong> performance of our contract with you.</li>
+            <li><strong>Processing outfit photos:</strong> performance of our contract, at your request each time you analyse a photo.</li>
+            <li><strong>Subscriptions:</strong> performance of our contract.</li>
+            <li><strong>Push notifications:</strong> your consent, which you can withdraw at any time in the app or device settings.</li>
+            <li><strong>Security, fraud and abuse prevention:</strong> our legitimate interest in keeping the service safe.</li>
+            <li><strong>Improving the service with aggregated, non-identifying statistics:</strong> our legitimate interest.</li>
+            <li><strong>Answering support requests:</strong> performance of our contract or our legitimate interest.</li>
+            <li><strong>Meeting legal obligations:</strong> legal obligation.</li>
+          </ul>
+          <p>We do not use your photos or analyses to train AI models, and we do not use them for advertising.</p>
+
+          <h2 id="sharing">5. Who We Share Data With</h2>
+          <p>We share data only with service providers that process it on our behalf, under contracts that require them to protect it:</p>
+          <ul>
+            <li><strong>Anthropic (USA):</strong> AI outfit analysis and chat. Receives resized outfit photos, your chat messages and relevant style preferences. Zero data retention.</li>
+            <li><strong>Hetzner Online (EU):</strong> hosts our servers and database in EU data centres.</li>
+            <li><strong>Google (Google Sign-In):</strong> sign-in, if you choose it. Shares your name, email and Google account ID with us.</li>
+            <li><strong>Google Play and Apple App Store:</strong> process all subscription payments. Payment details are handled entirely by Google or Apple under their own privacy policies.</li>
+            <li><strong>RevenueCat (USA):</strong> manages subscription status. Receives an anonymous app user ID and purchase records.</li>
+            <li><strong>Expo (USA):</strong> delivers push notifications. Receives your push token and notification content.</li>
+            <li><strong>Zoho (EU data centre):</strong> sends account emails (verification, password reset, data export) and handles support email.</li>
+          </ul>
+          <p>Images in the Style Inspiration section come from Unsplash through our server; we do not send your personal data to Unsplash.</p>
+          <p>We may disclose data if required by law or to protect our rights, or to a successor if our business is sold or merged, in which case we will notify you. We never sell personal data.</p>
+
+          <h2 id="transfers">6. International Transfers</h2>
+          <p>Our servers and database are in the EU. Some providers (Anthropic, RevenueCat and Expo) are in the United States. Where data leaves the EU/EEA, we rely on the EU–US Data Privacy Framework where the provider is certified, or on the European Commission's Standard Contractual Clauses.</p>
+
+          <h2 id="retention">7. How Long We Keep Data</h2>
+          <ul>
+            <li><strong>Photos on your device:</strong> until you delete them or uninstall the app.</li>
+            <li><strong>Photos on our servers:</strong> not stored; held in memory only during processing.</li>
+            <li><strong>Account, analysis results, wardrobe and chat history:</strong> while your account is active. Deleted immediately when you delete your account; any copies in backups are removed within 30 days.</li>
+            <li><strong>Subscription records:</strong> deleted within 30 days of account deletion. Payment records are kept by Google Play or Apple under their own policies.</li>
+            <li><strong>Server logs (including IP addresses):</strong> 24 hours.</li>
+            <li><strong>Support messages:</strong> 24 hours after your request is closed.</li>
+          </ul>
+
+          <h2 id="rights">8. Your Rights</h2>
+          <h3>In the app (no request needed)</h3>
+          <ul>
+            <li><strong>Delete your account and all data:</strong> Profile → Settings → Delete Account. This permanently and immediately removes your outfits, style preferences, analysis history and all personal data from our servers. It cannot be undone.</li>
+            <li><strong>Export your data:</strong> Profile → Settings → Export My Data. Your analysis history and account data are sent to your registered email in a machine-readable format.</li>
+            <li><strong>Correct your data:</strong> edit your profile in the app.</li>
+            <li><strong>Turn off notifications and control camera and photo access:</strong> in the app or your device settings.</li>
+          </ul>
+          <h3>By contacting us</h3>
+          <p>Under the GDPR you can also ask us at <a href="mailto:contact@magicmirror.live">contact@magicmirror.live</a> to access a full copy of your data, restrict processing, or object to processing based on our legitimate interests. You can withdraw consent at any time without affecting earlier processing. We respond within one month.</p>
+          <p>You have the right to complain to a supervisory authority. In Finland this is the Data Protection Ombudsman (<a href="https://tietosuoja.fi/en" target="_blank" rel="noopener">tietosuoja.fi</a>); you can also complain in the EU country where you live.</p>
+
+          <h2 id="age">9. Age Requirement</h2>
+          <p>Magic Mirror is intended for adults. You must be 18 or older to use the app. We do not knowingly collect data from anyone under 18. If you believe a minor has given us data, contact us and we will delete it.</p>
+
+          <h2 id="security">10. Security</h2>
+          <ul>
+            <li>All traffic between the app, our servers and our providers is encrypted (HTTPS/TLS).</li>
+            <li>Sign-in tokens are stored in your device's secure keychain.</li>
+            <li>Passwords are stored only as salted hashes.</li>
+            <li>Access to production systems is restricted, and admin tools are not publicly reachable.</li>
+          </ul>
+          <p>No system is perfectly secure. If a breach affects your data, we will notify you and the authorities as required by law.</p>
+
+          <h2 id="changes">11. Changes to This Policy</h2>
+          <p>When this policy changes we will update the "Last updated" date, and we will tell you in the app about significant changes before they take effect.</p>
+
+          <h2 id="contact-privacy">12. Contact Us</h2>
+          <p>For privacy questions or requests, contact Helyon Lab:</p>
+          <ul>
+            <li><strong>Email:</strong> <a href="mailto:contact@magicmirror.live">contact@magicmirror.live</a></li>
+            <li><strong>Address:</strong> Nahatehtankatu 10 D69, 90130 Oulu, Finland</li>
+          </ul>
+
         </article>
 
       </div>
