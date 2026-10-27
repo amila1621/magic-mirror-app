@@ -25,7 +25,8 @@ class AIModel(str, Enum):
     """AI models available in the system"""
     CLAUDE_ANTHROPIC = "claude_anthropic"
     FASHIONCLIP = "fashionclip"
-    CATVTON = "catvton"
+    CATVTON = "catvton"  # Legacy placeholder — kept for DB backward compat only, no longer routed
+    FASHN = "fashn"
     FALLBACK = "fallback"
     MMFASHION = "mmfashion"  # Legacy — kept for DB backward compat only, no longer routed
 

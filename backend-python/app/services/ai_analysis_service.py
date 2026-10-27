@@ -11,13 +11,13 @@ from io import BytesIO
 from typing import Dict, Any, Optional, Tuple
 from PIL import Image, ImageOps
 import cv2
-import numpy as np
 import anthropic
 import httpx
 from anthropic import AsyncAnthropic
 from fastapi import HTTPException
 
 from app.core.config import get_settings
+from app.services.fashn_service import FASHN_MODEL, FashnService
 from app.core.cache_decorators import cache_result, cache_if_successful
 from app.services.cache_service import cache_service, CacheKeys
 
@@ -845,103 +845,19 @@ Return ONLY a JSON object with this exact structure:
             logger.error(f"Claude style search failed: {e}")
             raise HTTPException(status_code=500, detail=f"Style search failed: {str(e)}")
 
-    async def virtual_tryon_with_catvton(self, person_image: bytes, garment_image: bytes, request_params: Dict[str, Any], language: str = "en") -> Dict[str, Any]:
+    async def virtual_tryon(self, person_image: bytes, garment_image: bytes,
+                            category: str = "auto", garment_photo_type: str = "auto") -> Dict[str, Any]:
         """
-        Virtual try-on using CatVTON model
-        
-        Args:
-            person_image: Person image data
-            garment_image: Garment image data
-            request_params: Try-on parameters
-            
-        Returns:
-            Virtual try-on results with generated image
+        Virtual try-on via FASHN. Inputs must already be processed by ImageService
+        (resized, EXIF stripped). Raises fashn_service.TryOnError on failure.
         """
-        try:
-            logger.info("Performing virtual try-on with CatVTON")
-            
-            # Simulate CatVTON processing time (8-10 seconds for GPU processing)
-            await asyncio.sleep(8.0)
-            
-            person_processed, person_info = await self._process_image(person_image)
-            garment_processed, garment_info = await self._process_image(garment_image)
-            
-            # Generate virtual try-on results
-            results = {
-                "tryon_completed": True,
-                "processing_model": "CatVTON",
-                "garment_type": request_params.get("garment_type"),
-                "fit_preferences": request_params.get("fit_preferences", {}),
-                
-                "person_analysis": {
-                    "body_type_detected": True,
-                    "pose_analysis": {
-                        "pose_confidence": np.random.uniform(0.85, 0.95),
-                        "pose_category": "frontal_standing",
-                        "keypoints_detected": 17
-                    },
-                    "body_measurements_estimate": {
-                        "height_category": "average",
-                        "build_type": "medium",
-                        "proportions_score": np.random.uniform(0.8, 0.9)
-                    }
-                },
-                
-                "garment_analysis": {
-                    "garment_segmentation": {
-                        "segmentation_confidence": np.random.uniform(0.9, 0.95),
-                        "garment_boundaries": "well_defined",
-                        "fabric_type_estimate": "woven"
-                    },
-                    "fit_compatibility": {
-                        "size_compatibility": "good",
-                        "style_compatibility": np.random.uniform(0.8, 0.9),
-                        "fit_prediction": "regular fit"
-                    }
-                },
-                
-                "tryon_result": {
-                    "generation_quality": np.random.uniform(0.85, 0.95),
-                    "realism_score": np.random.uniform(0.8, 0.9),
-                    "fit_visualization": "natural drape and proportions",
-                    "lighting_consistency": np.random.uniform(0.85, 0.95),
-                    
-                    # In production, this would be the actual generated image
-                    "result_image_url": "/api/tryon/results/placeholder_generated_image.jpg",
-                    "result_image_format": "JPEG",
-                    "result_image_size": "512x768"
-                },
-                
-                "fit_feedback": {
-                    "overall_fit_rating": np.random.uniform(0.7, 0.9),
-                    "fit_areas": {
-                        "shoulders": "good fit",
-                        "chest": "appropriate",
-                        "waist": "flattering",
-                        "length": "proper proportion"
-                    },
-                    "adjustment_suggestions": [
-                        "Consider one size up for looser fit",
-                        "Sleeve length appears appropriate",
-                        "Hem length is well-proportioned"
-                    ]
-                },
-                
-                "processing_metadata": {
-                    "model_version": "CatVTON v2.1",
-                    "gpu_processing_time": "8.2s",
-                    "memory_usage": "4.2GB",
-                    "inference_steps": 50,
-                    "confidence_score": np.random.uniform(0.85, 0.95)
-                }
-            }
-            
-            logger.info("Virtual try-on with CatVTON completed successfully")
-            return results
-            
-        except Exception as e:
-            logger.error(f"CatVTON virtual try-on failed: {e}")
-            raise HTTPException(status_code=500, detail=f"Virtual try-on failed: {str(e)}")
+        result_image = await FashnService().try_on(person_image, garment_image, category, garment_photo_type)
+        return {
+            "result_image": result_image,
+            "provider": "fashn",
+            "model": FASHN_MODEL,
+            "category": category,
+        }
 
     async def _call_fashion_microservice(
         self, endpoint: str, image_data: bytes, options: Optional[Dict] = None

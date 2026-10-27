@@ -163,6 +163,51 @@ async def remove_push_token(
     return {"message": "Push token removed successfully"}
 
 
+# Bump when the try-on consent text in the app changes, so users are asked again.
+TRYON_CONSENT_VERSION = 1
+
+
+@router.post(
+    "/tryon-consent",
+    response_model=Dict[str, Any],
+    summary="Accept virtual try-on processing",
+    description="Record the user's consent to send try-on photos to the try-on provider (FASHN)"
+)
+@limiter.limit("10/minute")
+async def accept_tryon_consent(
+    request: Request,
+    current_user: User = Depends(get_current_user),
+    db: AsyncSession = Depends(get_db),
+):
+    consent = {
+        "version": TRYON_CONSENT_VERSION,
+        "accepted_at": datetime.now(timezone.utc).isoformat(),
+    }
+    # Reassign rather than mutate so SQLAlchemy detects the JSON change
+    current_user.privacy_settings = {**(current_user.privacy_settings or {}), "tryon_consent": consent}
+    await db.commit()
+    return {"tryon_consent": consent}
+
+
+@router.delete(
+    "/tryon-consent",
+    response_model=Dict[str, str],
+    summary="Withdraw virtual try-on consent",
+    description="Withdraw consent; try-on is blocked until the user accepts again"
+)
+@limiter.limit("10/minute")
+async def withdraw_tryon_consent(
+    request: Request,
+    current_user: User = Depends(get_current_user),
+    db: AsyncSession = Depends(get_db),
+):
+    settings_ = dict(current_user.privacy_settings or {})
+    settings_.pop("tryon_consent", None)
+    current_user.privacy_settings = settings_
+    await db.commit()
+    return {"message": "Try-on consent withdrawn"}
+
+
 async def _build_export_data(current_user: User, db: AsyncSession) -> Dict[str, Any]:
     """Build complete GDPR export data for the given user."""
     # Style preferences

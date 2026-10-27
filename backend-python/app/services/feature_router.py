@@ -143,17 +143,17 @@ class FeatureRouterService:
                 endpoint_url="/api/v1/analyze",
                 priority=6,
             ),
-            AIModel.CATVTON: ModelInfo(
-                name="CatVTON",
-                ai_model=AIModel.CATVTON,
+            AIModel.FASHN: ModelInfo(
+                name="FASHN Try-On v1.6",
+                ai_model=AIModel.FASHN,
                 capabilities=[
                     ModelCapability.VIRTUAL_TRYON
                 ],
-                cost_per_use=0.10,
-                avg_processing_time_ms=8000,
-                quality_score=0.80,
-                max_concurrent_requests=5,
-                endpoint_url="/api/models/catvton"
+                cost_per_use=0.075,
+                avg_processing_time_ms=9000,
+                quality_score=0.85,
+                max_concurrent_requests=6,
+                endpoint_url="https://api.fashn.ai/v1/run"
             ),
             AIModel.FALLBACK: ModelInfo(
                 name="Fallback Service",
@@ -316,7 +316,7 @@ class FeatureRouterService:
                 'limit': 0,  # Not available on free tier
                 'period': QuotaPeriod.MONTHLY,
                 'is_premium': True,
-                'cost_per_use': 0.10
+                'cost_per_use': 0.075
             },
             FeatureType.CHAT: {
                 'limit': 20,
@@ -345,10 +345,10 @@ class FeatureRouterService:
                 'cost_per_use': 0.02
             },
             FeatureType.VIRTUAL_TRYON: {
-                'limit': 10,
-                'period': QuotaPeriod.DAILY,
+                'limit': 30,
+                'period': QuotaPeriod.MONTHLY,
                 'is_premium': True,
-                'cost_per_use': 0.10
+                'cost_per_use': 0.075
             },
             FeatureType.CHAT: {
                 'limit': 999,

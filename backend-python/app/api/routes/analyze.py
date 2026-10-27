@@ -11,7 +11,7 @@ New endpoint structure:
 from fastapi import APIRouter, Depends, HTTPException, status, UploadFile, File, Form, Query, Request
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy import select, desc, and_, func
-from typing import Dict, Any, Optional, List
+from typing import Dict, Any, Literal, Optional, List
 import json
 import base64
 import uuid
@@ -33,6 +33,7 @@ from app.services.feature_router import (
 )
 from app.services.ai_analysis_service import AIAnalysisService
 from app.services.image_service import ImageService
+from app.services.fashn_service import FashnService, TryOnError
 from app.services.streak_service import StreakService
 import logging
 
@@ -174,8 +175,10 @@ class StyleSearchRequest(BaseAnalysisRequest):
 
 class VirtualTryOnRequest(BaseAnalysisRequest):
     """Virtual try-on request"""
-    garment_type: str = Field(..., max_length=100, description="Type of garment to try on")
-    fit_preferences: Optional[Dict[str, Any]] = Field(None, description="Fit preferences")
+    category: Literal["auto", "tops", "bottoms", "one-pieces"] = Field(
+        "auto", description="Garment category; auto lets FASHN detect it")
+    garment_photo_type: Literal["auto", "flat-lay", "model"] = Field(
+        "auto", description="flat-lay for product shots, model for photos of someone wearing it")
 
 
 class CaptionRequest(BaseModel):
@@ -712,20 +715,18 @@ async def style_search(
     "/tryon",
     response_model=AnalysisResponse,
     summary="Virtual try-on",
-    description="Virtual try-on processing using CatVTON"
+    description="Virtual try-on via FASHN. Premium only; requires try-on consent."
 )
 @limiter.limit("5/minute")
 async def virtual_tryon(
     request: Request,
     image: UploadFile = File(..., description="Person image file"),
     garment_image: UploadFile = File(..., description="Garment image file"),
-    request_data: str = Form(..., description="JSON string with try-on parameters"),
+    request_data: str = Form("{}", description="JSON string with try-on parameters"),
     current_user: User = Depends(get_current_user),
     db: AsyncSession = Depends(get_db)
 ):
-    """Virtual try-on using CatVTON model"""
-    language = _get_language(request)
-
+    """Virtual try-on using FASHN. The result image is returned, never stored."""
     # Premium-only feature: block free users before any processing
     if not current_user.is_premium:
         raise HTTPException(
@@ -738,90 +739,108 @@ async def virtual_tryon(
             }
         )
 
+    if not FashnService().is_configured:
+        raise HTTPException(
+            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+            detail={"error": "tryon_unavailable", "message": "Virtual try-on is temporarily unavailable."}
+        )
+
+    # Photos go to a third-party processor, so explicit consent is required first.
+    if not (current_user.privacy_settings or {}).get("tryon_consent"):
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail={
+                "error": "consent_required",
+                "feature": "virtual_tryon",
+                "message": "Please review and accept how try-on photos are processed."
+            }
+        )
+
     try:
-        analysis_request = VirtualTryOnRequest.model_validate_json(request_data)
+        tryon_request = VirtualTryOnRequest.model_validate_json(request_data)
         request_id = str(uuid.uuid4())
 
         routing_request = RoutingRequest(
             user_id=current_user.id,
             feature_type=FeatureType.VIRTUAL_TRYON,
-            input_data={
-                "garment_type": analysis_request.garment_type,
-                "fit_preferences": analysis_request.fit_preferences,
-                "person_image": image.filename,
-                "garment_image": garment_image.filename
-            },
-            strategy=analysis_request.routing_strategy,
+            input_data={"category": tryon_request.category},
+            strategy=tryon_request.routing_strategy,
             required_capabilities=[ModelCapability.VIRTUAL_TRYON],
-            session_id=analysis_request.session_id or request_id,
+            session_id=tryon_request.session_id or request_id,
             is_premium=current_user.is_premium
         )
-        
+
         routing_result = await feature_router.route_request(db, routing_request)
-        
-        # Process images
+
+        # Resize and strip EXIF before anything leaves our server
         image_service = ImageService()
-        ai_service = AIAnalysisService()
-        
-        person_image_content = await image.read()
-        garment_image_content = await garment_image.read()
-        
-        processed_person = await image_service.process_upload(person_image_content, image.filename)
-        processed_garment = await image_service.process_upload(garment_image_content, garment_image.filename)
-        person_bytes = processed_person['image_data']
-        garment_bytes = processed_garment['image_data']
+        processed_person = await image_service.process_upload(await image.read(), image.filename or "person.jpg")
+        processed_garment = await image_service.process_upload(
+            await garment_image.read(), garment_image.filename or "garment.jpg")
+        for processed in (processed_person, processed_garment):
+            if not processed['success']:
+                await feature_router.mark_usage_failed(db, routing_result.usage_record.id, processed['message'])
+                raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=processed['message'])
 
         await feature_router.mark_usage_started(db, routing_result.usage_record.id)
 
         start_time = datetime.now(timezone.utc)
         try:
-            results = await ai_service.virtual_tryon_with_catvton(
-                person_bytes,
-                garment_bytes,
-                analysis_request.dict(),
-                language=language
+            results = await AIAnalysisService().virtual_tryon(
+                processed_person['image_data'],
+                processed_garment['image_data'],
+                category=tryon_request.category,
+                garment_photo_type=tryon_request.garment_photo_type,
             )
-            
-            processing_time = int((datetime.now(timezone.utc) - start_time).total_seconds() * 1000)
-            
-            await feature_router.mark_usage_completed(
-                db,
-                routing_result.usage_record.id,
-                results,
-                processing_time
-            )
-            
-            return AnalysisResponse(
-                request_id=request_id,
-                feature_type="virtual_tryon",
-                model_used=routing_result.selected_model.name,
-                status="completed",
-                results=results,
-                processing_time_ms=processing_time,
-                cost=routing_result.estimated_cost,
-                routing_info={
-                    "strategy": routing_result.routing_strategy.value,
-                    "reason": routing_result.routing_reason
-                },
-                quota_remaining=routing_result.quota.remaining_quota
-            )
-            
-        except Exception as analysis_error:
-            await feature_router.mark_usage_failed(
-                db,
-                routing_result.usage_record.id,
-                str(analysis_error)
-            )
-            logger.exception("Virtual try-on failed for request %s, user %s", request_id, current_user.id)
+        except TryOnError as tryon_error:
+            await feature_router.mark_usage_failed(db, routing_result.usage_record.id, tryon_error.code)
             raise HTTPException(
-                status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
-                detail="Virtual try-on failed. Please try again."
+                status_code=tryon_error.http_status,
+                detail={"error": tryon_error.code, "message": tryon_error.user_message}
             )
+
+        processing_time = int((datetime.now(timezone.utc) - start_time).total_seconds() * 1000)
+
+        # Store metadata only: the generated image must never be persisted.
+        await feature_router.mark_usage_completed(
+            db,
+            routing_result.usage_record.id,
+            {"provider": results["provider"], "model": results["model"], "category": results["category"]},
+            processing_time
+        )
+
+        return AnalysisResponse(
+            request_id=request_id,
+            feature_type="virtual_tryon",
+            model_used=routing_result.selected_model.name,
+            status="completed",
+            results=results,
+            processing_time_ms=processing_time,
+            cost=routing_result.estimated_cost,
+            routing_info={
+                "strategy": routing_result.routing_strategy.value,
+                "reason": routing_result.routing_reason
+            },
+            quota_remaining=routing_result.quota.remaining_quota
+        )
 
     except HTTPException:
         raise
-    except Exception as e:
-        logger.error(f"Unexpected error in virtual_tryon: {e}")
+    except ValueError as e:
+        err_str = str(e).lower()
+        if "quota" in err_str or "exceeded" in err_str or "disabled" in err_str:
+            raise HTTPException(
+                status_code=status.HTTP_429_TOO_MANY_REQUESTS,
+                detail={
+                    "error": "quota_exceeded",
+                    "feature": "virtual_tryon",
+                    "message": "You have used all your try-ons for this month.",
+                }
+            )
+        logger.warning("Bad request in virtual_tryon for user %s: %s", current_user.id, e)
+        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="Invalid request. Please check your input.")
+    except Exception:
+        logger.exception("Unexpected error in virtual_tryon for user %s", current_user.id)
         raise HTTPException(
             status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
             detail="Internal server error"

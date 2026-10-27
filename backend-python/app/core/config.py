@@ -90,6 +90,10 @@ class Settings(BaseSettings):
     # Unsplash
     UNSPLASH_ACCESS_KEY: str = Field(default="", description="Unsplash API access key")
 
+    # FASHN (virtual try-on). Empty key disables try-on (route returns 503).
+    FASHN_API_KEY: str = Field(default="", description="FASHN API key")
+    FASHN_TIMEOUT_SECONDS: int = Field(default=45, description="Max seconds to wait for a FASHN try-on")
+
     # Google OAuth Client IDs
     GOOGLE_CLIENT_ID_IOS: str = Field(default="", description="Google OAuth client ID for iOS")
     GOOGLE_CLIENT_ID_ANDROID: str = Field(default="", description="Google OAuth client ID for Android")
