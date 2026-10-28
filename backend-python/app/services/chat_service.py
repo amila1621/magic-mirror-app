@@ -16,6 +16,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy import select
 
 from app.core.config import get_settings
+from app.services.claude_response import message_text
 from app.models.outfit import Outfit
 from app.models.user import User
 from app.services.image_service import ImageService
@@ -170,7 +171,7 @@ class ChatService:
                 messages=[{"role": "user", "content": prompt}]
             )
 
-            return {"success": True, "message": response.content[0].text}
+            return {"success": True, "message": message_text(response)}
 
         except HTTPException:
             raise
@@ -330,7 +331,7 @@ class ChatService:
                 messages=messages
             )
 
-            response_text = response.content[0].text
+            response_text = message_text(response)
 
             # Generate 3 follow-up chips contextually
             follow_ups = await self._generate_follow_ups(response_text, outfit_id, language)
@@ -370,7 +371,7 @@ class ChatService:
                 max_tokens=80,
                 messages=[{"role": "user", "content": prompt}]
             )
-            text = result.content[0].text.strip()
+            text = message_text(result).strip()
             # Extract JSON array
             start = text.find("[")
             end = text.rfind("]") + 1

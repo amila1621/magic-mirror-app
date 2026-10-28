@@ -30,6 +30,7 @@ def generate_style_profile(user_id: int):
 async def _generate(user_id: int):
     import anthropic
     from app.core.config import get_settings
+    from app.services.claude_response import message_text
     settings = get_settings()
 
     async with async_session_factory() as db:
@@ -66,11 +67,11 @@ async def _generate(user_id: int):
 
         client = anthropic.Anthropic(api_key=settings.CLAUDE_API_KEY)
         message = client.messages.create(
-            model="claude-haiku-4-5-20251001",
+            model=settings.CLAUDE_FAST_MODEL,
             max_tokens=600,
             messages=[{"role": "user", "content": prompt}],
         )
-        profile_data = _parse(message.content[0].text)
+        profile_data = _parse(message_text(message))
 
         # Upsert
         existing = await db.execute(

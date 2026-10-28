@@ -20,6 +20,7 @@ from app.core.config import get_settings
 from app.services.fashn_service import FASHN_MODEL, FashnService
 from app.core.cache_decorators import cache_result, cache_if_successful
 from app.services.cache_service import cache_service, CacheKeys
+from app.services.claude_response import message_text
 
 settings = get_settings()
 logger = logging.getLogger(__name__)
@@ -412,7 +413,7 @@ Rules:
                     ]
                 )
                 
-                return message.content[0].text
+                return message_text(message)
                 
             except Exception as e:
                 status = getattr(e, 'status_code', None)
@@ -444,7 +445,7 @@ Rules:
     async def _make_claude_text_request(
         self,
         prompt: str,
-        model: str = "claude-haiku-4-5-20251001",
+        model: Optional[str] = None,
         max_tokens: int = 300,
     ) -> str:
         """Call Claude with text-only content — no image. Same retry logic as _make_claude_request."""
@@ -452,14 +453,14 @@ Rules:
         for attempt in range(4):
             try:
                 response = await self.client.messages.create(
-                    model=model,
+                    model=model or settings.CLAUDE_FAST_MODEL,
                     max_tokens=max_tokens,
                     messages=[{
                         "role": "user",
                         "content": [{"type": "text", "text": prompt}]
                     }]
                 )
-                return response.content[0].text.strip()
+                return message_text(response).strip()
             except Exception as e:
                 if isinstance(e, anthropic.RateLimitError):
                     wait = (2 ** attempt) + 1
@@ -646,7 +647,7 @@ Rules:
             # Use Haiku for quick scoring — faster and less congested than Sonnet
             response_text = await self._make_claude_request(
                 base64_image, prompt,
-                model="claude-haiku-4-5-20251001",
+                model=settings.CLAUDE_FAST_MODEL,
                 max_tokens=900
             )
             data = self._parse_claude_response(response_text)
@@ -817,7 +818,7 @@ Return ONLY a JSON object with this exact structure:
             response_text = await self._make_claude_request(
                 base64_image,
                 prompt,
-                model="claude-haiku-4-5-20251001",
+                model=settings.CLAUDE_FAST_MODEL,
                 max_tokens=2000
             )
 

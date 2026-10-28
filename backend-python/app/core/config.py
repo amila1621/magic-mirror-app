@@ -24,6 +24,10 @@ class Settings(BaseSettings):
     # AI Services
     CLAUDE_API_KEY: str = Field(..., description="Claude AI API key")
     CLAUDE_MODEL: str = Field(default="claude-sonnet-4-6", description="Claude model")
+    CLAUDE_FAST_MODEL: str = Field(
+        default="claude-haiku-4-5-20251001",
+        description="Fast/cheap Claude model for quick score, captions, tips and style profiles",
+    )
     
     # AI Model Configuration
     FASHIONCLIP_ENDPOINT: str = Field(default="http://localhost:8001", description="FashionCLIP model endpoint")

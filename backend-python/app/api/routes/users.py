@@ -14,6 +14,7 @@ from sqlalchemy.exc import IntegrityError
 from typing import Dict, Any, List
 from datetime import datetime, timedelta, timezone
 
+from app.core.config import get_settings
 from app.core.database import get_db
 from app.api.dependencies.auth import get_current_user
 from app.models.user import User
@@ -1018,7 +1019,7 @@ async def get_weekly_report(
     try:
         weekly_tip = await ai_service._make_claude_text_request(
             prompt=tip_prompt,
-            model="claude-haiku-4-5-20251001",
+            model=get_settings().CLAUDE_FAST_MODEL,
             max_tokens=60,
         )
     except Exception as e:

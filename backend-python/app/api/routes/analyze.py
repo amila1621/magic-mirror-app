@@ -18,6 +18,7 @@ import uuid
 from pydantic import BaseModel, Field
 from datetime import datetime, timezone
 
+from app.core.config import get_settings
 from app.core.database import get_db
 from app.api.dependencies.auth import get_current_user
 from app.models.user import User
@@ -1054,7 +1055,7 @@ async def generate_caption(
 
         return CaptionResponse(
             caption=caption,
-            model_used="claude-haiku-4-5-20251001",
+            model_used=get_settings().CLAUDE_FAST_MODEL,
             processing_time_ms=processing_time,
         )
     except HTTPException:
@@ -1141,7 +1142,7 @@ async def get_score_context(
     ai_service = AIAnalysisService()
     explanation = await ai_service._make_claude_text_request(
         prompt=prompt,
-        model="claude-haiku-4-5-20251001",
+        model=get_settings().CLAUDE_FAST_MODEL,
         max_tokens=60,
     )
 
