@@ -43,7 +43,15 @@ class BrandProduct(Base):
     seasons: Mapped[List[str]] = mapped_column(
         ARRAY(Text), nullable=False, default=list, server_default=sa.text("'{}'::text[]")
     )
-    fabric: Mapped[Optional[str]] = mapped_column(String(32), nullable=True)
+    fabric: Mapped[Optional[str]] = mapped_column(String(32), nullable=True)  # material
+    # women | men | unisex | kids (migration 016)
+    audience: Mapped[Optional[str]] = mapped_column(String(8), nullable=True)
+    # SS26, AW25, PF, RS, HO, core (migration 016)
+    collection: Mapped[Optional[str]] = mapped_column(String(8), nullable=True)
+    fit: Mapped[Optional[str]] = mapped_column(String(12), nullable=True)
+    occasions: Mapped[List[str]] = mapped_column(
+        ARRAY(Text), nullable=False, default=list, server_default=sa.text("'{}'::text[]")
+    )
     style_tags: Mapped[List[str]] = mapped_column(  # <= 8 (app check)
         ARRAY(Text), nullable=False, default=list, server_default=sa.text("'{}'::text[]")
     )
@@ -74,6 +82,7 @@ class BrandProduct(Base):
         sa.Index("ix_bp_brand_stock_cat", "brand_id", "in_stock", "category"),
         sa.Index("ix_bp_colours", "colour_families", postgresql_using="gin"),
         sa.Index("ix_bp_seasons", "seasons", postgresql_using="gin"),
+        sa.Index("ix_bp_occasions", "occasions", postgresql_using="gin"),
         sa.Index("ix_bp_brand_tag", "brand_id", "tag_status"),
         sa.Index("ix_bp_last_sync", "last_sync_id"),
     )
