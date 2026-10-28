@@ -11,8 +11,9 @@ POST   /admin/brands/{slug}/keys                  — create; the only time the 
 DELETE /admin/brands/{slug}/keys/{key_prefix}     — revoke
 GET    /admin/brands/{slug}/products              — list products
 PATCH  /admin/brands/{slug}/products/{sku}        — manual tag edit (tag_status=manual)
+POST   /admin/brands/{slug}/catalog/import        — upsert a JSON/CSV file by SKU
 
-Catalog import/sync and the cron routes come in later phases. Every route
+Catalog sync and the cron routes come in later phases. Every route
 requires X-Admin-Key; every mutation writes an audit line. Audit lines carry
 ids, slugs, key prefixes and changed field names only: never a key, a token
 or feed_url.
@@ -20,7 +21,7 @@ or feed_url.
 
 from typing import List, Optional
 
-from fastapi import APIRouter, Depends, Query, Response, status
+from fastapi import APIRouter, Depends, File, Form, Query, Response, UploadFile, status
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from admin_api.audit import log_action
@@ -28,6 +29,7 @@ from admin_api.auth import require_admin_key
 from app.b2b.vocabulary import TagStatus
 from app.core.database import get_db
 from app.schemas.b2b import (
+    MAX_IMPORT_FILE_BYTES,
     AdminBrandCreate,
     AdminBrandOut,
     AdminBrandPatch,
@@ -36,9 +38,11 @@ from app.schemas.b2b import (
     AdminKeyOut,
     AdminProductOut,
     AdminProductPatch,
+    AdminSyncOut,
     ErrorResponse,
 )
 from app.services import b2b_brand_service as brands
+from app.services import catalog_service
 
 router = APIRouter(prefix="/admin/brands", dependencies=[Depends(require_admin_key)])
 
@@ -200,3 +204,55 @@ async def patch_product(
     product, fields = await brands.patch_product(db, brand, sku, body)
     _audit("b2b_product_patch", brand.id, brand.slug, sku=sku, fields=fields)
     return AdminProductOut.model_validate(product)
+
+
+_IMPORT_ERRORS = {
+    **_ERRORS,
+    413: {"model": ErrorResponse},
+    415: {"model": ErrorResponse},
+}
+
+
+async def _read_capped(upload: UploadFile) -> bytes:
+    """The upload's bytes; one byte over the cap is enough to answer 413."""
+    data = await upload.read(MAX_IMPORT_FILE_BYTES + 1)
+    await upload.close()
+    return data
+
+
+@router.post(
+    "/{slug}/catalog/import",
+    response_model=AdminSyncOut,
+    responses=_IMPORT_ERRORS,
+    summary="Import products from a JSON or CSV file (upsert by SKU)",
+)
+async def import_catalog(
+    slug: str,
+    file: UploadFile = File(..., description=".json or .csv, at most 5 MB"),
+    with_tags: bool = Form(False),
+    db: AsyncSession = Depends(get_db),
+) -> AdminSyncOut:
+    """Upsert products by SKU; products not in the file are untouched.
+
+    JSON: a list of objects or ``{"products": [...]}``. CSV: a header line,
+    UTF-8 (a BOM is fine), list cells separated by ``|``. Columns: sku, name,
+    url, image_url (required); price, currency, in_stock, description; with
+    ``with_tags`` also category, sub_type, main_colour, colour_families,
+    pattern, pattern_scale, formality, seasons, collection, fabric (or
+    material), audience, fit, occasions, style_tags, tryon_category.
+    Skipped rows are listed by number in ``error``; the audit line carries
+    counts only."""
+    brand = await brands.get_brand_by_slug(db, slug)
+    source = catalog_service.detect_source(file.filename, file.content_type)
+    rows = catalog_service.parse_import_file(await _read_capped(file), source)
+    sync = await catalog_service.import_products(db, brand, rows, source, with_tags)
+    _audit(
+        "b2b_catalog_import",
+        brand.id,
+        brand.slug,
+        sync_id=sync.id,
+        source=source,
+        with_tags=with_tags,
+        counts=dict(sync.counts or {}),
+    )
+    return catalog_service.sync_out(sync)

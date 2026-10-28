@@ -746,9 +746,42 @@ class AdminKeyOut(ResponseModel):
 
 
 class AdminSyncOut(CatalogSyncOut):
-    """POST /admin/brands/{slug}/catalog/sync (synchronous)."""
+    """POST /admin/brands/{slug}/catalog/sync (synchronous) and
+    POST /admin/brands/{slug}/catalog/import."""
 
     trigger: SyncTrigger
+
+
+class AdminCatalogImportRow(RequestModel):
+    """The product fields of one catalog import row (JSON object or CSV line).
+
+    The import service passes only these keys; tag columns are normalised
+    separately with the vocabulary normalisers, so shop wording is accepted.
+    A row that fails this model is skipped and reported by row number."""
+
+    sku: Sku
+    name: str = Field(min_length=1, max_length=300)
+    url: HttpUrlStr
+    image_url: HttpUrlStr
+    price: Optional[Price] = None
+    currency: Optional[str] = Field(None, pattern=r"^[A-Z]{3}$")
+    in_stock: bool = True
+    description: Optional[str] = None  # stored truncated to 1000 chars
+
+    @field_validator("currency", mode="before")
+    @classmethod
+    def _upper_currency(cls, value: Any) -> Any:
+        return value.strip().upper() if isinstance(value, str) else value
+
+    @field_validator("in_stock", mode="before")
+    @classmethod
+    def _default_in_stock(cls, value: Any) -> Any:
+        return True if value is None else value
+
+    @field_validator("description")
+    @classmethod
+    def _truncate_description(cls, value: Optional[str]) -> Optional[str]:
+        return value[:1000] if value else None
 
 
 class AdminProductListQuery(RequestModel):
