@@ -75,7 +75,7 @@ from app.services import (
     garment_recognition_service,
 )
 from app.services.b2b_session_service import pick_language, record_event
-from app.services.b2b_usage_service import consume
+from app.services.b2b_usage_service import check_available, consume
 from app.services.compatibility_service import (
     LOOK_CATEGORY_CAPS,
     PATTERN_MIX,
@@ -99,12 +99,27 @@ _REUSE_NAMESPACE = "b2b:rt"
 # --- Feature flag -------------------------------------------------------------
 
 
-def _require_complete_look(brand: Brand) -> None:
+def require_complete_look(brand: Brand) -> None:
     features = {**DEFAULT_ENABLED_FEATURES, **(brand.enabled_features or {})}
     if not features.get(FEATURE):
         raise B2BError(
             403, "feature_disabled", "Complete my look is not enabled for this brand"
         )
+
+
+async def check_photo_allowed(
+    db: AsyncSession, brand: Brand, *, with_match: bool = False
+) -> None:
+    """Checks a photo route runs BEFORE it reads or decodes the photo, so a
+    brand with complete_look off or an exhausted hard allowance never costs a
+    decode: 403 feature_disabled, 429 quota_exceeded. Nothing is counted
+    here; ``recognize_with_garments`` / ``match_for_item`` still consume the
+    units atomically. ``with_match`` also checks the ``match`` allowance
+    (image-mode /match recognises and matches in one call)."""
+    require_complete_look(brand)
+    await check_available(db, brand, "styling")
+    if with_match:
+        await check_available(db, brand, "match")
 
 
 def _tryon_enabled(brand: Brand) -> bool:
@@ -256,7 +271,7 @@ async def recognize_with_garments(
     client: Any = None,
 ) -> Recognition:
     """``recognize`` that also returns the garments (image-mode /match)."""
-    _require_complete_look(brand)
+    require_complete_look(brand)
     language = pick_language(brand, lang)
     await consume(db, brand, "styling")
     try:
@@ -653,7 +668,7 @@ async def match_for_item(
 
     401 recognition_invalid / recognition_expired, 403 recognition_mismatch /
     feature_disabled, 404 item_not_found, 429 match_limit / quota_exceeded."""
-    _require_complete_look(brand)
+    require_complete_look(brand)
     item, jti, token_lang = _resolve_item(
         brand, session, recognition_token, garments, item_id
     )

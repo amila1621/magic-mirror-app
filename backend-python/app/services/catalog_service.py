@@ -36,6 +36,7 @@ from typing import (
     Optional,
     Set,
 )
+from urllib.parse import urlsplit
 
 from pydantic import ValidationError
 from sqlalchemy import func, select
@@ -154,7 +155,7 @@ def parse_import_file(data: bytes, source: str) -> List[Any]:
 def _parse_json(text: str) -> List[Any]:
     try:
         document = json.loads(text)
-    except ValueError:
+    except (ValueError, RecursionError):  # RecursionError: very deep nesting
         raise _validation_error("The import file is not valid JSON") from None
     if isinstance(document, dict) and isinstance(document.get("products"), list):
         return document["products"]
@@ -336,6 +337,7 @@ class _Run:
                 "tagged",
                 "tag_failed",
                 "skipped",
+                "image_host_unlisted",
             ),
             0,
         )
@@ -371,8 +373,20 @@ def _error_text(run: _Run) -> Optional[str]:
     return ". ".join(parts) or None
 
 
+def _has_nul(value: Any) -> bool:
+    """True if a NUL character is anywhere in the row: Postgres text and JSONB
+    cannot store it (it used to fail the whole import with a 500)."""
+    if isinstance(value, str):
+        return "\x00" in value
+    if isinstance(value, Mapping):
+        return any(_has_nul(k) or _has_nul(v) for k, v in value.items())
+    if isinstance(value, (list, tuple)):
+        return any(_has_nul(v) for v in value)
+    return False
+
+
 def _validated(row: Any) -> Optional[AdminCatalogImportRow]:
-    if not isinstance(row, Mapping):
+    if not isinstance(row, Mapping) or _has_nul(row):
         return None
     product_fields = {k: row[k] for k in _PRODUCT_FIELDS if k in row}
     try:
@@ -457,6 +471,16 @@ def _apply_row(
     return product
 
 
+def _image_host_listed(brand: Brand, image_url: str) -> bool:
+    """True if the image URL's host is one of the brand's image_hosts (the
+    hosts the widget is configured to load product images from)."""
+    try:
+        host = (urlsplit(image_url).hostname or "").lower()
+    except ValueError:
+        return False
+    return host in {h.lower() for h in (brand.image_hosts or [])}
+
+
 def _count_status(run: _Run, product: BrandProduct, tags: Optional[TagResult]) -> None:
     if not product.in_stock:
         run.counts["out_of_stock"] += 1
@@ -477,8 +501,10 @@ async def import_products(
 
     Counts: added, updated, unchanged, out_of_stock (rows imported as out of
     stock), tag_pending (imported rows left pending), tagged (rows whose
-    supplied tags set tag_status=manual), tag_failed (always 0 here) and
-    skipped (rows not imported; their numbers are in ``error``)."""
+    supplied tags set tag_status=manual), tag_failed (always 0 here),
+    skipped (rows not imported; their numbers are in ``error``) and
+    image_host_unlisted (a warning: imported rows whose image_url host is not
+    in ``brand.image_hosts``; stored in the sync row's counts JSON only)."""
     if source not in ("json", "csv"):
         raise ValueError("source must be 'json' or 'csv'")
     if len(rows) > MAX_IMPORT_ROWS:
@@ -510,6 +536,9 @@ async def import_products(
             run.duplicate_rows.append(number)
             continue
         seen.add(item.sku)
+        if not _image_host_listed(brand, item.image_url):
+            # A warning, not a skip: the row is imported and counted.
+            run.counts["image_host_unlisted"] += 1
         tags = normalise_tags(row) if with_tags else None
         if tags is not None and tags.invalid:
             run.tag_rows.append(number)

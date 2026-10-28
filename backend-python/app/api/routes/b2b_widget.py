@@ -15,19 +15,20 @@ separately per IP by the auth dependencies (app/core/brand_auth.py).
 Photos (/recognize, image-mode /match) are read by an in-memory multipart
 reader, not FastAPI's UploadFile: Starlette spools file parts over 1 MB to a
 temporary file on disk, and a shopper's photo must never touch the disk. The
-reader runs inside the route, after auth and the rate limits, so a refused
-request is never read. Photos and request text are never logged.
+reader runs inside the route, after auth, the rate limits, the complete_look
+feature check and a non-consuming quota check, so a refused request is never
+read or decoded. Photos are capped at MAX_WIDGET_IMAGE_BYTES and
+MAX_WIDGET_IMAGE_PIXELS and decoded off the event loop by
+app.services.b2b_image (not the consumer ImageService). Photos and request
+text are never logged.
 """
 
 import json
 from dataclasses import dataclass, field
-from functools import lru_cache
-from io import BytesIO
 from typing import Any, Callable, Dict, Optional, Tuple, Type, TypeVar, Union
 
 from fastapi import APIRouter, Depends, Query, Request, Response, status
 from fastapi.responses import JSONResponse
-from PIL import Image
 from pydantic import Field, ValidationError
 from python_multipart.exceptions import MultipartParseError
 from python_multipart.multipart import MultipartParser, parse_options_header
@@ -42,7 +43,8 @@ from app.b2b.vocabulary import normalize_language
 from app.models.brand import Brand
 from app.schemas.b2b import (
     ALLOWED_IMAGE_CONTENT_TYPES,
-    MAX_IMAGE_BYTES,
+    MAX_WIDGET_IMAGE_BYTES,
+    MAX_WIDGET_IMAGE_PIXELS,
     BrandConfig,
     ErrorDetail,
     ErrorResponse,
@@ -56,8 +58,7 @@ from app.schemas.b2b import (
     SessionCreateRequest,
     SessionCreateResponse,
 )
-from app.services import b2b_session_service, brand_styling_service
-from app.services.image_service import ImageService
+from app.services import b2b_image, b2b_session_service, brand_styling_service
 
 router = APIRouter()
 
@@ -280,17 +281,7 @@ async def delete_session(
 MULTIPART_OVERHEAD_BYTES = 64 * 1024
 MAX_FORM_FIELD_BYTES = 4096
 MAX_MATCH_JSON_BYTES = 16 * 1024
-# Checked from the image header before decoding: a 10 MB PNG can declare
-# hundreds of megapixels.
-MAX_IMAGE_PIXELS = 40_000_000
 IMAGE_FIELD = "image"
-_PIL_FORMATS = frozenset(("JPEG", "PNG", "WEBP"))
-# ImageService validates by file extension; the client's filename is ignored.
-_UPLOAD_NAMES = {
-    "image/jpeg": "upload.jpg",
-    "image/png": "upload.png",
-    "image/webp": "upload.webp",
-}
 
 FormModel = TypeVar("FormModel", bound=RequestModel)
 
@@ -309,17 +300,13 @@ class MatchImageForm(RequestModel):
 
 
 def _image_too_large() -> B2BError:
-    return B2BError(413, "image_too_large", "The photo is larger than 10 MB")
+    return B2BError(413, "image_too_large", "The photo is larger than 3 MB")
 
 
 def _unsupported_media_type() -> B2BError:
     return B2BError(
         415, "unsupported_media_type", "Send the photo as a JPEG, PNG or WebP image"
     )
-
-
-def _invalid_image() -> B2BError:
-    return B2BError(400, "invalid_image", "The photo could not be read")
 
 
 def _form_error(message: str) -> B2BError:
@@ -335,11 +322,6 @@ def _media_type(value: Optional[str]) -> str:
     return kind.decode("latin-1").strip().lower()
 
 
-@lru_cache(maxsize=1)
-def get_image_service() -> ImageService:
-    return ImageService()
-
-
 @dataclass
 class _Part:
     name: str = ""
@@ -349,12 +331,13 @@ class _Part:
 
 class _InMemoryForm:
     """multipart/form-data collected in memory: one ``image`` part (allowed
-    content type, at most MAX_IMAGE_BYTES) plus the named text fields (at most
-    MAX_FORM_FIELD_BYTES each). The image's content type is checked as soon as
-    its part headers arrive, before any of its bytes are kept."""
+    content type, at most ``max_image_bytes``) plus the named text fields (at
+    most MAX_FORM_FIELD_BYTES each). The image's content type is checked as
+    soon as its part headers arrive, before any of its bytes are kept."""
 
-    def __init__(self, text_fields: frozenset) -> None:
+    def __init__(self, text_fields: frozenset, max_image_bytes: int) -> None:
         self.text_fields = text_fields
+        self.max_image_bytes = max_image_bytes
         self.image: Optional[bytes] = None
         self.image_type = ""
         self.fields: Dict[str, str] = {}
@@ -409,7 +392,9 @@ class _InMemoryForm:
 
     def _on_part_data(self, data: bytes, start: int, end: int) -> None:
         cap = (
-            MAX_IMAGE_BYTES if self._part.name == IMAGE_FIELD else MAX_FORM_FIELD_BYTES
+            self.max_image_bytes
+            if self._part.name == IMAGE_FIELD
+            else MAX_FORM_FIELD_BYTES
         )
         if len(self._part.data) + (end - start) > cap:
             if self._part.name == IMAGE_FIELD:
@@ -434,18 +419,19 @@ async def _read_image_form(
     request: Request, form_model: Type[FormModel]
 ) -> Tuple[bytes, str, FormModel]:
     """(image bytes, image content type, text fields) of a multipart request.
-    415 for a non-multipart request or a disallowed image type, 413 over 10 MB,
-    422 validation_error for a malformed body or missing image."""
+    415 for a non-multipart request or a disallowed image type, 413 over
+    MAX_WIDGET_IMAGE_BYTES, 422 validation_error for a malformed body or
+    missing image."""
     kind, params = parse_options_header(request.headers.get("content-type"))
     if kind.decode("latin-1").strip().lower() != "multipart/form-data":
         raise _unsupported_media_type()
     boundary = params.get(b"boundary")
     if not boundary:
         raise _form_error("Malformed multipart body")
-    limit = MAX_IMAGE_BYTES + MULTIPART_OVERHEAD_BYTES
+    limit = MAX_WIDGET_IMAGE_BYTES + MULTIPART_OVERHEAD_BYTES
     _check_declared_length(request, limit, _image_too_large, _invalid_content_length)
 
-    form = _InMemoryForm(frozenset(form_model.model_fields))
+    form = _InMemoryForm(frozenset(form_model.model_fields), MAX_WIDGET_IMAGE_BYTES)
     parser = MultipartParser(boundary, form.callbacks())
     received = 0
     try:
@@ -469,29 +455,13 @@ def _validate_form(form_model: Type[FormModel], values: Dict[str, str]) -> FormM
         raise _form_error(summarize_validation_errors(exc.errors())) from None
 
 
-def _check_image_header(raw: bytes) -> None:
-    """The real format (not the declared one) must be JPEG, PNG or WebP, and
-    the declared size within MAX_IMAGE_PIXELS. Reads the header only."""
-    try:
-        with Image.open(BytesIO(raw)) as img:
-            fmt = img.format
-            width, height = img.size
-    except Exception:  # any decode failure, including decompression bombs
-        raise _invalid_image() from None
-    if fmt not in _PIL_FORMATS:
-        raise _unsupported_media_type()
-    if width * height > MAX_IMAGE_PIXELS:
-        raise B2BError(413, "image_too_large", "The photo has too many pixels")
-
-
-async def _decode_photo(raw: bytes, content_type: str, images: ImageService) -> bytes:
-    """The photo as an optimised JPEG, processed in memory only. The service's
-    error message is not returned or logged (it can quote the decoder)."""
-    _check_image_header(raw)
-    result = await images.process_upload(raw, _UPLOAD_NAMES[content_type])
-    if not result.get("success") or not result.get("image_data"):
-        raise _invalid_image()
-    return result["image_data"]
+async def _decode_photo(raw: bytes) -> bytes:
+    """The photo as a metadata-free JPEG, decoded in memory in a worker
+    thread. The real format (sniffed, not the declared content type) must be
+    JPEG, PNG or WebP (else 415); over MAX_WIDGET_IMAGE_PIXELS is 413; an
+    unreadable photo or oversized metadata is 400 invalid_image; a decode
+    over the time budget is 503 ai_unavailable."""
+    return await b2b_image.decode_upload(raw, MAX_WIDGET_IMAGE_PIXELS)
 
 
 def _language(requested: Optional[str], widget: WidgetSession) -> Optional[str]:
@@ -535,16 +505,17 @@ async def recognize(
     request: Request,
     widget: WidgetSession = Depends(get_widget_session),
     db: AsyncSession = Depends(get_db),
-    images: ImageService = Depends(get_image_service),
 ) -> RecognizeResponse:
-    """Multipart ``image`` (JPEG, PNG or WebP, at most 10 MB) and optional
-    ``language``. The photo is processed in memory and never stored or logged.
+    """Multipart ``image`` (JPEG, PNG or WebP, at most 3 MB and 12 megapixels)
+    and optional ``language``. The photo is processed in memory and never
+    stored or logged.
 
     400 invalid_image, 413 image_too_large, 415 unsupported_media_type, 422
     validation_error / no_garment, 403 feature_disabled, 429 quota_exceeded /
     rate_limited, 503 ai_unavailable / b2b_disabled."""
-    raw, content_type, fields = await _read_image_form(request, RecognizeForm)
-    photo = await _decode_photo(raw, content_type, images)
+    await brand_styling_service.check_photo_allowed(db, widget.brand)
+    raw, _, fields = await _read_image_form(request, RecognizeForm)
+    photo = await _decode_photo(raw)
     return await brand_styling_service.recognize(
         db, widget.session, widget.brand, photo, _language(fields.language, widget)
     )
@@ -592,10 +563,11 @@ def _multiple_items(recognized: RecognizeResponse) -> JSONResponse:
 
 
 async def _match_by_photo(
-    request: Request, widget: WidgetSession, db: AsyncSession, images: ImageService
+    request: Request, widget: WidgetSession, db: AsyncSession
 ) -> Union[MatchResponse, JSONResponse]:
-    raw, content_type, fields = await _read_image_form(request, MatchImageForm)
-    photo = await _decode_photo(raw, content_type, images)
+    await brand_styling_service.check_photo_allowed(db, widget.brand, with_match=True)
+    raw, _, fields = await _read_image_form(request, MatchImageForm)
+    photo = await _decode_photo(raw)
     language = _language(fields.language, widget)
     recognition = await brand_styling_service.recognize_with_garments(
         db, widget.session, widget.brand, photo, language
@@ -638,7 +610,6 @@ async def match(
     request: Request,
     widget: WidgetSession = Depends(get_widget_session),
     db: AsyncSession = Depends(get_db),
-    images: ImageService = Depends(get_image_service),
 ) -> Union[MatchResponse, JSONResponse]:
     """JSON ``{recognition_token, item_id, request_text?, language?}``, or
     multipart ``{image, request_text?, language?}`` (recognise and match in
@@ -653,5 +624,5 @@ async def match(
     if kind == "application/json":
         return await _match_by_token(request, widget, db)
     if kind == "multipart/form-data":
-        return await _match_by_photo(request, widget, db, images)
+        return await _match_by_photo(request, widget, db)
     raise _unsupported_media_type()

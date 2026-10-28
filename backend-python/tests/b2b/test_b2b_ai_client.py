@@ -569,3 +569,77 @@ def test_brand_frame_is_deterministic():
 )
 def test_sanitize_untrusted(raw, expected):
     assert sanitize_untrusted(raw, 100) == expected
+
+
+# --- Contact details never reach the shopper (security review L2) ----------------
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize(
+    "reason",
+    [
+        "Order at https://evil.example/deal now.",
+        "See www.evil.example for more.",
+        "Find it on evil-shop.com today.",
+        "Find it on EVIL.COM today.",
+        "Write to stylist@evil.example for help.",
+        "Call +358 40 123 4567 to order.",
+        "Call (555) 123-4567 to order.",
+        "Visit ｅｖｉｌ．ｃｏｍ today.",  # full-width, normalised first
+    ],
+)
+async def test_reason_with_a_link_address_or_number_is_dropped(reason):
+    fake = FakeAnthropicClient(
+        picks_response(
+            [
+                {"ref": "p1", "reason": reason},
+                {"ref": "p2", "reason": "Soft denim balances the print."},
+                {"ref": "p3", "reason": "Clean white sneakers keep it easy."},
+            ]
+        )
+    )
+
+    result = await rank(fake)
+
+    assert result.picks[0].reason is None  # caller falls back to reason_key
+    assert result.picks[1].reason == "Soft denim balances the print."
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize(
+    "reason",
+    [
+        "Navy chinos, e.g. slim ones, balance the print.",
+        "A relaxed look.Pair it with loafers.",
+        "Made from 100% cotton for 2026 summers.",
+    ],
+)
+async def test_ordinary_reasons_are_kept(reason):
+    fake = FakeAnthropicClient(picks_response(picks("p1", "p2", "p3", reason=reason)))
+
+    result = await rank(fake)
+
+    assert result.picks[0].reason == reason
+
+
+@pytest.mark.asyncio
+async def test_look_note_has_links_addresses_and_numbers_stripped():
+    note = (
+        "A breezy summer look. Shop it at https://evil.example/x or evil.com,"
+        " mail hi@evil.example or call +1 555 123 4567."
+    )
+    fake = FakeAnthropicClient(picks_response(picks("p1", "p2", "p3"), look_note=note))
+
+    result = await rank(fake)
+
+    assert result.look_note.startswith("A breezy summer look.")
+    for needle in ("http", "evil", "@", "555", "4567"):
+        assert needle not in result.look_note
+
+
+def test_strip_contacts_reports_what_it_removed():
+    assert ai.strip_contacts("Plain text, 49.00 EUR.") == (
+        "Plain text, 49.00 EUR.",
+        False,
+    )
+    assert ai.strip_contacts("Go to shop.example now") == ("Go to now", True)

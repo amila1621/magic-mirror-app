@@ -476,3 +476,126 @@ async def test_service_rejects_more_than_the_row_cap(pg, make_brand):
         await catalog_service.import_products(pg, brand, too_many, "json", False)
 
     assert exc.value.status_code == 413
+
+
+# --- Hardening (security review L3, L5) -------------------------------------------
+
+
+async def test_deeply_nested_json_is_422_not_a_crash(pg, admin, make_brand):
+    await make_brand("acme")
+    deep = b"[" * 200_000 + b"]" * 200_000
+
+    response = await admin.post(
+        "/admin/brands/acme/catalog/import",
+        files={"file": ("catalog.json", deep, "application/json")},
+    )
+
+    assert response.status_code == 422, response.text
+    assert error_code(response) == "validation_error"
+
+
+async def test_parse_import_file_maps_recursion_error_to_422():
+    from app.core.b2b_errors import B2BError
+    from app.services import catalog_service
+
+    with pytest.raises(B2BError) as caught:
+        catalog_service.parse_import_file(b"[" * 200_000, "json")
+
+    assert (caught.value.status_code, caught.value.code) == (422, "validation_error")
+
+
+@pytest.mark.parametrize(
+    "field, value",
+    [
+        ("image_url", "http://cdn.shop.example/tee-1.jpg"),
+        ("image_url", "http://localhost.evil.example/x.jpg"),
+        ("image_url", "data:image/png;base64,AAAA"),
+        ("url", "http://shop.example/p/tee-1"),
+        ("url", "javascript:alert(1)"),
+    ],
+)
+async def test_plain_http_urls_are_skipped(pg, admin, fresh, make_brand, field, value):
+    brand = await make_brand("acme")
+    row = dict(JSON_PRODUCTS[2], **{field: value})
+
+    body = await _import(admin, _json_file([row]))
+
+    assert body["counts"]["added"] == 0
+    assert "1" in body["error"]
+    assert await count_rows(fresh, "brand_products", brand.id) == 0
+
+
+async def test_loopback_http_image_url_is_allowed_for_local_development():
+    from app.schemas.b2b import AdminCatalogImportRow
+
+    row = AdminCatalogImportRow.model_validate(
+        dict(JSON_PRODUCTS[2], image_url="http://localhost:5173/demo-products/x.svg")
+    )
+
+    assert row.image_url.startswith("http://localhost:5173/")
+
+
+async def test_control_and_bidi_characters_are_stripped_from_text(
+    pg, admin, fresh, make_brand
+):
+    brand = await make_brand("acme")
+    row = dict(
+        JSON_PRODUCTS[2],
+        name="Straight‮ sdrawkcab​ jeans\x07\tblue",
+        description="Line one\r\nLine⁦ two﻿\x1b[31m",
+    )
+
+    await _import(admin, _json_file([row]))
+
+    product = await _product(fresh, brand, "JEAN-1")
+    assert product.name == "Straight sdrawkcab jeans blue"
+    assert product.description == "Line one\nLine two[31m"
+
+
+async def test_zero_width_joiners_are_kept_for_sinhala():
+    from app.schemas.b2b import AdminCatalogImportRow
+
+    name = "ශ්‍රී lanka shirt"  # ZWJ forms the "shri" conjunct
+    row = AdminCatalogImportRow.model_validate(dict(JSON_PRODUCTS[2], name=name))
+
+    assert row.name == name
+
+
+async def test_image_hosts_outside_the_brand_list_are_counted_as_a_warning(
+    pg, admin, fresh, make_brand
+):
+    from app.models.brand_catalog_sync import BrandCatalogSync
+
+    brand = await make_brand("acme", image_hosts=["cdn.shop.example"])
+    other = dict(
+        JSON_PRODUCTS[2], sku="JEAN-2", image_url="https://elsewhere.example/j.jpg"
+    )
+
+    body = await _import(admin, _json_file([JSON_PRODUCTS[2], other]))
+
+    assert body["counts"]["added"] == 2  # a warning, not a skip
+    assert body["error"] is None
+    [sync] = await rows(fresh, BrandCatalogSync, brand_id=brand.id)
+    assert sync.counts["image_host_unlisted"] == 1
+
+
+@pytest.mark.parametrize(
+    "field, value",
+    [
+        ("sku", "A\x00B"),
+        ("name", "Tee\x00"),
+        ("url", "https://shop.example/\x00x"),
+        ("style_tags", ["min\x00imal"]),
+    ],
+)
+async def test_rows_with_a_nul_character_are_skipped_not_a_500(
+    pg, admin, fresh, make_brand, field, value
+):
+    brand = await make_brand("acme")
+    row = dict(JSON_PRODUCTS[0], **{field: value})
+
+    body = await _import(admin, _json_file([row, JSON_PRODUCTS[2]]))
+
+    assert body["counts"]["added"] == 1
+    assert "1" in body["error"]
+    assert await count_rows(fresh, "brand_products", brand.id) == 1

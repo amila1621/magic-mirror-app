@@ -16,6 +16,7 @@ model; their limits are the module constants below.
 """
 
 import re
+import unicodedata
 from datetime import date, datetime
 from decimal import Decimal
 from typing import Annotated, Any, Dict, List, Literal, Mapping, Optional
@@ -55,6 +56,11 @@ from app.b2b.vocabulary import (
 
 RECOGNITION_TTL_SECONDS = 600
 MAX_IMAGE_BYTES = 10 * 1024 * 1024
+# Widget-session photo uploads (/recognize, image-mode /match). The widget
+# sends a JPEG of at most 1200 px a side, so these leave a wide margin while
+# bounding what one request can make the server decode.
+MAX_WIDGET_IMAGE_BYTES = 3 * 1024 * 1024
+MAX_WIDGET_IMAGE_PIXELS = 12_000_000
 ALLOWED_IMAGE_CONTENT_TYPES = ("image/jpeg", "image/png", "image/webp")
 MAX_ITEMS_PER_RECOGNITION = 6
 MAX_PRODUCTS_PER_UPSERT = 500  # over this, the route answers 413 too_many_products
@@ -125,6 +131,20 @@ HttpsUrlStr = Annotated[
     str,
     Field(min_length=1, max_length=2048, pattern=rf"^https://{_URL_SAFE_CHARS}$"),
 ]
+# Catalog product images: https, or plain http on a loopback host for local
+# development (the seed script's default image base is the widget dev server).
+# The host must end at a port or the path, so "localhost.example" is refused.
+ImageUrlStr = Annotated[
+    str,
+    Field(
+        min_length=1,
+        max_length=2048,
+        pattern=(
+            rf"^(?:https://{_URL_SAFE_CHARS}"
+            rf"|http://(?:localhost|127\.0\.0\.1)(?::\d{{1,5}})?/{_URL_SAFE_CHARS})$"
+        ),
+    ),
+]
 SignedToken = Annotated[str, Field(min_length=16, max_length=4096)]
 LanguageTag = Annotated[
     str, Field(min_length=2, max_length=16, pattern=r"^[A-Za-z]{2,3}([-_]\w+)*$")
@@ -156,6 +176,31 @@ def is_valid_origin(value: Any) -> bool:
         and len(value) <= 255
         and _ORIGIN_PATTERN.fullmatch(value) is not None
     )
+
+
+# Zero-width (non-)joiners are format characters too, but Sinhala and other
+# Indic scripts need them to render conjuncts correctly.
+_KEPT_FORMAT_CHARS = frozenset("\u200c\u200d")
+
+
+def strip_invisible(value: Any, *, keep_newlines: bool) -> Any:
+    """Drop control (Cc) and format (Cf: bidi overrides, zero-width, BOM)
+    characters from shop text, so a product name cannot reorder or hide text
+    in the widget or the admin UI. Tabs and line breaks become spaces (or
+    stay as ``\\n`` with ``keep_newlines``). Non-strings pass through."""
+    if not isinstance(value, str):
+        return value
+    out = []
+    for ch in value.replace("\r\n", "\n"):
+        if ch == "\n" and keep_newlines:
+            out.append(ch)
+        elif ch in ("\t", "\n", "\r", "\x0b", "\x0c", "\x85"):
+            out.append(" ")
+        elif ch in _KEPT_FORMAT_CHARS:
+            out.append(ch)
+        elif unicodedata.category(ch) not in ("Cc", "Cf"):
+            out.append(ch)
+    return "".join(out)
 
 
 def _lower_origin(value: Any) -> Any:
@@ -761,12 +806,22 @@ class AdminCatalogImportRow(RequestModel):
 
     sku: Sku
     name: str = Field(min_length=1, max_length=300)
-    url: HttpUrlStr
-    image_url: HttpUrlStr
+    url: HttpsUrlStr  # the shop's product page
+    image_url: ImageUrlStr  # loaded by the widget inside an https page
     price: Optional[Price] = None
     currency: Optional[str] = Field(None, pattern=r"^[A-Z]{3}$")
     in_stock: bool = True
     description: Optional[str] = None  # stored truncated to 1000 chars
+
+    @field_validator("name", mode="before")
+    @classmethod
+    def _clean_name(cls, value: Any) -> Any:
+        return strip_invisible(value, keep_newlines=False)
+
+    @field_validator("description", mode="before")
+    @classmethod
+    def _clean_description(cls, value: Any) -> Any:
+        return strip_invisible(value, keep_newlines=True)
 
     @field_validator("currency", mode="before")
     @classmethod

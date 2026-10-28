@@ -18,7 +18,9 @@ keys go only to ``seed_data/b2b/private/demo-brand.keys.json`` (directory
 0700, file 0600; the directory is gitignored).
 
 The admin key is read from the environment variable ADMIN_SECRET_KEY (the
-same variable admin_api checks), never from the command line.
+same variable admin_api checks), never from the command line. It is sent as a
+header, so ``--api`` must be https:// or http:// on a loopback host (the SSH
+tunnel); any other plain-http URL is refused before a request is made.
 
 ``--dry-run`` validates the product file locally with the same normalisers
 the import uses (app.b2b.vocabulary through catalog_service) and makes no
@@ -30,6 +32,7 @@ Usage (from backend-python/):
 """
 
 import argparse
+import ipaddress
 import json
 import os
 import sys
@@ -77,8 +80,10 @@ def load_products(path: Path, image_base: str) -> Tuple[bytes, List[Any]]:
     import endpoint does. Returns the bytes to upload and the parsed rows."""
     if not image_base.endswith("/"):
         image_base += "/"
-    if not image_base.startswith(("http://", "https://")):
-        raise SeedError("--image-base must start with http:// or https://")
+    if not (image_base.startswith("https://") or _is_loopback_http(image_base)):
+        raise SeedError(
+            "--image-base must be an https:// URL (http:// only on localhost)"
+        )
     try:
         text = path.read_text(encoding="utf-8")
     except OSError as exc:
@@ -151,6 +156,40 @@ def validate_rows(rows: List[Any]) -> List[str]:
 
 
 # --- Admin API -------------------------------------------------------------------
+
+
+def _is_loopback_http(url: str) -> bool:
+    """True for http:// URLs whose host is localhost or a loopback IP."""
+    try:
+        parts = urlsplit(url)
+        host = parts.hostname or ""
+    except ValueError:
+        return False
+    if parts.scheme != "http" or not host:
+        return False
+    if host == "localhost":
+        return True
+    try:
+        return ipaddress.ip_address(host).is_loopback
+    except ValueError:
+        return False
+
+
+def check_api_url(api: str) -> None:
+    """The admin key must not travel in clear: --api is https://, or http://
+    on a loopback host (the admin API's SSH tunnel)."""
+    try:
+        parts = urlsplit(api)
+    except ValueError:
+        raise SeedError("--api is not a valid URL") from None
+    if parts.scheme == "https" and parts.hostname:
+        return
+    if _is_loopback_http(api):
+        return
+    raise SeedError(
+        "--api must be https://, or http:// on localhost/127.0.0.1 (SSH tunnel);"
+        " the admin key is never sent over plain http to another host"
+    )
 
 
 class AdminClient:
@@ -329,6 +368,7 @@ def main(argv: Optional[List[str]] = None) -> int:
     args = parser.parse_args(argv)
 
     try:
+        check_api_url(args.api)
         data, rows = load_products(args.products, args.image_base)
         failures = validate_rows(rows)
         if failures:

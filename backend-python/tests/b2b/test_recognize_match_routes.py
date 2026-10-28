@@ -20,7 +20,7 @@ from PIL import Image
 
 from app.b2b.look_types import Garment
 from app.models.brand_event import BrandEvent
-from app.schemas.b2b import MAX_IMAGE_BYTES
+from app.schemas.b2b import MAX_IMAGE_BYTES, MAX_WIDGET_IMAGE_BYTES
 from app.services import b2b_ai_client, garment_recognition_service
 from app.services import brand_styling_service as svc
 from app.services.b2b_ai_client import RankedPick, RankResult
@@ -200,7 +200,9 @@ def shop(ctx, product, ai):
         ("match", "60 per 1 minute", "12 per 1 minute"),
     ],
 )
-async def test_ip_limit_is_stacked_on_the_session_limit(endpoint, ip_limit, session_limit):
+async def test_ip_limit_is_stacked_on_the_session_limit(
+    endpoint, ip_limit, session_limit
+):
     import app.api.routes.b2b_widget  # noqa: F401  registers the route limits
     from app.core.limiter import b2b_ip_key, b2b_session_key, limiter
 
@@ -637,8 +639,8 @@ async def test_photo_is_never_written_to_disk(
     monkeypatch.setattr(starlette.formparsers, "SpooledTemporaryFile", spy)
     uploads = Path("uploads")
     uploads_before = sorted(uploads.iterdir()) if uploads.exists() else []
-    big = image_bytes("PNG", size=(1100, 1000), noise=True)
-    assert len(big) > 2 * 1024 * 1024
+    big = image_bytes("PNG", size=(1000, 900), noise=True)
+    assert 2 * 1024 * 1024 < len(big) <= MAX_WIDGET_IMAGE_BYTES
     _, _, auth = await shop()
 
     recognized = await api.post(f"{B2B}/recognize", files=photo(big), headers=auth)

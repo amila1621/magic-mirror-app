@@ -132,19 +132,49 @@ async def consume(
     if commit:
         await db.commit()
     if new_count is None:
-        logger.info(
-            "B2B quota exceeded brand_id=%s feature=%s period=%s",
-            brand.id,
-            feature,
-            params["p"],
-        )
-        raise B2BError(
-            429,
-            "quota_exceeded",
-            f"The monthly {feature} allowance for this brand is used up",
-            retry_after=seconds_until_next_period() if period is None else None,
-        )
+        raise _quota_exceeded(brand, feature, params["p"], with_retry=period is None)
     return int(new_count)
+
+
+async def check_available(
+    db: AsyncSession, brand: Brand, feature: str, n: int = 1
+) -> None:
+    """Raise 429 quota_exceeded if consuming ``n`` units of ``feature`` now
+    would hit a hard limit. Counts nothing: a cheap pre-check that lets a
+    route refuse before doing expensive work (reading and decoding a photo).
+    ``consume`` stays the authoritative, atomic check."""
+    allowance = resolve_allowance(brand, feature)
+    if allowance is None or not allowance.hard:
+        return
+    period = current_period()
+    count = (
+        await db.execute(
+            select(BrandUsage.count).where(
+                BrandUsage.brand_id == brand.id,
+                BrandUsage.period == period,
+                BrandUsage.feature == feature,
+            )
+        )
+    ).scalar_one_or_none()
+    if int(count or 0) + n > allowance.limit:
+        raise _quota_exceeded(brand, feature, period, with_retry=True)
+
+
+def _quota_exceeded(
+    brand: Brand, feature: str, period: str, *, with_retry: bool
+) -> B2BError:
+    logger.info(
+        "B2B quota exceeded brand_id=%s feature=%s period=%s",
+        brand.id,
+        feature,
+        period,
+    )
+    return B2BError(
+        429,
+        "quota_exceeded",
+        f"The monthly {feature} allowance for this brand is used up",
+        retry_after=seconds_until_next_period() if with_retry else None,
+    )
 
 
 def _allowance_usage(

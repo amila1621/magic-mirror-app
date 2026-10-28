@@ -24,6 +24,7 @@ operation name, an error code and token counts only.
 
 import logging
 import math
+import re
 from dataclasses import dataclass
 from decimal import ROUND_DOWN, Decimal, InvalidOperation
 from typing import Any, Dict, List, Mapping, NamedTuple, Optional, Sequence, Tuple
@@ -50,6 +51,22 @@ _EPHEMERAL = {"type": "ephemeral"}
 # Double quotes delimit names and "|" separates fields: both become spaces.
 _QUOTE_CHARS = str.maketrans({c: " " for c in '"“”„‟«»″`|'})
 _MONEY_STEP = Decimal("0.01")
+
+# Contact details the model must never pass on to a shopper: catalog text or a
+# tone prompt could smuggle a link, address or number into a reason. Applied
+# after sanitize_untrusted (NFKC), so full-width "＠" and "．" are caught too.
+_URL_RE = re.compile(r"(?:https?://|www\.)\S+", re.IGNORECASE)
+_EMAIL_RE = re.compile(r"[\w.+-]+@[\w-]+(?:\.[\w-]+)+")
+# A bare domain: dotted labels ending in an all-lowercase or all-uppercase TLD
+# ("shop.example", "SHOP.COM"), so "look.Pair" (a missing space) is left alone.
+_DOMAIN_RE = re.compile(
+    r"(?<![\w@.-])(?:[A-Za-z0-9](?:[A-Za-z0-9-]{0,61}[A-Za-z0-9])?\.)+"
+    r"(?:[a-z]{2,24}|[A-Z]{2,24})(?![\w-])(?:[/:?#]\S*)?"
+)
+# Seven or more digits, optionally separated: phone numbers, not prices.
+_PHONE_RE = re.compile(r"(?<!\w)\+?\d(?:[\s().-]{0,2}\d){6,}(?!\w)")
+_CONTACT_PATTERNS = (_URL_RE, _EMAIL_RE, _DOMAIN_RE, _PHONE_RE)
+_GAP_RE = re.compile(r"\s{2,}")
 
 
 class RankingError(Exception):
@@ -329,11 +346,36 @@ def ranking_system(brand_name: object, tone_prompt: object, lang: object) -> lis
     ]
 
 
-def _clip(text: object, max_chars: int) -> str:
-    clean = sanitize_untrusted(text, 10 * max_chars)
-    if len(clean) <= max_chars:
-        return clean
-    return clean[: max_chars - 1].rstrip() + "…"
+def strip_contacts(text: str) -> Tuple[str, bool]:
+    """``text`` without URLs, emails, bare domains and phone numbers, and
+    whether anything was removed."""
+    found = False
+    for pattern in _CONTACT_PATTERNS:
+        text, n = pattern.subn(" ", text)
+        found = found or n > 0
+    if found:
+        text = _GAP_RE.sub(" ", text).strip()
+    return text, found
+
+
+def _clip_public(text: object, max_chars: int) -> Tuple[str, bool]:
+    """Model text shown to shoppers: sanitised, contact details stripped,
+    clipped to ``max_chars``. Also returns whether anything was stripped."""
+    plain = sanitize_untrusted(text, 10 * max_chars)
+    clean = sanitize_untrusted(text, 10 * max_chars, strip_urls=True)
+    clean, found = strip_contacts(clean)
+    found = found or _URL_RE.search(plain) is not None
+    if len(clean) > max_chars:
+        clean = clean[: max_chars - 1].rstrip() + "…"
+    return clean, found
+
+
+def _clip_reason(text: object) -> Optional[str]:
+    """A pick's reason, or None (the caller falls back to its reason_key) when
+    it is empty or held a link, address or number: a reason with a hole in
+    it reads worse than the stock one."""
+    clean, stripped = _clip_public(text, ranking_prompt.REASON_MAX_CHARS)
+    return None if stripped or not clean else clean
 
 
 def validate_picks(
@@ -362,8 +404,7 @@ def validate_picks(
             continue
         seen.add(index)
         per_category[category] = per_category.get(category, 0) + 1
-        reason = _clip(raw.get("reason"), ranking_prompt.REASON_MAX_CHARS)
-        picks.append(RankedPick(index=index, reason=reason or None))
+        picks.append(RankedPick(index=index, reason=_clip_reason(raw.get("reason"))))
     return tuple(picks)
 
 
@@ -425,7 +466,9 @@ async def rank_candidates(
         logger.info("b2b_ai ranking insufficient valid_picks=%d", len(picks))
         raise RankingInsufficient("too_few_valid_picks")
     return RankResult(
-        look_note=_clip(data.get("look_note"), ranking_prompt.LOOK_NOTE_MAX_CHARS),
+        look_note=_clip_public(
+            data.get("look_note"), ranking_prompt.LOOK_NOTE_MAX_CHARS
+        )[0],
         picks=picks,
     )
 
