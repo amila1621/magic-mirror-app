@@ -1,0 +1,821 @@
+"""
+B2B API contract (B2B Implementation Plan, section 4). Frozen for the widget.
+
+Two base classes split the module:
+
+- ``RequestModel``: anything a client, brand server or admin sends. Unknown
+  fields are rejected (``extra="forbid"``) and strings are trimmed.
+- ``ResponseModel``: anything the API returns. Per section 5.9 no response
+  field is named like a score, rating or confidence, and the only numeric
+  fields are prices, counts, limits, analytics counts/ratios and plumbing
+  (ids, TTLs, bbox geometry). ``tests/b2b/test_vocabulary.py`` enforces both.
+
+Multipart routes (``/recognize``, image-mode ``/match``, ``/tryon``, admin
+catalog import) take ``UploadFile``/``Form`` parameters rather than a body
+model; their limits are the module constants below.
+"""
+
+from datetime import date, datetime
+from decimal import Decimal
+from typing import Annotated, Any, Dict, List, Literal, Mapping, Optional
+from urllib.parse import urlsplit
+
+from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
+
+from app.b2b.vocabulary import (
+    BrandPlan,
+    BrandStatus,
+    Category,
+    ClientEventType,
+    ColourFamily,
+    FeedbackValue,
+    FeedFormat,
+    KeyKind,
+    Language,
+    Pattern,
+    PatternScale,
+    ReasonKey,
+    Season,
+    SyncStatus,
+    SyncTrigger,
+    TagStatus,
+    TryonCategory,
+    normalize_language,
+)
+
+# --- Contract constants -------------------------------------------------------
+
+RECOGNITION_TTL_SECONDS = 600
+MAX_IMAGE_BYTES = 10 * 1024 * 1024
+ALLOWED_IMAGE_CONTENT_TYPES = ("image/jpeg", "image/png", "image/webp")
+MAX_ITEMS_PER_RECOGNITION = 6
+MAX_PRODUCTS_PER_UPSERT = 500  # over this, the route answers 413 too_many_products
+MAX_IMPORT_FILE_BYTES = 5 * 1024 * 1024
+MAX_ANALYTICS_RANGE_DAYS = 92
+ANALYTICS_EXPORT_COLUMNS = ("day", "type", "sku", "count")
+
+ErrorCode = Literal[
+    # auth and tenancy
+    "invalid_key",
+    "wrong_key_kind",
+    "brand_inactive",
+    "origin_not_allowed",
+    "session_invalid",
+    "feature_disabled",
+    "b2b_disabled",
+    # images and recognition
+    "invalid_image",
+    "image_too_large",
+    "unsupported_media_type",
+    "no_garment",
+    "recognition_invalid",
+    "recognition_expired",
+    "recognition_mismatch",
+    "item_not_found",
+    "multiple_items",
+    "match_limit",
+    "sku_not_found",
+    # try-on
+    "consent_version_mismatch",
+    "consent_required",
+    "not_tryable",
+    "tryon_capacity",
+    "image_fetch_failed",
+    "tryon_unavailable",
+    # events, catalog
+    "invalid_event",
+    "sync_running",
+    "feed_not_configured",
+    "too_many_products",
+    # generic
+    "quota_exceeded",
+    "rate_limited",
+    "ai_unavailable",
+    "validation_error",
+    "not_found",
+    "internal_error",
+]
+
+# --- Reusable field types -----------------------------------------------------
+
+Sku = Annotated[str, Field(min_length=1, max_length=128)]
+ItemId = Annotated[str, Field(pattern=r"^i[1-6]$")]
+LookId = Annotated[str, Field(pattern=r"^[0-9a-f]{32}$")]
+Period = Annotated[str, Field(pattern=r"^\d{4}-(0[1-9]|1[0-2])$")]
+HexColour = Annotated[str, Field(pattern=r"^#[0-9A-Fa-f]{6}$")]
+CssColour = Annotated[str, Field(pattern=r"^#([0-9A-Fa-f]{3}|[0-9A-Fa-f]{6})$")]
+HttpUrlStr = Annotated[
+    str, Field(min_length=1, max_length=2048, pattern=r"^https?://\S+$")
+]
+HttpsUrlStr = Annotated[
+    str, Field(min_length=1, max_length=2048, pattern=r"^https://\S+$")
+]
+SignedToken = Annotated[str, Field(min_length=16, max_length=4096)]
+LanguageTag = Annotated[
+    str, Field(min_length=2, max_length=16, pattern=r"^[A-Za-z]{2,3}([-_]\w+)*$")
+]
+Slug = Annotated[
+    str,
+    Field(min_length=1, max_length=64, pattern=r"^[a-z0-9](?:[a-z0-9-]*[a-z0-9])?$"),
+]
+Hostname = Annotated[str, Field(min_length=1, max_length=253, pattern=r"^[a-z0-9.-]+$")]
+NonNegInt = Annotated[int, Field(ge=0)]
+# Inside Optional[...]: pydantic 2.5 rejects max_digits on Optional[Decimal] itself.
+Price = Annotated[Decimal, Field(ge=0, max_digits=10, decimal_places=2)]
+
+# Exact origins: https://host[:port]; http only for localhost dev (section 6.6);
+# app://<brand> for brand-app WebViews (section 6.1).
+_ORIGIN_RE = (
+    r"^(https://[a-z0-9.-]+(:\d{1,5})?"
+    r"|http://(localhost|127\.0\.0\.1)(:\d{1,5})?"
+    r"|app://[a-z0-9.-]+)$"
+)
+Origin = Annotated[str, Field(min_length=1, max_length=255, pattern=_ORIGIN_RE)]
+
+
+def _lower_origin(value: Any) -> Any:
+    """Origins compare exactly, so normalise case and a trailing slash first."""
+    return value.strip().rstrip("/").lower() if isinstance(value, str) else value
+
+
+def _dedupe(values: List[Any]) -> List[Any]:
+    return list(dict.fromkeys(values))
+
+
+def mask_feed_host(feed_url: Optional[str]) -> Optional[str]:
+    """Host part of a feed URL; path, query and credentials (the secrets) are dropped."""
+    if not feed_url:
+        return None
+    try:
+        return urlsplit(feed_url).hostname or None
+    except ValueError:
+        return None
+
+
+# --- Base classes -------------------------------------------------------------
+
+
+class RequestModel(BaseModel):
+    """Input: unknown fields are a 422, strings are trimmed."""
+
+    model_config = ConfigDict(extra="forbid", str_strip_whitespace=True)
+
+
+class ResponseModel(BaseModel):
+    """Output: built from dicts or ORM rows."""
+
+    model_config = ConfigDict(from_attributes=True)
+
+
+# --- Errors -------------------------------------------------------------------
+
+
+class ErrorDetail(ResponseModel):
+    code: ErrorCode
+    message: str
+    retry_after: Optional[NonNegInt] = None
+
+
+class ErrorResponse(ResponseModel):
+    """Every B2B error: {"error": {code, message, retry_after}}."""
+
+    error: ErrorDetail
+
+
+# --- Brand configuration (shared by widget and admin) -------------------------
+
+
+class BrandingIn(RequestModel):
+    primary: Optional[CssColour] = None
+    accent: Optional[CssColour] = None
+    background: Optional[CssColour] = None
+    text: Optional[CssColour] = None
+    # Rendered into widget CSS, so only a safe character set is allowed.
+    font_family: Optional[str] = Field(
+        None, max_length=100, pattern=r"^[A-Za-z0-9 ,'\"-]+$"
+    )
+    logo_url: Optional[HttpsUrlStr] = None
+    radius: Optional[int] = Field(None, ge=0, le=32)
+
+
+class Branding(ResponseModel):
+    primary: Optional[str] = None
+    accent: Optional[str] = None
+    background: Optional[str] = None
+    text: Optional[str] = None
+    font_family: Optional[str] = None
+    logo_url: Optional[str] = None
+    radius: Optional[int] = None
+
+
+class FeatureFlagsIn(RequestModel):
+    complete_look: bool = True
+    style_owned: bool = False
+    tryon: bool = False
+
+
+class FeatureFlags(ResponseModel):
+    complete_look: bool
+    style_owned: bool
+    tryon: bool
+
+
+class AllowanceIn(RequestModel):
+    limit: NonNegInt
+    hard: bool
+
+
+class AllowancesIn(RequestModel):
+    styling: AllowanceIn
+    tryon: AllowanceIn
+
+
+class Allowance(ResponseModel):
+    limit: int
+    hard: bool
+
+
+class Allowances(ResponseModel):
+    styling: Allowance
+    tryon: Allowance
+
+
+class BrandConfig(ResponseModel):
+    brand_name: str
+    branding: Branding
+    features: FeatureFlags
+    languages: List[Language]
+    default_language: Language
+    privacy_url: Optional[str] = None
+    consent_version: str
+    min_age: int
+    ai_disclosure: Literal[True] = True
+
+
+# --- Widget routes (section 4.2) ----------------------------------------------
+
+
+class SessionCreateRequest(RequestModel):
+    """POST /session (widget key in X-Brand-Key)."""
+
+    visitor_id: Optional[str] = Field(
+        None, min_length=16, max_length=64, pattern=r"^[A-Za-z0-9_-]+$"
+    )
+    host_origin: Origin
+    # Free tag ("fi-FI"); the route maps it with normalize_language and falls
+    # back to the brand default instead of rejecting a browser locale.
+    language: Optional[LanguageTag] = None
+    sku: Optional[Sku] = None
+
+    @field_validator("host_origin", mode="before")
+    @classmethod
+    def _normalise_origin(cls, value: Any) -> Any:
+        return _lower_origin(value)
+
+    @property
+    def supported_language(self) -> Optional[str]:
+        return normalize_language(self.language)
+
+
+class SessionCreateResponse(ResponseModel):
+    session_token: str
+    expires_in: int
+    session_id: str
+    config: BrandConfig
+
+
+class ColourOut(ResponseModel):
+    family: ColourFamily
+    hex: Optional[HexColour] = None
+
+
+class BBox(ResponseModel):
+    """Normalised 0-1 box relative to the uploaded image."""
+
+    x: float = Field(ge=0, le=1)
+    y: float = Field(ge=0, le=1)
+    w: float = Field(ge=0, le=1)
+    h: float = Field(ge=0, le=1)
+
+
+class RecognizedItem(ResponseModel):
+    item_id: ItemId
+    label: str = Field(max_length=60)
+    category: Category
+    sub_type: Optional[str] = Field(None, max_length=48)
+    colours: List[ColourOut] = Field(default_factory=list, max_length=4)
+    pattern: Pattern
+    pattern_scale: PatternScale
+    approx_bbox: Optional[BBox] = None
+
+
+class RecognizeResponse(ResponseModel):
+    """POST /recognize (multipart: image, language?)."""
+
+    recognition_token: str
+    expires_in: int = RECOGNITION_TTL_SECONDS
+    multi_item: bool
+    items: List[RecognizedItem] = Field(
+        min_length=1, max_length=MAX_ITEMS_PER_RECOGNITION
+    )
+
+    @model_validator(mode="after")
+    def _multi_item_matches_items(self) -> "RecognizeResponse":
+        if self.multi_item != (len(self.items) > 1):
+            raise ValueError("multi_item must equal len(items) > 1")
+        return self
+
+
+class MultipleItemsResponse(RecognizeResponse):
+    """409 from image-mode /match: the /recognize shape plus the error envelope."""
+
+    error: ErrorDetail
+
+
+class MatchRequest(RequestModel):
+    """POST /match, JSON mode. Image mode is multipart {image, request_text?}."""
+
+    recognition_token: SignedToken
+    item_id: ItemId
+    request_text: Optional[str] = Field(None, max_length=300)
+    language: Optional[LanguageTag] = None
+
+
+class ProductCard(ResponseModel):
+    sku: str
+    name: str
+    url: str
+    image_url: str
+    price: Optional[Decimal] = None  # JSON string, e.g. "49.00"
+    currency: Optional[str] = Field(None, pattern=r"^[A-Z]{3}$")
+    # AI-written reason; when ranking falls back, reason is null and the widget
+    # renders reason_key as widget.reasons.<key>.
+    reason: Optional[str] = Field(None, max_length=140)
+    reason_key: Optional[ReasonKey] = None
+    tryon_available: bool
+
+    @model_validator(mode="after")
+    def _has_reason(self) -> "ProductCard":
+        if not self.reason and not self.reason_key:
+            raise ValueError("reason or reason_key is required")
+        return self
+
+
+class MatchItemRef(ResponseModel):
+    item_id: ItemId
+    label: str
+
+
+class MatchResponse(ResponseModel):
+    look_id: LookId
+    look_note: Optional[str] = Field(None, max_length=280)
+    item: MatchItemRef
+    products: List[ProductCard] = Field(default_factory=list, max_length=5)
+    empty_reason: Optional[Literal["no_candidates"]] = None
+
+    @model_validator(mode="after")
+    def _empty_reason_consistent(self) -> "MatchResponse":
+        if self.empty_reason and self.products:
+            raise ValueError("products must be empty when empty_reason is set")
+        if not self.empty_reason and not self.products:
+            raise ValueError("empty_reason is required when there are no products")
+        return self
+
+
+class StyleRequest(RequestModel):
+    """POST /style (Phase 4)."""
+
+    recognition_token: SignedToken
+    anchor_sku: Sku
+    item_ids: Optional[List[ItemId]] = Field(None, min_length=1, max_length=6)
+    request_text: Optional[str] = Field(None, max_length=300)
+    language: Optional[LanguageTag] = None
+
+
+class Pairing(ResponseModel):
+    item_id: ItemId
+    note: str = Field(max_length=140)
+
+
+class StyleResponse(ResponseModel):
+    look_id: LookId
+    advice: str = Field(max_length=600)
+    pairings: List[Pairing] = Field(default_factory=list, max_length=6)
+    products: List[ProductCard] = Field(default_factory=list, max_length=3)
+
+
+class TryonConsentRequest(RequestModel):
+    """POST /tryon-consent (Phase 3)."""
+
+    consent_version: str = Field(min_length=1, max_length=16)
+
+
+class TryonConsentResponse(ResponseModel):
+    consented_at: datetime
+
+
+class TryonResponse(ResponseModel):
+    """POST /tryon (Phase 3; multipart person_image, sku)."""
+
+    image: str
+    sku: str
+
+    @field_validator("image")
+    @classmethod
+    def _jpeg_data_url(cls, value: str) -> str:
+        if not value.startswith("data:image/jpeg;base64,"):
+            raise ValueError("image must be a JPEG data URL")
+        return value
+
+
+class EventCreateRequest(RequestModel):
+    """POST /events. Server-emitted types are not accepted here."""
+
+    type: ClientEventType
+    look_id: Optional[LookId] = None
+    sku: Optional[Sku] = None
+    value: Optional[FeedbackValue] = None
+
+    @model_validator(mode="after")
+    def _fields_match_type(self) -> "EventCreateRequest":
+        if (self.type == "feedback") != (self.value is not None):
+            raise ValueError("value is required for feedback and only allowed there")
+        if self.type in ("match_clicked", "add_to_cart") and not self.sku:
+            raise ValueError(f"sku is required for {self.type}")
+        return self
+
+
+# --- Server routes (section 4.3) ----------------------------------------------
+
+
+class CatalogSyncRequest(RequestModel):
+    """POST /catalog/sync takes an empty object; the stored feed_url is used."""
+
+
+class CatalogSyncStarted(ResponseModel):
+    sync_id: int
+    status: Literal["running"] = "running"
+
+
+class SyncCounts(ResponseModel):
+    """Also the response of the admin catalog import."""
+
+    added: NonNegInt = 0
+    updated: NonNegInt = 0
+    unchanged: NonNegInt = 0
+    out_of_stock: NonNegInt = 0
+    tag_pending: NonNegInt = 0
+    tagged: NonNegInt = 0
+    tag_failed: NonNegInt = 0
+
+
+class CatalogSyncOut(ResponseModel):
+    """GET /catalog/sync/{sync_id}."""
+
+    sync_id: int
+    status: SyncStatus
+    started_at: datetime
+    finished_at: Optional[datetime] = None
+    counts: SyncCounts = Field(default_factory=SyncCounts)
+    error: Optional[str] = None
+
+
+class ProductIn(RequestModel):
+    sku: Sku
+    name: str = Field(min_length=1, max_length=300)
+    url: HttpUrlStr
+    image_url: HttpUrlStr
+    price: Optional[Price] = None
+    currency: Optional[str] = Field(None, pattern=r"^[A-Z]{3}$")
+    in_stock: bool
+    # Stored truncated to 1000 chars; longer feed text is accepted, not rejected.
+    description: Optional[str] = Field(None, max_length=10000)
+
+
+class CatalogProductsUpsertRequest(RequestModel):
+    """POST /catalog/products. More than MAX_PRODUCTS_PER_UPSERT is a 413 in the route."""
+
+    products: List[ProductIn] = Field(min_length=1)
+
+
+class CatalogProductsUpsertResponse(ResponseModel):
+    added: NonNegInt
+    updated: NonNegInt
+    unchanged: NonNegInt
+    tag_pending: NonNegInt
+
+
+class UsageQuery(RequestModel):
+    """GET /usage?period=YYYY-MM (default: current UTC month)."""
+
+    period: Optional[Period] = None
+
+
+class FeatureAllowanceUsage(ResponseModel):
+    count: NonNegInt
+    limit: NonNegInt
+    hard: bool
+    overage: NonNegInt
+
+
+class FeatureCountUsage(ResponseModel):
+    count: NonNegInt = 0
+
+
+class UsageFeatures(ResponseModel):
+    styling: FeatureAllowanceUsage
+    tryon: FeatureAllowanceUsage
+    match: FeatureCountUsage
+    style_owned: FeatureCountUsage = Field(default_factory=FeatureCountUsage)
+    tagging: FeatureCountUsage = Field(default_factory=FeatureCountUsage)
+
+
+class UsageResponse(ResponseModel):
+    period: Period
+    features: UsageFeatures
+
+
+class AnalyticsSummaryQuery(RequestModel):
+    """GET /analytics/summary?from=YYYY-MM-DD&to=YYYY-MM-DD, inclusive, at most 92 days."""
+
+    model_config = ConfigDict(populate_by_name=True)
+
+    from_date: date = Field(alias="from")
+    to_date: date = Field(alias="to")
+
+    @model_validator(mode="after")
+    def _range_ok(self) -> "AnalyticsSummaryQuery":
+        if self.to_date < self.from_date:
+            raise ValueError("'to' must not be before 'from'")
+        if (self.to_date - self.from_date).days + 1 > MAX_ANALYTICS_RANGE_DAYS:
+            raise ValueError(f"range must be at most {MAX_ANALYTICS_RANGE_DAYS} days")
+        return self
+
+
+class AnalyticsExportQuery(RequestModel):
+    """GET /analytics/export.csv?period=YYYY-MM; text/csv with ANALYTICS_EXPORT_COLUMNS."""
+
+    period: Period
+
+
+class TopSku(ResponseModel):
+    sku: str
+    name: str
+    shown: NonNegInt
+    clicked: NonNegInt
+    added: NonNegInt
+
+
+class AnalyticsSummary(ResponseModel):
+    """Counts plus ratios of counts; the rates are not quality scores."""
+
+    sessions: NonNegInt
+    widget_opens: NonNegInt
+    looks: NonNegInt
+    products_shown: NonNegInt
+    product_clicks: NonNegInt
+    add_to_cart: NonNegInt
+    tryons: NonNegInt
+    click_through_rate: float = Field(ge=0)
+    add_to_cart_rate: float = Field(ge=0)
+    top_skus: List[TopSku] = Field(default_factory=list, max_length=10)
+
+
+# --- Admin routes (section 4.4) -----------------------------------------------
+
+
+class _BrandLanguages(RequestModel):
+    """Shared language checks for brand create and patch."""
+
+    @field_validator("languages", mode="after", check_fields=False)
+    @classmethod
+    def _dedupe_languages(cls, value: Optional[List[str]]) -> Optional[List[str]]:
+        return _dedupe(value) if value is not None else value
+
+    @field_validator("allowed_origins", mode="before", check_fields=False)
+    @classmethod
+    def _lower_origins(cls, value: Any) -> Any:
+        return [_lower_origin(v) for v in value] if isinstance(value, list) else value
+
+    @field_validator("allowed_origins", "image_hosts", mode="after", check_fields=False)
+    @classmethod
+    def _dedupe_lists(cls, value: Optional[List[str]]) -> Optional[List[str]]:
+        return _dedupe(value) if value is not None else value
+
+    @field_validator("image_hosts", mode="before", check_fields=False)
+    @classmethod
+    def _lower_hosts(cls, value: Any) -> Any:
+        if isinstance(value, list):
+            return [v.strip().lower() if isinstance(v, str) else v for v in value]
+        return value
+
+
+class AdminBrandCreate(_BrandLanguages):
+    slug: Slug
+    name: str = Field(min_length=1, max_length=200)
+    plan: BrandPlan = "pilot"
+    default_language: Language = "en"
+    languages: List[Language] = Field(default_factory=lambda: ["en"], min_length=1)
+    allowed_origins: List[Origin] = Field(default_factory=list, max_length=20)
+    image_hosts: List[Hostname] = Field(default_factory=list, max_length=20)
+    privacy_url: Optional[HttpsUrlStr] = None
+
+    @model_validator(mode="after")
+    def _default_in_languages(self) -> "AdminBrandCreate":
+        if self.default_language not in self.languages:
+            raise ValueError("default_language must be one of languages")
+        return self
+
+
+class AdminBrandPatch(_BrandLanguages):
+    """PATCH: only fields that are present are applied (model_dump(exclude_unset=True))."""
+
+    name: Optional[str] = Field(None, min_length=1, max_length=200)
+    status: Optional[BrandStatus] = None
+    plan: Optional[BrandPlan] = None
+    tone_prompt: Optional[str] = Field(None, max_length=4000)
+    branding: Optional[BrandingIn] = None
+    enabled_features: Optional[FeatureFlagsIn] = None
+    allowances: Optional[AllowancesIn] = None
+    default_language: Optional[Language] = None
+    languages: Optional[List[Language]] = Field(None, min_length=1)
+    allowed_origins: Optional[List[Origin]] = Field(None, max_length=20)
+    image_hosts: Optional[List[Hostname]] = Field(None, max_length=20)
+    privacy_url: Optional[HttpsUrlStr] = None
+    feed_url: Optional[HttpUrlStr] = None  # write-only; never echoed back
+    feed_format: Optional[FeedFormat] = None
+    consent_version: Optional[str] = Field(None, min_length=1, max_length=16)
+    min_age: Optional[int] = Field(None, ge=13, le=21)
+
+    @model_validator(mode="after")
+    def _default_in_languages(self) -> "AdminBrandPatch":
+        if self.default_language and self.languages:
+            if self.default_language not in self.languages:
+                raise ValueError("default_language must be one of languages")
+        return self
+
+
+class AdminBrandOut(ResponseModel):
+    """Admin brand view. The raw feed_url is never exposed, only whether one is
+    configured and its host."""
+
+    id: int
+    slug: str
+    name: str
+    status: BrandStatus
+    plan: BrandPlan
+    tone_prompt: Optional[str] = None
+    branding: Branding
+    enabled_features: FeatureFlags
+    allowances: Allowances
+    default_language: Language
+    languages: List[Language]
+    allowed_origins: List[str]
+    image_hosts: List[str]
+    privacy_url: Optional[str] = None
+    feed_configured: bool
+    feed_host: Optional[str] = None
+    feed_format: Optional[FeedFormat] = None
+    consent_version: str
+    min_age: int
+    created_at: datetime
+    updated_at: datetime
+
+    @model_validator(mode="before")
+    @classmethod
+    def _mask_feed_url(cls, data: Any) -> Any:
+        """Accept a dict or an ORM row; replace feed_url with the masked fields."""
+        if isinstance(data, Mapping):
+            source: Dict[str, Any] = dict(data)
+        else:
+            names = list(cls.model_fields) + ["feed_url"]
+            source = {n: getattr(data, n) for n in names if hasattr(data, n)}
+        feed_url = source.pop("feed_url", None)
+        source.setdefault("feed_configured", bool(feed_url))
+        source.setdefault("feed_host", mask_feed_host(feed_url))
+        return source
+
+
+class AdminKeyCreate(RequestModel):
+    kind: KeyKind
+    label: Optional[str] = Field(None, max_length=100)
+
+
+class AdminKeyCreated(ResponseModel):
+    """201 from POST /admin/brands/{slug}/keys: the only time the full key is returned."""
+
+    key: str
+    key_prefix: str
+    kind: KeyKind
+
+
+class AdminKeyOut(ResponseModel):
+    """A key without its secret, for listings."""
+
+    key_prefix: str
+    kind: KeyKind
+    label: Optional[str] = None
+    created_at: datetime
+    last_used_at: Optional[datetime] = None
+    revoked_at: Optional[datetime] = None
+
+
+class AdminSyncOut(CatalogSyncOut):
+    """POST /admin/brands/{slug}/catalog/sync (synchronous)."""
+
+    trigger: SyncTrigger
+
+
+class AdminProductListQuery(RequestModel):
+    tag_status: Optional[TagStatus] = None
+    limit: int = Field(100, ge=1, le=500)
+
+
+class AdminProductOut(ResponseModel):
+    sku: str
+    name: str
+    description: Optional[str] = None
+    url: str
+    image_url: str
+    price: Optional[Decimal] = None
+    currency: Optional[str] = None
+    category: Optional[Category] = None
+    sub_type: Optional[str] = None
+    main_colour: Optional[ColourFamily] = None
+    colour_families: List[ColourFamily] = Field(default_factory=list)
+    pattern: Optional[Pattern] = None
+    pattern_scale: Optional[PatternScale] = None
+    formality: Optional[int] = Field(None, ge=1, le=5)  # vocabulary tag, not a score
+    seasons: List[Season] = Field(default_factory=list)
+    fabric: Optional[str] = None
+    style_tags: List[str] = Field(default_factory=list)
+    tryon_category: Optional[TryonCategory] = None
+    in_stock: bool
+    tag_status: TagStatus
+    synced_at: Optional[datetime] = None
+    updated_at: Optional[datetime] = None
+
+
+class AdminProductPatch(RequestModel):
+    """PATCH /admin/brands/{slug}/products/{sku}; the route sets tag_status=manual."""
+
+    category: Optional[Category] = None
+    sub_type: Optional[str] = Field(None, max_length=48)
+    main_colour: Optional[ColourFamily] = None
+    colour_families: Optional[List[ColourFamily]] = Field(None, max_length=6)
+    pattern: Optional[Pattern] = None
+    pattern_scale: Optional[PatternScale] = None
+    formality: Optional[int] = Field(None, ge=1, le=5)
+    seasons: Optional[List[Season]] = None
+    fabric: Optional[str] = Field(None, max_length=32)
+    style_tags: Optional[List[Annotated[str, Field(min_length=1, max_length=32)]]] = (
+        Field(None, max_length=8)
+    )
+    tryon_category: Optional[TryonCategory] = None
+    in_stock: Optional[bool] = None
+
+    @field_validator("sub_type")
+    @classmethod
+    def _lower_sub_type(cls, value: Optional[str]) -> Optional[str]:
+        return value.lower() if value else value
+
+    @field_validator("colour_families", "seasons", "style_tags")
+    @classmethod
+    def _dedupe_values(cls, value: Optional[List[str]]) -> Optional[List[str]]:
+        return _dedupe(value) if value is not None else value
+
+
+class AdminBrandDeleteQuery(RequestModel):
+    """DELETE /admin/brands/{slug}?confirm=<slug>."""
+
+    confirm: Slug
+
+
+class NightlySyncBrandResult(ResponseModel):
+    slug: str
+    status: Literal["succeeded", "failed", "skipped"]
+    counts: Optional[SyncCounts] = None
+
+
+class NightlySyncResponse(ResponseModel):
+    brands: List[NightlySyncBrandResult]
+
+
+class TaggingPollResponse(ResponseModel):
+    collected: NonNegInt
+
+
+class UsageRollupQuery(RequestModel):
+    """POST /admin/b2b/cron/usage-rollup?period=YYYY-MM (default: previous month)."""
+
+    period: Optional[Period] = None
+
+
+class UsageRollupResponse(ResponseModel):
+    files: List[str]
+
+
+class CleanupResponse(ResponseModel):
+    sessions_deleted: NonNegInt
+    events_deleted: NonNegInt
+    syncs_failed: NonNegInt
