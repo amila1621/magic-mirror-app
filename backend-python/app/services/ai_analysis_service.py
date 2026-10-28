@@ -101,8 +101,12 @@ class AIAnalysisService:
             # Step 2: Generate image hash for caching/deduplication
             image_hash = self._generate_image_hash(image_data)
             
-            # Step 3: Check cache for existing analysis
-            cache_key = CacheKeys.ai_analysis_result(image_hash, language)
+            # Step 3: Check cache for existing analysis. The prompt includes the
+            # user's preferences, so they are part of the key; otherwise two users
+            # uploading the same photo would get each other's personalised result.
+            cache_key = CacheKeys.ai_analysis_result(
+                self._cache_variant(image_hash, user_preferences), language
+            )
             cached_result = await cache_service.get(cache_key)
             
             if cached_result and cached_result.get('success'):
@@ -245,7 +249,14 @@ class AIAnalysisService:
     def _generate_image_hash(self, image_data: bytes) -> str:
         """Generate SHA-256 hash for image deduplication"""
         return hashlib.sha256(image_data).hexdigest()[:16]
-    
+
+    def _cache_variant(self, image_hash: str, user_preferences: Optional[Dict]) -> str:
+        """Image hash plus a digest of the preferences that shape the prompt"""
+        if not user_preferences:
+            return image_hash
+        prefs = json.dumps(user_preferences, sort_keys=True, default=str)
+        return f"{image_hash}-{hashlib.sha256(prefs.encode()).hexdigest()[:12]}"
+
     async def _analyze_with_claude(
         self,
         image_data: bytes,

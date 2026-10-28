@@ -268,6 +268,24 @@ def test_outfit_analysis_cache_hit_skips_claude(analysis_env):
     assert len(analysis_env.claude.calls) == 1
 
 
+def test_outfit_analysis_cache_is_not_shared_across_preferences(analysis_env):
+    analysis_env.claude.queue(json.dumps(ANALYSIS_JSON))
+    analysis_env.claude.queue(json.dumps(ANALYSIS_JSON))
+    service = AIAnalysisService()
+    image = _jpeg_bytes()
+    prefs_a = {"preferred_styles": ["minimal"], "favorite_colors": ["navy"]}
+    prefs_b = {"preferred_styles": ["boho"], "favorite_colors": ["rust"]}
+
+    run(service.analyze_outfit(image, prefs_a))
+    run(service.analyze_outfit(image, prefs_b))
+    # same preferences in a different key order still hit the cache
+    run(service.analyze_outfit(image, dict(reversed(list(prefs_a.items())))))
+
+    assert len(analysis_env.claude.calls) == 2
+    assert "boho" in analysis_env.claude.calls[1]["messages"][0]["content"][0]["text"]
+    assert len(analysis_env.cache) == 2
+
+
 def test_outfit_analysis_reports_validation_error_when_no_outfit(analysis_env):
     analysis_env.claude.queue(json.dumps({"outfit_detected": False}))
 
