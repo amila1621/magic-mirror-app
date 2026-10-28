@@ -206,3 +206,6 @@ backend-python/nginx.conf
 
 # Built widget copied next to the compose file on deploy
 backend-python/widget-dist/
+
+# B2B private seed data (real brand catalogs, demo keys); never commit
+backend-python/seed_data/b2b/private/
