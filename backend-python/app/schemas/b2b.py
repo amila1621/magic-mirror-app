@@ -87,6 +87,8 @@ ErrorCode = Literal[
     "sync_running",
     "feed_not_configured",
     "too_many_products",
+    # admin
+    "slug_taken",
     # generic
     "quota_exceeded",
     "rate_limited",

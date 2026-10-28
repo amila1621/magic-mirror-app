@@ -1,0 +1,197 @@
+"""
+Admin B2B brand management (B2B Implementation Plan, section 4.4).
+
+POST   /admin/brands                              — create a brand
+GET    /admin/brands                              — list (feed_url masked)
+GET    /admin/brands/{slug}                       — detail (feed_url masked)
+PATCH  /admin/brands/{slug}                       — update any brand field
+DELETE /admin/brands/{slug}?confirm=<slug>        — delete; cascades all brand data
+GET    /admin/brands/{slug}/keys                  — list keys (never the secret)
+POST   /admin/brands/{slug}/keys                  — create; the only time the full key is returned
+DELETE /admin/brands/{slug}/keys/{key_prefix}     — revoke
+GET    /admin/brands/{slug}/products              — list products
+PATCH  /admin/brands/{slug}/products/{sku}        — manual tag edit (tag_status=manual)
+
+Catalog import/sync and the cron routes come in later phases. Every route
+requires X-Admin-Key; every mutation writes an audit line. Audit lines carry
+ids, slugs, key prefixes and changed field names only: never a key, a token
+or feed_url.
+"""
+
+from typing import List, Optional
+
+from fastapi import APIRouter, Depends, Query, Response, status
+from sqlalchemy.ext.asyncio import AsyncSession
+
+from admin_api.audit import log_action
+from admin_api.auth import require_admin_key
+from app.b2b.vocabulary import TagStatus
+from app.core.database import get_db
+from app.schemas.b2b import (
+    AdminBrandCreate,
+    AdminBrandOut,
+    AdminBrandPatch,
+    AdminKeyCreate,
+    AdminKeyCreated,
+    AdminKeyOut,
+    AdminProductOut,
+    AdminProductPatch,
+    ErrorResponse,
+)
+from app.services import b2b_brand_service as brands
+
+router = APIRouter(prefix="/admin/brands", dependencies=[Depends(require_admin_key)])
+
+_ERRORS = {
+    404: {"model": ErrorResponse},
+    409: {"model": ErrorResponse},
+    422: {"model": ErrorResponse},
+}
+
+
+def _audit(action: str, brand_id: int, slug: str, **detail) -> None:
+    log_action(action, detail={"brand_id": brand_id, "slug": slug, **detail})
+
+
+@router.post(
+    "",
+    status_code=status.HTTP_201_CREATED,
+    response_model=AdminBrandOut,
+    responses=_ERRORS,
+    summary="Create a brand",
+)
+async def create_brand(
+    body: AdminBrandCreate, db: AsyncSession = Depends(get_db)
+) -> AdminBrandOut:
+    brand = await brands.create_brand(db, body)
+    _audit("b2b_brand_create", brand.id, brand.slug)
+    return brands.brand_out(brand)
+
+
+@router.get("", response_model=List[AdminBrandOut], summary="List brands")
+async def list_brands(db: AsyncSession = Depends(get_db)) -> List[AdminBrandOut]:
+    return [brands.brand_out(b) for b in await brands.list_brands(db)]
+
+
+@router.get(
+    "/{slug}", response_model=AdminBrandOut, responses=_ERRORS, summary="Get a brand"
+)
+async def get_brand(slug: str, db: AsyncSession = Depends(get_db)) -> AdminBrandOut:
+    return brands.brand_out(await brands.get_brand_by_slug(db, slug))
+
+
+@router.patch(
+    "/{slug}", response_model=AdminBrandOut, responses=_ERRORS, summary="Update a brand"
+)
+async def update_brand(
+    slug: str, body: AdminBrandPatch, db: AsyncSession = Depends(get_db)
+) -> AdminBrandOut:
+    brand = await brands.get_brand_by_slug(db, slug)
+    fields = await brands.update_brand(db, brand, body)
+    _audit("b2b_brand_update", brand.id, brand.slug, fields=fields)
+    return brands.brand_out(brand)
+
+
+@router.delete(
+    "/{slug}",
+    status_code=status.HTTP_204_NO_CONTENT,
+    response_class=Response,
+    responses=_ERRORS,
+    summary="Delete a brand and all its data",
+)
+async def delete_brand(
+    slug: str,
+    confirm: str = Query(..., description="Must equal the slug"),
+    db: AsyncSession = Depends(get_db),
+) -> Response:
+    brand = await brands.get_brand_by_slug(db, slug)
+    brand_id = brand.id
+    await brands.delete_brand(db, brand, confirm)
+    _audit("b2b_brand_delete", brand_id, slug)
+    return Response(status_code=status.HTTP_204_NO_CONTENT)
+
+
+@router.get(
+    "/{slug}/keys",
+    response_model=List[AdminKeyOut],
+    responses=_ERRORS,
+    summary="List a brand's API keys (prefixes only)",
+)
+async def list_keys(slug: str, db: AsyncSession = Depends(get_db)) -> List[AdminKeyOut]:
+    brand = await brands.get_brand_by_slug(db, slug)
+    return await brands.list_api_keys(db, brand)
+
+
+@router.post(
+    "/{slug}/keys",
+    status_code=status.HTTP_201_CREATED,
+    response_model=AdminKeyCreated,
+    responses=_ERRORS,
+    summary="Create an API key (the full key is shown only here)",
+)
+async def create_key(
+    slug: str, body: AdminKeyCreate, db: AsyncSession = Depends(get_db)
+) -> AdminKeyCreated:
+    brand = await brands.get_brand_by_slug(db, slug)
+    created = await brands.create_api_key(db, brand, body.kind, body.label)
+    _audit(
+        "b2b_key_create",
+        brand.id,
+        brand.slug,
+        kind=body.kind,
+        key_prefix=created.response.key_prefix,
+    )
+    return created.response
+
+
+@router.delete(
+    "/{slug}/keys/{key_prefix}",
+    status_code=status.HTTP_204_NO_CONTENT,
+    response_class=Response,
+    responses=_ERRORS,
+    summary="Revoke an API key",
+)
+async def revoke_key(
+    slug: str, key_prefix: str, db: AsyncSession = Depends(get_db)
+) -> Response:
+    brand = await brands.get_brand_by_slug(db, slug)
+    changed = await brands.revoke_api_key(db, brand, key_prefix)
+    _audit(
+        "b2b_key_revoke",
+        brand.id,
+        brand.slug,
+        key_prefix=key_prefix,
+        already_revoked=not changed,
+    )
+    return Response(status_code=status.HTTP_204_NO_CONTENT)
+
+
+@router.get(
+    "/{slug}/products",
+    response_model=List[AdminProductOut],
+    responses=_ERRORS,
+    summary="List a brand's products",
+)
+async def list_products(
+    slug: str,
+    tag_status: Optional[TagStatus] = Query(None),
+    limit: int = Query(100, ge=1, le=500),
+    db: AsyncSession = Depends(get_db),
+) -> List[AdminProductOut]:
+    brand = await brands.get_brand_by_slug(db, slug)
+    return await brands.list_products(db, brand, tag_status, limit)
+
+
+@router.patch(
+    "/{slug}/products/{sku}",
+    response_model=AdminProductOut,
+    responses=_ERRORS,
+    summary="Edit a product's tags by hand (sets tag_status=manual)",
+)
+async def patch_product(
+    slug: str, sku: str, body: AdminProductPatch, db: AsyncSession = Depends(get_db)
+) -> AdminProductOut:
+    brand = await brands.get_brand_by_slug(db, slug)
+    product, fields = await brands.patch_product(db, brand, sku, body)
+    _audit("b2b_product_patch", brand.id, brand.slug, sku=sku, fields=fields)
+    return AdminProductOut.model_validate(product)
