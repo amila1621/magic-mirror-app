@@ -4,19 +4,37 @@ B2B widget sessions, events and the public brand config
 
 Every query filters by brand_id. The raw visitor id is never stored, only
 its HMAC; event payloads hold whitelisted keys only.
+
+What host_origin is and is not
+    ``host_origin`` (POST /session body) and ``?origin=`` (/frame-policy) are
+    supplied by the caller. They are checked against the brand's
+    allowed_origins, but anyone holding the public widget key can send any
+    value, so they are NOT authorisation. What actually limits use of a
+    widget key is:
+
+    - the ``frame-ancestors`` policy nginx builds from /frame-policy, which
+      stops other sites from embedding the widget iframe;
+    - the Origin check on POST /session (``check_request_origin``): a browser
+      can only start a session from the widget's own origin;
+    - rate limits, the per-brand daily session cap and the monthly quotas.
+
+    host_origin is stored for analytics and abuse investigation only.
 """
 
+import logging
 import uuid
 from dataclasses import dataclass
 from datetime import datetime, timedelta, timezone
-from typing import Any, Dict, List, Optional
+from typing import Any, Dict, FrozenSet, List, Optional
+from urllib.parse import urlsplit
 
-from sqlalchemy import delete
+from sqlalchemy import delete, func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.b2b.vocabulary import EVENT_TYPES, LANGUAGES
 from app.core.b2b_errors import B2BError
 from app.core.b2b_tokens import encode_session_token, visitor_hash
+from app.core.config import Settings, get_settings
 from app.models.brand import DEFAULT_ENABLED_FEATURES, Brand
 from app.models.brand_event import BrandEvent
 from app.models.brand_session import BrandSession
@@ -27,7 +45,10 @@ from app.schemas.b2b import (
     FeatureFlags,
     SessionCreateRequest,
     SessionCreateResponse,
+    is_valid_origin,
 )
+
+logger = logging.getLogger(__name__)
 
 SESSION_ROW_TTL = timedelta(days=30)  # section 3.4: created_at + 30 days
 
@@ -42,11 +63,73 @@ def normalize_origin(origin: Optional[str]) -> str:
     return (origin or "").strip().rstrip("/").lower()
 
 
+def valid_allowed_origins(brand: Brand) -> List[str]:
+    """The brand's allowed_origins, normalised, keeping only exact origins.
+    A stored value that is not one (written before validation, or by hand) is
+    dropped, so it can never reach the frame-ancestors header."""
+    kept: List[str] = []
+    dropped = 0
+    for raw in brand.allowed_origins or []:
+        origin = normalize_origin(raw)
+        if is_valid_origin(origin):
+            kept.append(origin)
+        else:
+            dropped += 1
+    if dropped:
+        logger.warning(
+            "Brand %s has %d invalid allowed_origins entries; ignored",
+            brand.id,
+            dropped,
+        )
+    return list(dict.fromkeys(kept))
+
+
 def origin_allowed(brand: Brand, origin: Optional[str]) -> bool:
+    """Advisory only: see the module docstring."""
     wanted = normalize_origin(origin)
-    return bool(wanted) and wanted in {
-        normalize_origin(o) for o in (brand.allowed_origins or [])
-    }
+    return bool(wanted) and wanted in valid_allowed_origins(brand)
+
+
+# Origin of the widget's Vite dev server; accepted outside production only.
+DEV_WIDGET_ORIGIN = "http://localhost:5173"
+
+
+def _url_origin(url: str) -> str:
+    parts = urlsplit((url or "").strip())
+    if not parts.scheme or not parts.netloc:
+        return ""
+    return f"{parts.scheme}://{parts.netloc}".lower()
+
+
+def widget_request_origins(settings: Optional[Settings] = None) -> FrozenSet[str]:
+    """Browser origins allowed to call POST /session: WIDGET_BASE_URL's origin,
+    plus DEV_WIDGET_ORIGIN when ENVIRONMENT != production."""
+    s = settings or get_settings()
+    origins = {_url_origin(s.WIDGET_BASE_URL)}
+    if s.ENVIRONMENT != "production":
+        origins.add(DEV_WIDGET_ORIGIN)
+    return frozenset(o for o in origins if o)
+
+
+def check_request_origin(
+    origin_header: Optional[str],
+    sec_fetch_site: Optional[str],
+    settings: Optional[Settings] = None,
+) -> None:
+    """403 origin_not_allowed unless a browser request comes from the widget.
+
+    - ``Origin`` present: it must be the widget origin.
+    - ``Sec-Fetch-Site: cross-site`` without an allowed Origin: refused.
+    - Neither header (brand server, native WebView, curl): allowed, as before;
+      the widget key, rate limits and quotas still apply.
+    """
+    allowed = widget_request_origins(settings)
+    origin = normalize_origin(origin_header) if origin_header is not None else None
+    cross_site = (sec_fetch_site or "").strip().lower() == "cross-site"
+    if (origin is not None or cross_site) and origin not in allowed:
+        raise B2BError(
+            403, "origin_not_allowed", "Sessions must be started from the widget"
+        )
 
 
 def brand_languages(brand: Brand) -> List[str]:
@@ -117,6 +200,48 @@ async def record_event(
     return event
 
 
+def _next_utc_midnight(now: datetime) -> datetime:
+    return datetime(now.year, now.month, now.day, tzinfo=timezone.utc) + timedelta(
+        days=1
+    )
+
+
+async def check_daily_session_cap(
+    db: AsyncSession, brand: Brand, settings: Optional[Settings] = None
+) -> None:
+    """429 rate_limited once the brand has started B2B_SESSIONS_PER_BRAND_PER_DAY
+    sessions this UTC day (0 disables the cap).
+
+    Counts session_started events (ix_be_brand_type_created), not session rows,
+    so DELETE /session cannot reset the count, and the count is shared by every
+    worker. Count-then-insert is not serialised: concurrent requests can
+    overshoot the cap by at most the number in flight, which is acceptable for
+    an abuse cap.
+    """
+    cap = int((settings or get_settings()).B2B_SESSIONS_PER_BRAND_PER_DAY)
+    if cap <= 0:
+        return
+    now = datetime.now(timezone.utc)
+    day_start = _next_utc_midnight(now) - timedelta(days=1)
+    started_today = (
+        await db.execute(
+            select(func.count(BrandEvent.id)).where(
+                BrandEvent.brand_id == brand.id,
+                BrandEvent.type == "session_started",
+                BrandEvent.created_at >= day_start,
+            )
+        )
+    ).scalar_one()
+    if started_today >= cap:
+        retry_after = int((_next_utc_midnight(now) - now).total_seconds()) + 1
+        raise B2BError(
+            429,
+            "rate_limited",
+            "Daily session limit reached for this brand",
+            retry_after=retry_after,
+        )
+
+
 @dataclass
 class CreatedSession:
     session: BrandSession
@@ -126,12 +251,17 @@ class CreatedSession:
 async def create_session(
     db: AsyncSession, brand: Brand, request: SessionCreateRequest
 ) -> CreatedSession:
-    """Check the host origin, create the session row and its session_started
-    event, commit, and return the token response. 403 origin_not_allowed."""
+    """Check the host origin and the daily cap, create the session row and its
+    session_started event, commit, and return the token response.
+
+    403 origin_not_allowed if host_origin is not one of the brand's origins.
+    That check is advisory (host_origin is caller-supplied, see the module
+    docstring); 429 rate_limited from check_daily_session_cap."""
     if not origin_allowed(brand, request.host_origin):
         raise B2BError(
             403, "origin_not_allowed", "This page is not allowed to use the widget"
         )
+    await check_daily_session_cap(db, brand)
     language = pick_language(brand, request.supported_language)
     session = BrandSession(
         public_id=uuid.uuid4().hex,

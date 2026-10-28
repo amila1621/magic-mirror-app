@@ -130,6 +130,11 @@ class Settings(BaseSettings):
     B2B_RECOGNITION_TTL_SECONDS: int = Field(
         default=600, description="Recognition token lifetime"
     )
+    # Abuse cap on POST /session per brand per UTC day (counted from
+    # session_started events, so deleting sessions does not reset it). 0 disables.
+    B2B_SESSIONS_PER_BRAND_PER_DAY: int = Field(
+        default=20000, description="Max widget sessions a brand may start per UTC day"
+    )
     B2B_MATCHES_PER_RECOGNITION: int = Field(
         default=5, description="Max /match calls per recognition token"
     )
@@ -153,6 +158,9 @@ class Settings(BaseSettings):
     B2B_IMAGE_FETCH_MAX_BYTES: int = Field(
         default=8388608, description="Max product image size fetched for try-on"
     )
+    # POST /session from a browser must come from this origin (Origin header).
+    # Outside production http://localhost:5173 (the widget's Vite dev server)
+    # is accepted as well.
     WIDGET_BASE_URL: str = Field(
         default="https://widget.magicmirror.live", description="Public widget origin"
     )

@@ -180,9 +180,10 @@ async def test_server_key_on_session_is_403_wrong_key_kind(
     assert error_code(response) == "wrong_key_kind"
 
 
-async def test_server_key_in_query_on_session_is_403_wrong_key_kind(
+async def test_server_key_in_query_on_session_is_401_invalid_key(
     pg, api, make_brand, make_key
 ):
+    """A server key in any URL is refused before lookup (review P1-10 L2)."""
     brand = await make_brand()
     server = await make_key(brand, "server")
 
@@ -190,13 +191,14 @@ async def test_server_key_in_query_on_session_is_403_wrong_key_kind(
         f"{B2B}/session", json=SESSION_BODY, params={"key": server.key}
     )
 
-    assert response.status_code == 403
-    assert error_code(response) == "wrong_key_kind"
+    assert response.status_code == 401
+    assert error_code(response) == "invalid_key"
 
 
-async def test_widget_key_in_query_string_starts_a_session(
+async def test_widget_key_in_query_string_is_not_read_on_session(
     pg, api, make_brand, make_key
 ):
+    """/session takes X-Brand-Key only; ?key= is read on /frame-policy alone."""
     brand = await make_brand()
     widget = await make_key(brand, "widget")
 
@@ -204,7 +206,8 @@ async def test_widget_key_in_query_string_starts_a_session(
         f"{B2B}/session", json=SESSION_BODY, params={"key": widget.key}
     )
 
-    assert response.status_code == 201
+    assert response.status_code == 401
+    assert error_code(response) == "invalid_key"
 
 
 @pytest.mark.parametrize("status", ["paused", "offboarded"])
