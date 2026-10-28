@@ -1,0 +1,473 @@
+// Widget E2E in mock mode (plan section 8 "Phase 2": the flow, a postMessage
+// add_to_cart reaches the host with the correct origin, and a message from a
+// foreign origin is ignored; plan 6.3 for the protocol).
+//
+// Origins: the shop page (dev/host.html) is loaded from http://127.0.0.1:PORT
+// and the loader/frame from http://localhost:PORT, so host <-> frame messaging
+// is genuinely cross-origin. A third origin, https://evil.example, is served by
+// request interception and embedded in the shop page to send real
+// cross-origin messages to both the loader and the frame.
+//
+// Run: npm run e2e   (headless; bundled Chromium or the system Chrome)
+import { deflateSync } from 'node:zlib';
+import { expect, test } from '@playwright/test';
+
+const PORT = Number(process.env.E2E_PORT || 5179);
+const HOST_ORIGIN = `http://127.0.0.1:${PORT}`;
+const FRAME_ORIGIN = `http://localhost:${PORT}`;
+const EVIL_ORIGIN = 'https://evil.example';
+const HOST_URL = `${HOST_ORIGIN}/dev/host.html?widget=${FRAME_ORIGIN}`;
+const SCORE_TEXT = /score|rating|confidence|\d+\s?%|\d+\s?\/\s?10/i;
+
+// --- Helpers ---------------------------------------------------------------------
+
+/** A small gradient PNG, encoded by hand so the test needs no image library. */
+function png(w, h) {
+  const table = Array.from({ length: 256 }, (_, n) => {
+    let c = n;
+    for (let k = 0; k < 8; k++) c = c & 1 ? 0xedb88320 ^ (c >>> 1) : c >>> 1;
+    return c >>> 0;
+  });
+  const crc = (buf) => {
+    let c = 0xffffffff;
+    for (const x of buf) c = table[(c ^ x) & 255] ^ (c >>> 8);
+    return (c ^ 0xffffffff) >>> 0;
+  };
+  const chunk = (type, data) => {
+    const len = Buffer.alloc(4);
+    len.writeUInt32BE(data.length);
+    const body = Buffer.concat([Buffer.from(type), data]);
+    const sum = Buffer.alloc(4);
+    sum.writeUInt32BE(crc(body));
+    return Buffer.concat([len, body, sum]);
+  };
+  const ihdr = Buffer.alloc(13);
+  ihdr.writeUInt32BE(w, 0);
+  ihdr.writeUInt32BE(h, 4);
+  ihdr[8] = 8;
+  ihdr[9] = 2;
+  const raw = Buffer.alloc((w * 3 + 1) * h);
+  for (let y = 0; y < h; y++) {
+    for (let x = 0; x < w; x++) {
+      const i = y * (w * 3 + 1) + 1 + x * 3;
+      raw[i] = (x * 255) / w;
+      raw[i + 1] = 90;
+      raw[i + 2] = (y * 255) / h;
+    }
+  }
+  return Buffer.concat([
+    Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]),
+    chunk('IHDR', ihdr),
+    chunk('IDAT', deflateSync(raw)),
+    chunk('IEND', Buffer.alloc(0)),
+  ]);
+}
+
+const PHOTO = { name: 'outfit.png', mimeType: 'image/png', buffer: png(600, 900) };
+
+/** Records every mm message each window receives, with its origin. Installed in
+ * every frame before any page script, so it sees what the loader and the
+ * frame's bridge see. */
+function recordMessages() {
+  const list = (window.__mmSeen = []);
+  window.addEventListener('message', (e) => {
+    const d = e.data;
+    if (d && typeof d === 'object' && (d.ns === 'mm' || d.evil)) {
+      list.push({ origin: e.origin, type: d.type || null, data: d, fromParent: e.source === window.parent });
+    }
+  });
+}
+
+const frameOf = (page) => page.frames().find((f) => f.url().startsWith(`${FRAME_ORIGIN}/frame/`));
+
+async function track(page) {
+  const errors = [];
+  page.on('pageerror', (e) => errors.push(e.message));
+  page.on('console', (m) => {
+    if (m.type() === 'error' && !/Failed to load resource/.test(m.text())) errors.push(m.text());
+  });
+  return errors;
+}
+
+async function openWidget(page) {
+  await page.goto(HOST_URL);
+  await page.getByRole('button', { name: 'Complete my look' }).click();
+  const frame = page.frameLocator('iframe[title="Style assistant"]');
+  await expect(frame.getByRole('heading', { name: 'Complete your look' })).toBeVisible();
+  await page.waitForFunction(() => (window.__hostLog || []).includes('ready'));
+  return frame;
+}
+
+/** The panel is centred in the overlay and its height follows mm:resize, so
+ * every screen change moves it. Wait until the iframe box stops moving before
+ * clicking inside it, or a click computed a moment earlier misses. */
+async function steady(page) {
+  const el = page.locator('iframe[title="Style assistant"]');
+  if (!(await el.count())) return;
+  let prev = null;
+  for (let i = 0; i < 40; i++) {
+    const box = await el.boundingBox();
+    if (prev && box && box.y === prev.y && box.height === prev.height) return;
+    prev = box;
+    await page.waitForTimeout(60);
+  }
+}
+
+async function tap(page, locator) {
+  await locator.waitFor();
+  await steady(page);
+  await locator.click();
+}
+
+async function toResults(page, frame, { occasion = 'Work', text = 'something smart for a meeting' } = {}) {
+  await tap(page, frame.getByRole('button', { name: 'Start' }));
+  await expect(frame.getByRole('heading', { name: 'Add a photo' })).toBeVisible();
+  await frame.locator('input[type=file]').nth(1).setInputFiles(PHOTO);
+  await expect(frame.getByRole('heading', { name: 'Which item should we style?' })).toBeVisible();
+  await tap(page, frame.locator('.mm-chips').getByRole('button', { name: 'Style the Striped shirt' }));
+  await expect(frame.getByRole('heading', { name: 'What is it for?' })).toBeVisible();
+  if (occasion) await tap(page, frame.getByRole('button', { name: occasion }));
+  if (text) await frame.getByLabel('Anything else?').fill(text);
+  await tap(page, frame.getByRole('button', { name: 'Find my look' }));
+  await expect(frame.getByRole('heading', { name: 'Your look' })).toBeVisible();
+  await steady(page);
+}
+
+test.beforeEach(async ({ context }) => {
+  await context.addInitScript(recordMessages);
+  // Product pages opened from "View" never leave the machine.
+  await context.route('https://shop.example.com/**', (route) =>
+    route.fulfill({ contentType: 'text/html', body: '<title>product</title>' })
+  );
+});
+
+// --- The flow through a shop page ---------------------------------------------------
+
+test('complete my look: intro, photo, tap-select, request, results, cart, feedback', async ({ page }) => {
+  const errors = await track(page);
+  const frame = await openWidget(page);
+
+  await expect(frame.getByText('Demo Brand').first()).toBeVisible();
+  await expect(frame.getByText('You must be 16 or older')).toBeVisible();
+  await toResults(page, frame);
+
+  const mock = await frameOf(page).evaluate(() => window.__mmMock);
+  const recognize = mock.requests.find((r) => r.path === '/recognize');
+  expect(recognize.body).toEqual({ image: '[blob]', language: 'en' });
+  const match = mock.requests.find((r) => r.path === '/match');
+  expect(Object.keys(match.body).sort()).toEqual(['item_id', 'language', 'recognition_token', 'request_text']);
+  expect(match.body.item_id).toBe('i1');
+  expect(match.body.request_text).toBe('Work. something smart for a meeting');
+  const session = mock.requests.find((r) => r.path === '/session');
+  expect(session.body.host_origin).toBe(HOST_ORIGIN);
+
+  await expect(frame.locator('.mm-card')).toHaveCount(4);
+  await expect(frame.getByText('Dark boots ground the outfit')).toBeVisible();
+  await expect(frame.getByText('A neutral that lets your piece take the lead.')).toBeVisible();
+  await expect(frame.getByText('€79.00')).toBeVisible();
+  expect(await frame.locator('main').innerText()).not.toMatch(SCORE_TEXT);
+
+  await tap(page, frame.getByRole('button', { name: 'Add Wide-leg trousers to cart' }));
+  await expect(frame.getByRole('button', { name: 'Added to cart' })).toBeVisible();
+  await expect(page.getByTestId('cart-count')).toHaveText('1');
+
+  await tap(page, frame.getByRole('button', { name: 'I like this look' }));
+  await expect(frame.getByText('Thanks for the feedback.')).toBeVisible();
+  await expect
+    .poll(async () => (await frameOf(page).evaluate(() => window.__mmMock.events)).map((e) => e.type))
+    .toEqual(expect.arrayContaining(['widget_opened', 'add_to_cart', 'feedback']));
+  const events = await frameOf(page).evaluate(() => window.__mmMock.events);
+  const cartEvent = events.find((e) => e.type === 'add_to_cart');
+  expect(cartEvent.sku).toBe('DEMO-001');
+  expect(cartEvent.look_id).toMatch(/^[0-9a-f]{32}$/);
+
+  expect(errors).toEqual([]);
+});
+
+test('add_to_cart reaches the host from the frame origin, and cart_result comes back from the host origin', async ({
+  page,
+}) => {
+  const frame = await openWidget(page);
+  await toResults(page, frame);
+
+  await tap(page, frame.getByRole('button', { name: 'Add Wide-leg trousers to cart' }));
+  await expect(frame.getByRole('button', { name: 'Added to cart' })).toBeVisible();
+
+  const hostSeen = await page.evaluate(() => window.__mmSeen);
+  const toHost = hostSeen.filter((m) => m.type === 'mm:add_to_cart');
+  expect(toHost).toHaveLength(1);
+  expect(toHost[0].origin).toBe(FRAME_ORIGIN);
+  expect(toHost[0].data).toMatchObject({ ns: 'mm', v: 1, sku: 'DEMO-001' });
+  expect(toHost[0].data.look_id).toMatch(/^[0-9a-f]{32}$/);
+  // Every message the host got from the widget came from the widget origin.
+  expect(new Set(hostSeen.map((m) => m.origin))).toEqual(new Set([FRAME_ORIGIN]));
+
+  const hostLog = await page.evaluate(() => window.__hostLog);
+  expect(hostLog.some((l) => /^add_to_cart DEMO-001 look=[0-9a-f]{32}$/.test(l))).toBe(true);
+
+  const frameSeen = await frameOf(page).evaluate(() => window.__mmSeen);
+  const result = frameSeen.find((m) => m.type === 'mm:cart_result');
+  expect(result).toMatchObject({ origin: HOST_ORIGIN, fromParent: true, data: { sku: 'DEMO-001', ok: true } });
+  // The frame verified its parent and posts only to it.
+  expect(await frameOf(page).evaluate(() => location.ancestorOrigins[0])).toBe(HOST_ORIGIN);
+});
+
+test('product click is reported to the host and recorded as match_clicked', async ({ page, context }) => {
+  const frame = await openWidget(page);
+  await toResults(page, frame);
+
+  const popup = context.waitForEvent('page');
+  await tap(page, frame.getByRole('link', { name: 'View Wide-leg trousers (opens in a new tab)' }));
+  await (await popup).close();
+
+  await expect.poll(() => page.evaluate(() => window.__hostLog)).toContainEqual(
+    'product_click DEMO-001 https://shop.example.com/products/demo-001'
+  );
+  await expect
+    .poll(async () => (await frameOf(page).evaluate(() => window.__mmMock.events)).find((e) => e.type === 'match_clicked'))
+    .toMatchObject({ sku: 'DEMO-001' });
+});
+
+test('a shop that refuses add-to-cart gets the product-page notice', async ({ page }) => {
+  await page.goto(`${HOST_URL}&cart=fail`);
+  await page.getByRole('button', { name: 'Complete my look' }).click();
+  const frame = page.frameLocator('iframe[title="Style assistant"]');
+  await toResults(page, frame);
+
+  await tap(page, frame.getByRole('button', { name: 'Add Wide-leg trousers to cart' }));
+
+  await expect(frame.getByText('Could not add this here. Open the product page to buy it.')).toBeVisible();
+  await expect(page.getByTestId('cart-count')).toHaveText('0');
+  const events = await frameOf(page).evaluate(() => window.__mmMock.events);
+  expect(events.some((e) => e.type === 'add_to_cart')).toBe(false);
+});
+
+test('the host can switch the frame language (control for the origin checks)', async ({ page }) => {
+  const frame = await openWidget(page);
+
+  await page.evaluate(() => window.MagicMirror.setLanguage('fi'));
+
+  await expect(frame.getByRole('heading', { name: 'Viimeistele asusi' })).toBeVisible();
+  expect(await frameOf(page).evaluate(() => document.documentElement.lang)).toBe('fi');
+});
+
+// --- Origin checks ----------------------------------------------------------------------
+
+test('messages from a foreign origin are ignored by the frame and by the loader', async ({ page, context }) => {
+  await context.route(`${EVIL_ORIGIN}/**`, (route) =>
+    route.fulfill({
+      contentType: 'text/html',
+      body: `<script>
+        var top_ = window.parent;
+        // Pretend to be the host towards the widget frame ...
+        for (var i = 0; i < top_.frames.length; i++) {
+          top_.frames[i].postMessage({ ns: 'mm', v: 1, type: 'mm:set_language', lang: 'fi' }, '*');
+          top_.frames[i].postMessage({ ns: 'mm', v: 1, type: 'mm:cart_result', sku: 'DEMO-001', ok: true }, '*');
+        }
+        // ... and to be the widget towards the shop's loader.
+        top_.postMessage({ ns: 'mm', v: 1, type: 'mm:add_to_cart', sku: 'EVIL-SKU', look_id: 'a'.repeat(32) }, '*');
+        top_.postMessage({ ns: 'mm', v: 1, type: 'mm:product_click', sku: 'EVIL-SKU', url: 'https://evil.example/x' }, '*');
+        top_.postMessage({ ns: 'mm', v: 1, type: 'mm:close' }, '*');
+        top_.postMessage({ evil: 'done' }, '*');
+      </script>`,
+    })
+  );
+  const frame = await openWidget(page);
+  await toResults(page, frame);
+  await tap(page, frame.getByRole('button', { name: 'Add Wide-leg trousers to cart' }));
+  await expect(frame.getByRole('button', { name: 'Added to cart' })).toBeVisible();
+  const cartBefore = await page.getByTestId('cart-count').textContent();
+
+  await page.evaluate((src) => {
+    const evil = document.createElement('iframe');
+    evil.src = src;
+    evil.title = 'third party';
+    document.body.appendChild(evil);
+  }, `${EVIL_ORIGIN}/ad.html`);
+  await page.waitForFunction(() => window.__mmSeen.some((m) => m.data.evil === 'done'));
+  await expect
+    .poll(() => frameOf(page).evaluate(() => window.__mmSeen.filter((m) => m.origin === 'https://evil.example').length))
+    .toBe(2);
+
+  // The messages did arrive, from the foreign origin ...
+  const hostSeen = await page.evaluate(() => window.__mmSeen.filter((m) => m.origin === 'https://evil.example'));
+  expect(hostSeen.map((m) => m.type)).toEqual(['mm:add_to_cart', 'mm:product_click', 'mm:close', null]);
+  // ... and were ignored: the modal is open, no cart call, no click event.
+  await expect(page.locator('iframe[title="Style assistant"]')).toBeVisible();
+  const hostLog = await page.evaluate(() => window.__hostLog);
+  expect(hostLog.join('\n')).not.toContain('EVIL-SKU');
+  expect(hostLog).not.toContain('close');
+  await expect(page.getByTestId('cart-count')).toHaveText(cartBefore);
+  // The frame stayed in English and did not record a second add_to_cart.
+  expect(await frameOf(page).evaluate(() => document.documentElement.lang)).toBe('en');
+  await expect(frame.getByRole('heading', { name: 'Your look' })).toBeVisible();
+  const events = await frameOf(page).evaluate(() => window.__mmMock.events);
+  expect(events.filter((e) => e.type === 'add_to_cart')).toHaveLength(1);
+});
+
+test('a same-window message with a forged origin is ignored by the frame', async ({ page }) => {
+  await openWidget(page);
+  const f = frameOf(page);
+
+  await f.evaluate(() =>
+    window.dispatchEvent(
+      new MessageEvent('message', {
+        origin: 'https://evil.example',
+        source: window.parent,
+        data: { ns: 'mm', v: 1, type: 'mm:set_language', lang: 'fi' },
+      })
+    )
+  );
+  // Right origin but not from the parent window: also ignored.
+  await f.evaluate((origin) =>
+    window.dispatchEvent(
+      new MessageEvent('message', { origin, source: window, data: { ns: 'mm', v: 1, type: 'mm:set_language', lang: 'fi' } })
+    ),
+    HOST_ORIGIN
+  );
+  await page.waitForTimeout(300);
+
+  expect(await f.evaluate(() => document.documentElement.lang)).toBe('en');
+});
+
+test('a frame whose claimed parent origin is wrong never talks to the host', async ({ page }) => {
+  // The loader passes origin=<location.origin>; a page that frames the widget
+  // and lies about its origin must not get messages.
+  await page.goto(`${HOST_ORIGIN}/dev/host.html`);
+  await page.evaluate((src) => {
+    const f = document.createElement('iframe');
+    f.src = src;
+    f.title = 'lying frame';
+    document.body.appendChild(f);
+  }, `${FRAME_ORIGIN}/frame/?key=mm_pub_dev_local&origin=${encodeURIComponent('https://shop.example.com')}`);
+  const lying = page.frameLocator('iframe[title="lying frame"]');
+  await expect(lying.getByRole('heading', { name: 'Complete your look' })).toBeVisible();
+  await page.waitForTimeout(500);
+
+  const seen = await page.evaluate(() => window.__mmSeen.filter((m) => m.origin === location.origin.replace('127.0.0.1', 'localhost')));
+  expect(seen).toEqual([]);
+  // Without a verified parent the frame offers no close button and no cart.
+  await expect(lying.getByRole('button', { name: 'Close the style assistant' })).toHaveCount(0);
+});
+
+test('closing from the frame hides the modal and tells the host', async ({ page }) => {
+  const frame = await openWidget(page);
+
+  await tap(page, frame.getByRole('button', { name: 'Close the style assistant' }));
+
+  await expect(page.locator('iframe[title="Style assistant"]')).toBeHidden();
+  await expect.poll(() => page.evaluate(() => window.__hostLog)).toContain('close');
+  const close = (await page.evaluate(() => window.__mmSeen)).find((m) => m.type === 'mm:close');
+  expect(close.origin).toBe(FRAME_ORIGIN);
+});
+
+test('an error inside the frame is reported to the host as mm:error', async ({ page, context }) => {
+  await context.addInitScript(() => {
+    window.__mmMockScenario = 'no_garment';
+  });
+  const frame = await openWidget(page);
+  await tap(page, frame.getByRole('button', { name: 'Start' }));
+  await frame.locator('input[type=file]').nth(1).setInputFiles(PHOTO);
+
+  await expect(frame.getByRole('heading', { name: 'No clothing found' })).toBeVisible();
+  await expect.poll(() => page.evaluate(() => window.__hostLog)).toContain('error no_garment');
+});
+
+test('on a phone the frame fills the screen and still reaches results', async ({ browser }) => {
+  const context = await browser.newContext({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true });
+  await context.addInitScript(recordMessages);
+  const page = await context.newPage();
+  const frame = await openWidget(page);
+
+  const box = await page.locator('iframe[title="Style assistant"]').boundingBox();
+  expect(Math.round(box.width)).toBe(390);
+  expect(Math.round(box.height)).toBe(844);
+  await toResults(page, frame, { occasion: null, text: null });
+  await expect(frame.locator('.mm-card')).toHaveCount(4);
+  await context.close();
+});
+
+// --- Error scenarios (frame opened directly, mock scenarios) ----------------------------
+
+function frameUrl(scenario) {
+  const origin = encodeURIComponent(FRAME_ORIGIN);
+  return `${FRAME_ORIGIN}/frame/?key=mm_pub_dev_local&mock=${scenario}&origin=${origin}`;
+}
+
+async function startScenario(page, scenario) {
+  await page.goto(frameUrl(scenario));
+  await page.getByRole('button', { name: 'Start' }).click();
+  await page.locator('input[type=file]').nth(1).setInputFiles(PHOTO);
+}
+
+async function pickJeansAndMatch(page) {
+  await page.locator('.mm-chips').getByRole('button', { name: 'Style the Blue jeans' }).click();
+  await page.getByRole('button', { name: 'Find my look' }).click();
+}
+
+test.describe('error scenarios', () => {
+  test('no_garment offers another photo', async ({ page }) => {
+    await startScenario(page, 'no_garment');
+    await expect(page.getByRole('heading', { name: 'No clothing found' })).toBeVisible();
+    await page.getByRole('button', { name: 'Try another photo' }).click();
+    await expect(page.getByRole('heading', { name: 'Add a photo' })).toBeVisible();
+  });
+
+  test('quota_exceeded offers no retry', async ({ page }) => {
+    await startScenario(page, 'quota');
+    await expect(page.getByRole('heading', { name: 'Styling is busy right now' })).toBeVisible();
+    await expect(page.locator('.mm-actions button')).toHaveCount(0);
+  });
+
+  test('rate_limited counts down before a retry', async ({ page }) => {
+    await startScenario(page, 'rate_limited');
+    await expect(page.getByRole('heading', { name: 'Too many requests' })).toBeVisible();
+    await expect(page.getByText(/Try again in \d+ seconds\./)).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Try again' })).toBeDisabled();
+  });
+
+  test('one recognised item skips tap-select', async ({ page }) => {
+    await startScenario(page, 'single');
+    await expect(page.getByRole('heading', { name: 'What is it for?' })).toBeVisible();
+    await expect(page.getByText('Styling: Floral midi dress')).toBeVisible();
+  });
+
+  test('no candidates shows the empty state', async ({ page }) => {
+    await startScenario(page, 'empty');
+    await pickJeansAndMatch(page);
+    await expect(page.getByRole('heading', { name: 'No matches right now' })).toBeVisible();
+    await expect(page.locator('.mm-card')).toHaveCount(0);
+  });
+
+  test('an expired scan is scanned again and continues', async ({ page }) => {
+    await startScenario(page, 'expired');
+    await pickJeansAndMatch(page);
+    await expect(page.getByRole('heading', { name: 'Your scan has expired' })).toBeVisible();
+    await page.getByRole('button', { name: 'Scan again' }).click();
+    await expect(page.getByRole('heading', { name: 'Which item should we style?' })).toBeVisible();
+    await pickJeansAndMatch(page);
+    await expect(page.getByRole('heading', { name: 'Your look' })).toBeVisible();
+  });
+
+  test('ai_unavailable on match offers a retry', async ({ page }) => {
+    await startScenario(page, 'ai_unavailable');
+    await pickJeansAndMatch(page);
+    await expect(page.getByRole('heading', { name: 'Styling is unavailable' })).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Try again' })).toBeEnabled();
+  });
+
+  test('an expired session is re-created without the shopper noticing', async ({ page }) => {
+    await startScenario(page, 'session_expired');
+    await expect(page.getByRole('heading', { name: 'Which item should we style?' })).toBeVisible();
+    const paths = await page.evaluate(() => window.__mmMock.requests.map((r) => r.method + ' ' + r.path));
+    // The 401 is followed by a new session; the photo upload then succeeds.
+    // (Two concurrent calls without a token can each start one, so >= 2.)
+    expect(paths.filter((p) => p === 'POST /session').length).toBeGreaterThanOrEqual(2);
+    expect(paths.indexOf('POST /session', 1)).toBeLessThan(paths.indexOf('POST /recognize'));
+  });
+
+  test('an invalid widget key shows "not available here"', async ({ page }) => {
+    await page.goto(frameUrl('invalid_key'));
+    await expect(page.getByRole('heading', { name: 'Not available here' })).toBeVisible();
+  });
+});

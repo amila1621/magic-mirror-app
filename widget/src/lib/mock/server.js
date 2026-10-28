@@ -32,7 +32,7 @@ const SESSION_FIELDS = ['visitor_id', 'host_origin', 'language', 'sku'];
 const LOOK_ID_RE = /^[0-9a-f]{32}$/;
 
 const log = (window.__mmMock = window.__mmMock || { requests: [], events: [] });
-const state = { sessionToken: null, recognition: null, matchCalls: 0, sessionFailed: false };
+const state = { sessionToken: null, recognition: null, matchCalls: 0, sessionFailed: false, expiredSent: false };
 
 function scenario() {
   return window.__mmMockScenario || new URLSearchParams(location.search).get('mock') || 'default';
@@ -120,7 +120,9 @@ export async function mockFetch(url, init = {}) {
       return fail('recognition_invalid');
     }
     state.matchCalls += 1;
-    if (sc === 'expired' && state.matchCalls === 1) {
+    // Only the first /match of the page expires; matchCalls restarts per scan.
+    if (sc === 'expired' && !state.expiredSent) {
+      state.expiredSent = true;
       state.recognition = null;
       return fail('recognition_expired');
     }
