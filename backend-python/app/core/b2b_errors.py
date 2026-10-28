@@ -143,8 +143,13 @@ def _route_path(scope: Scope) -> str:
 
 def install_b2b_error_handlers(app: FastAPI, path_prefix: Optional[str]) -> None:
     """Register B2BError, plus validation and rate-limit handlers scoped to
-    ``path_prefix``. With ``path_prefix=None`` the envelope applies to every path
-    (used by admin_api, which has no other error contract to preserve)."""
+    ``path_prefix``, and the InternalErrorMiddleware for the same prefix.
+
+    Both apps pass a prefix: app.main uses ``/api/v1/b2b/`` and admin_api uses
+    ``/admin/`` (its /users and /stats routes keep their own error format).
+    ``path_prefix=None`` applies the envelope to every path; nothing uses it.
+
+    Call this before the app adds CORSMiddleware (see the end of the function)."""
 
     def in_scope(request: Request) -> bool:
         return path_prefix is None or request.url.path.startswith(path_prefix)
@@ -174,6 +179,8 @@ def install_b2b_error_handlers(app: FastAPI, path_prefix: Optional[str]) -> None
     app.add_exception_handler(B2BError, handle_b2b_error)
     app.add_exception_handler(RequestValidationError, handle_validation)
     app.add_exception_handler(RateLimitExceeded, handle_rate_limit)
-    # Added here, before the apps add CORS etc., so it sits innermost and the
-    # 500 still passes through CORS. With path_prefix=None it covers all paths.
+    # Starlette wraps middleware in reverse order of add_middleware, so this
+    # sits innermost only if the app adds CORS etc. after calling this function
+    # (app.main and admin_api.main both do). The 500 it returns then still
+    # passes out through CORSMiddleware and keeps the CORS headers.
     app.add_middleware(InternalErrorMiddleware, path_prefixes=(path_prefix or "/",))

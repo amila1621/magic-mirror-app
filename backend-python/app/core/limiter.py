@@ -86,3 +86,32 @@ def record_auth_failure(request: Request) -> None:
         )
     except Exception as exc:
         logger.warning("B2B auth-failure budget hit failed: %s", type(exc).__name__)
+
+
+# --- B2B per-(brand, client IP) daily session budget --------------------------
+# POST /session hits this before inserting the session. The UTC date is part of
+# the storage key, so the budget resets at UTC midnight whatever the window
+# strategy. Like the auth-failure budget: skipped while the limiter is disabled
+# (tests), and fails open with a warning if the storage errors.
+
+_SESSION_DAY_NAMESPACE = "b2b:sessday"
+
+
+def hit_brand_ip_session_budget(
+    brand_id: int, ip: str, per_day: int, utc_date: str
+) -> bool:
+    """Count one session start for (brand, ip) today. False once ``per_day``
+    starts have already been counted; True otherwise (including when the
+    limiter is off, ``per_day`` is 0, or the storage fails)."""
+    if per_day <= 0 or not limiter.enabled:
+        return True
+    item = parse(f"{per_day}/day")
+    try:
+        return bool(
+            limiter.limiter.hit(
+                item, _SESSION_DAY_NAMESPACE, f"{brand_id}:{ip}", utc_date
+            )
+        )
+    except Exception as exc:
+        logger.warning("B2B per-IP session budget check failed: %s", type(exc).__name__)
+        return True

@@ -21,6 +21,7 @@ python-multipart>=0.0.9,<1.0.0
 google-auth==2.29.0
 requests>=2.31.0
 slowapi==0.1.9
+limits==5.8.0  # imported directly by app/core/limiter.py; also a slowapi dependency
 fastapi-mail==1.4.1
 
 # AI & Image Processing

@@ -23,7 +23,6 @@ from .conftest import (
     unscoped_statements,
 )
 
-pytestmark = pytest.mark.asyncio
 
 ORIGIN_B = "https://b-shop.example"
 
@@ -87,6 +86,7 @@ def test_unscoped_statement_checker_flags_queries_without_brand_id():
 # --- Server key: /usage ---------------------------------------------------------
 
 
+@pytest.mark.asyncio
 async def test_server_key_of_brand_a_sees_only_brand_a_usage(
     pg, api, two_brands, capture_sql
 ):
@@ -118,6 +118,7 @@ async def test_server_key_of_brand_a_sees_only_brand_a_usage(
     assert all(b.id not in params for params in usage_reads)
 
 
+@pytest.mark.asyncio
 async def test_brand_b_server_key_still_sees_brand_b_usage(pg, api, two_brands):
     from app.services.b2b_usage_service import consume
 
@@ -133,6 +134,7 @@ async def test_brand_b_server_key_still_sees_brand_b_usage(pg, api, two_brands):
 # --- Session token: /config, /events, DELETE /session -------------------------
 
 
+@pytest.mark.asyncio
 async def test_session_of_brand_a_reads_only_brand_a_config(
     pg, api, two_brands, capture_sql
 ):
@@ -152,6 +154,7 @@ async def test_session_of_brand_a_reads_only_brand_a_config(
     _assert_all_scoped(cap)
 
 
+@pytest.mark.asyncio
 async def test_token_claiming_brand_b_for_a_brand_a_session_is_401(
     pg, api, two_brands, make_session
 ):
@@ -174,6 +177,7 @@ async def test_token_claiming_brand_b_for_a_brand_a_session_is_401(
         assert error_code(response) == "session_invalid"
 
 
+@pytest.mark.asyncio
 async def test_widget_key_of_brand_a_cannot_open_a_session_on_brand_b_origin(
     pg, api, two_brands
 ):
@@ -189,6 +193,7 @@ async def test_widget_key_of_brand_a_cannot_open_a_session_on_brand_b_origin(
     assert error_code(response) == "origin_not_allowed"
 
 
+@pytest.mark.asyncio
 async def test_events_land_under_the_brand_of_the_session(
     pg, api, fresh, two_brands, capture_sql
 ):
@@ -234,6 +239,7 @@ async def test_events_land_under_the_brand_of_the_session(
     _assert_all_scoped(cap)
 
 
+@pytest.mark.asyncio
 async def test_deleting_brand_a_session_leaves_brand_b_sessions_alone(
     pg, api, fresh, two_brands, make_session, capture_sql
 ):
@@ -252,6 +258,7 @@ async def test_deleting_brand_a_session_leaves_brand_b_sessions_alone(
     _assert_all_scoped(cap)
 
 
+@pytest.mark.asyncio
 async def test_frame_policy_for_brand_a_key_never_lists_brand_b_origins(
     pg, api, two_brands, capture_sql
 ):
@@ -275,6 +282,7 @@ async def test_frame_policy_for_brand_a_key_never_lists_brand_b_origins(
 # --- Admin: products and keys are per brand -----------------------------------
 
 
+@pytest.mark.asyncio
 async def test_admin_product_list_returns_only_that_brands_products(
     pg, admin, two_brands, make_product, capture_sql
 ):
@@ -299,6 +307,7 @@ async def test_admin_product_list_returns_only_that_brands_products(
     _assert_all_scoped(cap)
 
 
+@pytest.mark.asyncio
 async def test_admin_product_patch_on_brand_a_never_touches_brand_b(
     pg, admin, fresh, two_brands, make_product, capture_sql
 ):
@@ -326,6 +335,7 @@ async def test_admin_product_patch_on_brand_a_never_touches_brand_b(
     _assert_all_scoped(cap)
 
 
+@pytest.mark.asyncio
 async def test_admin_cannot_revoke_brand_b_key_through_brand_a(
     pg, api, admin, two_brands, capture_sql
 ):

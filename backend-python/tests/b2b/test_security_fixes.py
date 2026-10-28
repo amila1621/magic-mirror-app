@@ -2,7 +2,8 @@
 Security fixes from review P1-10 (B2B Phase 1).
 
 M1  IP limits stacked on session-keyed limits; per-IP auth-failure budget
-    checked before any DB lookup; per-brand daily session cap.
+    checked before any DB lookup; per-(brand, client IP) daily session cap;
+    the brand-wide daily count only logs an alert.
 M2  POST /session Origin / Sec-Fetch-Site rules (host_origin stays advisory).
 L1  visitor_hash uses a labelled sub-key, not the JWT secret.
 L2  ?key= only on /frame-policy; mm_srv_ in any query string is refused.
@@ -30,8 +31,6 @@ from starlette.requests import Request
 
 from .conftest import (B2B, ORIGIN, TEST_SESSION_SECRET, _client, bearer,
                        brand_key, error_code)
-
-pytestmark = pytest.mark.asyncio
 
 SESSION_BODY = {"host_origin": ORIGIN}
 WIDGET_ORIGIN = "https://widget.magicmirror.live"
@@ -92,6 +91,7 @@ def test_session_routes_have_an_ip_limit_stacked_on_the_session_limit(
     assert limits == {(b2b_ip_key, ip_limit), (b2b_session_key, session_limit)}
 
 
+@pytest.mark.asyncio
 async def test_minting_sessions_does_not_dodge_the_ip_limit(
     pg, api, make_brand, make_session, limits_on
 ):
@@ -112,6 +112,7 @@ async def test_minting_sessions_does_not_dodge_the_ip_limit(
 # --- M1b: auth-failure budget per IP ------------------------------------------
 
 
+@pytest.mark.asyncio
 async def test_auth_failures_are_counted_and_429_comes_before_any_db_lookup(
     api_nodb, limits_on
 ):
@@ -137,6 +138,7 @@ async def test_auth_failures_are_counted_and_429_comes_before_any_db_lookup(
     assert blocked.headers["Retry-After"] == str(retry_after)
 
 
+@pytest.mark.asyncio
 async def test_invalid_keys_count_against_the_budget(pg, api, limits_on):
     from app.core.limiter import B2B_AUTH_FAILURE_LIMIT
 
@@ -156,6 +158,7 @@ async def test_invalid_keys_count_against_the_budget(pg, api, limits_on):
     assert error_code(response) == "rate_limited"
 
 
+@pytest.mark.asyncio
 async def test_successful_auth_is_not_counted(
     pg, api, make_brand, make_session, limits_on
 ):
@@ -168,58 +171,157 @@ async def test_successful_auth_is_not_counted(
         assert response.status_code == 200
 
 
+@pytest.mark.asyncio
 async def test_auth_failure_budget_is_skipped_when_the_limiter_is_off(api_nodb):
     for _ in range(40):
         response = await api_nodb.get(f"{B2B}/config", headers=bearer("x" * 40))
         assert response.status_code == 401
 
 
-# --- M1c: per-brand daily session cap -----------------------------------------
+# --- M1c: brand-wide daily alert, per-(brand, IP) daily cap -------------------
+# The brand-wide daily count only logs a warning: the widget key is public, so a
+# hard brand-wide cap would let a few IPs lock real shoppers out. The hard cap
+# is per (brand, client IP), kept in the shared limiter storage.
+
+SESSION_SERVICE = "app.services.b2b_session_service"
 
 
-async def test_daily_session_cap_per_brand(
-    pg, api, make_brand, make_key, b2b_settings, monkeypatch
+@pytest.fixture
+def fresh_alerts(monkeypatch):
+    """An empty once-per-day alert memo for the test."""
+    from app.services import b2b_session_service
+
+    alerted: set = set()
+    monkeypatch.setattr(b2b_session_service, "_alerted_brand_days", alerted)
+    return alerted
+
+
+def _client_at(ip: str) -> httpx.AsyncClient:
+    """A client on app.main:app whose requests come from ``ip``. Use inside a
+    test that also requests ``api``, so get_db is bound to the test database."""
+    from app.main import app
+
+    return httpx.AsyncClient(
+        transport=httpx.ASGITransport(app=app, client=(ip, 40000)),
+        base_url="http://localhost",
+    )
+
+
+async def _start(client: httpx.AsyncClient, key: str) -> httpx.Response:
+    return await client.post(
+        f"{B2B}/session", json=SESSION_BODY, headers=brand_key(key)
+    )
+
+
+@pytest.mark.asyncio
+async def test_brand_daily_threshold_only_logs_a_warning_once(
+    pg, api, make_brand, make_key, b2b_settings, monkeypatch, caplog, fresh_alerts
 ):
-    monkeypatch.setattr(b2b_settings, "B2B_SESSIONS_PER_BRAND_PER_DAY", 2)
+    monkeypatch.setattr(b2b_settings, "B2B_SESSIONS_PER_BRAND_ALERT_PER_DAY", 2)
+    brand = await make_brand("busy")
+    key = await make_key(brand, "widget")
+
+    with caplog.at_level(logging.WARNING, logger=SESSION_SERVICE):
+        statuses = [(await _start(api, key.key)).status_code for _ in range(5)]
+
+    assert statuses == [201] * 5
+    alerts = [
+        r
+        for r in caplog.records
+        if r.name == SESSION_SERVICE and r.levelno == logging.WARNING
+    ]
+    assert len(alerts) == 1
+    message = alerts[0].getMessage()
+    assert str(brand.id) in message and " 2 " in message
+    assert key.key not in message and key.key[:12] not in message
+
+
+@pytest.mark.asyncio
+async def test_brand_daily_alert_zero_disables_it(
+    pg, api, make_brand, make_key, b2b_settings, monkeypatch, caplog, fresh_alerts
+):
+    monkeypatch.setattr(b2b_settings, "B2B_SESSIONS_PER_BRAND_ALERT_PER_DAY", 0)
+    brand = await make_brand()
+    key = await make_key(brand, "widget")
+
+    with caplog.at_level(logging.WARNING, logger=SESSION_SERVICE):
+        statuses = [(await _start(api, key.key)).status_code for _ in range(3)]
+
+    assert statuses == [201] * 3
+    assert not [r for r in caplog.records if r.name == SESSION_SERVICE]
+
+
+@pytest.mark.asyncio
+async def test_daily_session_cap_per_brand_and_ip(
+    pg, api, make_brand, make_key, b2b_settings, monkeypatch, limits_on
+):
+    monkeypatch.setattr(b2b_settings, "B2B_SESSIONS_PER_BRAND_IP_PER_DAY", 2)
     brand = await make_brand("capped")
     other = await make_brand("other", allowed_origins=[ORIGIN])
     key = await make_key(brand, "widget")
     other_key = await make_key(other, "widget")
 
-    first = await api.post(
-        f"{B2B}/session", json=SESSION_BODY, headers=brand_key(key.key)
-    )
-    second = await api.post(
-        f"{B2B}/session", json=SESSION_BODY, headers=brand_key(key.key)
-    )
-    # Deleting a session does not give the slot back.
-    await api.delete(f"{B2B}/session", headers=bearer(first.json()["session_token"]))
-    third = await api.post(
-        f"{B2B}/session", json=SESSION_BODY, headers=brand_key(key.key)
-    )
-    other_brand = await api.post(
-        f"{B2B}/session", json=SESSION_BODY, headers=brand_key(other_key.key)
-    )
+    async with _client_at("198.51.100.7") as abuser:
+        first = await _start(abuser, key.key)
+        second = await _start(abuser, key.key)
+        # Deleting a session does not give the slot back.
+        await abuser.delete(
+            f"{B2B}/session", headers=bearer(first.json()["session_token"])
+        )
+        third = await _start(abuser, key.key)
+        same_ip_other_brand = await _start(abuser, other_key.key)
+    async with _client_at("203.0.113.9") as shopper:
+        other_ip_same_brand = await _start(shopper, key.key)
 
     assert [first.status_code, second.status_code] == [201, 201]
     assert third.status_code == 429
     assert error_code(third) == "rate_limited"
     assert 1 <= third.json()["error"]["retry_after"] <= 86401
-    assert other_brand.status_code == 201
+    assert same_ip_other_brand.status_code == 201
+    assert other_ip_same_brand.status_code == 201
 
 
-async def test_daily_session_cap_zero_disables_it(
-    pg, api, make_brand, make_key, b2b_settings, monkeypatch
+@pytest.mark.asyncio
+async def test_daily_session_cap_per_ip_zero_disables_it(
+    pg, api, make_brand, make_key, b2b_settings, monkeypatch, limits_on
 ):
-    monkeypatch.setattr(b2b_settings, "B2B_SESSIONS_PER_BRAND_PER_DAY", 0)
+    monkeypatch.setattr(b2b_settings, "B2B_SESSIONS_PER_BRAND_IP_PER_DAY", 0)
     brand = await make_brand()
     key = await make_key(brand, "widget")
 
-    for _ in range(3):
-        response = await api.post(
-            f"{B2B}/session", json=SESSION_BODY, headers=brand_key(key.key)
-        )
-        assert response.status_code == 201
+    statuses = [(await _start(api, key.key)).status_code for _ in range(5)]
+
+    assert statuses == [201] * 5
+
+
+@pytest.mark.asyncio
+async def test_daily_session_cap_per_ip_is_skipped_when_the_limiter_is_off(
+    pg, api, make_brand, make_key, b2b_settings, monkeypatch
+):
+    monkeypatch.setattr(b2b_settings, "B2B_SESSIONS_PER_BRAND_IP_PER_DAY", 1)
+    brand = await make_brand()
+    key = await make_key(brand, "widget")
+
+    statuses = [(await _start(api, key.key)).status_code for _ in range(3)]
+
+    assert statuses == [201] * 3
+
+
+def test_daily_session_cap_per_ip_fails_open_on_storage_errors(
+    limits_on, monkeypatch, caplog
+):
+    from app.core.limiter import hit_brand_ip_session_budget
+
+    class BrokenStrategy:
+        def hit(self, *args, **kwargs):
+            raise ConnectionError("redis down")
+
+    monkeypatch.setattr(limits_on, "_limiter", BrokenStrategy())
+    with caplog.at_level(logging.WARNING, logger="app.core.limiter"):
+        allowed = hit_brand_ip_session_budget(1, "198.51.100.7", 1, "2026-01-01")
+
+    assert allowed is True
+    assert "ConnectionError" in caplog.text
 
 
 # --- M2: Origin / Sec-Fetch-Site on POST /session -----------------------------
@@ -262,6 +364,7 @@ def test_dev_widget_origin_is_allowed_outside_production(development):
     assert widget_request_origins() == {WIDGET_ORIGIN, "http://localhost:5173"}
 
 
+@pytest.mark.asyncio
 async def test_session_from_foreign_origin_is_403_before_key_lookup(
     api_nodb, production
 ):
@@ -288,6 +391,7 @@ async def test_session_from_foreign_origin_is_403_before_key_lookup(
     ],
     ids=["no-origin", "widget-origin"],
 )
+@pytest.mark.asyncio
 async def test_session_without_origin_or_from_widget_is_created(
     pg, api, make_brand, make_key, production, headers
 ):
@@ -351,6 +455,7 @@ def test_visitor_hash_uses_a_labelled_sub_key(b2b_settings):
         ("POST", "/session", {"key": _unknown_key("mm_srv_")}, {}, 401),
     ],
 )
+@pytest.mark.asyncio
 async def test_server_key_in_query_is_refused_before_lookup(
     api_nodb, method, path, params, headers, status
 ):
@@ -367,6 +472,7 @@ async def test_server_key_in_query_is_refused_before_lookup(
     assert error_code(response) == "invalid_key"
 
 
+@pytest.mark.asyncio
 async def test_widget_key_in_query_is_ignored_on_session(api_nodb):
     """Only X-Brand-Key is read: without it the key is missing (no lookup)."""
     response = await api_nodb.post(
@@ -382,6 +488,7 @@ async def test_widget_key_in_query_is_ignored_on_session(api_nodb):
 # --- L3: /frame-policy filters stored origins ---------------------------------
 
 
+@pytest.mark.asyncio
 async def test_frame_policy_emits_only_valid_stored_origins(
     pg, api, make_brand, make_key, caplog
 ):
@@ -419,6 +526,7 @@ def test_is_valid_origin():
 # --- L4: http origins in production -------------------------------------------
 
 
+@pytest.mark.asyncio
 async def test_admin_refuses_http_origins_in_production(admin, production):
     created = await admin.post(
         "/admin/brands",
@@ -443,6 +551,7 @@ async def test_admin_refuses_http_origins_in_production(admin, production):
     assert error_code(patched) == "validation_error"
 
 
+@pytest.mark.asyncio
 async def test_admin_allows_http_localhost_outside_production(admin, development):
     created = await admin.post(
         "/admin/brands",
@@ -478,6 +587,7 @@ def _request(headers, chunks, read_log):
 
 
 @pytest.mark.parametrize("length", ["4097", "1000000", "-1", "abc"])
+@pytest.mark.asyncio
 async def test_event_content_length_is_checked_before_reading(length):
     from app.api.routes.b2b_widget import _read_event_body
     from app.core.b2b_errors import B2BError
@@ -492,6 +602,7 @@ async def test_event_content_length_is_checked_before_reading(length):
     assert read_log == []
 
 
+@pytest.mark.asyncio
 async def test_event_body_without_length_is_read_only_up_to_the_cap():
     from app.api.routes.b2b_widget import (MAX_EVENT_BODY_BYTES,
                                            _read_event_body)
@@ -514,6 +625,7 @@ async def _chunks(payload: bytes) -> AsyncIterator[bytes]:
         yield payload[i : i + 512]
 
 
+@pytest.mark.asyncio
 async def test_events_over_http_with_and_without_content_length(
     pg, api, make_brand, make_session
 ):
@@ -585,6 +697,7 @@ def test_url_fields_accept_ordinary_urls(url):
 # --- L8: 500 envelope ---------------------------------------------------------
 
 
+@pytest.mark.asyncio
 async def test_unhandled_error_under_b2b_is_a_500_envelope_without_detail(caplog):
     from app.core.brand_auth import get_widget_session
     from app.main import app
@@ -619,6 +732,7 @@ async def test_unhandled_error_under_b2b_is_a_500_envelope_without_detail(caplog
     assert all(r.exc_info is None for r in caplog.records)
 
 
+@pytest.mark.asyncio
 async def test_unhandled_error_under_admin_is_a_500_envelope():
     from admin_api.auth import ADMIN_SECRET_KEY
     from admin_api.main import app as admin_app
@@ -631,15 +745,34 @@ async def test_unhandled_error_under_admin_is_a_500_envelope():
     admin_app.dependency_overrides[get_db] = broken_db
     try:
         async with _client(admin_app, headers={"X-Admin-Key": ADMIN_SECRET_KEY}) as c:
-            response = await c.get("/admin/brands")
+            response = await c.get(
+                "/admin/brands", headers={"Origin": "http://localhost:8002"}
+            )
     finally:
         admin_app.dependency_overrides.pop(get_db, None)
 
     assert response.status_code == 500
     assert error_code(response) == "internal_error"
     assert "db down" not in response.text
+    # InternalErrorMiddleware sits inside CORSMiddleware, so the 500 keeps CORS.
+    assert response.headers["access-control-allow-origin"] == "http://localhost:8002"
 
 
+@pytest.mark.parametrize("app_path", ["app.main", "admin_api.main"])
+def test_internal_error_middleware_sits_inside_cors(app_path):
+    """user_middleware is outermost first: CORS must come before the 500 mapper."""
+    import importlib
+
+    from fastapi.middleware.cors import CORSMiddleware
+
+    from app.core.b2b_errors import InternalErrorMiddleware
+
+    order = [m.cls for m in importlib.import_module(app_path).app.user_middleware]
+
+    assert order.index(CORSMiddleware) < order.index(InternalErrorMiddleware)
+
+
+@pytest.mark.asyncio
 async def test_internal_error_middleware_leaves_other_paths_alone():
     from app.core.b2b_errors import InternalErrorMiddleware
 
@@ -672,6 +805,7 @@ def test_b2b_secret_equal_to_secret_key_disables_b2b(b2b_settings, monkeypatch, 
     assert not b2b_available()
 
 
+@pytest.mark.asyncio
 async def test_b2b_secret_equal_to_secret_key_is_503(
     api_nodb, b2b_settings, monkeypatch
 ):

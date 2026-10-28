@@ -138,7 +138,7 @@ REASON_KEYS: Tuple[str, ...] = get_args(ReasonKey)
 
 # --- Complement map (section 5.4) ---------------------------------------------
 # Scanned category -> target categories in priority order. Data only: the
-# filter logic lives in compatibility_service.
+# filter logic will live in compatibility_service (Phase 2).
 
 COMPLEMENT_MAP: Mapping[str, Tuple[str, ...]] = MappingProxyType(
     {

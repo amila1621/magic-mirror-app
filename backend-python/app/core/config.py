@@ -130,10 +130,16 @@ class Settings(BaseSettings):
     B2B_RECOGNITION_TTL_SECONDS: int = Field(
         default=600, description="Recognition token lifetime"
     )
-    # Abuse cap on POST /session per brand per UTC day (counted from
-    # session_started events, so deleting sessions does not reset it). 0 disables.
-    B2B_SESSIONS_PER_BRAND_PER_DAY: int = Field(
-        default=20000, description="Max widget sessions a brand may start per UTC day"
+    # Alert only: log a warning once a brand starts this many sessions in a UTC
+    # day (counted from session_started events). Never refuses a session, since
+    # the public widget key would let anyone lock a brand out. 0 disables.
+    B2B_SESSIONS_PER_BRAND_ALERT_PER_DAY: int = Field(
+        default=20000, description="Widget sessions per brand per UTC day that log a warning"
+    )
+    # Hard cap on POST /session per (brand, client IP) per UTC day, kept in the
+    # shared rate-limit storage. 0 disables.
+    B2B_SESSIONS_PER_BRAND_IP_PER_DAY: int = Field(
+        default=200, description="Max widget sessions one client IP may start per brand per UTC day"
     )
     B2B_MATCHES_PER_RECOGNITION: int = Field(
         default=5, description="Max /match calls per recognition token"

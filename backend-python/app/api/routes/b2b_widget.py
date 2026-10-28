@@ -18,6 +18,7 @@ from typing import Optional
 
 from fastapi import APIRouter, Depends, Query, Request, Response, status
 from pydantic import ValidationError
+from slowapi.util import get_remote_address
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.b2b_errors import B2BError, summarize_validation_errors
@@ -115,9 +116,12 @@ async def create_session(
     ``host_origin`` in the body is checked against the brand's allowed_origins
     but is advisory, not authorisation: any holder of the public widget key can
     send any value. The real controls are frame-ancestors (via /frame-policy),
-    the Origin check above, rate limits, the per-brand daily session cap
-    (B2B_SESSIONS_PER_BRAND_PER_DAY, 429 rate_limited) and quotas."""
-    created = await b2b_session_service.create_session(db, brand, body)
+    the Origin check above, rate limits, the per-(brand, client IP) daily
+    session cap (B2B_SESSIONS_PER_BRAND_IP_PER_DAY, 429 rate_limited) and
+    quotas."""
+    created = await b2b_session_service.create_session(
+        db, brand, body, client_ip=get_remote_address(request)
+    )
     return created.response
 
 

@@ -16,7 +16,8 @@ What host_origin is and is not
       stops other sites from embedding the widget iframe;
     - the Origin check on POST /session (``check_request_origin``): a browser
       can only start a session from the widget's own origin;
-    - rate limits, the per-brand daily session cap and the monthly quotas.
+    - rate limits, the per-(brand, client IP) daily session cap and the
+      monthly quotas.
 
     host_origin is stored for analytics and abuse investigation only.
 """
@@ -24,8 +25,8 @@ What host_origin is and is not
 import logging
 import uuid
 from dataclasses import dataclass
-from datetime import datetime, timedelta, timezone
-from typing import Any, Dict, FrozenSet, List, Optional
+from datetime import date, datetime, timedelta, timezone
+from typing import Any, Dict, FrozenSet, List, Optional, Set, Tuple
 from urllib.parse import urlsplit
 
 from sqlalchemy import delete, func, select
@@ -35,6 +36,7 @@ from app.b2b.vocabulary import EVENT_TYPES, LANGUAGES
 from app.core.b2b_errors import B2BError
 from app.core.b2b_tokens import encode_session_token, visitor_hash
 from app.core.config import Settings, get_settings
+from app.core.limiter import hit_brand_ip_session_budget
 from app.models.brand import DEFAULT_ENABLED_FEATURES, Brand
 from app.models.brand_event import BrandEvent
 from app.models.brand_session import BrandSession
@@ -206,22 +208,32 @@ def _next_utc_midnight(now: datetime) -> datetime:
     )
 
 
-async def check_daily_session_cap(
+# (brand_id, UTC date) pairs already warned about by this process.
+_alerted_brand_days: Set[Tuple[int, date]] = set()
+
+
+async def alert_on_daily_session_volume(
     db: AsyncSession, brand: Brand, settings: Optional[Settings] = None
 ) -> None:
-    """429 rate_limited once the brand has started B2B_SESSIONS_PER_BRAND_PER_DAY
-    sessions this UTC day (0 disables the cap).
+    """Log a WARNING (brand id and count only) once the brand has started
+    B2B_SESSIONS_PER_BRAND_ALERT_PER_DAY sessions this UTC day; never refuses.
+    At most one warning per brand per UTC day per process. 0 disables it.
+
+    This used to be a hard cap. The widget key is public, so a few dozen IPs
+    could use up a brand's whole day and lock out real shoppers. Availability
+    wins over a strict brand-wide cap: abuse per client is capped by
+    check_ip_daily_session_cap, and AI cost is bounded by the monthly quotas.
 
     Counts session_started events (ix_be_brand_type_created), not session rows,
-    so DELETE /session cannot reset the count, and the count is shared by every
-    worker. Count-then-insert is not serialised: concurrent requests can
-    overshoot the cap by at most the number in flight, which is acceptable for
-    an abuse cap.
+    so DELETE /session cannot reset the count.
     """
-    cap = int((settings or get_settings()).B2B_SESSIONS_PER_BRAND_PER_DAY)
-    if cap <= 0:
+    threshold = int((settings or get_settings()).B2B_SESSIONS_PER_BRAND_ALERT_PER_DAY)
+    if threshold <= 0:
         return
     now = datetime.now(timezone.utc)
+    alert_key = (brand.id, now.date())
+    if alert_key in _alerted_brand_days:
+        return
     day_start = _next_utc_midnight(now) - timedelta(days=1)
     started_today = (
         await db.execute(
@@ -232,14 +244,45 @@ async def check_daily_session_cap(
             )
         )
     ).scalar_one()
-    if started_today >= cap:
-        retry_after = int((_next_utc_midnight(now) - now).total_seconds()) + 1
-        raise B2BError(
-            429,
-            "rate_limited",
-            "Daily session limit reached for this brand",
-            retry_after=retry_after,
+    if started_today >= threshold:
+        # Drop earlier days so the set stays bounded by today's brands.
+        _alerted_brand_days.difference_update(
+            [k for k in _alerted_brand_days if k[1] != alert_key[1]]
         )
+        _alerted_brand_days.add(alert_key)
+        logger.warning(
+            "B2B brand %s reached %d widget sessions today (alert threshold)",
+            brand.id,
+            started_today,
+        )
+
+
+def check_ip_daily_session_cap(
+    brand: Brand, client_ip: str, settings: Optional[Settings] = None
+) -> None:
+    """429 rate_limited once this client IP has started
+    B2B_SESSIONS_PER_BRAND_IP_PER_DAY sessions for this brand this UTC day
+    (0 disables the cap).
+
+    Counted in the shared slowapi limiter storage (Redis in production), so it
+    is shared by every worker and checked before the session row is inserted.
+    Skipped while the limiter is disabled; if the storage fails the session is
+    allowed (logged), preferring availability, since AI cost is bounded by the
+    monthly quotas anyway.
+    """
+    per_day = int((settings or get_settings()).B2B_SESSIONS_PER_BRAND_IP_PER_DAY)
+    now = datetime.now(timezone.utc)
+    if hit_brand_ip_session_budget(
+        brand.id, client_ip, per_day, now.date().isoformat()
+    ):
+        return
+    retry_after = int((_next_utc_midnight(now) - now).total_seconds()) + 1
+    raise B2BError(
+        429,
+        "rate_limited",
+        "Daily session limit reached for this client",
+        retry_after=retry_after,
+    )
 
 
 @dataclass
@@ -249,19 +292,25 @@ class CreatedSession:
 
 
 async def create_session(
-    db: AsyncSession, brand: Brand, request: SessionCreateRequest
+    db: AsyncSession,
+    brand: Brand,
+    request: SessionCreateRequest,
+    client_ip: Optional[str] = None,
 ) -> CreatedSession:
-    """Check the host origin and the daily cap, create the session row and its
-    session_started event, commit, and return the token response.
+    """Check the host origin and the per-IP daily cap, create the session row
+    and its session_started event, commit, and return the token response.
 
     403 origin_not_allowed if host_origin is not one of the brand's origins.
     That check is advisory (host_origin is caller-supplied, see the module
-    docstring); 429 rate_limited from check_daily_session_cap."""
+    docstring); 429 rate_limited from check_ip_daily_session_cap when
+    ``client_ip`` is given. The brand-wide daily volume only logs an alert."""
     if not origin_allowed(brand, request.host_origin):
         raise B2BError(
             403, "origin_not_allowed", "This page is not allowed to use the widget"
         )
-    await check_daily_session_cap(db, brand)
+    if client_ip is not None:
+        check_ip_daily_session_cap(brand, client_ip)
+    await alert_on_daily_session_volume(db, brand)
     language = pick_language(brand, request.supported_language)
     session = BrandSession(
         public_id=uuid.uuid4().hex,
