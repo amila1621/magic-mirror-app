@@ -51,7 +51,9 @@ services:
     volumes:
       - ./uploads:/app/uploads
       - ./logs:/app/logs
-    command: ["python", "-m", "uvicorn", "app.main:app", "--host", "0.0.0.0", "--port", "8000", "--workers", "2"]
+    # Trust X-Forwarded-For from nginx (real client IP for rate limiting). '*' is safe
+    # only while this service publishes no ports; narrow it before adding `ports:`.
+    command: ["python", "-m", "uvicorn", "app.main:app", "--host", "0.0.0.0", "--port", "8000", "--workers", "2", "--proxy-headers", "--forwarded-allow-ips", "*"]
     depends_on:
       postgres:
         condition: service_healthy
