@@ -5,8 +5,10 @@ Brand API keys
     ``mm_srv_<prefix8>_<secret43>`` (server) or ``mm_pub_<prefix8>_<secret43>``
     (widget). ``prefix8`` is 8 chars of [a-z0-9]; the secret is
     ``secrets.token_urlsafe(32)`` (256 bits), so a plain sha256 of the full key
-    is a sufficient stored hash. ``key_prefix`` (the DB lookup column and the
-    rate-limit key) is the public part ``mm_srv_<prefix8>`` (15 chars).
+    is a sufficient stored hash. ``key_prefix`` (the DB lookup column, the
+    admin revoke path and the rate-limit key) is ``<prefix8>`` alone: it is not
+    secret, and without the ``mm_srv_``/``mm_pub_`` tag a logged prefix (SQL
+    echo, slowapi's 429 warning) never looks like a key.
 
 Session token
     HS256 JWT signed with ``B2B_SESSION_SECRET``; claims typ, iss, sub
@@ -78,10 +80,9 @@ def generate_brand_key(kind: str) -> GeneratedKey:
     prefix_id = "".join(
         secrets.choice(_PREFIX_ALPHABET) for _ in range(PREFIX_ID_LENGTH)
     )
-    key_prefix = f"{KEY_TAGS[kind]}{prefix_id}"
-    key = f"{key_prefix}_{secrets.token_urlsafe(32)}"
+    key = f"{KEY_TAGS[kind]}{prefix_id}_{secrets.token_urlsafe(32)}"
     return GeneratedKey(
-        key=key, key_prefix=key_prefix, key_hash=hash_key(key), kind=kind
+        key=key, key_prefix=prefix_id, key_hash=hash_key(key), kind=kind
     )
 
 
@@ -100,7 +101,7 @@ def parse_brand_key(key: Optional[str]) -> Optional[ParsedKey]:
         return None
     if any(c not in _SECRET_CHARS for c in key[7 + PREFIX_ID_LENGTH + 1 :]):
         return None
-    return ParsedKey(kind=kind, key_prefix=key[: 7 + PREFIX_ID_LENGTH])
+    return ParsedKey(kind=kind, key_prefix=prefix_id)
 
 
 def visitor_hash(visitor_id: str, settings: Optional[Settings] = None) -> str:
