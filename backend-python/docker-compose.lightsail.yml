@@ -79,6 +79,32 @@ services:
       - UNSPLASH_ACCESS_KEY=${UNSPLASH_ACCESS_KEY}
       - REVENUECAT_WEBHOOK_SECRET=${REVENUECAT_WEBHOOK_SECRET}
       - FASHN_API_KEY=${FASHN_API_KEY:-}
+      # --- B2B (docs/B2B Implementation Plan.md section 7.4) ---
+      # References only. Real values live in the server's .env; the two secrets are
+      # generated there and never committed. B2B_ENABLED stays false until the
+      # secrets are set and the smoke test passes.
+      - CLAUDE_FAST_MODEL=${CLAUDE_FAST_MODEL:-claude-haiku-4-5-20251001}
+      - B2B_ENABLED=${B2B_ENABLED:-false}
+      - B2B_SESSION_SECRET=${B2B_SESSION_SECRET:-}
+      - B2B_RECOGNITION_SECRET=${B2B_RECOGNITION_SECRET:-}
+      - B2B_SESSION_TTL_SECONDS=${B2B_SESSION_TTL_SECONDS:-7200}
+      - B2B_RECOGNITION_TTL_SECONDS=${B2B_RECOGNITION_TTL_SECONDS:-600}
+      - B2B_SESSIONS_PER_BRAND_ALERT_PER_DAY=${B2B_SESSIONS_PER_BRAND_ALERT_PER_DAY:-20000}
+      - B2B_SESSIONS_PER_BRAND_IP_PER_DAY=${B2B_SESSIONS_PER_BRAND_IP_PER_DAY:-200}
+      - B2B_MATCHES_PER_RECOGNITION=${B2B_MATCHES_PER_RECOGNITION:-5}
+      - B2B_CANDIDATE_LIMIT=${B2B_CANDIDATE_LIMIT:-50}
+      # JSON value: passed through by name only, so when it is not in .env the
+      # variable is not set at all and Settings uses its built-in default. An empty
+      # string would fail JSON parsing and stop the app from starting.
+      - B2B_DEFAULT_ALLOWANCES
+      - B2B_TRYON_DAILY_GLOBAL_CAP=${B2B_TRYON_DAILY_GLOBAL_CAP:-25}
+      - B2B_RECOGNITION_MODEL=${B2B_RECOGNITION_MODEL:-}
+      - B2B_RANKING_MODEL=${B2B_RANKING_MODEL:-}
+      - B2B_FILTER_MODEL=${B2B_FILTER_MODEL:-}
+      - B2B_TAGGING_MODEL=${B2B_TAGGING_MODEL:-}
+      - B2B_FEED_MAX_BYTES=${B2B_FEED_MAX_BYTES:-20971520}
+      - B2B_IMAGE_FETCH_MAX_BYTES=${B2B_IMAGE_FETCH_MAX_BYTES:-8388608}
+      - WIDGET_BASE_URL=${WIDGET_BASE_URL:-https://widget.magicmirror.live}
     volumes:
       - ./uploads:/app/uploads
       - ./logs:/app/logs
@@ -111,6 +137,18 @@ services:
       - ADMIN_AUDIT_LOG=/app/logs/admin_audit.log
       - DEBUG=false
       - ENVIRONMENT=production
+      # --- B2B (plan section 7.4, admin_api column). No B2B secrets here. ---
+      - CLAUDE_MODEL=${CLAUDE_MODEL:-claude-sonnet-4-6}
+      - CLAUDE_FAST_MODEL=${CLAUDE_FAST_MODEL:-claude-haiku-4-5-20251001}
+      - B2B_ENABLED=${B2B_ENABLED:-false}
+      - B2B_DEFAULT_ALLOWANCES
+      - B2B_RECOGNITION_MODEL=${B2B_RECOGNITION_MODEL:-}
+      - B2B_RANKING_MODEL=${B2B_RANKING_MODEL:-}
+      - B2B_FILTER_MODEL=${B2B_FILTER_MODEL:-}
+      - B2B_TAGGING_MODEL=${B2B_TAGGING_MODEL:-}
+      - B2B_FEED_MAX_BYTES=${B2B_FEED_MAX_BYTES:-20971520}
+      - B2B_IMAGE_FETCH_MAX_BYTES=${B2B_IMAGE_FETCH_MAX_BYTES:-8388608}
+      - WIDGET_BASE_URL=${WIDGET_BASE_URL:-https://widget.magicmirror.live}
     ports:
       - "127.0.0.1:8001:8001"    # loopback only — never exposed publicly
     volumes:
@@ -139,6 +177,7 @@ services:
       - ./uploads:/usr/share/nginx/html/static/uploads:ro
       - ./static:/usr/share/nginx/html/pages:ro
       - ./website:/usr/share/nginx/html/website:ro
+      - ./widget-dist:/usr/share/nginx/html/widget:ro   # widget `npm run build` output
       - /etc/letsencrypt:/etc/letsencrypt:ro
       - /var/www/certbot:/var/www/certbot:ro
     depends_on:

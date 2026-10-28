@@ -223,7 +223,7 @@ def test_tryon_category_for(category, expected):
         ("dress", "maxi_dress", "one-pieces"),
         ("top", "trainers", "tops"),  # sub-type of another category is ignored
         ("lingerie", "bra", None),
-        ("swimwear", "bikini", None),
+        ("swimwear", "bikini_top", None),
     ],
 )
 def test_tryon_category_for_sub_type(category, sub_type, expected):

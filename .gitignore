@@ -203,3 +203,6 @@ backend-python/docker-compose.aws.yml
 **/localhost.key
 **/localhost.crt
 backend-python/nginx.conf
+
+# Built widget copied next to the compose file on deploy
+backend-python/widget-dist/

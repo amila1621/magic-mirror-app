@@ -16,7 +16,9 @@ Session token
 
 Recognition token
     HS256 JWT signed with the separate ``B2B_RECOGNITION_SECRET``; claims typ,
-    bid, sid, jti, iat, exp, lang, items. At most 2 KB; no image data.
+    bid, sid, jti, iat, exp, lang, items. At most 2 KB; no image data. Items
+    use the short keys in ``RECOGNITION_ITEM_KEYS`` (id, cat, sub, main, fam,
+    pat, ps, fo, sea, fab, fit, aud, lbl); see ``app.b2b.look_types``.
 
 Nothing here logs a key or a token.
 """
@@ -255,9 +257,25 @@ def decode_session_token(
     )
 
 
-# Recognition items use short keys to stay under 2 KB (section 4.1).
+# Recognition items use short keys to stay under 2 KB (section 4.1): id, cat,
+# sub, main, fam, pat, ps, fo, sea, fab, fit, aud, lbl. app.b2b.look_types maps
+# them to and from a Garment; bbox and hex are never stored in the token.
 RECOGNITION_ITEM_KEYS = frozenset(
-    {"id", "cat", "sub", "main", "fam", "pat", "ps", "fo", "sea", "fab", "lbl"}
+    {
+        "id",
+        "cat",
+        "sub",
+        "main",
+        "fam",
+        "pat",
+        "ps",
+        "fo",
+        "sea",
+        "fab",
+        "fit",
+        "aud",
+        "lbl",
+    }
 )
 
 
