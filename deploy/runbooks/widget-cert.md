@@ -116,6 +116,43 @@ echo | openssl s_client -connect widget.magicmirror.live:443 -servername widget.
   | openssl x509 -noout -issuer -enddate   # issuer is Let's Encrypt
 ```
 
+## 7. Shopper photos stay in memory (security finding M1)
+
+Shopper photos must never touch disk. By default nginx keeps only 16 KB of a request
+body in memory and writes the rest to a temporary file under
+`/var/cache/nginx/client_temp` before it proxies the request. To stop this, every
+`/api/v1/b2b/` location in `nginx.conf` (the widget vhost, plus the api vhost's b2b
+`tryon` and `recognize|match|style` locations) sets `client_body_buffer_size 12m`,
+which is the same as its `client_max_body_size 12M`. Request buffering stays on, so
+bodies over 12 MB still get nginx's own 413. If you change one of these two values,
+change the other to match. If the buffer is smaller than the cap, photos are written
+to disk again.
+
+nginx unlinks the temporary file as soon as it opens it, so `ls` of
+`client_temp` always looks empty. To check for spooling, look at the worker's open
+files while a large upload is in progress (`-u nginx` is needed to read the worker's
+fd links):
+
+```bash
+$DC exec -T -u nginx nginx sh -c 'ls -l /proc/[0-9]*/fd 2>/dev/null | grep client_temp'
+# no output = nothing spooled. "... -> /var/cache/nginx/client_temp/000000000N (deleted)" = spooled
+```
+
+**Defence in depth (optional, not yet in `docker-compose.lightsail.yml`):** put
+nginx's body temp directory on tmpfs so anything that does spool (for example a
+consumer `/api/v1/analyze` upload, which still uses the default 16 KB buffer) is held
+in RAM, not on the disk. Add this to the `nginx` service and run `$DC up -d nginx`:
+
+```yaml
+    tmpfs:
+      - /var/cache/nginx/client_temp:size=64m,mode=0700,uid=101,gid=101   # 101 = nginx user in nginx:alpine
+```
+
+Size it for concurrent spooled uploads: each one can use up to 12 MB, and when the
+tmpfs is full nginx answers 500 to that upload. 64 MB means about five at once. The
+server's RAM is limited, so check `free -m` before you raise it. Check the mount with
+`$DC exec nginx grep client_temp /proc/mounts`.
+
 ## Rollback
 
 Restore the previous `nginx.conf`, then `$DC exec nginx nginx -t && $DC exec nginx nginx -s reload`.
