@@ -15,6 +15,7 @@ catalog import) take ``UploadFile``/``Form`` parameters rather than a body
 model; their limits are the module constants below.
 """
 
+import re
 from datetime import date, datetime
 from decimal import Decimal
 from typing import Annotated, Any, Dict, List, Literal, Mapping, Optional
@@ -106,11 +107,16 @@ LookId = Annotated[str, Field(pattern=r"^[0-9a-f]{32}$")]
 Period = Annotated[str, Field(pattern=r"^\d{4}-(0[1-9]|1[0-2])$")]
 HexColour = Annotated[str, Field(pattern=r"^#[0-9A-Fa-f]{6}$")]
 CssColour = Annotated[str, Field(pattern=r"^#([0-9A-Fa-f]{3}|[0-9A-Fa-f]{6})$")]
+# URLs end up in HTML attributes and CSS url(); besides whitespace, quotes,
+# angle brackets, parentheses, backslash and backtick are refused outright.
+_URL_SAFE_CHARS = r"""[^\s"'<>()\\`]+"""
 HttpUrlStr = Annotated[
-    str, Field(min_length=1, max_length=2048, pattern=r"^https?://\S+$")
+    str,
+    Field(min_length=1, max_length=2048, pattern=rf"^https?://{_URL_SAFE_CHARS}$"),
 ]
 HttpsUrlStr = Annotated[
-    str, Field(min_length=1, max_length=2048, pattern=r"^https://\S+$")
+    str,
+    Field(min_length=1, max_length=2048, pattern=rf"^https://{_URL_SAFE_CHARS}$"),
 ]
 SignedToken = Annotated[str, Field(min_length=16, max_length=4096)]
 LanguageTag = Annotated[
@@ -133,6 +139,16 @@ _ORIGIN_RE = (
     r"|app://[a-z0-9.-]+)$"
 )
 Origin = Annotated[str, Field(min_length=1, max_length=255, pattern=_ORIGIN_RE)]
+_ORIGIN_PATTERN = re.compile(_ORIGIN_RE)
+
+
+def is_valid_origin(value: Any) -> bool:
+    """True if ``value`` is an exact origin the Origin type would accept."""
+    return (
+        isinstance(value, str)
+        and len(value) <= 255
+        and _ORIGIN_PATTERN.fullmatch(value) is not None
+    )
 
 
 def _lower_origin(value: Any) -> Any:
@@ -706,7 +722,7 @@ class AdminKeyCreate(RequestModel):
 class AdminKeyCreated(ResponseModel):
     """201 from POST /admin/brands/{slug}/keys: the only time the full key is returned."""
 
-    key: str
+    key: str = Field(repr=False)
     key_prefix: str
     kind: KeyKind
 

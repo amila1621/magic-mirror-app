@@ -104,11 +104,20 @@ def parse_brand_key(key: Optional[str]) -> Optional[ParsedKey]:
     return ParsedKey(kind=kind, key_prefix=prefix_id)
 
 
-def visitor_hash(visitor_id: str, settings: Optional[Settings] = None) -> str:
-    """HMAC-SHA256(B2B_SESSION_SECRET, visitor_id) hex; the raw id is never stored."""
+VISITOR_KEY_LABEL = b"mm-b2b/visitor/v1"
+
+
+def visitor_hash_key(settings: Optional[Settings] = None) -> bytes:
+    """HMAC-SHA256(B2B_SESSION_SECRET, VISITOR_KEY_LABEL): a sub-key, so the JWT
+    signing secret is never used directly as the visitor-hash key."""
     secret = _require_secret((settings or get_settings()).B2B_SESSION_SECRET)
+    return hmac.new(secret.encode("utf-8"), VISITOR_KEY_LABEL, hashlib.sha256).digest()
+
+
+def visitor_hash(visitor_id: str, settings: Optional[Settings] = None) -> str:
+    """HMAC-SHA256(visitor sub-key, visitor_id) hex; the raw id is never stored."""
     return hmac.new(
-        secret.encode("utf-8"), visitor_id.encode("utf-8"), hashlib.sha256
+        visitor_hash_key(settings), visitor_id.encode("utf-8"), hashlib.sha256
     ).hexdigest()
 
 
@@ -118,15 +127,24 @@ MIN_SECRET_LENGTH = 32
 
 
 def b2b_secrets_ok(settings: Optional[Settings] = None) -> bool:
-    """Both secrets set, >= 32 chars, and different from each other."""
+    """Both secrets set, >= 32 chars, different from each other and from the
+    consumer API's SECRET_KEY."""
     s = settings or get_settings()
     session_secret = s.B2B_SESSION_SECRET or ""
     recognition_secret = s.B2B_RECOGNITION_SECRET or ""
+    consumer_secret = s.SECRET_KEY or ""
     return (
         len(session_secret) >= MIN_SECRET_LENGTH
         and len(recognition_secret) >= MIN_SECRET_LENGTH
-        and not hmac.compare_digest(session_secret, recognition_secret)
+        and not _same_secret(session_secret, recognition_secret)
+        and not _same_secret(session_secret, consumer_secret)
+        and not _same_secret(recognition_secret, consumer_secret)
     )
+
+
+def _same_secret(a: str, b: str) -> bool:
+    # Bytes: compare_digest rejects non-ASCII str.
+    return hmac.compare_digest(a.encode("utf-8"), b.encode("utf-8"))
 
 
 def b2b_available(settings: Optional[Settings] = None) -> bool:

@@ -154,6 +154,11 @@ async def create_key(
 async def revoke_key(
     slug: str, key_prefix: str, db: AsyncSession = Depends(get_db)
 ) -> Response:
+    """Revoke a key: it fails authentication from the next request on.
+
+    Revoking a widget key does not end sessions it already started; they stay
+    valid until their token expires (at most B2B_SESSION_TTL_SECONDS). Pause
+    the brand (PATCH status=paused) for an immediate stop."""
     brand = await brands.get_brand_by_slug(db, slug)
     changed = await brands.revoke_api_key(db, brand, key_prefix)
     _audit(

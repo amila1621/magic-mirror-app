@@ -9,10 +9,15 @@ the consumer API's error format does not change.
 
 Handlers are registered on the app (not caught inside the route), so an error
 still propagates through ``get_db`` and rolls the transaction back.
+
+Unhandled exceptions under the prefix become a 500 ``internal_error`` envelope
+with no detail (``InternalErrorMiddleware``). Only the exception type and the
+route path are logged: no message (SQLAlchemy messages carry bound
+parameters), no traceback, no headers, no query string.
 """
 
 import logging
-from typing import Any, Dict, Iterable, Optional
+from typing import Any, Dict, Iterable, Optional, Sequence
 
 from fastapi import FastAPI, Request
 from fastapi.exception_handlers import request_validation_exception_handler
@@ -20,6 +25,7 @@ from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
 from slowapi import _rate_limit_exceeded_handler
 from slowapi.errors import RateLimitExceeded
+from starlette.types import ASGIApp, Message, Receive, Scope, Send
 
 from app.schemas.b2b import ErrorCode
 
@@ -87,6 +93,54 @@ def _rate_limit_retry_after(exc: RateLimitExceeded) -> int:
         return 60
 
 
+class InternalErrorMiddleware:
+    """Pure ASGI middleware: an exception escaping a request whose path starts
+    with one of ``path_prefixes`` is answered with 500 internal_error instead
+    of reaching Starlette's ServerErrorMiddleware (which would log the full
+    traceback and message). If the response had already started, the
+    exception is re-raised. Other paths are untouched."""
+
+    def __init__(self, app: ASGIApp, path_prefixes: Sequence[str]) -> None:
+        self.app = app
+        self.path_prefixes = tuple(path_prefixes)
+
+    async def __call__(self, scope: Scope, receive: Receive, send: Send) -> None:
+        if scope["type"] != "http" or not scope.get("path", "").startswith(
+            self.path_prefixes
+        ):
+            await self.app(scope, receive, send)
+            return
+
+        response_started = False
+
+        async def tracking_send(message: Message) -> None:
+            nonlocal response_started
+            if message["type"] == "http.response.start":
+                response_started = True
+            await send(message)
+
+        try:
+            await self.app(scope, receive, tracking_send)
+        except Exception as exc:
+            if response_started:
+                raise
+            logger.error(
+                "Unhandled %s on %s %s",
+                type(exc).__name__,
+                scope.get("method", ""),
+                _route_path(scope),
+            )
+            response = error_response(500, "internal_error", "Internal server error")
+            await response(scope, receive, send)
+
+
+def _route_path(scope: Scope) -> str:
+    """The route template (``/admin/brands/{slug}``) when known, else the path.
+    Never the query string."""
+    route = scope.get("route")
+    return getattr(route, "path", None) or scope.get("path", "")
+
+
 def install_b2b_error_handlers(app: FastAPI, path_prefix: Optional[str]) -> None:
     """Register B2BError, plus validation and rate-limit handlers scoped to
     ``path_prefix``. With ``path_prefix=None`` the envelope applies to every path
@@ -120,3 +174,6 @@ def install_b2b_error_handlers(app: FastAPI, path_prefix: Optional[str]) -> None
     app.add_exception_handler(B2BError, handle_b2b_error)
     app.add_exception_handler(RequestValidationError, handle_validation)
     app.add_exception_handler(RateLimitExceeded, handle_rate_limit)
+    # Added here, before the apps add CORS etc., so it sits innermost and the
+    # 500 still passes through CORS. With path_prefix=None it covers all paths.
+    app.add_middleware(InternalErrorMiddleware, path_prefixes=(path_prefix or "/",))

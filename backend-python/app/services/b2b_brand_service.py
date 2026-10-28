@@ -8,7 +8,7 @@ written, and AdminBrandOut masks it on the way out. Writes commit here.
 """
 
 import copy
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from datetime import datetime, timezone
 from typing import Any, Dict, List, Optional, Tuple
 
@@ -98,7 +98,19 @@ async def list_brands(db: AsyncSession) -> List[Brand]:
     return list((await db.execute(select(Brand).order_by(Brand.slug))).scalars())
 
 
+def _check_origin_schemes(origins: Optional[List[str]]) -> None:
+    """http:// origins (localhost dev only, per the Origin type) are refused in
+    production: a production brand must never allow a plain-http embedder."""
+    if not origins or get_settings().ENVIRONMENT != "production":
+        return
+    if any(o.startswith("http://") for o in origins):
+        raise _validation_error(
+            "allowed_origins: http:// origins are not allowed in production"
+        )
+
+
 async def create_brand(db: AsyncSession, body: AdminBrandCreate) -> Brand:
+    _check_origin_schemes(body.allowed_origins)
     exists = (
         await db.execute(select(Brand.id).where(Brand.slug == body.slug))
     ).scalar_one_or_none()
@@ -136,6 +148,7 @@ async def update_brand(
 ) -> List[str]:
     """Apply a PATCH; return the names of the fields that were set (for audit)."""
     values = _patch_values(body)
+    _check_origin_schemes(values.get("allowed_origins"))
     languages = values.get("languages", brand.languages)
     default_language = values.get("default_language", brand.default_language)
     if default_language not in languages:
@@ -166,7 +179,7 @@ async def delete_brand(db: AsyncSession, brand: Brand, confirm: str) -> None:
 @dataclass
 class CreatedKey:
     row: BrandApiKey
-    response: AdminKeyCreated
+    response: AdminKeyCreated = field(repr=False)  # holds the full key
 
 
 async def create_api_key(
