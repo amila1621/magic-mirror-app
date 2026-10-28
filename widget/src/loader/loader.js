@@ -185,7 +185,9 @@
         close();
         break;
       case 'mm:product_click':
-        emit('product_click', { sku: msg.sku, url: msg.url, look_id: msg.look_id });
+        // Defence in depth: hand the host only http(s) product links.
+        var url = typeof msg.url === 'string' && /^https?:\/\//i.test(msg.url) ? msg.url : null;
+        emit('product_click', { sku: msg.sku, url: url, look_id: msg.look_id });
         break;
       case 'mm:add_to_cart':
         var sku = msg.sku;
