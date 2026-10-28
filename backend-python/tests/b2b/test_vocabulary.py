@@ -20,29 +20,53 @@ from app.schemas import b2b as s
 def test_category_list_matches_spec():
     assert v.CATEGORIES == (
         "top",
+        "knitwear",
         "bottom",
         "dress",
         "jumpsuit",
         "outerwear",
-        "knitwear",
+        "suit_set",
+        "activewear",
+        "loungewear",
+        "lingerie",
+        "swimwear",
         "shoes",
         "bag",
+        "jewellery",
         "accessory",
-        "swimwear",
     )
+    assert all(len(c) <= 16 for c in v.CATEGORIES)  # brand_products.category
 
 
-def test_colour_families_are_neutrals_chromatic_and_multi():
-    assert len(v.COLOUR_FAMILIES) == 16
-    assert set(v.COLOUR_FAMILIES) == set(v.NEUTRALS) | set(v.CHROMATIC) | {v.MULTI}
-    assert not set(v.NEUTRALS) & set(v.CHROMATIC)
+def test_every_category_has_sub_types_and_sub_types_are_unique():
+    assert set(v.SUB_TYPES) == set(v.CATEGORIES)
+    flat = [sub for subs in v.SUB_TYPES.values() for sub in subs]
+    assert len(flat) == len(set(flat)) == len(v.SUB_TYPE_CATEGORY)
+    for category, subs in v.SUB_TYPES.items():
+        assert subs, category
+        for sub in subs:
+            assert v.SUB_TYPE_CATEGORY[sub] == category
+            assert re.fullmatch(r"[a-z_]{2,48}", sub), sub
 
 
-def test_wheel_covers_exactly_the_chromatic_families():
+def test_colour_families_are_neutrals_chromatic_metallic_and_multi():
+    assert len(v.COLOUR_FAMILIES) == 25
+    assert set(v.COLOUR_FAMILIES) == (
+        set(v.NEUTRALS) | set(v.CHROMATIC) | set(v.METALLICS) | {v.MULTI}
+    )
+    groups = (set(v.NEUTRALS), set(v.CHROMATIC), set(v.METALLICS))
+    assert sum(len(g) for g in groups) == len(set().union(*groups))
+    assert v.METALLICS == ("gold", "silver")
+    assert all(len(f) <= 16 for f in v.COLOUR_FAMILIES)  # brand_products.main_colour
+
+
+def test_wheel_places_every_chromatic_family_and_nothing_else():
     assert len(v.WHEEL) == 7
-    assert set(v.WHEEL) == set(v.CHROMATIC)
+    assert set(v.WHEEL) <= set(v.CHROMATIC)
     assert v.WHEEL == ("red", "orange", "yellow", "green", "blue", "purple", "pink")
-    for family in v.NEUTRALS + (v.MULTI,):
+    assert set(v.WHEEL_POSITION) == set(v.CHROMATIC)
+    assert set(v.WHEEL_PARENT.values()) <= set(v.WHEEL)
+    for family in v.NEUTRALS + v.METALLICS + (v.MULTI,):
         assert family not in v.WHEEL_POSITION
 
 
@@ -57,6 +81,11 @@ def test_wheel_covers_exactly_the_chromatic_families():
         ("orange", "purple", 3),
         ("red", "navy", None),
         ("multi", "red", None),
+        ("burgundy", "red", 0),  # shades sit on their parent
+        ("burgundy", "pink", 1),
+        ("coral", "teal", 3),
+        ("light_blue", "lilac", 1),
+        ("gold", "red", None),
     ],
 )
 def test_wheel_distance(a, b, expected):
@@ -74,11 +103,31 @@ def test_other_vocabularies_match_spec():
         "dot",
         "animal",
         "abstract",
+        "paisley",
+        "camouflage",
+        "tie_dye",
+        "colour_block",
         "other_print",
     )
+    assert all(len(p) <= 16 for p in v.PATTERNS)  # brand_products.pattern
     assert v.PATTERN_SCALES == ("none", "small", "medium", "large")
     assert sorted(v.FORMALITY) == [1, 2, 3, 4, 5]
     assert v.SEASONS == ("spring", "summer", "autumn", "winter", "all")
+    assert v.COLLECTION_CODES == ("SS", "AW", "PF", "RS", "HO")
+    assert v.AUDIENCES == ("women", "men", "unisex", "kids")
+    assert v.FITS == (
+        "skinny",
+        "slim",
+        "regular",
+        "relaxed",
+        "oversized",
+        "wide_leg",
+        "cropped",
+    )
+    assert len(v.OCCASIONS) == 12 and "wedding_guest" in v.OCCASIONS
+    assert len(v.MATERIALS) == 20 and v.MATERIALS[-1] == "other"
+    assert all(len(m) <= 32 for m in v.MATERIALS)  # brand_products.fabric
+    assert all(len(f) <= 12 for f in v.FITS)  # brand_products.fit
     assert v.LANGUAGES == ("en", "zh", "fi", "fr", "es", "si", "ja", "ko")
     assert set(v.CLIENT_EVENT_TYPES) < set(v.EVENT_TYPES)
 
@@ -91,27 +140,35 @@ def test_complement_map_covers_every_category():
 
 
 @pytest.mark.parametrize("scanned", v.CATEGORIES)
-def test_complement_targets_are_valid_unique_and_not_self(scanned):
+def test_complement_targets_are_valid_unique_and_self_only_when_allowed(scanned):
     targets = v.COMPLEMENT_MAP[scanned]
     assert targets, scanned
     assert set(targets) <= set(v.CATEGORIES)
     assert len(targets) == len(set(targets))
-    assert scanned not in targets
+    assert (scanned in targets) == (scanned in v.SELF_COMPLEMENT)
 
 
 @pytest.mark.parametrize(
     "scanned, targets",
     [
-        ("top", ("bottom", "outerwear", "shoes", "bag", "accessory")),
-        ("knitwear", ("bottom", "outerwear", "shoes", "bag", "accessory")),
+        ("top", ("bottom", "outerwear", "shoes", "bag", "jewellery", "accessory")),
+        ("knitwear", ("bottom", "outerwear", "shoes", "bag", "jewellery", "accessory")),
         ("bottom", ("top", "knitwear", "outerwear", "shoes", "bag")),
-        ("dress", ("outerwear", "knitwear", "shoes", "bag", "accessory")),
-        ("jumpsuit", ("outerwear", "knitwear", "shoes", "bag", "accessory")),
+        ("dress", ("outerwear", "knitwear", "shoes", "bag", "jewellery", "accessory")),
+        (
+            "jumpsuit",
+            ("outerwear", "knitwear", "shoes", "bag", "jewellery", "accessory"),
+        ),
         ("outerwear", ("top", "bottom", "dress", "knitwear", "accessory")),
+        ("suit_set", ("top", "shoes", "bag", "accessory", "jewellery")),
+        ("activewear", ("activewear", "shoes", "outerwear", "bag", "accessory")),
+        ("loungewear", ("loungewear", "knitwear", "shoes", "accessory")),
+        ("lingerie", ("lingerie", "loungewear")),
+        ("swimwear", ("swimwear", "accessory", "bag", "shoes", "jewellery")),
         ("shoes", ("dress", "top", "bottom", "outerwear")),
         ("bag", ("dress", "top", "bottom", "outerwear")),
+        ("jewellery", ("dress", "top", "jumpsuit", "knitwear")),
         ("accessory", ("dress", "top", "bottom", "outerwear")),
-        ("swimwear", ("accessory", "bag", "outerwear")),
     ],
 )
 def test_complement_map_rows_in_priority_order(scanned, targets):
@@ -139,6 +196,11 @@ def test_complement_map_is_read_only():
         ("bag", None),
         ("accessory", None),
         ("swimwear", None),
+        ("lingerie", None),
+        ("jewellery", None),
+        ("activewear", None),  # depends on the sub-type
+        ("suit_set", "one-pieces"),
+        ("loungewear", "one-pieces"),
         ("tops", "tops"),  # consumer plural is normalised first
         ("unknown", None),
         (None, None),
@@ -148,9 +210,35 @@ def test_tryon_category_for(category, expected):
     assert v.tryon_category_for(category) == expected
 
 
+@pytest.mark.parametrize(
+    "category, sub_type, expected",
+    [
+        ("activewear", "sports_bra", "tops"),
+        ("activewear", "gym leggings", "bottoms"),
+        ("activewear", "sports_leggings", "bottoms"),
+        ("suit_set", "waistcoat", "tops"),
+        ("suit_set", "suit", "one-pieces"),
+        ("loungewear", "robe", "tops"),
+        ("dress", "sari", None),  # drape not supported by try-on
+        ("dress", "maxi_dress", "one-pieces"),
+        ("top", "trainers", "tops"),  # sub-type of another category is ignored
+        ("lingerie", "bra", None),
+        ("swimwear", "bikini", None),
+    ],
+)
+def test_tryon_category_for_sub_type(category, sub_type, expected):
+    assert v.tryon_category_for(category, sub_type) == expected
+
+
 def test_tryon_values_are_in_vocabulary():
     assert set(v.TRYON_CATEGORY.values()) == set(v.TRYON_CATEGORIES)
     assert set(v.TRYON_CATEGORY) <= set(v.CATEGORIES)
+    assert set(v.TRYON_SUB_TYPE) <= set(v.SUB_TYPE_CATEGORY)
+    assert set(v.TRYON_SUB_TYPE.values()) <= set(v.TRYON_CATEGORIES) | {None}
+    for category in ("lingerie", "swimwear"):
+        assert category not in v.TRYON_CATEGORY
+        for sub in v.SUB_TYPES[category]:
+            assert v.tryon_category_for(category, sub) is None
 
 
 # --- normalize_category -------------------------------------------------------
@@ -183,6 +271,21 @@ def test_tryon_values_are_in_vocabulary():
         ("bikini", "swimwear"),
         ("tank_top", "top"),
         ("TOP", "top"),
+        ("kurta", "top"),
+        ("Sports Bra", "activewear"),
+        ("yoga pants", "activewear"),
+        ("pyjamas", "loungewear"),
+        ("sleepwear", "loungewear"),
+        ("tights", "lingerie"),
+        ("underwear", "lingerie"),
+        ("co-ord", "suit_set"),
+        ("Salwar Kameez", "suit_set"),
+        ("saree", "dress"),
+        ("earrings", "jewellery"),
+        ("jewelry", "jewellery"),
+        ("wallet", "accessory"),
+        ("kaftan", "swimwear"),
+        ("sweatshirt", "top"),
         ("spaceship", None),
         ("", None),
         (None, None),
@@ -198,6 +301,33 @@ def test_normalize_category_is_identity_on_vocabulary(category):
     assert v.normalize_category(category) == category
 
 
+@pytest.mark.parametrize(
+    "raw, category, expected",
+    [
+        ("Tee", None, "t_shirt"),
+        ("sneakers", None, "trainers"),
+        ("Chelsea Boots", None, "ankle_boots"),
+        ("pencil skirt", None, "midi_skirt"),
+        ("skirt", None, None),  # length unknown: category only
+        ("bum bag", None, "belt_bag"),
+        ("swim trunks", None, "swim_shorts"),
+        ("tee", "top", "t_shirt"),
+        ("tee", "tops", "t_shirt"),
+        ("tee", "shoes", None),
+        ("spaceship", None, None),
+        (None, None, None),
+    ],
+)
+def test_normalize_sub_type(raw, category, expected):
+    assert v.normalize_sub_type(raw, category) == expected
+
+
+@pytest.mark.parametrize("sub_type", list(v.SUB_TYPE_CATEGORY))
+def test_sub_type_is_identity_and_implies_its_category(sub_type):
+    assert v.normalize_sub_type(sub_type) == sub_type
+    assert v.normalize_category(sub_type) == v.SUB_TYPE_CATEGORY[sub_type]
+
+
 # --- colour_family ------------------------------------------------------------
 
 
@@ -210,31 +340,36 @@ def test_normalize_category_is_identity_on_vocabulary(category):
         ("ivory", "cream"),
         ("gray", "grey"),
         ("charcoal", "grey"),
-        ("silver", "grey"),
+        ("silver", "silver"),
         ("tan", "beige"),
-        ("khaki", "beige"),
-        ("camel", "beige"),
+        ("khaki", "olive"),
+        ("camel", "camel"),
         ("chocolate", "brown"),
         ("navy", "navy"),
         ("dark blue", "navy"),
-        ("light blue", "blue"),
-        ("teal", "blue"),
+        ("light blue", "light_blue"),
+        ("teal", "teal"),
         ("denim", "denim"),
-        ("burgundy", "red"),
-        ("maroon", "red"),
+        ("burgundy", "burgundy"),
+        ("maroon", "burgundy"),
         ("dark red", "red"),
         ("hot pink", "pink"),
         ("fuchsia", "pink"),
-        ("coral", "orange"),
+        ("coral", "coral"),
         ("rust", "orange"),
         ("mustard", "yellow"),
-        ("gold", "yellow"),
-        ("olive", "green"),
+        ("gold", "gold"),
+        ("olive", "olive"),
         ("dark green", "green"),
         ("forest green", "green"),
         ("pale sage", "green"),
-        ("lavender", "purple"),
+        ("lavender", "lilac"),
         ("plum", "purple"),
+        ("rose gold", "gold"),
+        ("gunmetal", "silver"),
+        ("pale blue", "light_blue"),
+        ("sky blue", "light_blue"),
+        ("tan", "beige"),
         ("multicolour", "multi"),
         ("Multi", "multi"),
         ("light grey", "grey"),
@@ -266,6 +401,12 @@ def test_colour_family_names(raw, expected):
         ("#800080", "purple"),
         ("#D2B48C", "beige"),
         ("#5C4033", "brown"),
+        ("#800000", "burgundy"),
+        ("#008080", "teal"),
+        ("#ADD8E6", "light_blue"),
+        ("#FF7F50", "coral"),
+        ("#808000", "olive"),
+        ("#C8A2C8", "lilac"),
         ("FF0000", "red"),
         ("#GGGGGG", None),
     ],
@@ -288,6 +429,23 @@ def test_every_synonym_maps_into_the_vocabulary():
         assert pattern in v.PATTERNS, name
     for name, season in v._SEASON_SYNONYMS.items():
         assert season in v.SEASONS, name
+    for name, sub in v._SUB_TYPE_SYNONYMS.items():
+        assert sub in v.SUB_TYPE_CATEGORY, name
+    for name, material in v._MATERIAL_SYNONYMS.items():
+        assert material in v.MATERIALS, name
+    for name, fit in v._FIT_SYNONYMS.items():
+        assert fit in v.FITS, name
+    for name, audience in v._AUDIENCE_SYNONYMS.items():
+        assert audience in v.AUDIENCES, name
+    for name, occasion in v._OCCASION_SYNONYMS.items():
+        assert occasion in v.OCCASIONS, name
+    for name, code in v._COLLECTION_SYNONYMS.items():
+        assert code in v.COLLECTION_CODES + (v.COLLECTION_CORE,), name
+
+
+def test_synonym_tables_reject_a_name_under_two_canonicals():
+    with pytest.raises(ValueError):
+        v._invert({"a": ("x",), "b": ("x",)})
 
 
 def test_normalize_colour_families_dedupes_and_drops_unknown():
@@ -317,9 +475,11 @@ def test_normalize_colour_families_dedupes_and_drops_unknown():
         ("logo", "graphic"),
         ("polka dots", "dot"),
         ("leopard", "animal"),
-        ("tie-dye", "abstract"),
-        ("paisley", "other_print"),
+        ("tie-dye", "tie_dye"),
+        ("paisley", "paisley"),
         ("print", "other_print"),
+        ("camo", "camouflage"),
+        ("colour block", "colour_block"),
         ("other_print", "other_print"),
         ("velvet", None),
         (None, None),
@@ -360,6 +520,119 @@ def test_normalize_pattern_scale(raw, expected):
 )
 def test_normalize_season(raw, expected):
     assert v.normalize_season(raw) == expected
+
+
+@pytest.mark.parametrize(
+    "raw, expected",
+    [
+        ("SS26", "SS26"),
+        ("ss 26", "SS26"),
+        ("S/S26", "SS26"),
+        ("Spring/Summer 2026", "SS26"),
+        ("spring-summer 2026", "SS26"),
+        ("2026 Autumn/Winter", "AW26"),
+        ("FW25", "AW25"),
+        ("Fall Winter 2025", "AW25"),
+        ("aw2026", "AW26"),
+        ("Pre-Fall 2026", "PF26"),
+        ("Resort '27", "RS27"),
+        ("Cruise 2027", "RS27"),
+        ("Holiday 2025 collection", "HO25"),
+        ("summer", "SS"),
+        ("pre-fall", "PF"),
+        ("core", "core"),
+        ("Never out of stock", "core"),
+        ("core 26", None),
+        ("26", None),
+        ("XX26", None),
+        ("SS1999", None),
+        ("2026 SS26", None),
+        ("", None),
+        (None, None),
+    ],
+)
+def test_normalize_collection(raw, expected):
+    assert v.normalize_collection(raw) == expected
+    if expected:
+        assert v.COLLECTION_RE.match(expected)
+        assert len(expected) <= 8  # brand_products.collection
+
+
+@pytest.mark.parametrize(
+    "collection, expected",
+    [
+        ("SS26", ["spring", "summer"]),
+        ("AW", ["autumn", "winter"]),
+        ("PF26", ["autumn"]),
+        ("RS27", ["summer"]),
+        ("HO25", ["winter"]),
+        ("core", ["all"]),
+        ("Spring/Summer 2026", []),  # only normalised values
+        (None, []),
+    ],
+)
+def test_seasons_for_collection(collection, expected):
+    assert v.seasons_for_collection(collection) == expected
+
+
+@pytest.mark.parametrize(
+    "normalize, raw, expected",
+    [
+        (v.normalize_material, "Polyester", "synthetic"),
+        (v.normalize_material, "merino", "wool"),
+        (v.normalize_material, "vegan leather", "faux_leather"),
+        (v.normalize_material, "Tencel", "viscose"),
+        (v.normalize_material, "sequins", "sequin"),
+        (v.normalize_material, "unobtainium", None),
+        (v.normalize_fit, "loose", "relaxed"),
+        (v.normalize_fit, "wide leg", "wide_leg"),
+        (v.normalize_fit, "Boxy", "oversized"),
+        (v.normalize_fit, "x", None),
+        (v.normalize_audience, "Ladies", "women"),
+        (v.normalize_audience, "men's", "men"),
+        (v.normalize_audience, "Menswear", "men"),
+        (v.normalize_audience, "girls", "kids"),
+        (v.normalize_audience, "gender neutral", "unisex"),
+        (v.normalize_audience, "pets", None),
+        (v.normalize_occasion, "office", "work"),
+        (v.normalize_occasion, "black tie", "formal"),
+        (v.normalize_occasion, "wedding", "wedding_guest"),
+        (v.normalize_occasion, "beach", "holiday"),
+        (v.normalize_occasion, "x", None),
+    ],
+)
+def test_shop_tag_normalisers(normalize, raw, expected):
+    assert normalize(raw) == expected
+
+
+def test_normalize_occasions_list():
+    assert v.normalize_occasions(["office", "work", "gym", "x"]) == ["work", "sport"]
+    assert v.normalize_occasions(None) == []
+
+
+@pytest.mark.parametrize(
+    "a, b, ok",
+    [
+        ("women", "women", True),
+        ("women", "men", False),
+        ("women", "unisex", True),
+        ("unisex", "men", True),
+        ("kids", "kids", True),
+        ("kids", "unisex", False),
+        ("kids", "women", False),
+        (None, "men", True),
+        ("kids", None, True),
+    ],
+)
+def test_audience_compatible(a, b, ok):
+    assert v.audience_compatible(a, b) is ok
+    assert v.audience_compatible(b, a) is ok
+
+
+def test_neutral_and_metallic_helpers():
+    assert v.is_neutral("olive") and v.is_neutral("camel")
+    assert not v.is_neutral("gold") and v.is_metallic("gold")
+    assert not v.is_metallic("grey")
 
 
 def test_normalize_seasons_list():
@@ -792,8 +1065,31 @@ def test_admin_brand_patch_limits():
 
 def test_admin_product_patch_vocabulary():
     patch = s.AdminProductPatch(sub_type="T-Shirt", seasons=["summer", "summer"])
-    assert patch.sub_type == "t-shirt"
+    assert patch.sub_type == "t_shirt"
     assert patch.seasons == ["summer"]
+    patch = s.AdminProductPatch(
+        category="bottom",
+        sub_type="jeans",
+        collection="Spring/Summer 2026",
+        fabric="denim",
+        audience="women",
+        fit="wide_leg",
+        occasions=["everyday", "everyday", "travel"],
+    )
+    assert patch.collection == "SS26"
+    assert patch.occasions == ["everyday", "travel"]
+    with pytest.raises(ValidationError):
+        s.AdminProductPatch(sub_type="spaceship")
+    with pytest.raises(ValidationError):
+        s.AdminProductPatch(category="shoes", sub_type="jeans")
+    with pytest.raises(ValidationError):
+        s.AdminProductPatch(collection="sometime")
+    with pytest.raises(ValidationError):
+        s.AdminProductPatch(audience="ladies")  # API takes the vocabulary only
+    with pytest.raises(ValidationError):
+        s.AdminProductPatch(fabric="polyester")
+    with pytest.raises(ValidationError):
+        s.AdminProductPatch(occasions=["work", "space"])
     with pytest.raises(ValidationError):
         s.AdminProductPatch(category="tops")
     with pytest.raises(ValidationError):

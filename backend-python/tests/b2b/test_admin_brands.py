@@ -335,6 +335,55 @@ async def test_product_patch_sets_manual_status_and_derives_tryon_category(
     ]
 
 
+async def test_product_patch_shop_tags_sub_type_sets_category_and_tryon(
+    pg, admin, make_brand, make_product
+):
+    brand = await make_brand("shopco")
+    await make_product(brand, "ACT-1")
+
+    response = await admin.patch(
+        "/admin/brands/shopco/products/ACT-1",
+        json={
+            "sub_type": "gym leggings",
+            "collection": "Spring/Summer 2026",
+            "audience": "women",
+            "fit": "skinny",
+            "fabric": "synthetic",
+            "occasions": ["sport", "everyday"],
+        },
+    )
+
+    assert response.status_code == 200
+    body = response.json()
+    assert body["sub_type"] == "sports_leggings"
+    assert body["category"] == "activewear"
+    assert body["tryon_category"] == "bottoms"
+    assert body["collection"] == "SS26"
+    assert (body["audience"], body["fit"], body["fabric"]) == (
+        "women",
+        "skinny",
+        "synthetic",
+    )
+    assert body["occasions"] == ["sport", "everyday"]
+
+    # A new category the old sub-type does not belong to clears the sub-type.
+    response = await admin.patch(
+        "/admin/brands/shopco/products/ACT-1", json={"category": "lingerie"}
+    )
+    body = response.json()
+    assert (body["category"], body["sub_type"], body["tryon_category"]) == (
+        "lingerie",
+        None,
+        None,
+    )
+
+    response = await admin.patch(
+        "/admin/brands/shopco/products/ACT-1",
+        json={"category": "shoes", "sub_type": "jeans"},
+    )
+    assert response.status_code == 422
+
+
 async def test_product_list_filters_by_tag_status_and_limit(
     pg, admin, make_brand, make_product
 ):

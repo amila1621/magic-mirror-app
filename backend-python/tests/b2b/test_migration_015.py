@@ -1,7 +1,8 @@
 """
-Migration 015_b2b_core (B2B Implementation Plan, sections 3 and 7.2; gate G1-1).
+Migrations 015_b2b_core and 016_b2b_product_tags (B2B Implementation Plan,
+sections 3 and 7.2; gate G1-1).
 
-The offline SQL from ``alembic upgrade 014_add_fashn_aimodel:015_b2b_core --sql``
+The offline SQL from ``alembic upgrade 014_add_fashn_aimodel:016_b2b_product_tags --sql``
 must render without a database, and on Postgres it must apply twice without
 error both on an empty database and on one where ``create_all`` already made
 the tables. The brand_* schema it produces must match what ``create_all``
@@ -49,7 +50,7 @@ def offline_sql() -> str:
             "-m",
             "alembic",
             "upgrade",
-            "014_add_fashn_aimodel:015_b2b_core",
+            "014_add_fashn_aimodel:016_b2b_product_tags",
             "--sql",
         ],
         cwd=BACKEND,
@@ -77,6 +78,14 @@ def test_offline_sql_renders_every_table_idempotently(offline_sql):
         "update alembic_version set version_num='015_b2b_core' "
         "where alembic_version.version_num = '014_add_fashn_aimodel'"
     ) in lowered
+    assert (
+        "update alembic_version set version_num='016_b2b_product_tags' "
+        "where alembic_version.version_num = '015_b2b_core'"
+    ) in lowered
+    for column in ("audience", "collection", "fit", "occasions"):
+        assert (
+            f"alter table brand_products add column if not exists {column} " in lowered
+        )
     for statement in _statements(lowered):
         if statement.startswith("create index"):
             assert statement.startswith("create index if not exists"), statement
@@ -86,11 +95,12 @@ def test_offline_sql_renders_every_table_idempotently(offline_sql):
             pytest.fail(f"unguarded ADD CONSTRAINT: {statement[:120]}")
 
 
-def test_revision_id_fits_the_default_alembic_version_width():
-    source = (BACKEND / "migrations/versions/015_b2b_core.py").read_text()
+@pytest.mark.parametrize("revision", ["015_b2b_core", "016_b2b_product_tags"])
+def test_revision_id_fits_the_default_alembic_version_width(revision):
+    source = (BACKEND / f"migrations/versions/{revision}.py").read_text()
 
-    assert "revision = '015_b2b_core'" in source
-    assert len("015_b2b_core") <= 32
+    assert f"revision = '{revision}'" in source
+    assert len(revision) <= 32  # production alembic_version is VARCHAR(32)
 
 
 def _statements(sql: str):
@@ -174,11 +184,11 @@ async def _apply_twice(url: str, sql: str) -> None:
         )
         await conn.execute(sql)
         assert await conn.fetchval("SELECT version_num FROM alembic_version") == (
-            "015_b2b_core"
+            "016_b2b_product_tags"
         )
         await conn.execute(sql)  # the second apply must be a no-op, not an error
         assert await conn.fetchval("SELECT version_num FROM alembic_version") == (
-            "015_b2b_core"
+            "016_b2b_product_tags"
         )
     finally:
         await conn.close()

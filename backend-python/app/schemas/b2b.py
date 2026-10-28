@@ -24,6 +24,8 @@ from urllib.parse import urlsplit
 from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
 
 from app.b2b.vocabulary import (
+    SUB_TYPE_CATEGORY,
+    Audience,
     BrandPlan,
     BrandStatus,
     Category,
@@ -31,8 +33,11 @@ from app.b2b.vocabulary import (
     ColourFamily,
     FeedbackValue,
     FeedFormat,
+    Fit,
     KeyKind,
     Language,
+    Material,
+    Occasion,
     Pattern,
     PatternScale,
     ReasonKey,
@@ -41,7 +46,9 @@ from app.b2b.vocabulary import (
     SyncTrigger,
     TagStatus,
     TryonCategory,
+    normalize_collection,
     normalize_language,
+    normalize_sub_type,
 )
 
 # --- Contract constants -------------------------------------------------------
@@ -765,7 +772,11 @@ class AdminProductOut(ResponseModel):
     pattern_scale: Optional[PatternScale] = None
     formality: Optional[int] = Field(None, ge=1, le=5)  # vocabulary tag, not a score
     seasons: List[Season] = Field(default_factory=list)
-    fabric: Optional[str] = None
+    collection: Optional[str] = None
+    fabric: Optional[Material] = None
+    audience: Optional[Audience] = None
+    fit: Optional[Fit] = None
+    occasions: List[Occasion] = Field(default_factory=list)
     style_tags: List[str] = Field(default_factory=list)
     tryon_category: Optional[TryonCategory] = None
     in_stock: bool
@@ -785,7 +796,12 @@ class AdminProductPatch(RequestModel):
     pattern_scale: Optional[PatternScale] = None
     formality: Optional[int] = Field(None, ge=1, le=5)
     seasons: Optional[List[Season]] = None
-    fabric: Optional[str] = Field(None, max_length=32)
+    # Free label ("Spring/Summer 2026", "FW25"), stored normalised ("SS26").
+    collection: Optional[str] = Field(None, max_length=40)
+    fabric: Optional[Material] = None
+    audience: Optional[Audience] = None
+    fit: Optional[Fit] = None
+    occasions: Optional[List[Occasion]] = Field(None, max_length=6)
     style_tags: Optional[List[Annotated[str, Field(min_length=1, max_length=32)]]] = (
         Field(None, max_length=8)
     )
@@ -794,10 +810,35 @@ class AdminProductPatch(RequestModel):
 
     @field_validator("sub_type")
     @classmethod
-    def _lower_sub_type(cls, value: Optional[str]) -> Optional[str]:
-        return value.lower() if value else value
+    def _known_sub_type(cls, value: Optional[str]) -> Optional[str]:
+        """Shop wording ("Tee", "sneakers") maps to the sub-type vocabulary."""
+        if value is None:
+            return value
+        sub_type = normalize_sub_type(value)
+        if sub_type is None:
+            raise ValueError("unknown sub_type")
+        return sub_type
 
-    @field_validator("colour_families", "seasons", "style_tags")
+    @field_validator("collection")
+    @classmethod
+    def _known_collection(cls, value: Optional[str]) -> Optional[str]:
+        if value is None:
+            return value
+        collection = normalize_collection(value)
+        if collection is None:
+            raise ValueError(
+                "unknown collection; use e.g. SS26, AW25, PF, RS, HO or core"
+            )
+        return collection
+
+    @model_validator(mode="after")
+    def _sub_type_in_category(self) -> "AdminProductPatch":
+        if self.category and self.sub_type:
+            if SUB_TYPE_CATEGORY[self.sub_type] != self.category:
+                raise ValueError("sub_type does not belong to category")
+        return self
+
+    @field_validator("colour_families", "seasons", "occasions", "style_tags")
     @classmethod
     def _dedupe_values(cls, value: Optional[List[str]]) -> Optional[List[str]]:
         return _dedupe(value) if value is not None else value

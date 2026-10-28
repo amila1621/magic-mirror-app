@@ -16,7 +16,7 @@ from sqlalchemy import delete, select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.b2b.vocabulary import tryon_category_for
+from app.b2b.vocabulary import SUB_TYPE_CATEGORY, tryon_category_for
 from app.core.b2b_errors import B2BError
 from app.core.b2b_tokens import GeneratedKey, generate_brand_key
 from app.core.config import get_settings
@@ -52,7 +52,9 @@ _BRAND_NOT_NULL = frozenset(
         "min_age",
     }
 )
-_PRODUCT_LIST_FIELDS = frozenset({"colour_families", "seasons", "style_tags"})
+_PRODUCT_LIST_FIELDS = frozenset(
+    {"colour_families", "seasons", "occasions", "style_tags"}
+)
 
 
 def _validation_error(message: str) -> B2BError:
@@ -255,15 +257,27 @@ async def patch_product(
 ) -> Tuple[BrandProduct, List[str]]:
     """Apply manual tag edits and set tag_status=manual; return the product and
     the names of the fields that were set (for audit).
-    A category change without an explicit tryon_category re-derives it."""
+    A sub-type alone sets its category; a sub-type from another category than
+    the product's is rejected. A category or sub-type change without an
+    explicit tryon_category re-derives it."""
     product = await get_product(db, brand, sku)
     values = body.model_dump(exclude_unset=True)
     if "in_stock" in values and values["in_stock"] is None:
         raise _validation_error("in_stock cannot be null")
     for name in _PRODUCT_LIST_FIELDS & values.keys():
         values[name] = values[name] or []
-    if "category" in values and "tryon_category" not in values:
-        values["tryon_category"] = tryon_category_for(values["category"])
+    if values.get("sub_type") and "category" not in values:
+        values["category"] = SUB_TYPE_CATEGORY[values["sub_type"]]
+    elif values.get("category") and "sub_type" not in values and product.sub_type:
+        if SUB_TYPE_CATEGORY.get(product.sub_type) != values["category"]:
+            values["sub_type"] = None  # the old sub-type no longer fits
+    if (
+        "category" in values or "sub_type" in values
+    ) and "tryon_category" not in values:
+        values["tryon_category"] = tryon_category_for(
+            values.get("category", product.category),
+            values.get("sub_type", product.sub_type),
+        )
     for name, value in values.items():
         setattr(product, name, value)
     product.tag_status = "manual"
