@@ -1,0 +1,24 @@
+{
+  "session_token": "mock.session.token.0000000000000000",
+  "expires_in": 7200,
+  "session_id": "5f1c2a9e8b7d4c3a",
+  "config": {
+    "brand_name": "Demo Brand",
+    "branding": {
+      "primary": "#1F2937",
+      "accent": "#B45309",
+      "background": "#FFFFFF",
+      "text": "#111827",
+      "font_family": "system-ui, -apple-system, 'Segoe UI', sans-serif",
+      "logo_url": null,
+      "radius": 12
+    },
+    "features": { "complete_look": true, "style_owned": false, "tryon": false },
+    "languages": ["en", "fi"],
+    "default_language": "en",
+    "privacy_url": "https://example.com/privacy",
+    "consent_version": "2026-10",
+    "min_age": 16,
+    "ai_disclosure": true
+  }
+}

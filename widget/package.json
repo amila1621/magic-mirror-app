@@ -1,0 +1,23 @@
+{
+  "name": "magicmirror-widget",
+  "private": true,
+  "version": "0.1.0",
+  "description": "Embeddable MagicMirror shop widget: loader script and iframe app.",
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "dev:mock": "VITE_MOCK_API=1 vite",
+    "build": "vite build && vite build --mode loader && node scripts/size.mjs",
+    "build:loader": "vite build --mode loader",
+    "preview": "vite preview",
+    "size": "node scripts/size.mjs"
+  },
+  "dependencies": {
+    "react": "18.3.1",
+    "react-dom": "18.3.1"
+  },
+  "devDependencies": {
+    "@vitejs/plugin-react": "4.7.0",
+    "vite": "5.4.21"
+  }
+}
