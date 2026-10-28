@@ -1,0 +1,116 @@
+{
+  "common": {
+    "close": "Close",
+    "close_label": "Close the style assistant",
+    "back": "Back",
+    "loading": "Loading…",
+    "ai_label": "Suggested by AI"
+  },
+  "intro": {
+    "title": "Complete your look",
+    "subtitle": "Snap a piece you love and get suggestions from {{brand}} that go with it.",
+    "ai_disclosure": "This feature uses AI to recognise clothing in your photo and suggest products. Suggestions may not always be right.",
+    "photo_privacy": "Your photo is only used to find matches. It is not stored.",
+    "min_age": "You must be {{age}} or older to use this feature.",
+    "privacy_link": "Privacy policy",
+    "start": "Start"
+  },
+  "capture": {
+    "title": "Add a photo",
+    "hint": "Photograph one item or a full outfit in good light. Worn or laid flat both work.",
+    "take_photo": "Take a photo",
+    "choose_photo": "Choose from your photos",
+    "live_camera": "Use live camera",
+    "camera_label": "Live camera preview",
+    "camera_capture": "Take picture",
+    "camera_cancel": "Cancel",
+    "camera_denied": "Camera access is off. Choose a photo instead.",
+    "processing": "Preparing your photo…"
+  },
+  "select": {
+    "title": "Which item should we style?",
+    "hint": "Tap an item in your photo or pick it from the list.",
+    "photo_alt": "Your photo",
+    "item_button": "Style the {{label}}"
+  },
+  "request": {
+    "title": "What is it for?",
+    "hint": "Optional. Pick an occasion or describe what you want.",
+    "styling_item": "Styling: {{label}}",
+    "occasions_label": "Occasion",
+    "text_label": "Anything else?",
+    "text_placeholder": "For example: something warm for an autumn walk",
+    "counter": "{{count}} of {{max}} characters",
+    "submit": "Find my look"
+  },
+  "occasions": {
+    "everyday": "Everyday",
+    "work": "Work",
+    "party": "Party",
+    "date_night": "Date night",
+    "wedding_guest": "Wedding guest",
+    "holiday": "Holiday"
+  },
+  "results": {
+    "title": "Your look",
+    "built_around": "Built around your {{label}}",
+    "your_item": "Your {{label}}",
+    "view": "View",
+    "view_label": "View {{name}} (opens in a new tab)",
+    "add_to_cart": "Add to cart",
+    "add_to_cart_label": "Add {{name}} to cart",
+    "adding": "Adding…",
+    "added": "Added to cart",
+    "add_failed": "Could not add this here. Open the product page to buy it.",
+    "feedback_prompt": "How is this look?",
+    "feedback_up": "I like this look",
+    "feedback_down": "Not for me",
+    "feedback_thanks": "Thanks for the feedback.",
+    "another_request": "Try another request",
+    "another_item": "Style another item",
+    "new_photo": "New photo"
+  },
+  "reasons": {
+    "colour_match": "Its colours pick up the shades in your piece.",
+    "tonal": "Shades of the same colour for a calm, put-together look.",
+    "analogous": "Neighbouring colours that blend naturally.",
+    "complementary": "A contrasting colour that makes your piece stand out.",
+    "neutral_base": "A neutral that lets your piece take the lead.",
+    "print_balance": "A calmer pattern that balances your print.",
+    "completes_look": "Rounds off the outfit."
+  },
+  "states": {
+    "scanning": "Looking at your photo…",
+    "matching": "Putting your look together…",
+    "empty_title": "No matches right now",
+    "empty_body": "Nothing in stock goes with this piece at the moment. Try a different request or another item."
+  },
+  "errors": {
+    "generic_title": "Something went wrong",
+    "generic_body": "Something went wrong on our end. Try again in a moment.",
+    "offline_title": "You are offline",
+    "offline_body": "Check your connection and try again.",
+    "no_garment_title": "No clothing found",
+    "no_garment_body": "Try a photo where the item is clearly visible, in good light.",
+    "invalid_image_title": "We could not read that photo",
+    "invalid_image_body": "Try another photo. JPEG, PNG and WebP work best.",
+    "image_too_large_title": "That photo is too large",
+    "image_too_large_body": "Try a smaller photo.",
+    "quota_exceeded_title": "Styling is busy right now",
+    "quota_exceeded_body": "Too many looks have been requested. Try again later.",
+    "rate_limited_title": "Too many requests",
+    "rate_limited_body": "Wait a moment, then try again.",
+    "rate_limited_wait": "Try again in {{seconds}} seconds.",
+    "recognition_expired_title": "Your scan has expired",
+    "recognition_expired_body": "Scans last 10 minutes. Scan your photo again to continue.",
+    "match_limit_title": "Scan limit reached",
+    "match_limit_body": "Scan your photo again to try more requests.",
+    "ai_unavailable_title": "Styling is unavailable",
+    "ai_unavailable_body": "Our styling service is down for a moment. Try again shortly.",
+    "unavailable_title": "Not available here",
+    "unavailable_body": "This feature is not available on this page right now.",
+    "action_retry": "Try again",
+    "action_new_photo": "Try another photo",
+    "action_rescan": "Scan again"
+  }
+}
