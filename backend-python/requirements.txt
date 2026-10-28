@@ -14,13 +14,14 @@ psycopg2-binary==2.9.9
 aiosqlite==0.19.0
 
 # Authentication & Security
-PyJWT[cryptography]>=2.9.0
+PyJWT[cryptography]>=2.10.1
 passlib[bcrypt]==1.7.4
 bcrypt==4.0.1
 python-multipart>=0.0.9,<1.0.0
 google-auth==2.29.0
 requests>=2.31.0
 slowapi==0.1.9
+limits==5.8.0  # imported directly by app/core/limiter.py; also a slowapi dependency
 fastapi-mail==1.4.1
 
 # AI & Image Processing

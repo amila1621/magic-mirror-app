@@ -12,7 +12,8 @@ from fastapi.middleware.cors import CORSMiddleware
 
 # Re-use existing DB infrastructure — no duplication
 from app.core.database import engine, create_db_and_tables
-from admin_api.routes import users, stats
+from admin_api.routes import users, stats, brands
+from app.core.b2b_errors import install_b2b_error_handlers
 
 logging.basicConfig(
     level=logging.INFO,
@@ -39,6 +40,11 @@ app = FastAPI(
     redoc_url="/redoc",
 )
 
+# B2B error envelope for /admin/ routes; /users and /stats keep their format.
+# Installed before CORSMiddleware is added so its InternalErrorMiddleware sits
+# innermost and a 500 under /admin/ still gets CORS headers.
+install_b2b_error_handlers(app, path_prefix="/admin/")
+
 # Security is provided by two layers:
 # 1. Docker port binding: 127.0.0.1:8001:8001 — only host loopback can reach the container
 # 2. X-Admin-Key header: require_admin_key dependency on every endpoint
@@ -53,6 +59,7 @@ app.add_middleware(
 
 app.include_router(stats.router, tags=["Stats"])
 app.include_router(users.router, tags=["Users"])
+app.include_router(brands.router, tags=["B2B Brands"])
 
 
 @app.get("/health", tags=["Health"])
