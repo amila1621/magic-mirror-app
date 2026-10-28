@@ -3,7 +3,7 @@ Application configuration settings
 """
 
 from functools import lru_cache
-from typing import List, Optional
+from typing import Any, Dict, List, Optional
 from pydantic_settings import BaseSettings
 from pydantic import Field
 
@@ -113,6 +113,65 @@ class Settings(BaseSettings):
     MAIL_SERVER: str = Field(default="smtp.zoho.com", description="SMTP server")
     MAIL_PORT: int = Field(default=587, description="SMTP port")
     MAIL_TLS: bool = Field(default=True, description="Use TLS for email")
+
+    # --- B2B (docs/B2B Implementation Plan.md section 7.4) ---
+    # Kill switch: every /api/v1/b2b route answers 503 b2b_disabled while False.
+    B2B_ENABLED: bool = Field(default=False, description="Enable the B2B API")
+    # Optional so admin_api and tests import without them; brand_auth answers
+    # 503 b2b_disabled when B2B is enabled but either one is missing or weak.
+    B2B_SESSION_SECRET: Optional[str] = Field(
+        default=None, description="HS256 secret for widget session tokens (>= 32 chars)"
+    )
+    B2B_RECOGNITION_SECRET: Optional[str] = Field(
+        default=None,
+        description="HS256 secret for recognition tokens (>= 32 chars, != session secret)",
+    )
+    B2B_SESSION_TTL_SECONDS: int = Field(default=7200, description="Session token lifetime")
+    B2B_RECOGNITION_TTL_SECONDS: int = Field(
+        default=600, description="Recognition token lifetime"
+    )
+    B2B_MATCHES_PER_RECOGNITION: int = Field(
+        default=5, description="Max /match calls per recognition token"
+    )
+    B2B_CANDIDATE_LIMIT: int = Field(default=50, description="Max catalog candidates ranked")
+    B2B_DEFAULT_ALLOWANCES: Dict[str, Dict[str, Any]] = Field(
+        default_factory=lambda: {
+            "styling": {"limit": 10000, "hard": False},
+            "tryon": {"limit": 30, "hard": True},
+        },
+        description="Monthly allowances used when a brand has none for a feature (JSON)",
+    )
+    B2B_TRYON_DAILY_GLOBAL_CAP: int = Field(
+        default=25, description="Try-ons per UTC day across all brands"
+    )
+    # Empty means fallback: recognition/ranking -> CLAUDE_MODEL, filter/tagging -> CLAUDE_FAST_MODEL
+    B2B_RECOGNITION_MODEL: str = Field(default="", description="Override for recognition")
+    B2B_RANKING_MODEL: str = Field(default="", description="Override for ranking")
+    B2B_FILTER_MODEL: str = Field(default="", description="Override for filter extraction")
+    B2B_TAGGING_MODEL: str = Field(default="", description="Override for catalog tagging")
+    B2B_FEED_MAX_BYTES: int = Field(default=20971520, description="Max catalog feed size")
+    B2B_IMAGE_FETCH_MAX_BYTES: int = Field(
+        default=8388608, description="Max product image size fetched for try-on"
+    )
+    WIDGET_BASE_URL: str = Field(
+        default="https://widget.magicmirror.live", description="Public widget origin"
+    )
+
+    @property
+    def b2b_recognition_model(self) -> str:
+        return self.B2B_RECOGNITION_MODEL or self.CLAUDE_MODEL
+
+    @property
+    def b2b_ranking_model(self) -> str:
+        return self.B2B_RANKING_MODEL or self.CLAUDE_MODEL
+
+    @property
+    def b2b_filter_model(self) -> str:
+        return self.B2B_FILTER_MODEL or self.CLAUDE_FAST_MODEL
+
+    @property
+    def b2b_tagging_model(self) -> str:
+        return self.B2B_TAGGING_MODEL or self.CLAUDE_FAST_MODEL
 
     class Config:
         env_file = ".env"

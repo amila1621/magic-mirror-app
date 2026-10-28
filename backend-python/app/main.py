@@ -22,6 +22,7 @@ from app.api.dependencies.auth import get_current_user
 from slowapi import _rate_limit_exceeded_handler
 from slowapi.errors import RateLimitExceeded
 from app.core.limiter import limiter
+from app.core.b2b_errors import install_b2b_error_handlers
 
 settings = get_settings()
 
@@ -66,6 +67,8 @@ app = FastAPI(
 # Rate limiter state and handler
 app.state.limiter = limiter
 app.add_exception_handler(RateLimitExceeded, _rate_limit_exceeded_handler)
+# B2B error envelope; validation and rate-limit errors elsewhere keep the defaults
+install_b2b_error_handlers(app, path_prefix=f"{settings.API_V1_STR}/b2b/")
 
 # Add CORS middleware
 app.add_middleware(
