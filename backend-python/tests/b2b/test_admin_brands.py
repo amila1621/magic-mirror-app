@@ -384,6 +384,37 @@ async def test_product_patch_shop_tags_sub_type_sets_category_and_tryon(
     assert response.status_code == 422
 
 
+async def test_product_patch_sub_type_moves_category_and_null_category_clears_sub_type(
+    pg, admin, make_brand, make_product
+):
+    brand = await make_brand("shopco")
+    await make_product(brand, "P-1")
+    url = "/admin/brands/shopco/products/P-1"
+
+    body = (await admin.patch(url, json={"sub_type": "maxi_dress"})).json()
+    assert (body["category"], body["sub_type"]) == ("dress", "maxi_dress")
+
+    # A sub-type of another category moves the product to that category.
+    body = (await admin.patch(url, json={"sub_type": "jeans"})).json()
+    assert (body["category"], body["sub_type"], body["tryon_category"]) == (
+        "bottom",
+        "jeans",
+        "bottoms",
+    )
+
+    # A null category with a sub-type still lands in the sub-type's category.
+    body = (await admin.patch(url, json={"category": None, "sub_type": "tee"})).json()
+    assert (body["category"], body["sub_type"]) == ("top", "t_shirt")
+
+    # A null category alone leaves no orphan sub-type behind.
+    body = (await admin.patch(url, json={"category": None})).json()
+    assert (body["category"], body["sub_type"], body["tryon_category"]) == (
+        None,
+        None,
+        None,
+    )
+
+
 async def test_product_list_filters_by_tag_status_and_limit(
     pg, admin, make_brand, make_product
 ):

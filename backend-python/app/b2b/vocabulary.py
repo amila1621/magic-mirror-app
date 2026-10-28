@@ -1027,9 +1027,12 @@ _AUDIENCE_SYNONYMS = _invert(
             "child",
             "childrens",
             "children's",
+            "boy",
             "boys",
+            "girl",
             "girls",
             "baby",
+            "babies",
             "junior",
             "toddler",
         ),
@@ -1094,7 +1097,8 @@ def colour_family(value: object) -> Optional[str]:
         if found:
             return found
     match = _HEX_RE.match(key)
-    if match:
+    # Without "#", only six characters with a digit count as hex ("bed" is not).
+    if match and (key.startswith("#") or (len(key) == 6 and re.search(r"\d", key))):
         return _family_from_hex(match.group(1))
     return None
 
@@ -1198,6 +1202,8 @@ def normalize_collection(value: object) -> Optional[str]:
     """
     key = _key(value).replace("-", " ")
     key = re.sub(r"\s*collection$", "", key)
+    # Cross-year labels keep the first year: "AW25/26", "FW 2025-26" -> 25.
+    key = re.sub(r"(\d{2}|\d{4})\s*[/ ]\s*(\d{2}|\d{4})$", r"\1", key)
     if not key:
         return None
     match = _COLLECTION_YEAR_RE.match(key)
