@@ -34,6 +34,12 @@ class BrandEvent(Base):
         sa.Index("ix_be_brand_created", "brand_id", "created_at"),
         sa.Index("ix_be_brand_type_created", "brand_id", "type", "created_at"),
         sa.Index("ix_be_session", "session_id"),
+        # The try-on daily caps count today's tryon_started rows (migration 017).
+        sa.Index(
+            "ix_be_tryon_started_created",
+            "created_at",
+            postgresql_where=sa.text("type = 'tryon_started'"),
+        ),
     )
 
     def __repr__(self) -> str:

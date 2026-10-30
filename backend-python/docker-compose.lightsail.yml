@@ -100,9 +100,15 @@ services:
       # variable is not set at all and Settings uses its built-in default. An empty
       # string would fail JSON parsing and stop the app from starting.
       - B2B_DEFAULT_ALLOWANCES
-      # Try-ons per UTC day across all brands (Redis counter); FASHN credits are
-      # shared with the consumer app. Raise after buying B2B credits.
+      # Try-ons per UTC day across all brands, counted in Postgres from today's
+      # tryon_started events; FASHN credits are shared with the consumer app.
+      # Raise after buying B2B credits. A brand may use at most
+      # B2B_TRYON_BRAND_DAILY_SHARE of it; a widget session and a client IP
+      # (IPv6 /64) have their own daily caps (0 disables those two).
       - B2B_TRYON_DAILY_GLOBAL_CAP=${B2B_TRYON_DAILY_GLOBAL_CAP:-25}
+      - B2B_TRYON_BRAND_DAILY_SHARE=${B2B_TRYON_BRAND_DAILY_SHARE:-0.5}
+      - B2B_TRYON_PER_SESSION_PER_DAY=${B2B_TRYON_PER_SESSION_PER_DAY:-3}
+      - B2B_TRYON_PER_IP_PER_DAY=${B2B_TRYON_PER_IP_PER_DAY:-5}
       - B2B_RECOGNITION_MODEL=${B2B_RECOGNITION_MODEL:-}
       - B2B_RANKING_MODEL=${B2B_RANKING_MODEL:-}
       - B2B_FILTER_MODEL=${B2B_FILTER_MODEL:-}

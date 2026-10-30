@@ -85,6 +85,7 @@ from app.services import (
     brand_styling_service,
     brand_tryon_service,
 )
+from app.services.fashn_service import FashnService
 
 router = APIRouter()
 
@@ -765,15 +766,21 @@ async def tryon_consent(
 
 async def _prepare_tryon_request(
     request: Request, widget: WidgetSession, db: AsyncSession
-) -> None:
+) -> FashnService:
     """Checks /tryon runs before reading the body: slow-photo budget (429
     rate_limited), feature (403 feature_disabled), consent (403
-    consent_required), brand allowance and global capacity (429
-    quota_exceeded / tryon_capacity); nothing is counted. Then the connection
-    is released for the upload and decode (M3)."""
+    consent_required), brand allowance and the daily caps (429
+    quota_exceeded / tryon_capacity / rate_limited), FASHN configured (503
+    tryon_unavailable); nothing is counted. Then the connection is released
+    for the upload and decode (M3). Returns the FASHN client to use."""
     _check_decode_budget(request)
-    await brand_tryon_service.check_tryon_allowed(db, widget.session, widget.brand)
+    await brand_tryon_service.check_tryon_allowed(
+        db, widget.session, widget.brand, client_address(request)
+    )
     await db.commit()
+    fashn = brand_tryon_service.make_fashn_service()
+    brand_tryon_service.require_fashn_configured(fashn)
+    return fashn
 
 
 @router.post(
@@ -810,11 +817,12 @@ async def try_on(
     never stored, cached or logged.
 
     403 consent_required (POST /tryon-consent first) / feature_disabled, 404
-    sku_not_found, 409 not_tryable, 429 quota_exceeded / tryon_capacity /
-    rate_limited, 502 image_fetch_failed (the catalog image), 503
+    sku_not_found, 409 not_tryable, 429 quota_exceeded / tryon_capacity
+    (global or brand daily cap) / rate_limited (per-minute limits, or the
+    session's or client IP's daily try-ons used up), 502 image_fetch_failed (the catalog image), 503
     tryon_unavailable, plus the /recognize photo errors (400 invalid_image
     also when the try-on provider cannot use the photo, 413, 415, 422)."""
-    await _prepare_tryon_request(request, widget, db)
+    fashn = await _prepare_tryon_request(request, widget, db)
     raw, _, fields = await _read_image_form(request, TryonForm, PERSON_IMAGE_FIELD)
     # A wrong SKU is refused before the photo is decoded.
     await brand_tryon_service.load_tryable_product(db, widget.brand, fields.sku)
@@ -822,5 +830,11 @@ async def try_on(
     photo = await _decode_photo(request, raw)
     del raw
     return await brand_tryon_service.tryon(
-        db, widget.session, widget.brand, photo, fields.sku
+        db,
+        widget.session,
+        widget.brand,
+        photo,
+        fields.sku,
+        client_ip=client_address(request),
+        fashn=fashn,
     )
