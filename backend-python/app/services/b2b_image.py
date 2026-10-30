@@ -9,6 +9,14 @@ the B2B path can be strict without changing the consumer app:
   Pillow plugin ever parses the bytes (a GIF comment or a TIFF IFD cannot
   cost CPU before the 415).
 - The pixel count is checked from the header before decoding.
+- JPEG scan bombs are refused before Pillow sees the bytes: more than
+  ``MAX_JPEG_SCANS`` SOS markers is 400 invalid_image (H1b: a progressive
+  JPEG repeating a tiny scan ~200k times kept libjpeg busy for 15-30 s at
+  1 MP). Inside entropy-coded data a real 0xFF byte is stuffed as FF 00, so
+  a literal FF DA is an SOS marker; metadata (an EXIF thumbnail, an ICC
+  profile) can hold a few, far below the cap. Callers that only ever get
+  baseline JPEGs (the widget re-encodes every photo with canvas.toBlob)
+  also refuse progressive JPEGs (``allow_progressive=False``).
 - Oversized metadata is refused before anything parses it: EXIF over
   ``MAX_EXIF_BYTES`` (PYSEC-2026-4342: ``Exif.load`` was quadratic before
   Pillow 13), ICC profile or XMP over ``MAX_ICC_BYTES`` is 400 invalid_image.
@@ -20,14 +28,21 @@ the B2B path can be strict without changing the consumer app:
 - ``decode_upload`` runs the work in a worker thread, at most
   ``DECODE_CONCURRENCY`` at a time, so a slow image never blocks the event
   loop. Over ``DECODE_TIMEOUT_SECONDS`` (queueing included) is a 503 that the
-  widget retries.
+  widget retries; a decode that itself ran over is ``DecodeTimedOut`` so the
+  route can count it against the client.
+- ``one_decode_per_client`` lets each client key (widget session, client IP)
+  have at most one decode in flight, so one client cannot hold every
+  process-wide slot (429 rate_limited otherwise).
 
 Everything happens in memory; photos and decoder messages are never logged.
 """
 
 import logging
+import math
+import struct
+from contextlib import asynccontextmanager
 from io import BytesIO
-from typing import Mapping, Optional
+from typing import AsyncIterator, Iterable, Mapping, Optional, Set
 
 import anyio
 from anyio import CapacityLimiter, to_thread
@@ -47,6 +62,17 @@ OUTPUT_MAX_SIDE = 1200
 OUTPUT_QUALITY = 90
 DECODE_CONCURRENCY = 2
 DECODE_TIMEOUT_SECONDS = 5.0
+# A baseline JPEG has 1 scan, a standard progressive one about 10; 32 at
+# 12 MP decodes in ~0.2 s. Counted over the whole file, see the docstring.
+MAX_JPEG_SCANS = 32
+
+_SOS = b"\xff\xda"
+# SOFn markers (C0-CF except DHT C4, JPG C8, DAC CC); progressive ones are
+# SOF2, SOF6 (differential) and SOF10, SOF14 (arithmetic).
+_SOF_MARKERS = frozenset(range(0xC0, 0xD0)) - {0xC4, 0xC8, 0xCC}
+_PROGRESSIVE_SOF_MARKERS = frozenset((0xC2, 0xC6, 0xCA, 0xCE))
+# Markers with no length field: TEM and RST0-7 (SOI/EOI do not occur here).
+_STANDALONE_MARKERS = frozenset((0x01, *range(0xD0, 0xD8)))
 
 # Metadata keys Pillow fills in at open/load, with their caps. PNG can also
 # carry EXIF as a hex "Raw profile type exif" text chunk that getexif() parses.
@@ -72,6 +98,16 @@ _ORIENTATION_TRANSPOSE = {
 # whatever the number of requests.
 _DECODE_LIMITER = CapacityLimiter(DECODE_CONCURRENCY)
 
+# Client keys (b2b:sess:..., b2b:ip:...) with a decode in flight in this
+# process. Only touched from the event loop, so no lock is needed.
+_IN_FLIGHT: Set[str] = set()
+
+
+class DecodeTimedOut(B2BError):
+    """503 ai_unavailable for a decode that ran past DECODE_TIMEOUT_SECONDS
+    (not for one that only waited too long for a slot): the photo itself was
+    slow, so the route counts it against the client."""
+
 
 def _invalid_image() -> B2BError:
     return B2BError(400, "invalid_image", "The photo could not be read")
@@ -93,6 +129,15 @@ def _busy() -> B2BError:
     )
 
 
+def _decode_in_progress() -> B2BError:
+    return B2BError(
+        429,
+        "rate_limited",
+        "Another photo is still being processed, try again shortly",
+        retry_after=math.ceil(DECODE_TIMEOUT_SECONDS),
+    )
+
+
 def sniff_format(raw: bytes) -> Optional[str]:
     """The Pillow format name from the magic bytes, or None if not allowed."""
     if raw.startswith(b"\xff\xd8\xff"):
@@ -102,6 +147,45 @@ def sniff_format(raw: bytes) -> Optional[str]:
     if len(raw) >= 12 and raw[:4] == b"RIFF" and raw[8:12] == b"WEBP":
         return "WEBP"
     return None
+
+
+def _jpeg_frame_marker(raw: bytes) -> Optional[int]:
+    """The SOFn marker byte of a JPEG, from a walk over the segments before
+    the first scan (so bytes inside APPn payloads are never mistaken for
+    markers). None if the header is malformed or has no frame; Pillow then
+    refuses the file itself."""
+    i = 2  # after SOI
+    while i + 4 <= len(raw):
+        if raw[i] != 0xFF:
+            return None
+        marker = raw[i + 1]
+        if marker == 0xFF:  # fill byte
+            i += 1
+            continue
+        if marker in _STANDALONE_MARKERS:
+            i += 2
+            continue
+        if marker == 0xDA:  # a scan before any frame header
+            return None
+        if marker in _SOF_MARKERS:
+            return marker
+        (length,) = struct.unpack(">H", raw[i + 2 : i + 4])
+        if length < 2:
+            return None
+        i += 2 + length
+    return None
+
+
+def check_jpeg_structure(raw: bytes, *, allow_progressive: bool = True) -> None:
+    """400 invalid_image for a JPEG with more than MAX_JPEG_SCANS scans or,
+    unless ``allow_progressive``, a progressive frame. Linear in the size,
+    cheap enough to run on the event loop; anything else is a no-op."""
+    if not raw.startswith(b"\xff\xd8\xff"):
+        return
+    if raw.count(_SOS) > MAX_JPEG_SCANS:
+        raise _invalid_image()
+    if not allow_progressive and _jpeg_frame_marker(raw) in _PROGRESSIVE_SOF_MARKERS:
+        raise _invalid_image()
 
 
 def _check_metadata(info: Mapping[str, object]) -> None:
@@ -157,14 +241,16 @@ def _reencode(img: Image.Image, max_pixels: int) -> bytes:
     return buffer.getvalue()
 
 
-def decode_photo(raw: bytes, max_pixels: int) -> bytes:
+def decode_photo(raw: bytes, max_pixels: int, allow_progressive: bool = True) -> bytes:
     """``raw`` as a clean JPEG (see the module docstring). Blocking: call
     ``decode_upload`` from async code. 415 unsupported_media_type, 413
-    image_too_large (pixels), 400 invalid_image. Decoder messages are never
-    returned."""
+    image_too_large (pixels), 400 invalid_image (including a JPEG scan bomb
+    and, unless ``allow_progressive``, a progressive JPEG). Decoder messages
+    are never returned."""
     fmt = sniff_format(raw)
     if fmt is None:
         raise _unsupported_media_type()
+    check_jpeg_structure(raw, allow_progressive=allow_progressive)
     try:
         with Image.open(BytesIO(raw), formats=(fmt,)) as img:
             return _reencode(img, max_pixels)
@@ -174,17 +260,25 @@ def decode_photo(raw: bytes, max_pixels: int) -> bytes:
         raise _invalid_image() from None
 
 
-async def decode_upload(raw: bytes, max_pixels: int) -> bytes:
+async def decode_upload(
+    raw: bytes, max_pixels: int, *, allow_progressive: bool = True
+) -> bytes:
     """``decode_photo`` in a worker thread, at most ``DECODE_CONCURRENCY`` at
-    a time. A decode that has not finished within ``DECODE_TIMEOUT_SECONDS``
-    (waiting for a slot included) is 503 ai_unavailable. A decode already
-    running is not abandoned: its slot is released only when it ends, so the
-    limit on concurrent decodes always holds.
+    a time. The JPEG structure check runs first, on the event loop, so a
+    scan bomb never takes a decode slot. A decode that has not finished
+    within ``DECODE_TIMEOUT_SECONDS`` (waiting for a slot included) is 503
+    ai_unavailable; ``DecodeTimedOut`` if the decode itself ran over. A
+    decode already running is not abandoned: this returns only when it ends,
+    so the limit on concurrent decodes (and the caller's in-flight guard)
+    always holds.
 
     Threads, not a process pool: the root causes (quadratic EXIF parsing,
-    every plugin probing the bytes) are closed by Pillow 13, the format
-    allow-list and the metadata caps; the thread keeps the event loop free
-    and the limiter bounds the CPU a burst of uploads can take."""
+    every plugin probing the bytes, unbounded progressive scans) are closed
+    by Pillow 13, the format allow-list, the metadata caps and the scan cap
+    (32 scans at 12 MP decode in ~0.2 s); the thread keeps the event loop
+    free, the limiter bounds the CPU a burst of uploads can take, and the
+    per-client in-flight guard keeps one client from holding every slot."""
+    check_jpeg_structure(raw, allow_progressive=allow_progressive)
     try:
         with anyio.fail_after(DECODE_TIMEOUT_SECONDS) as scope:
             jpeg = await to_thread.run_sync(
@@ -197,19 +291,41 @@ async def decode_upload(raw: bytes, max_pixels: int) -> bytes:
         # The thread is not interruptible, so a slow decode ends normally
         # after the deadline; its result is discarded all the same.
         logger.warning("B2B photo decode timed out")
-        raise _busy()
+        raise DecodeTimedOut(
+            503, "ai_unavailable", "The photo could not be processed now, try again"
+        )
     return jpeg
+
+
+@asynccontextmanager
+async def one_decode_per_client(keys: Iterable[str]) -> AsyncIterator[None]:
+    """At most one decode in flight per client key in this process: 429
+    rate_limited (retry_after) if any of ``keys`` already has one. Released
+    when the block exits, whatever the outcome. Per process, like the slots
+    themselves: each worker bounds its own decodes."""
+    wanted = set(keys)
+    if wanted & _IN_FLIGHT:
+        raise _decode_in_progress()
+    _IN_FLIGHT.update(wanted)
+    try:
+        yield
+    finally:
+        _IN_FLIGHT.difference_update(wanted)
 
 
 __all__ = [
     "ALLOWED_FORMATS",
     "DECODE_CONCURRENCY",
     "DECODE_TIMEOUT_SECONDS",
+    "DecodeTimedOut",
+    "MAX_JPEG_SCANS",
     "MAX_EXIF_BYTES",
     "MAX_ICC_BYTES",
     "MAX_XMP_BYTES",
     "OUTPUT_MAX_SIDE",
+    "check_jpeg_structure",
     "decode_photo",
     "decode_upload",
+    "one_decode_per_client",
     "sniff_format",
 ]

@@ -21,6 +21,16 @@ read or decoded. Photos are capped at MAX_WIDGET_IMAGE_BYTES and
 MAX_WIDGET_IMAGE_PIXELS and decoded off the event loop by
 app.services.b2b_image (not the consumer ImageService). Photos and request
 text are never logged.
+
+Photo routes release their DB connection (commit of the read-only checks)
+before reading the body, so a slow upload or decode never holds a pooled
+connection or an open transaction (M3); later queries take a new one. Each
+widget session and each client IP may have one decode in flight at a time
+(429 rate_limited), and a photo whose decode runs past its time budget is a
+strike against both: three in 10 minutes is 429 rate_limited for that
+session or IP (H1b, app.core.limiter.B2B_DECODE_TIMEOUT_LIMIT). Widget
+photos come from canvas.toBlob (baseline JPEG), so progressive JPEGs and
+JPEGs with more than b2b_image.MAX_JPEG_SCANS scans are 400 invalid_image.
 """
 
 import json
@@ -38,7 +48,13 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.core.b2b_errors import B2BError, summarize_validation_errors
 from app.core.brand_auth import WidgetSession, get_current_brand, get_widget_session
 from app.core.database import get_db
-from app.core.limiter import b2b_ip_key, b2b_session_key, limiter
+from app.core.limiter import (
+    b2b_ip_key,
+    b2b_session_key,
+    decode_timeout_retry_after,
+    limiter,
+    record_decode_timeout,
+)
 from app.b2b.vocabulary import normalize_language
 from app.models.brand import Brand
 from app.schemas.b2b import (
@@ -455,13 +471,53 @@ def _validate_form(form_model: Type[FormModel], values: Dict[str, str]) -> FormM
         raise _form_error(summarize_validation_errors(exc.errors())) from None
 
 
-async def _decode_photo(raw: bytes) -> bytes:
+def _client_keys(request: Request) -> Tuple[str, ...]:
+    """The widget session's and the client IP's limiter keys."""
+    return (b2b_session_key(request), b2b_ip_key(request))
+
+
+async def _prepare_photo_request(
+    request: Request, widget: WidgetSession, db: AsyncSession, *, with_match: bool
+) -> None:
+    """Every check a photo route runs before reading the body: the
+    slow-photo budget (429 rate_limited), complete_look and the hard
+    allowances (403 / 429 quota_exceeded). Then the read-only transaction
+    those checks opened is committed, which returns the connection to the
+    pool for the body read and the decode (M3). The session is
+    expire_on_commit=False, so ``widget`` stays loaded, and the next query
+    checks a connection out again as usual."""
+    retry_after = decode_timeout_retry_after(_client_keys(request))
+    if retry_after is not None:
+        raise B2BError(
+            429,
+            "rate_limited",
+            "Too many photos could not be processed, try again later",
+            retry_after=retry_after,
+        )
+    await brand_styling_service.check_photo_allowed(
+        db, widget.brand, with_match=with_match
+    )
+    await db.commit()
+
+
+async def _decode_photo(request: Request, raw: bytes) -> bytes:
     """The photo as a metadata-free JPEG, decoded in memory in a worker
     thread. The real format (sniffed, not the declared content type) must be
     JPEG, PNG or WebP (else 415); over MAX_WIDGET_IMAGE_PIXELS is 413; an
-    unreadable photo or oversized metadata is 400 invalid_image; a decode
-    over the time budget is 503 ai_unavailable."""
-    return await b2b_image.decode_upload(raw, MAX_WIDGET_IMAGE_PIXELS)
+    unreadable photo, oversized metadata, a progressive JPEG or a JPEG scan
+    bomb is 400 invalid_image; a second decode for the same session or IP
+    while one is in flight is 429 rate_limited; a decode over the time budget
+    is 503 ai_unavailable and, if the decode itself was slow, a strike
+    against the session and the IP."""
+    keys = _client_keys(request)
+    async with b2b_image.one_decode_per_client(keys):
+        try:
+            return await b2b_image.decode_upload(
+                raw, MAX_WIDGET_IMAGE_PIXELS, allow_progressive=False
+            )
+        except b2b_image.DecodeTimedOut:
+            record_decode_timeout(keys)
+            raise
 
 
 def _language(requested: Optional[str], widget: WidgetSession) -> Optional[str]:
@@ -510,12 +566,14 @@ async def recognize(
     and optional ``language``. The photo is processed in memory and never
     stored or logged.
 
-    400 invalid_image, 413 image_too_large, 415 unsupported_media_type, 422
-    validation_error / no_garment, 403 feature_disabled, 429 quota_exceeded /
-    rate_limited, 503 ai_unavailable / b2b_disabled."""
-    await brand_styling_service.check_photo_allowed(db, widget.brand)
+    400 invalid_image (also a progressive JPEG), 413 image_too_large, 415
+    unsupported_media_type, 422 validation_error / no_garment, 403
+    feature_disabled, 429 quota_exceeded / rate_limited (also another photo
+    of this session or IP still decoding, or too many slow photos), 503
+    ai_unavailable / b2b_disabled."""
+    await _prepare_photo_request(request, widget, db, with_match=False)
     raw, _, fields = await _read_image_form(request, RecognizeForm)
-    photo = await _decode_photo(raw)
+    photo = await _decode_photo(request, raw)
     return await brand_styling_service.recognize(
         db, widget.session, widget.brand, photo, _language(fields.language, widget)
     )
@@ -565,9 +623,9 @@ def _multiple_items(recognized: RecognizeResponse) -> JSONResponse:
 async def _match_by_photo(
     request: Request, widget: WidgetSession, db: AsyncSession
 ) -> Union[MatchResponse, JSONResponse]:
-    await brand_styling_service.check_photo_allowed(db, widget.brand, with_match=True)
+    await _prepare_photo_request(request, widget, db, with_match=True)
     raw, _, fields = await _read_image_form(request, MatchImageForm)
-    photo = await _decode_photo(raw)
+    photo = await _decode_photo(request, raw)
     language = _language(fields.language, widget)
     recognition = await brand_styling_service.recognize_with_garments(
         db, widget.session, widget.brand, photo, language

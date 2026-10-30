@@ -5,7 +5,7 @@ Shared rate limiter instance — imported by main.py and route modules
 import logging
 import math
 import time
-from typing import Optional
+from typing import Iterable, Optional
 
 from limits import RateLimitItem, parse
 from slowapi import Limiter
@@ -58,34 +58,73 @@ B2B_AUTH_FAILURE_LIMIT: RateLimitItem = parse("30/minute")
 _AUTH_FAILURE_NAMESPACE = "b2b:authfail"
 
 
-def auth_failure_retry_after(request: Request) -> Optional[int]:
-    """Seconds until this IP may authenticate again, or None if under budget."""
+def _budget_retry_after(
+    item: RateLimitItem, namespace: str, ident: str
+) -> Optional[int]:
+    """Seconds until ``ident`` is under ``item`` again, or None if it is now.
+    None while the limiter is disabled or if the storage errors (fail open)."""
     if not limiter.enabled:
         return None
-    ip = get_remote_address(request)
     try:
         strategy = limiter.limiter
-        if strategy.test(B2B_AUTH_FAILURE_LIMIT, _AUTH_FAILURE_NAMESPACE, ip):
+        if strategy.test(item, namespace, ident):
             return None
-        stats = strategy.get_window_stats(
-            B2B_AUTH_FAILURE_LIMIT, _AUTH_FAILURE_NAMESPACE, ip
-        )
+        stats = strategy.get_window_stats(item, namespace, ident)
     except Exception as exc:  # storage outage: fail open, as slowapi does
-        logger.warning("B2B auth-failure budget check failed: %s", type(exc).__name__)
+        logger.warning("B2B %s budget check failed: %s", namespace, type(exc).__name__)
         return None
     return max(1, math.ceil(stats.reset_time - time.time()))
 
 
-def record_auth_failure(request: Request) -> None:
-    """Count one rejected authentication against the client IP."""
+def _budget_hit(item: RateLimitItem, namespace: str, ident: str) -> None:
     if not limiter.enabled:
         return
     try:
-        limiter.limiter.hit(
-            B2B_AUTH_FAILURE_LIMIT, _AUTH_FAILURE_NAMESPACE, get_remote_address(request)
-        )
+        limiter.limiter.hit(item, namespace, ident)
     except Exception as exc:
-        logger.warning("B2B auth-failure budget hit failed: %s", type(exc).__name__)
+        logger.warning("B2B %s budget hit failed: %s", namespace, type(exc).__name__)
+
+
+def auth_failure_retry_after(request: Request) -> Optional[int]:
+    """Seconds until this IP may authenticate again, or None if under budget."""
+    return _budget_retry_after(
+        B2B_AUTH_FAILURE_LIMIT, _AUTH_FAILURE_NAMESPACE, get_remote_address(request)
+    )
+
+
+def record_auth_failure(request: Request) -> None:
+    """Count one rejected authentication against the client IP."""
+    _budget_hit(
+        B2B_AUTH_FAILURE_LIMIT, _AUTH_FAILURE_NAMESPACE, get_remote_address(request)
+    )
+
+
+# --- B2B slow-photo budget (H1b) ----------------------------------------------
+# A photo whose decode runs past the time budget is a strike against both the
+# widget session and the client IP (the b2b_session_key / b2b_ip_key strings).
+# A dedicated budget, not the auth-failure one: a slow photo is not an
+# authentication failure, and it must also block the session when the
+# attacker rotates IPs. Three strikes in 10 minutes and that session or IP
+# gets 429 on photo routes until the window ends; one honest slow photo never
+# trips it. Same storage and fail-open behaviour as the auth-failure budget.
+
+B2B_DECODE_TIMEOUT_LIMIT: RateLimitItem = parse("3 per 10 minutes")
+_DECODE_TIMEOUT_NAMESPACE = "b2b:decodeslow"
+
+
+def decode_timeout_retry_after(keys: Iterable[str]) -> Optional[int]:
+    """Seconds until every key is under the slow-photo budget, or None."""
+    waits = [
+        _budget_retry_after(B2B_DECODE_TIMEOUT_LIMIT, _DECODE_TIMEOUT_NAMESPACE, key)
+        for key in set(keys)
+    ]
+    return max((w for w in waits if w is not None), default=None)
+
+
+def record_decode_timeout(keys: Iterable[str]) -> None:
+    """Count one decode that ran past its time budget against each key."""
+    for key in set(keys):
+        _budget_hit(B2B_DECODE_TIMEOUT_LIMIT, _DECODE_TIMEOUT_NAMESPACE, key)
 
 
 # --- B2B per-(brand, client IP) daily session budget --------------------------
