@@ -868,3 +868,17 @@ async def test_encode_token_for_still_signs_recognition_tokens():
     )
     with pytest.raises(jwt.InvalidSignatureError):
         jwt.decode(token, TEST_SESSION_SECRET, algorithms=["HS256"])
+
+
+def test_one_audience_look_never_mixes_women_and_men():
+    from types import SimpleNamespace as P
+
+    women, men = P(audience="women"), P(audience="men")
+    unisex, untagged = P(audience="unisex"), P(audience=None)
+    assert svc.one_audience_look([men, women, unisex, untagged]) == [
+        men,
+        unisex,
+        untagged,
+    ]
+    assert svc.one_audience_look([unisex, women, men]) == [unisex, women]
+    assert svc.one_audience_look([unisex, untagged]) == [unisex, untagged]

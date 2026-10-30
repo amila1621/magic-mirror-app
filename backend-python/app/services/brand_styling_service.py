@@ -663,6 +663,25 @@ def _card(
     )
 
 
+def one_audience_look(products: List[Any]) -> List[Any]:
+    """Never mix women's and men's lines in one look: the first gendered pick
+    sets the line and picks from the other line are dropped. Unisex and
+    untagged products always stay. Matters when the scanned item's audience
+    is unknown, so the candidate filter allows both lines."""
+    line = next(
+        (
+            getattr(p, "audience", None)
+            for p in products
+            if getattr(p, "audience", None) in ("women", "men")
+        ),
+        None,
+    )
+    if line is None:
+        return list(products)
+    other = "men" if line == "women" else "women"
+    return [p for p in products if getattr(p, "audience", None) != other]
+
+
 async def _rank(
     brand: Brand,
     item: Garment,
@@ -738,6 +757,11 @@ async def match_for_item(
     look_note, picks = await _rank(
         brand, item, f, candidates, language, request_text, client
     )
+    kept = one_audience_look([p for p, _ in picks])
+    if len(kept) < len(picks):
+        # The note may describe a dropped product; the reasons stand alone.
+        look_note = None
+        picks = [(p, r) for p, r in picks if any(p is k for k in kept)]
     tryon_on = _tryon_enabled(brand)
     cards = [_card(item, p, reason, tryon_on) for p, reason in picks]
     for card in cards:

@@ -354,8 +354,10 @@ def build_filter(item: Garment) -> CandidateFilter:
         and item.pattern_scale in _PRINT_SCALES
     )
     seasons = () if "all" in item.seasons else tuple(item.seasons)
+    # An unknown item audience allows every adult line but not kids: kids'
+    # products only complete a garment recognised as kids'.
     audiences = (
-        ()
+        tuple(a for a in v.AUDIENCES if a != "kids")
         if item.audience is None
         else tuple(a for a in v.AUDIENCES if v.audience_compatible(item.audience, a))
     )

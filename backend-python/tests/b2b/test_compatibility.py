@@ -608,7 +608,7 @@ _AUDIENCE_MATRIX = {
     "men": {"men", "unisex"},
     "unisex": {"women", "men", "unisex"},
     "kids": {"kids"},
-    None: {"women", "men", "unisex", "kids"},
+    None: {"women", "men", "unisex"},  # unknown item: adult lines only
 }
 
 
