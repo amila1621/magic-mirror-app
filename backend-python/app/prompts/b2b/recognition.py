@@ -11,43 +11,48 @@ Garment recognition prompt and tool (B2B Implementation Plan, sections 5.1 and 5
 
 The tool schema is written to fit Anthropic strict tool use (structured
 outputs): no numeric bounds, no string lengths and no array sizes, because
-strict mode rejects those keywords. The limits (at most 6 items, label at most
-60 characters, 4 colour families, bbox of 4 numbers) are stated in the
-descriptions and enforced by ``garment_recognition_service`` after the call.
+strict mode rejects those keywords. The limits (at most 4 items, main item
+first; label at most 4 words / 32 characters; 3 colour families; bbox of 4
+numbers) are stated in the descriptions and enforced by
+``garment_recognition_service`` after the call.
+
+Only the fields the matcher uses are asked for: no fit, fabric or hex (fewer
+output tokens, faster answers). ``exclude_text`` builds the per-request
+"find other items" line; it goes in the user message, never the cached block.
 
 Pure Python: no I/O, no framework imports.
 """
 
 from functools import lru_cache
 from types import MappingProxyType
-from typing import Any, Dict, List, Mapping
+from typing import Any, Dict, Iterable, List, Mapping
 
 from app.b2b import vocabulary as v
-from app.b2b.look_types import LABEL_MAX_LENGTH, MAX_COLOUR_FAMILIES
 from app.prompts.b2b.common import language_line, vocabulary_reference
 
 TOOL_NAME = "record_garments"
-MAX_ITEMS = 6
+MAX_ITEMS = 4
+LABEL_MAX_WORDS = 4
+LABEL_MAX_CHARS = 32  # shown to the shopper; Garment itself allows 60
+MAX_COLOURS = 3  # colour_families per recognised item (Garment allows 4)
+MAX_EXCLUDE_LINES = 12  # cap on already-found items listed in the user message
 CONFIDENCE_LEVELS = ("high", "medium", "low")
 
-# Section 5.1 text, plus the garment wording of ai_analysis_service (plain item
-# names such as "white linen button-down shirt") and the audience rule
-# (section 3.7a, user decision 2026-10-28).
+# Section 5.1 text, cut to the fields the matcher uses, plus the main-first
+# order and the audience rule (section 3.7a, user decision 2026-10-28).
 _RULES = f"""You identify clothing items visible in a shopper's photo for a fashion retailer. Describe only garments, shoes, bags and accessories. Never describe the person's body, face, age, skin, or attractiveness. Use only the allowed values. If no garment is clearly visible return an empty list.
 
 ## How to record garments
-- Call the {TOOL_NAME} tool exactly once. Record at most {MAX_ITEMS} items: the most visible, most complete garments first.
-- One entry per distinct item. A matching set worn together (for example a suit, a tracksuit or a bikini) may be recorded as its separate pieces when each piece is clearly visible.
-- label: the item name in plain words, the way a friend would say it, for example "white linen button-down shirt", "wide-leg trousers", "leather loafers", "white sneakers". At most {LABEL_MAX_LENGTH} characters. No brand names, no judgement words, nothing about the wearer.
-- category and sub_type: the category that fits the item, and the sub-type only when it belongs to that category and is clear. Leave sub_type out when unsure.
-- main_colour: the single dominant colour family. colour_families: up to {MAX_COLOUR_FAMILIES} families visible on the item, main colour first. Use "multi" only for prints with several colours, and then also list the print's main families.
-- hex: the dominant colour as #RRGGBB when you can estimate it; otherwise leave it out.
-- pattern and pattern_scale: "solid" always goes with scale "none"; any print uses small, medium or large.
-- fabric and fit: only when they are clear from the photo; otherwise leave them out.
+- Call the {TOOL_NAME} tool exactly once with at most {MAX_ITEMS} items, one per distinct item. Pieces of a set (suit, tracksuit, bikini) may be separate items.
+- Order: first the main item, the one the photo is about (the clear subject: most prominent, most central, largest); then the next most prominent. Prefer clothing, shoes and bags over small jewellery and accessories, unless jewellery is the subject (a close-up of a necklace: the necklace first).
+- label: a short plain name of at most {LABEL_MAX_WORDS} words ({LABEL_MAX_CHARS} characters), for example "camel wool coat", "wide-leg jeans", "white trainers". No details, brand names, judgement words, or anything about the wearer.
+- sub_type: only one of the chosen category's sub-types, and only when clear; otherwise leave it out.
+- main_colour: the dominant colour family. colour_families: up to {MAX_COLOURS}, main first; "multi" only for multicolour prints, plus the print's main families.
+- pattern_scale: "none" for solid; small, medium or large for any print.
 - formality: 1 = lounge or sport, 2 = casual, 3 = smart casual, 4 = business or dressy, 5 = formal or evening.
-- seasons: the weather the item suits; use "all" for year-round items.
-- bbox: [x, y, width, height] of the item as fractions of the image size, each between 0 and 1, with x and y the top-left corner. Leave it out when you cannot place the item.
-- confidence: "high" when the item is clearly visible, "medium" when partly hidden or blurred, "low" when you are guessing. Do not record items you cannot see.
+- seasons: the weather the item suits; "all" for year-round items.
+- bbox: [x, y, width, height] as fractions 0-1 of the image, x and y the top-left corner; leave it out when you cannot place the item.
+- confidence: "high" clearly visible, "medium" partly hidden or blurred, "low" guessing. Do not record items you cannot see.
 
 ## Audience rule
 - audience: judge it ONLY from the garment's own cut and styling, NEVER from the wearer's body, face or apparent gender.
@@ -78,8 +83,40 @@ def label_language_text(lang: object) -> str:
 
 RECOGNITION_USER_TEXT = (
     f"Record the clearly visible garments, shoes, bags and accessories in this"
-    f" photo with the {TOOL_NAME} tool."
+    f" photo with the {TOOL_NAME} tool, main item first."
 )
+
+
+def _quoted_label(value: object) -> str:
+    """A label made safe to quote in the prompt: one line, no quotes, short."""
+    text = " ".join(str(value or "").split())
+    text = text.replace('"', "").replace("\\", "")
+    return text[:LABEL_MAX_CHARS].strip()
+
+
+def exclude_text(found: Iterable[Any]) -> str:
+    """
+    Per-request user-message line for a "find other items" retry.
+
+    ``found`` holds garments already recognised (anything with ``label``,
+    ``category``, ``sub_type`` and ``main_colour``). Never part of the cached
+    system block. Returns "" when ``found`` is empty.
+    """
+    lines = []
+    for garment in list(found)[:MAX_EXCLUDE_LINES]:
+        kind = garment.category
+        if getattr(garment, "sub_type", None):
+            kind = f"{kind}/{garment.sub_type}"
+        label = _quoted_label(getattr(garment, "label", ""))
+        lines.append(f'- "{label}" ({kind}, {garment.main_colour})')
+    if not lines:
+        return ""
+    return (
+        "Already found in this photo (do NOT record these again):\n"
+        + "\n".join(lines)
+        + f"\nRecord only OTHER items visible in the photo, at most {MAX_ITEMS},"
+        " main item first. If there are none, return an empty items list."
+    )
 
 
 # --- Tool schema --------------------------------------------------------------
@@ -108,8 +145,8 @@ def _build_item_schema() -> Dict[str, Any]:
             "label": {
                 "type": "string",
                 "description": (
-                    f"Plain item name, at most {LABEL_MAX_LENGTH} characters,"
-                    " in the shopper's language."
+                    f"Short item name, at most {LABEL_MAX_WORDS} words"
+                    f" ({LABEL_MAX_CHARS} characters), in the shopper's language."
                 ),
             },
             "category": _enum(v.CATEGORIES),
@@ -121,15 +158,10 @@ def _build_item_schema() -> Dict[str, Any]:
             "colour_families": {
                 "type": "array",
                 "items": _enum(v.COLOUR_FAMILIES),
-                "description": (
-                    f"Up to {MAX_COLOUR_FAMILIES} families, main colour first."
-                ),
+                "description": (f"Up to {MAX_COLOURS} families, main colour first."),
             },
-            "hex": {"type": "string", "description": "Dominant colour as #RRGGBB."},
             "pattern": _enum(v.PATTERNS),
             "pattern_scale": _enum(v.PATTERN_SCALES),
-            "fabric": _enum(v.MATERIALS),
-            "fit": _enum(v.FITS),
             "formality": {
                 "type": "integer",
                 "enum": list(range(v.FORMALITY_MIN, v.FORMALITY_MAX + 1)),
@@ -157,8 +189,8 @@ def _build_tool() -> Dict[str, Any]:
         "name": TOOL_NAME,
         "description": (
             "Record the garments, shoes, bags and accessories visible in the"
-            f" shopper's photo, at most {MAX_ITEMS} items. Use an empty items"
-            " list when no garment is clearly visible."
+            f" shopper's photo, at most {MAX_ITEMS} items, main item first. Use an"
+            " empty items list when no garment is clearly visible."
         ),
         "input_schema": {
             "type": "object",
@@ -168,7 +200,7 @@ def _build_tool() -> Dict[str, Any]:
                 "items": {
                     "type": "array",
                     "items": _build_item_schema(),
-                    "description": f"At most {MAX_ITEMS} items.",
+                    "description": f"At most {MAX_ITEMS} items, main item first.",
                 }
             },
         },
@@ -202,12 +234,16 @@ def system_blocks(lang: object) -> List[Dict[str, Any]]:
 
 __all__ = [
     "CONFIDENCE_LEVELS",
+    "LABEL_MAX_CHARS",
+    "LABEL_MAX_WORDS",
+    "MAX_COLOURS",
     "MAX_ITEMS",
     "RECOGNITION_SYSTEM_V1",
     "RECOGNITION_USER_TEXT",
     "RECORD_GARMENTS_TOOL",
     "TOOL_CHOICE",
     "TOOL_NAME",
+    "exclude_text",
     "label_language_text",
     "record_garments_tool",
     "static_system_text",

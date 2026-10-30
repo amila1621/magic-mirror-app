@@ -1,14 +1,23 @@
 """
 Garment recognition from a shopper's photo (B2B Implementation Plan, section 5.1).
 
-``recognize(image_jpeg, lang)`` sends one JPEG to the recognition model with the
-forced ``record_garments`` tool and returns canonical ``Garment`` values:
+``recognize(image_jpeg, lang, exclude=())`` sends one JPEG to the recognition
+model with the forced ``record_garments`` tool and returns canonical ``Garment``
+values, main item first (the order the model gives):
 
 - every value goes through the ``app.b2b.vocabulary`` normalisers;
 - an unknown category drops the item; a sub-type of another category drops
-  only the sub-type; ``low`` confidence items are dropped; at most 6 items;
+  only the sub-type; ``low`` confidence items are dropped; at most 4 items;
+- only the fields the matcher uses are asked for; ``fit``, ``fabric`` and
+  ``hex`` are always None on the result;
 - bbox values are clamped to 0..1, or dropped when they are not a box;
-- the label is cut to 60 characters. ``confidence`` never leaves this module.
+- the label is cut to 32 characters (at a word boundary when possible) and
+  colour families to 3. ``confidence`` never leaves this module.
+
+"Find other items": with ``exclude`` the user message (never the cached system
+block) lists the garments already found and asks for other ones only; any
+returned item with the same category, sub_type and main_colour as an excluded
+one is dropped. An empty list is a valid answer then.
 
 Strict tool use: the pinned SDK (``anthropic==2.3.0``) has ``strict`` on the GA
 ``ToolParam``, and the model capabilities API exposes ``structured_outputs``,
@@ -26,18 +35,20 @@ import asyncio
 import base64
 import logging
 import math
-from typing import Any, List, Optional, Sequence, Tuple
+from typing import Any, FrozenSet, List, Optional, Sequence, Tuple
 
 from pydantic import BaseModel, ConfigDict, ValidationError
 
 from app.b2b import vocabulary as v
-from app.b2b.look_types import LABEL_MAX_LENGTH, MAX_COLOUR_FAMILIES, Garment
+from app.b2b.look_types import Garment
 from app.core.config import get_settings
 from app.prompts.b2b import recognition as prompt
 
 logger = logging.getLogger(__name__)
 
-MAX_TOKENS = 1200  # no temperature: anthropic 2.x messages.create takes none
+# Sized for 4 terse items (live: 4 items ~ 300-350 output tokens). No
+# temperature: anthropic 2.x messages.create takes none.
+MAX_TOKENS = 500
 MAX_ATTEMPTS = 2  # one call plus one retry
 RETRY_DELAY_SECONDS = 0.5
 CLIENT_TIMEOUT_SECONDS = 30.0
@@ -58,7 +69,6 @@ CACHE_MIN_TOKENS = {
 
 # 4xx errors a retry cannot fix (bad request, auth, permission, not found, size).
 _NO_RETRY_STATUS = frozenset({400, 401, 403, 404, 413, 422})
-_HEX_DIGITS = frozenset("0123456789abcdefABCDEF")
 _BBOX_TOLERANCE = 0.05  # small overshoot is clamped; more means not a 0..1 box
 
 
@@ -84,11 +94,8 @@ class _RawItem(BaseModel):
     sub_type: Any = None
     main_colour: Any = None
     colour_families: Any = None
-    hex: Any = None
     pattern: Any = None
     pattern_scale: Any = None
-    fabric: Any = None
-    fit: Any = None
     formality: Any = None
     seasons: Any = None
     audience: Any = None
@@ -126,16 +133,30 @@ def _default_client():
 # --- Public API ---------------------------------------------------------------
 
 
-async def recognize(image_jpeg: bytes, lang: str, *, client=None) -> List[Garment]:
+async def recognize(
+    image_jpeg: bytes,
+    lang: str,
+    *,
+    exclude: Sequence[Garment] = (),
+    client=None,
+) -> List[Garment]:
     """
     Recognise the garments in a JPEG photo.
 
-    Returns up to 6 canonical ``Garment`` values ([] when none is clearly
-    visible). Raises ``RecognitionUnavailable`` when the API fails twice, fails
-    with an error a retry cannot fix, or answers without a valid tool call twice.
+    Returns up to 4 canonical ``Garment`` values, main item first ([] when none
+    is clearly visible). With ``exclude`` (garments already found in this
+    photo) only other garments are returned, possibly none. Raises
+    ``RecognitionUnavailable`` when the API fails twice, fails with an error a
+    retry cannot fix, or answers without a valid tool call twice.
     """
     if not isinstance(image_jpeg, (bytes, bytearray)) or not image_jpeg:
         raise ValueError("image_jpeg must be non-empty bytes")
+    exclude = tuple(exclude or ())
+
+    user_text = [{"type": "text", "text": prompt.RECOGNITION_USER_TEXT}]
+    other_text = prompt.exclude_text(exclude)
+    if other_text:
+        user_text.append({"type": "text", "text": other_text})
 
     client = client or _default_client()
     model = get_settings().b2b_recognition_model
@@ -157,7 +178,7 @@ async def recognize(image_jpeg: bytes, lang: str, *, client=None) -> List[Garmen
                             "data": base64.b64encode(bytes(image_jpeg)).decode("ascii"),
                         },
                     },
-                    {"type": "text", "text": prompt.RECOGNITION_USER_TEXT},
+                    *user_text,
                 ],
             }
         ],
@@ -168,10 +189,11 @@ async def recognize(image_jpeg: bytes, lang: str, *, client=None) -> List[Garmen
         # Release the base64 copy of the image as soon as the call is done.
         request.clear()
 
-    garments = _normalise_items(raw_items)
+    garments = _normalise_items(raw_items, _keys(exclude))
     logger.info(
-        "b2b recognition: model=%s returned=%d kept=%d",
+        "b2b recognition: model=%s excluded=%d returned=%d kept=%d",
         model,
+        len(exclude),
         len(raw_items),
         len(garments),
     )
@@ -246,13 +268,28 @@ def _tool_items(response: Any) -> List[dict]:
 # --- Normalising --------------------------------------------------------------
 
 
-def _normalise_items(raw_items: Sequence[dict]) -> List[Garment]:
+_Key = Tuple[str, Optional[str], str]
+
+
+def _key(garment: Any) -> _Key:
+    return (garment.category, garment.sub_type, garment.main_colour)
+
+
+def _keys(garments: Sequence[Any]) -> FrozenSet[_Key]:
+    return frozenset(_key(g) for g in garments)
+
+
+def _normalise_items(
+    raw_items: Sequence[dict], excluded: FrozenSet[_Key] = frozenset()
+) -> List[Garment]:
+    """Canonical garments in the model's order (main first), without repeats
+    of ``excluded`` items, at most ``MAX_ITEMS``."""
     garments: List[Garment] = []
     for raw in raw_items:
         if len(garments) == prompt.MAX_ITEMS:
             break
         garment = _to_garment(raw)
-        if garment is not None:
+        if garment is not None and _key(garment) not in excluded:
             garments.append(garment)
     return garments
 
@@ -274,16 +311,13 @@ def _to_garment(raw: object) -> Optional[Garment]:
         return None
     sub_type = v.normalize_sub_type(item.sub_type, category)
 
-    hex_value = _hex(item.hex)
     families = v.normalize_colour_families(_as_list(item.colour_families))
     main = v.colour_family(item.main_colour) or (families[0] if families else None)
-    if main is None and hex_value:
-        main = v.colour_family(hex_value)
     if main is None:
         return None
-    if main not in families:
-        families.insert(0, main)
-    families = families[:MAX_COLOUR_FAMILIES]
+    if main in families:
+        families.remove(main)
+    families = [main, *families][: prompt.MAX_COLOURS]
 
     pattern, pattern_scale = _pattern(item.pattern, item.pattern_scale)
 
@@ -294,13 +328,13 @@ def _to_garment(raw: object) -> Optional[Garment]:
             sub_type=sub_type,
             main_colour=main,
             colour_families=tuple(families),
-            hex=hex_value,
+            hex=None,
             pattern=pattern,
             pattern_scale=pattern_scale,
             formality=v.normalize_formality(item.formality),
             seasons=tuple(v.normalize_seasons(_as_list(item.seasons))),
-            fabric=v.normalize_material(item.fabric),
-            fit=v.normalize_fit(item.fit),
+            fabric=None,
+            fit=None,
             audience=v.normalize_audience(item.audience),
             bbox=_bbox(item.bbox),
         )
@@ -317,21 +351,18 @@ def _as_list(value: object) -> list:
 
 
 def _label(value: object, category: str, sub_type: Optional[str]) -> str:
+    """One line, at most ``LABEL_MAX_CHARS``; a long label is cut at the last
+    word boundary when there is one (no half words for the shopper)."""
     text = " ".join(value.split()) if isinstance(value, str) else ""
     if not text:
         text = (sub_type or category).replace("_", " ")
-    return text[:LABEL_MAX_LENGTH].rstrip()
-
-
-def _hex(value: object) -> Optional[str]:
-    if not isinstance(value, str):
-        return None
-    text = value.strip()
-    if not text.startswith("#"):
-        text = "#" + text
-    if len(text) == 7 and all(c in _HEX_DIGITS for c in text[1:]):
-        return text.upper()
-    return None
+    limit = prompt.LABEL_MAX_CHARS
+    if len(text) <= limit:
+        return text
+    cut = text[:limit]
+    if text[limit] != " " and " " in cut:
+        cut = cut[: cut.rindex(" ")]
+    return cut.rstrip()
 
 
 def _pattern(pattern_value: object, scale_value: object) -> Tuple[str, str]:
