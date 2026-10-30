@@ -211,3 +211,6 @@ backend-python/widget-dist/
 
 # B2B private seed data (real brand catalogs, demo keys); never commit
 backend-python/seed_data/b2b/private/
+
+# Private test photos (real people, third-party images): never commit
+backend-python/seed_data/app_test_imags/
