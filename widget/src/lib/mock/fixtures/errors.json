@@ -12,5 +12,14 @@
   "match_limit": { "status": 429, "body": { "error": { "code": "match_limit", "message": "Too many matches for this recognition.", "retry_after": null } } },
   "ai_unavailable": { "status": 503, "body": { "error": { "code": "ai_unavailable", "message": "The AI service is unavailable.", "retry_after": null } } },
   "invalid_event": { "status": 422, "body": { "error": { "code": "invalid_event", "message": "The event is not valid.", "retry_after": null } } },
-  "validation_error": { "status": 422, "body": { "error": { "code": "validation_error", "message": "The request is not valid.", "retry_after": null } } }
+  "validation_error": { "status": 422, "body": { "error": { "code": "validation_error", "message": "The request is not valid.", "retry_after": null } } },
+  "consent_version_mismatch": { "status": 409, "body": { "error": { "code": "consent_version_mismatch", "message": "The consent version is not current.", "retry_after": null } } },
+  "consent_required": { "status": 403, "body": { "error": { "code": "consent_required", "message": "Try-on consent is required.", "retry_after": null } } },
+  "feature_disabled": { "status": 403, "body": { "error": { "code": "feature_disabled", "message": "This feature is not enabled for the brand.", "retry_after": null } } },
+  "sku_not_found": { "status": 404, "body": { "error": { "code": "sku_not_found", "message": "The product was not found.", "retry_after": null } } },
+  "not_tryable": { "status": 409, "body": { "error": { "code": "not_tryable", "message": "This product cannot be tried on.", "retry_after": null } } },
+  "tryon_quota_exceeded": { "status": 429, "body": { "error": { "code": "quota_exceeded", "message": "The try-on allowance for this month is used up.", "retry_after": null } } },
+  "tryon_capacity": { "status": 429, "body": { "error": { "code": "tryon_capacity", "message": "Try-on is at capacity. Try again later.", "retry_after": null } } },
+  "image_fetch_failed": { "status": 502, "body": { "error": { "code": "image_fetch_failed", "message": "The product image could not be fetched.", "retry_after": null } } },
+  "tryon_unavailable": { "status": 503, "body": { "error": { "code": "tryon_unavailable", "message": "The try-on service is unavailable.", "retry_after": null } } }
 }

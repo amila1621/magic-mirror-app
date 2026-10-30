@@ -1,7 +1,8 @@
 {
   "_meta": {
     "status": "human-reviewed",
-    "review": "reviewed by the product owner 2026-10-30"
+    "review": "reviewed by the product owner 2026-10-30",
+    "pending_review": "tryon.* keys added 2026-10-30 (Phase 3) need a human review before the demo"
   },
   "common": {
     "close": "Sulje",
@@ -121,5 +122,45 @@
     "action_retry": "Yritä uudelleen",
     "action_new_photo": "Kokeile toista kuvaa",
     "action_rescan": "Skannaa uudelleen"
+  },
+  "tryon": {
+    "button": "Sovita",
+    "button_label": "Sovita: {{name}}",
+    "trying": "Sovitettava: {{name}}",
+    "consent_title": "Ennen sovitusta",
+    "consent_intro": "Luomme tekoälyn avulla kuvan, jossa sinulla on yllä {{name}}.",
+    "consent_partner": "Kuvasi lähetetään tekoälykumppanillemme vain tämän kuvan luomista varten.",
+    "consent_not_stored": "Kuvaasi ja luotua kuvaa ei tallenneta. Ne poistetaan, kun kuva on valmis.",
+    "consent_age": "Sinun on oltava vähintään {{age}}-vuotias.",
+    "consent_changed": "Sovituksen ehdot ovat muuttuneet. Lue ne ja hyväksy ne uudelleen jatkaaksesi.",
+    "consent_again": "Hyväksy ehdot uudelleen jatkaaksesi.",
+    "consent_failed": "Valintaasi ei voitu tallentaa. Yritä uudelleen.",
+    "agree": "Hyväksyn",
+    "cancel": "Peruuta",
+    "photo_title": "Lisää kuva itsestäsi",
+    "photo_hint": "Katso suoraan kameraan yksiväristä taustaa vasten. Koko vartalon tai ylävartalon kuva toimii parhaiten.",
+    "photo_privacy": "Kuvaasi käytetään vain tähän esikatseluun, eikä sitä tallenneta.",
+    "same_photo": "Käytä samaa kuvaa",
+    "waiting_title": "Esikatselua luodaan",
+    "waiting_note": "Tämä voi kestää jopa 2 minuuttia. Pidä ikkuna auki.",
+    "waiting_sending": "Kuvaa lähetetään…",
+    "waiting_fitting": "Sovitetaan: {{name}}…",
+    "waiting_long": "Työ on vielä kesken. Kiitos kärsivällisyydestäsi.",
+    "result_title": "Sovituksesi",
+    "result_alt": "Esikatselu, jossa sinulla on yllä {{name}}",
+    "ai_generated": "Tekoälyn luoma kuva",
+    "result_note": "Tämä esikatselu on tekoälyn tekemä. Istuvuus ja väri voivat poiketa todellisesta tuotteesta.",
+    "another_item": "Sovita toista tuotetta",
+    "done": "Takaisin asuun",
+    "errors": {
+      "not_tryable_title": "Tätä tuotetta ei voi sovittaa",
+      "not_tryable_body": "Valitse asusta toinen tuote sovitettavaksi.",
+      "busy_title": "Sovituksessa on nyt ruuhkaa",
+      "busy_body": "Sovituksia on pyydetty liian monta. Yritä myöhemmin uudelleen.",
+      "unavailable_title": "Sovitus ei ole käytettävissä",
+      "unavailable_body": "Esikatselua ei voitu luoda tällä kertaa. Yritä myöhemmin uudelleen.",
+      "off_title": "Sovitus ei ole käytettävissä täällä",
+      "off_body": "Tämä kauppa ei tarjoa sovitusta juuri nyt."
+    }
   }
 }

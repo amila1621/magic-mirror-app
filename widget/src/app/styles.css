@@ -188,6 +188,19 @@ a { color: inherit; text-underline-offset: 2px; }
 .mm-skeleton-card .mm-card-media { border-radius: 0; }
 @keyframes mm-pulse { 50% { opacity: 0.5; } }
 
+/* Try-on */
+.mm-tryon-btn { width: 100%; margin-top: 8px; }
+.mm-tryon-product { display: flex; align-items: center; gap: 12px; margin: 0 0 8px; font-weight: 600; }
+.mm-tryon-product img { width: 48px; height: 64px; object-fit: cover; border-radius: 8px; background: var(--mm-surface); flex-shrink: 0; }
+.mm-tryon-thumb { width: 28px; height: 28px; object-fit: cover; border-radius: 999px; }
+.mm-tryon-photo { max-width: 240px; max-height: 40vh; }
+.mm-progress { position: relative; height: 4px; margin: 0 0 16px; border-radius: 999px; background: var(--mm-line); overflow: hidden; }
+.mm-progress span { position: absolute; inset: 0 auto 0 0; width: 40%; border-radius: 999px; background: var(--mm-accent); animation: mm-progress 1.6s ease-in-out infinite; }
+@keyframes mm-progress { from { transform: translateX(-100%); } to { transform: translateX(250%); } }
+.mm-tryon-ai { display: flex; padding: 4px 12px; border-radius: 999px; background: var(--mm-surface); color: var(--mm-text); width: fit-content; }
+.mm-tryon-result { position: relative; margin: 0 auto; max-width: 360px; max-height: 60vh; border-radius: var(--mm-radius); overflow: hidden; background: var(--mm-surface); }
+.mm-tryon-result img { display: block; width: 100%; height: 100%; object-fit: contain; }
+
 /* Camera */
 .mm-camera video { width: 100%; max-height: 56vh; border-radius: var(--mm-radius); background: #000; display: block; }
 

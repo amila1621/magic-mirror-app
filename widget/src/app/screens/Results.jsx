@@ -17,7 +17,7 @@ function formatPrice(price, currency, lang) {
 
 const isHttp = (url) => typeof url === 'string' && /^https?:\/\//.test(url);
 
-function ProductCard({ product, cartState, canAddToCart, onView, onAddToCart }) {
+function ProductCard({ product, cartState, canAddToCart, canTryOn, onView, onAddToCart, onTryOn }) {
   const { t, lang } = useI18n();
   // AI reason when present; otherwise the deterministic fallback reason key.
   const reason = product.reason || (product.reason_key ? t(`reasons.${product.reason_key}`) : null);
@@ -60,6 +60,18 @@ function ProductCard({ product, cartState, canAddToCart, onView, onAddToCart }) 
             </button>
           )}
         </div>
+        {canTryOn && product.tryon_available === true && (
+          <button
+            type="button"
+            className="mm-btn mm-btn-small mm-tryon-btn"
+            data-tryon-sku={product.sku}
+            onClick={() => onTryOn(product)}
+            aria-label={t('tryon.button_label', { name: product.name })}
+          >
+            <Icon name="person" size={16} />
+            <span>{t('tryon.button')}</span>
+          </button>
+        )}
         {cartState === 'failed' && (
           <p className="mm-small mm-notice" role="status">
             <Icon name="alert" size={16} /> {t('results.add_failed')}
@@ -72,7 +84,7 @@ function ProductCard({ product, cartState, canAddToCart, onView, onAddToCart }) 
 
 /** Screen 5: outfit board (CSS grid collage), product cards, feedback, next steps. */
 export default function Results(props) {
-  const { look, item, photo, cart, canAddToCart, onView, onAddToCart, onFeedback } = props;
+  const { look, item, photo, cart, canAddToCart, onView, onAddToCart, onFeedback, onTryOn } = props;
   const { t } = useI18n();
   const [feedback, setFeedback] = useState(null);
 
@@ -105,8 +117,10 @@ export default function Results(props) {
             product={p}
             cartState={cart[p.sku]}
             canAddToCart={canAddToCart}
+            canTryOn={Boolean(onTryOn)}
             onView={onView}
             onAddToCart={onAddToCart}
+            onTryOn={onTryOn}
           />
         ))}
       </ul>

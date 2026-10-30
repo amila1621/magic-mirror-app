@@ -11,6 +11,7 @@
 
 const BASE = '/api/v1/b2b';
 const TIMEOUT_MS = 30000;
+const TRYON_TIMEOUT_MS = 180000;
 const MOCK = import.meta.env.VITE_MOCK_API === '1';
 
 export class ApiError extends Error {
@@ -56,16 +57,22 @@ async function toError(res) {
   return new ApiError(res.status, code, env && env.message, retryAfter, body);
 }
 
-async function request(path, { method = 'GET', headers = {}, body, keepalive = false } = {}) {
+// signal: the caller's AbortSignal (e.g. "Cancel" while a try-on runs); an
+// abort through it is the code "aborted", a timeout stays "offline".
+async function request(path, { method = 'GET', headers = {}, body, keepalive = false, timeout = TIMEOUT_MS, signal } = {}) {
+  if (signal && signal.aborted) throw new ApiError(0, 'aborted');
   const ctrl = new AbortController();
-  const timer = setTimeout(() => ctrl.abort(), TIMEOUT_MS);
+  const timer = setTimeout(() => ctrl.abort(), timeout);
+  const onAbort = () => ctrl.abort();
+  if (signal) signal.addEventListener('abort', onAbort);
   let res;
   try {
     res = await transport(path, { method, headers, body, keepalive, signal: ctrl.signal, credentials: 'omit' });
   } catch {
-    throw new ApiError(0, 'offline');
+    throw new ApiError(0, signal && signal.aborted ? 'aborted' : 'offline');
   } finally {
     clearTimeout(timer);
+    if (signal) signal.removeEventListener('abort', onAbort);
   }
   if (!res.ok) throw await toError(res);
   if (res.status === 204) return null;
@@ -165,6 +172,33 @@ export function createClient({ key, hostOrigin, language, sku }) {
             language: lang,
           })
         ),
+      });
+    },
+
+    /** TryonConsentRequest -> {consented_at}; 409 consent_version_mismatch. */
+    tryonConsent(consentVersion) {
+      return authed('/tryon-consent', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: json({ consent_version: consentVersion }),
+      });
+    },
+
+    /**
+     * Multipart person_image + sku -> {image: "data:image/jpeg;base64,...", sku}.
+     * Try-on can take up to ~2 minutes; nginx allows 180 s on this route.
+     */
+    tryon(blob, sku, signal) {
+      return authed('/tryon', {
+        method: 'POST',
+        timeout: TRYON_TIMEOUT_MS,
+        signal,
+        get body() {
+          const form = new FormData();
+          form.append('person_image', blob, 'person.jpg');
+          form.append('sku', sku);
+          return form;
+        },
       });
     },
 
