@@ -20,7 +20,12 @@ from PIL import Image
 
 from app.b2b.look_types import Garment
 from app.models.brand_event import BrandEvent
-from app.schemas.b2b import MAX_IMAGE_BYTES, MAX_WIDGET_IMAGE_BYTES
+from app.models.brand_usage import BrandUsage
+from app.schemas.b2b import (
+    MAX_IMAGE_BYTES,
+    MAX_RECOGNIZED_ITEMS,
+    MAX_WIDGET_IMAGE_BYTES,
+)
 from app.services import b2b_ai_client, garment_recognition_service
 from app.services import brand_styling_service as svc
 from app.services.b2b_ai_client import RankedPick, RankResult
@@ -149,10 +154,12 @@ class FakeAI:
         self.recognition_error: Optional[BaseException] = None
         self.recognize_calls = 0
         self.images: List[bytes] = []
+        self.excluded: List[Sequence[Garment]] = []
 
-    async def recognize(self, image_jpeg, lang, *, client=None):
+    async def recognize(self, image_jpeg, lang, *, client=None, exclude=()):
         self.recognize_calls += 1
         self.images.append(image_jpeg)
+        self.excluded.append(tuple(exclude))
         if self.recognition_error is not None:
             raise self.recognition_error
         return list(self.garments)
@@ -653,3 +660,173 @@ async def test_photo_is_never_written_to_disk(
     uploads_after = sorted(uploads.iterdir()) if uploads.exists() else []
     assert uploads_after == uploads_before
     assert "photo.png" not in caplog.text
+
+
+# --- Find other items (exclude_token) -----------------------------------------------
+
+DRESS = dict(
+    label="red floral dress",
+    category="dress",
+    sub_type="midi_dress",
+    main_colour="red",
+    colour_families=("red",),
+    pattern="floral",
+    pattern_scale="medium",
+)
+
+
+async def _styling_units(db, brand) -> int:
+    found = await rows(db, BrandUsage, brand_id=brand.id, feature="styling")
+    return sum(r.count for r in found)
+
+
+async def _retry(api, auth, exclude_token: str, **extra: str):
+    return await api.post(
+        f"{B2B}/recognize",
+        files=photo(),
+        data={"exclude_token": exclude_token, **extra},
+        headers=auth,
+    )
+
+
+async def test_recognize_returns_at_most_four_items_main_first(pg, api, shop, ai):
+    _, _, auth = await shop()
+    ai.garments = [garment(label=f"shirt {i}") for i in range(6)]
+
+    response = await api.post(f"{B2B}/recognize", files=photo(), headers=auth)
+
+    assert response.status_code == 200, response.text
+    items = response.json()["items"]
+    assert len(items) == MAX_RECOGNIZED_ITEMS == 4
+    assert [i["label"] for i in items] == [f"shirt {i}" for i in range(4)]
+
+
+async def test_exclude_token_finds_other_items_with_a_new_token(
+    pg, fresh, api, shop, ai
+):
+    brand, session, auth = await shop()
+    ai.garments = [garment(), garment(**JEANS)]
+    first = (await api.post(f"{B2B}/recognize", files=photo(), headers=auth)).json()
+    assert ai.excluded == [()]
+
+    ai.garments = [garment(**DRESS)]
+    response = await _retry(api, auth, first["recognition_token"])
+
+    assert response.status_code == 200, response.text
+    body = response.json()
+    assert set(body) == {"recognition_token", "expires_in", "multi_item", "items"}
+    assert body["recognition_token"] != first["recognition_token"]
+    assert [i["item_id"] for i in body["items"]] == ["i1"]
+    assert body["items"][0]["label"] == "red floral dress"
+    assert body["multi_item"] is False
+    # Recognition was told what the first scan already found.
+    assert [g.label for g in ai.excluded[1]] == ["white linen shirt", "blue jeans"]
+    assert [g.category for g in ai.excluded[1]] == ["top", "bottom"]
+    # Same photo re-sent; usage and events count it as one more scan.
+    assert ai.images[0] == ai.images[1]
+    assert await _styling_units(fresh, brand) == 2
+    scanned = await rows(fresh, BrandEvent, brand_id=brand.id, type="item_scanned")
+    assert len(scanned) == 3
+
+    # The new token works for /match.
+    matched = await _match_json(api, auth, body["recognition_token"])
+    assert matched.status_code == 200, matched.text
+    assert matched.json()["item"] == {"item_id": "i1", "label": "red floral dress"}
+
+
+async def test_every_retry_counts_one_styling_unit(pg, fresh, api, shop, ai):
+    brand, _, auth = await shop()
+    token = (await api.post(f"{B2B}/recognize", files=photo(), headers=auth)).json()[
+        "recognition_token"
+    ]
+    for _ in range(2):
+        ai.garments = [garment(**JEANS)]
+        response = await _retry(api, auth, token)
+        assert response.status_code == 200, response.text
+        token = response.json()["recognition_token"]
+
+    assert ai.recognize_calls == 3
+    assert await _styling_units(fresh, brand) == 3
+
+
+async def test_exclude_token_with_no_other_items_is_422_no_garment(
+    pg, fresh, api, shop, ai
+):
+    brand, session, auth = await shop()
+    token, _ = svc.encode_token_for(brand.id, session.public_id, "en", [garment()])
+    ai.garments = []
+
+    response = await _retry(api, auth, token)
+
+    assert_envelope(response, 422, "no_garment")
+    assert [g.label for g in ai.excluded[0]] == ["white linen shirt"]
+
+
+async def test_garbage_exclude_token_is_401_and_not_counted(pg, fresh, api, shop, ai):
+    brand, _, auth = await shop()
+
+    response = await _retry(api, auth, "x" * 40)
+
+    assert_envelope(response, 401, "recognition_invalid")
+    assert ai.recognize_calls == 0
+    assert await _styling_units(fresh, brand) == 0
+
+
+async def test_expired_exclude_token_is_401_recognition_expired(pg, api, shop, ai):
+    brand, session, auth = await shop()
+    token, _ = svc.encode_token_for(
+        brand.id, session.public_id, "en", [garment()], now=int(time.time()) - 3600
+    )
+
+    response = await _retry(api, auth, token)
+
+    assert_envelope(response, 401, "recognition_expired")
+    assert ai.recognize_calls == 0
+
+
+async def test_exclude_token_of_another_session_is_403_recognition_mismatch(
+    pg, api, shop, ai, make_session
+):
+    brand, _, auth = await shop()
+    other = (await make_session(brand)).session
+    token, _ = svc.encode_token_for(brand.id, other.public_id, "en", [garment()])
+
+    response = await _retry(api, auth, token)
+
+    assert_envelope(response, 403, "recognition_mismatch")
+    assert ai.recognize_calls == 0
+
+
+async def test_exclude_token_of_another_brand_is_403_recognition_mismatch(
+    pg, api, shop, ai, make_brand, make_session
+):
+    _, _, auth = await shop()
+    other_brand = await make_brand("other")
+    other = (await make_session(other_brand)).session
+    token, _ = svc.encode_token_for(other_brand.id, other.public_id, "en", [garment()])
+
+    response = await _retry(api, auth, token)
+
+    assert_envelope(response, 403, "recognition_mismatch")
+    assert ai.recognize_calls == 0
+
+
+async def test_exclude_token_over_4_kb_is_422(pg, api, shop, ai):
+    _, _, auth = await shop()
+
+    response = await _retry(api, auth, "x" * 4097)
+
+    assert_envelope(response, 422, "validation_error")
+    assert ai.recognize_calls == 0
+
+
+async def test_image_match_does_not_take_exclude_token(pg, api, shop, ai):
+    brand, session, auth = await shop()
+    token, _ = svc.encode_token_for(brand.id, session.public_id, "en", [garment()])
+
+    response = await api.post(
+        f"{B2B}/match", files=photo(), data={"exclude_token": token}, headers=auth
+    )
+
+    assert_envelope(response, 422, "validation_error")
+    assert ai.recognize_calls == 0

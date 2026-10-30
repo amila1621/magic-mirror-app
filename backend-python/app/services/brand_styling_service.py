@@ -3,10 +3,14 @@
 5.1-5.4, with the user decisions in section 3.7a).
 
 ``recognize``
-    Shopper photo -> garments (``garment_recognition_service``) -> a signed
-    recognition token plus the ``/recognize`` 200 body. Counts one ``styling``
-    unit and writes one ``item_scanned`` event per item ({category,
-    main_colour} only).
+    Shopper photo -> garments (``garment_recognition_service``, at most
+    ``MAX_RECOGNIZED_ITEMS``, main first) -> a signed recognition token plus
+    the ``/recognize`` 200 body. Counts one ``styling`` unit and writes one
+    ``item_scanned`` event per item ({category, main_colour} only). "Find
+    other items": with ``exclude_token`` (the previous scan's token of the
+    same photo, verified like a /match token) the garments it holds are
+    passed to recognition as ``exclude``; the answer is a normal scan with a
+    new token (ids from i1 again).
 
 ``match_for_item``
     One scanned item (from a recognition token, or from garments recognised
@@ -60,7 +64,7 @@ from app.models.brand import DEFAULT_ENABLED_FEATURES, Brand
 from app.models.brand_product import BrandProduct
 from app.models.brand_session import BrandSession
 from app.schemas.b2b import (
-    MAX_ITEMS_PER_RECOGNITION,
+    MAX_RECOGNIZED_ITEMS,
     BBox,
     ColourOut,
     MatchItemRef,
@@ -261,6 +265,18 @@ def _encode_fitting(
     raise B2BError(422, "no_garment", "No garment could be recognised in the photo")
 
 
+def _excluded_garments(
+    brand: Brand, session: BrandSession, exclude_token: Optional[str]
+) -> Tuple[Garment, ...]:
+    """The garments of a previous scan's token (same brand and session, not
+    expired); () without a token. Errors as for a /match token."""
+    if exclude_token is None:
+        return ()
+    claims = _decode(exclude_token, brand, session)
+    found = (garment_from_token_item(raw) for raw in claims.items)
+    return tuple(g for g in found if g is not None)
+
+
 async def recognize_with_garments(
     db: AsyncSession,
     session: BrandSession,
@@ -268,22 +284,28 @@ async def recognize_with_garments(
     image_jpeg: bytes,
     lang: Optional[str],
     *,
+    exclude_token: Optional[str] = None,
     client: Any = None,
 ) -> Recognition:
     """``recognize`` that also returns the garments (image-mode /match)."""
     require_complete_look(brand)
     language = pick_language(brand, lang)
+    # Verified before the unit is consumed: a bad token costs no allowance.
+    excluded = _excluded_garments(brand, session, exclude_token)
     await consume(db, brand, "styling")
+    # ``exclude`` is only sent on a retry, so a plain scan calls recognition
+    # exactly as before.
+    extra: Dict[str, Any] = {"exclude": excluded} if excluded else {}
     try:
         found = await garment_recognition_service.recognize(
-            image_jpeg, language, client=client
+            image_jpeg, language, client=client, **extra
         )
     except garment_recognition_service.RecognitionUnavailable:
         logger.warning("B2B recognition unavailable brand_id=%s", brand.id)
         raise B2BError(
             503, "ai_unavailable", "Recognition is unavailable, try again shortly"
         ) from None
-    garments = list(found)[:MAX_ITEMS_PER_RECOGNITION]
+    garments = list(found)[:MAX_RECOGNIZED_ITEMS]
     if not garments:
         raise B2BError(422, "no_garment", "No garment was found in the photo")
 
@@ -313,12 +335,21 @@ async def recognize(
     image_jpeg: bytes,
     lang: Optional[str],
     *,
+    exclude_token: Optional[str] = None,
     client: Any = None,
 ) -> RecognizeResponse:
     """POST /recognize. 403 feature_disabled, 429 quota_exceeded, 422
-    no_garment, 503 ai_unavailable."""
+    no_garment (also: no other items besides ``exclude_token``'s), 503
+    ai_unavailable; with ``exclude_token`` also 401 recognition_invalid /
+    recognition_expired and 403 recognition_mismatch."""
     recognition = await recognize_with_garments(
-        db, session, brand, image_jpeg, lang, client=client
+        db,
+        session,
+        brand,
+        image_jpeg,
+        lang,
+        exclude_token=exclude_token,
+        client=client,
     )
     return recognition.response
 

@@ -303,9 +303,12 @@ FormModel = TypeVar("FormModel", bound=RequestModel)
 
 
 class RecognizeForm(RequestModel):
-    """Text fields of multipart POST /recognize (besides ``image``)."""
+    """Text fields of multipart POST /recognize (besides ``image``).
+    ``exclude_token``: the previous scan's recognition_token for the same
+    photo ("find other items"); its items are not returned again."""
 
     language: Optional[LanguageTag] = None
+    exclude_token: Optional[str] = None
 
 
 class MatchImageForm(RequestModel):
@@ -562,11 +565,19 @@ async def recognize(
     widget: WidgetSession = Depends(get_widget_session),
     db: AsyncSession = Depends(get_db),
 ) -> RecognizeResponse:
-    """Multipart ``image`` (JPEG, PNG or WebP, at most 3 MB and 12 megapixels)
-    and optional ``language``. The photo is processed in memory and never
-    stored or logged.
+    """Multipart ``image`` (JPEG, PNG or WebP, at most 3 MB and 12 megapixels),
+    optional ``language`` and optional ``exclude_token``. At most 4 items,
+    main garment first. The photo is processed in memory and never stored or
+    logged.
 
-    400 invalid_image (also a progressive JPEG), 413 image_too_large, 415
+    "Find other items": re-send the same photo with ``exclude_token`` = the
+    previous scan's recognition_token (at most 4 KB). It is verified like a
+    /match token; the answer is a normal scan (new token, ids from i1) of
+    the other items, counted as one more scan. 422 no_garment when there are
+    none.
+
+    400 invalid_image (also a progressive JPEG), 401 recognition_invalid /
+    recognition_expired, 403 recognition_mismatch, 413 image_too_large, 415
     unsupported_media_type, 422 validation_error / no_garment, 403
     feature_disabled, 429 quota_exceeded / rate_limited (also another photo
     of this session or IP still decoding, or too many slow photos), 503
@@ -575,7 +586,12 @@ async def recognize(
     raw, _, fields = await _read_image_form(request, RecognizeForm)
     photo = await _decode_photo(request, raw)
     return await brand_styling_service.recognize(
-        db, widget.session, widget.brand, photo, _language(fields.language, widget)
+        db,
+        widget.session,
+        widget.brand,
+        photo,
+        _language(fields.language, widget),
+        exclude_token=fields.exclude_token,
     )
 
 

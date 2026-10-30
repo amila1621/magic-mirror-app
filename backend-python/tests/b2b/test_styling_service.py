@@ -25,6 +25,7 @@ from app.core.b2b_tokens import (
 )
 from app.models.brand_event import BrandEvent
 from app.models.brand_usage import BrandUsage
+from app.schemas.b2b import MAX_RECOGNIZED_ITEMS
 from app.services import b2b_ai_client
 from app.services import brand_styling_service as svc
 from app.services import compatibility_service as cs
@@ -102,15 +103,20 @@ def product(make_product):
 
 @pytest.fixture
 def fake_recognition(monkeypatch):
-    """``fake_recognition([garment(), ...])`` or an exception to raise."""
+    """``calls = fake_recognition([garment(), ...])`` or an exception to raise.
+    ``calls`` collects the kwargs of each call (``exclude`` only on a retry)."""
 
     def install(result):
-        async def fake(image_jpeg, lang, *, client=None):
+        calls: List[dict] = []
+
+        async def fake(image_jpeg, lang, *, client=None, **kwargs):
+            calls.append(kwargs)
             if isinstance(result, BaseException):
                 raise result
             return list(result)
 
         monkeypatch.setattr(garment_recognition_service, "recognize", fake)
+        return calls
 
     return install
 
@@ -221,6 +227,63 @@ async def test_recognize_items_token_usage_and_events(pg, fresh, ctx, fake_recog
         assert e.session_id == session.id
 
 
+async def test_recognize_with_exclude_token_passes_its_garments(
+    pg, fresh, ctx, fake_recognition
+):
+    brand, session = await ctx()
+    jeans = garment(
+        label="blue jeans",
+        category="bottom",
+        sub_type="jeans",
+        main_colour="denim",
+        colour_families=("denim", "blue"),
+    )
+    previous = token_for(brand, session, [garment(), jeans])
+    calls = fake_recognition(
+        [garment(label="black belt", category="accessory", sub_type="belt")]
+    )
+
+    response = await svc.recognize(
+        pg, session, brand, IMAGE, "en", exclude_token=previous
+    )
+
+    excluded = calls[0]["exclude"]
+    assert [g.label for g in excluded] == ["white linen shirt", "blue jeans"]
+    assert [g.category for g in excluded] == ["top", "bottom"]
+    assert [i.item_id for i in response.items] == ["i1"]
+    assert response.recognition_token != previous
+    assert await usage_count(fresh, brand, "styling") == 1
+
+
+async def test_recognize_without_exclude_token_sends_no_exclude(
+    pg, ctx, fake_recognition
+):
+    brand, session = await ctx()
+    calls = fake_recognition([garment()])
+    await svc.recognize(pg, session, brand, IMAGE, "en")
+    assert calls == [{}]
+
+
+async def test_bad_exclude_token_is_refused_before_usage_is_counted(
+    pg, fresh, ctx, make_session, fake_recognition
+):
+    brand, session = await ctx()
+    other = (await make_session(brand)).session
+    calls = fake_recognition([garment()])
+    expired = token_for(brand, session, [garment()], now=int(time.time()) - 3600)
+    cases = [
+        ("x" * 40, 401, "recognition_invalid"),
+        (expired, 401, "recognition_expired"),
+        (token_for(brand, other, [garment()]), 403, "recognition_mismatch"),
+    ]
+    for token, status, code in cases:
+        with pytest.raises(B2BError) as exc:
+            await svc.recognize(pg, session, brand, IMAGE, "en", exclude_token=token)
+        assert (exc.value.status_code, exc.value.code) == (status, code)
+    assert calls == []
+    assert await usage_count(fresh, brand, "styling") == 0
+
+
 async def test_recognize_no_garment_422(pg, ctx, fake_recognition):
     brand, session = await ctx()
     fake_recognition([])
@@ -272,9 +335,10 @@ def _heavy(label: str, index: int) -> Garment:
 
 @pytest.mark.parametrize("label", [SINHALA_LABEL, CJK_LABEL[:60]])
 @pytest.mark.parametrize("heavy", [False, True])
-async def test_six_long_non_latin_labels_fit_2kb(
-    pg, ctx, fake_recognition, label, heavy
-):
+async def test_long_non_latin_labels_fit_2kb(pg, ctx, fake_recognition, label, heavy):
+    """Recognition may answer 6 items; the scan keeps the first 4 and the token
+    fits 2 KB. The token still shrinks 6 such items (the response-model
+    ceiling) below 2 KB."""
     brand, session = await ctx()
     garments = [
         (
@@ -289,18 +353,27 @@ async def test_six_long_non_latin_labels_fit_2kb(
 
     token = response.recognition_token
     assert len(token.encode("ascii")) <= MAX_RECOGNITION_TOKEN_BYTES
-    assert len(response.items) == 6
+    assert len(response.items) == MAX_RECOGNIZED_ITEMS == 4
     assert all(
         item.label == label for item in response.items
     )  # response keeps full labels
     claims = decode_recognition_token(
         token, brand_id=brand.id, session_public_id=session.public_id
     )
+    assert len(claims.items) == 4
     for raw in claims.items:
         rebuilt = garment_from_token_item(raw)
         assert rebuilt is not None
         assert label.startswith(rebuilt.label)
-        assert len(rebuilt.label) < len(label)
+
+    six, _ = svc.encode_token_for(brand.id, session.public_id, "si", garments)
+    assert len(six.encode("ascii")) <= MAX_RECOGNITION_TOKEN_BYTES
+    six_claims = decode_recognition_token(
+        six, brand_id=brand.id, session_public_id=session.public_id
+    )
+    assert len(six_claims.items) == 6
+    for raw in six_claims.items:
+        assert len(garment_from_token_item(raw).label) < len(label)
 
 
 async def test_shorten_label_drops_dangling_marks():

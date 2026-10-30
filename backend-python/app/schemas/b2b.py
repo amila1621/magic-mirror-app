@@ -62,7 +62,12 @@ MAX_IMAGE_BYTES = 10 * 1024 * 1024
 MAX_WIDGET_IMAGE_BYTES = 3 * 1024 * 1024
 MAX_WIDGET_IMAGE_PIXELS = 12_000_000
 ALLOWED_IMAGE_CONTENT_TYPES = ("image/jpeg", "image/png", "image/webp")
+# MAX_ITEMS_PER_RECOGNITION is the response-model ceiling (older tokens may
+# hold up to 6 items); one /recognize returns at most MAX_RECOGNIZED_ITEMS, the
+# main garment first. "Find other items" re-sends the photo with
+# exclude_token for the next ones.
 MAX_ITEMS_PER_RECOGNITION = 6
+MAX_RECOGNIZED_ITEMS = 4
 MAX_PRODUCTS_PER_UPSERT = 500  # over this, the route answers 413 too_many_products
 MAX_IMPORT_FILE_BYTES = 5 * 1024 * 1024
 MAX_ANALYTICS_RANGE_DAYS = 92
@@ -380,7 +385,7 @@ class RecognizedItem(ResponseModel):
 
 
 class RecognizeResponse(ResponseModel):
-    """POST /recognize (multipart: image, language?)."""
+    """POST /recognize (multipart: image, language?, exclude_token?)."""
 
     recognition_token: str
     expires_in: int = RECOGNITION_TTL_SECONDS
