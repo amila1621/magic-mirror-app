@@ -628,6 +628,28 @@ async def test_only_a_slow_decode_is_a_decode_timeout_not_a_slow_queue(monkeypat
 
 
 @pytest.mark.asyncio
+async def test_a_slow_decode_that_ends_in_an_error_is_still_a_strike(monkeypatch):
+    """Judged by time spent: a decode past the deadline that then fails
+    (e.g. invalid_image) must not escape the timeout strike."""
+
+    def slow_then_invalid(raw, px):
+        time.sleep(0.2)
+        raise B2BError(400, "invalid_image", "The photo could not be read")
+
+    monkeypatch.setattr(b2b_image, "DECODE_TIMEOUT_SECONDS", 0.05)
+    monkeypatch.setattr(b2b_image, "decode_photo", slow_then_invalid)
+    with pytest.raises(b2b_image.DecodeTimedOut):
+        await b2b_image.decode_upload(b"x", PIXELS)
+
+    # A fast failure is still the plain error, not a strike.
+    monkeypatch.setattr(b2b_image, "DECODE_TIMEOUT_SECONDS", 1.0)
+    with pytest.raises(B2BError) as exc:
+        await b2b_image.decode_upload(b"x", PIXELS)
+    assert exc.value.code == "invalid_image"
+    assert not isinstance(exc.value, b2b_image.DecodeTimedOut)
+
+
+@pytest.mark.asyncio
 @pytest.mark.parametrize("path", ["/recognize", "/match"])
 async def test_widget_scan_bomb_is_400_fast_without_decoding(
     pg, api, widget_auth, decoder_calls, fake_recognition, path

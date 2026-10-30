@@ -279,6 +279,7 @@ async def decode_upload(
     free, the limiter bounds the CPU a burst of uploads can take, and the
     per-client in-flight guard keeps one client from holding every slot."""
     check_jpeg_structure(raw, allow_progressive=allow_progressive)
+    scope = None
     try:
         with anyio.fail_after(DECODE_TIMEOUT_SECONDS) as scope:
             jpeg = await to_thread.run_sync(
@@ -287,6 +288,17 @@ async def decode_upload(
     except TimeoutError:  # still waiting for a decode slot
         logger.warning("B2B photo decode queue timed out")
         raise _busy() from None
+    except B2BError:
+        # A slow decode that ends in an error past the deadline is still a
+        # strike: judge by time spent, not by how the thread ended.
+        if scope is not None and scope.cancel_called:
+            logger.warning("B2B photo decode timed out")
+            raise DecodeTimedOut(
+                503,
+                "ai_unavailable",
+                "The photo could not be processed now, try again",
+            ) from None
+        raise
     if scope.cancel_called:
         # The thread is not interruptible, so a slow decode ends normally
         # after the deadline; its result is discarded all the same.
