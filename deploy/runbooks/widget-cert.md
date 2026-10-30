@@ -134,14 +134,14 @@ and then sends it slowly holds that memory, so the caps are kept tight per route
 | Location | Cap and buffer | Why |
 |---|---|---|
 | `/api/v1/b2b/(recognize\|match\|style)` | 4 MB | widget photo cap `MAX_WIDGET_IMAGE_BYTES` (3 MB) + 64 KB multipart overhead |
-| `/api/v1/b2b/tryon` | 12 MB | try-on photos |
-| `/api/v1/b2b/` (everything else: session, events, usage, JSON match) | 64 KB | JSON bodies; the largest is JSON `/match` at 16 KB |
+| `= /api/v1/b2b/tryon` (exact match) | 4 MB | one <= 1200 px JPEG person photo, same 3 MB widget cap + multipart overhead; 180 s proxy timeouts |
+| `/api/v1/b2b/` (everything else: session, events, usage, JSON match, `/tryon-consent`) | 64 KB | JSON bodies; the largest is JSON `/match` at 16 KB |
 
 Every b2b location also has `limit_conn b2b_conn 10` (at most 10 open b2b requests per
-client IP, across both vhosts; HTTP/2 streams count one each; over the limit is 503) and
+client IP, across both vhosts; HTTP/2 streams count one each; over the limit is 429, `limit_conn_status`) and
 `client_body_timeout 15s` (a client that sends nothing for 15 s gets 408). One IP can
-therefore pin at most about 10 x 12 MB in body buffers, and only while it keeps sending.
-If shoppers behind one shared IP (office, carrier NAT) start getting 503s, look for
+therefore pin at most about 10 x 4 MB in body buffers, and only while it keeps sending.
+If shoppers behind one shared IP (office, carrier NAT) start getting 429s, look for
 `limiting connections by zone "b2b_conn"` in the nginx error log and raise the 10.
 If the backend raises a photo cap, raise the matching nginx cap and buffer with it.
 
@@ -169,6 +169,25 @@ Size it for concurrent spooled uploads: each one can use up to 12 MB (the consum
 tmpfs is full nginx answers 500 to that upload. 64 MB means about five at once. The
 server's RAM is limited, so check `free -m` before you raise it. Check the mount with
 `$DC exec nginx grep client_temp /proc/mounts`.
+
+## 8. Try-on (Phase 3) deploy notes
+
+- `FASHN_API_KEY` must be in the server's `backend-python/.env`. Compose passes it
+  by name only (no value in the file). Without it `/api/v1/b2b/tryon` answers 503
+  `tryon_unavailable`. Check without printing it:
+  `$DC exec api sh -c 'test -n "$FASHN_API_KEY" && echo set || echo MISSING'`.
+- `B2B_TRYON_DAILY_GLOBAL_CAP` (default 25) is the try-on limit per UTC day across
+  all brands, because the FASHN credits are shared with the consumer app. Over the
+  cap the route answers 429 `tryon_capacity`. Raise it (and the brands'
+  `allowances.tryon`) only after buying B2B credits, then `$DC up -d api`.
+- `FASHN_TIMEOUT_SECONDS` (default 45) bounds the FASHN wait; nginx gives the whole
+  try-on request 180 s (catalog image fetch + FASHN), so keep the app timeout well
+  under 180 s if you raise it.
+- `B2B_IMAGE_FETCH_MAX_BYTES` (default 8 MB) caps the catalog product image the API
+  fetches; it is not a client upload and is unrelated to the nginx 4 MB cap.
+- After a reload, a 5 MB POST to `https://widget.magicmirror.live/api/v1/b2b/tryon`
+  must get nginx's 413, and a JSON POST to `/api/v1/b2b/tryon-consent` must reach the
+  API (401 without a session, not 413).
 
 ## Rollback
 

@@ -78,7 +78,10 @@ services:
       - MAIL_TLS=${MAIL_TLS:-True}
       - UNSPLASH_ACCESS_KEY=${UNSPLASH_ACCESS_KEY}
       - REVENUECAT_WEBHOOK_SECRET=${REVENUECAT_WEBHOOK_SECRET}
-      - FASHN_API_KEY=${FASHN_API_KEY:-}
+      # FASHN (virtual try-on, consumer and B2B /tryon). Secret: by name only, the
+      # value lives in the server's .env. Unset or empty disables try-on (503).
+      - FASHN_API_KEY
+      - FASHN_TIMEOUT_SECONDS=${FASHN_TIMEOUT_SECONDS:-45}
       # --- B2B (docs/B2B Implementation Plan.md section 7.4) ---
       # References only. Real values live in the server's .env; the two secrets are
       # generated there and never committed. B2B_ENABLED stays false until the
@@ -97,6 +100,8 @@ services:
       # variable is not set at all and Settings uses its built-in default. An empty
       # string would fail JSON parsing and stop the app from starting.
       - B2B_DEFAULT_ALLOWANCES
+      # Try-ons per UTC day across all brands (Redis counter); FASHN credits are
+      # shared with the consumer app. Raise after buying B2B credits.
       - B2B_TRYON_DAILY_GLOBAL_CAP=${B2B_TRYON_DAILY_GLOBAL_CAP:-25}
       - B2B_RECOGNITION_MODEL=${B2B_RECOGNITION_MODEL:-}
       - B2B_RANKING_MODEL=${B2B_RANKING_MODEL:-}
