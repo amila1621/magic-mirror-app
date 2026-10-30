@@ -87,24 +87,39 @@ function compact(obj) {
  */
 export function createClient({ key, hostOrigin, language, sku }) {
   let token = null;
+  // One in-flight session request shared by every caller, so calls made at the
+  // same moment without a token (or after the same 401) start one session, not
+  // one each. Cleared on settle; after a failure the next call tries again.
+  let pending = null;
 
-  async function startSession() {
-    const res = await request('/session', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json', 'X-Brand-Key': key },
-      body: json(compact({ host_origin: hostOrigin, language, sku })),
-    });
-    token = res.session_token;
-    return res; // {session_token, expires_in, session_id, config}
+  function startSession() {
+    if (!pending) {
+      pending = request('/session', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'X-Brand-Key': key },
+        body: json(compact({ host_origin: hostOrigin, language, sku })),
+      })
+        .then((res) => {
+          token = res.session_token;
+          return res; // {session_token, expires_in, session_id, config}
+        })
+        .finally(() => {
+          pending = null;
+        });
+    }
+    return pending;
   }
 
   async function authed(path, init = {}, retried = false) {
-    if (!token) await startSession();
+    if (pending || !token) await startSession();
+    const used = token;
     try {
-      return await request(path, { ...init, headers: { ...init.headers, Authorization: `Bearer ${token}` } });
+      return await request(path, { ...init, headers: { ...init.headers, Authorization: `Bearer ${used}` } });
     } catch (err) {
       if (!retried && err.status === 401 && err.code === 'session_invalid') {
-        token = null;
+        // Only the first caller rejected with this token drops it; the rest
+        // join that refresh, or reuse the token it already produced.
+        if (token === used) token = null;
         return authed(path, init, true);
       }
       throw err;

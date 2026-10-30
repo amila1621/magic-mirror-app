@@ -184,6 +184,23 @@ test('complete my look: intro, photo, tap-select, request, results, cart, feedba
   expect(errors).toEqual([]);
 });
 
+test('a fresh client starts exactly one session when config and events race for it', async ({ page }) => {
+  await page.goto(frameUrl('default'));
+  await expect(page.getByRole('heading', { name: 'Complete your look' })).toBeVisible();
+  // A new client with no token, asked for config and two events at once
+  // (the dev server serves the same module the frame uses).
+  const paths = await page.evaluate(async () => {
+    const { createClient } = await import('/src/lib/api.js');
+    const client = createClient({ key: 'mm_pub_dev_local', hostOrigin: location.origin, language: 'en' });
+    window.__mmMock.requests.length = 0;
+    await Promise.all([client.getConfig(), client.event('widget_opened'), client.event('widget_opened')]);
+    return window.__mmMock.requests.map((r) => r.method + ' ' + r.path);
+  });
+  expect(paths.filter((p) => p === 'POST /session')).toHaveLength(1);
+  expect(paths[0]).toBe('POST /session');
+  expect(paths.filter((p) => p !== 'POST /session').sort()).toEqual(['GET /config', 'POST /events', 'POST /events']);
+});
+
 test('add_to_cart reaches the host from the frame origin, and cart_result comes back from the host origin', async ({
   page,
 }) => {
@@ -461,8 +478,8 @@ test.describe('error scenarios', () => {
     await expect(page.getByRole('heading', { name: 'Which item should we style?' })).toBeVisible();
     const paths = await page.evaluate(() => window.__mmMock.requests.map((r) => r.method + ' ' + r.path));
     // The 401 is followed by a new session; the photo upload then succeeds.
-    // (Two concurrent calls without a token can each start one, so >= 2.)
-    expect(paths.filter((p) => p === 'POST /session').length).toBeGreaterThanOrEqual(2);
+    // Concurrent callers share one refresh: boot's session plus exactly one more.
+    expect(paths.filter((p) => p === 'POST /session').length).toBe(2);
     expect(paths.indexOf('POST /session', 1)).toBeLessThan(paths.indexOf('POST /recognize'));
   });
 
