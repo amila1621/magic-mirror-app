@@ -161,6 +161,8 @@
       "unavailable_body": "Esikatselua ei voitu luoda tällä kertaa. Yritä myöhemmin uudelleen.",
       "off_title": "Sovitus ei ole käytettävissä täällä",
       "off_body": "Tämä kauppa ei tarjoa sovitusta juuri nyt.",
+      "daily_title": "Tältä päivältä riittää",
+      "daily_body": "Olet käyttänyt tämän päivän sovitukset. Voit sovittaa lisää tuotteita huomenna.",
       "photo_title": "Kokeile toista kuvaa",
       "photo_body": "Käytä selkeää, hyvin valaistua kuvaa, jossa olet kasvot kameraan päin ja ylävartalosi tai koko vartalosi näkyy."
     }

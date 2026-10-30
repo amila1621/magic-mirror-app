@@ -733,6 +733,7 @@ test.describe('try-on', () => {
     ['tryon_sku_not_found', 'This item can’t be tried on', ['Try another item']],
     ['tryon_capacity', 'Try-on is busy right now', ['Back to your look']],
     ['tryon_quota', 'Try-on is busy right now', ['Back to your look']],
+    ['tryon_daily', 'That’s all for today', ['Back to your look']],
     ['tryon_fetch_failed', 'Try-on is unavailable', ['Try again', 'Back to your look']],
     ['tryon_unavailable', 'Try-on is unavailable', ['Try again', 'Back to your look']],
     ['tryon_feature_disabled', 'Try-on is not available here', ['Back to your look']],

@@ -30,6 +30,7 @@
  *   tryon_feature_disabled  /tryon 403 feature_disabled
  *   tryon_quota           /tryon 429 quota_exceeded
  *   tryon_capacity        /tryon 429 tryon_capacity
+ *   tryon_daily           /tryon 429 rate_limited (retry_after until midnight)
  *   tryon_fetch_failed    /tryon 502 image_fetch_failed
  *   tryon_unavailable     /tryon 503 tryon_unavailable
  *   tryon_invalid_image   /tryon 400 invalid_image (FASHN could not use the photo: pose, moderation)
@@ -58,6 +59,7 @@ const TRYON_ERRORS = {
   tryon_feature_disabled: 'feature_disabled',
   tryon_quota: 'tryon_quota_exceeded',
   tryon_capacity: 'tryon_capacity',
+  tryon_daily: 'tryon_daily_limit',
   tryon_fetch_failed: 'image_fetch_failed',
   tryon_unavailable: 'tryon_unavailable',
   tryon_invalid_image: 'tryon_invalid_image',

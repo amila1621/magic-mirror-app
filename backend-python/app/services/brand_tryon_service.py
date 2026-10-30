@@ -34,16 +34,17 @@ Try-on via catalog (B2B Implementation Plan, Phase 3: sections 3.4, 3.6,
        refund"). A FASHN input error about the shopper's photo (pose,
        moderation, unreadable) is 400 invalid_image: the brand unit stays
        spent, but the ``tryon_started`` event is marked
-       ``{"outcome": "invalid_image"}`` so it no longer counts toward the
-       daily caps (FASHN does not bill a failed prediction, and the shopper
-       should be able to retry with a better photo). The monthly brand unit
-       is what still bounds a client that sends bad photos on purpose;
+       ``{"outcome": "invalid_image"}``: it leaves the shared caps (global,
+       brand share; FASHN does not bill a failed prediction) but keeps its
+       client hash and still counts toward the per-session and per-client
+       caps, so repeated bad photos stop there;
     7. ``tryon_completed`` event, commit, response. If the widget session was
        deleted while FASHN ran, the event is recorded without a session.
 
-Daily caps (UTC day), all counted from today's counted ``tryon_started``
-events (``payload.outcome`` absent) in Postgres, under
-``pg_advisory_xact_lock``:
+Daily caps (UTC day), counted from today's ``tryon_started`` events in
+Postgres under ``pg_advisory_xact_lock``. The shared caps (global, brand
+share) skip bad-photo starts (``payload.outcome`` set); the per-session and
+per-client caps count every start:
 
 - global, ``B2B_TRYON_DAILY_GLOBAL_CAP`` across all brands (429
   tryon_capacity; 0 disables try-on entirely). The plan names a Redis

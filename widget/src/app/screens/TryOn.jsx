@@ -11,6 +11,9 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { prepareImage } from '../../lib/image.js';
 import { ConsentView, ErrorView, PhotoView, ResultView, WaitingView } from './TryOnViews.jsx';
 
+// retry_after above this (seconds) means a daily cap, not a short rate limit.
+const DAILY_LIMIT_AFTER_S = 600;
+
 const DATA_URL_PREFIX = 'data:image/jpeg;base64,';
 
 /** "data:image/jpeg;base64,..." -> {url (blob:), width, height}; throws on anything else. */
@@ -105,6 +108,9 @@ export default function TryOn(props) {
           setNotice('again');
           return setStep('consent');
         }
+        // A per-shopper daily try-on cap answers rate_limited with retry_after
+        // until UTC midnight: say so instead of "wait a moment" and a retry.
+        if (code === 'rate_limited' && err.retryAfter > DAILY_LIMIT_AFTER_S) return fail('tryon_daily_limit');
         fail(code);
       } finally {
         if (run.current.ctrl === ctrl) run.current.ctrl = null;

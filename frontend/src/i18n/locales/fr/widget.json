@@ -160,6 +160,8 @@
       "unavailable_body": "Nous n’avons pas pu créer votre aperçu cette fois. Réessayez plus tard.",
       "off_title": "L’essayage n’est pas disponible ici",
       "off_body": "Cette boutique ne propose pas l’essayage pour le moment.",
+      "daily_title": "C’est tout pour aujourd’hui",
+      "daily_body": "Vous avez utilisé les essayages du jour. Vous pourrez en essayer d’autres demain.",
       "photo_title": "Essayez une autre photo",
       "photo_body": "Utilisez une photo nette et bien éclairée, face à l’objectif, où l’on voit le haut du corps ou le corps entier."
     }

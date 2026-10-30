@@ -200,6 +200,7 @@ const ERRORS = {
   sku_not_found: ['tryon.errors.not_tryable', ['another']],
   quota_exceeded: ['tryon.errors.busy', ['done']],
   tryon_capacity: ['tryon.errors.busy', ['done']],
+  tryon_daily_limit: ['tryon.errors.daily', ['done']],
   feature_disabled: ['tryon.errors.off', ['done']],
   // On try-on, invalid_image also covers the AI rejecting the pose or content.
   invalid_image: ['tryon.errors.photo', ['photo', 'done']],
