@@ -42,7 +42,6 @@ from fastapi.responses import JSONResponse
 from pydantic import Field, ValidationError
 from python_multipart.exceptions import MultipartParseError
 from python_multipart.multipart import MultipartParser, parse_options_header
-from slowapi.util import get_remote_address
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.b2b_errors import B2BError, summarize_validation_errors
@@ -50,6 +49,7 @@ from app.core.brand_auth import WidgetSession, get_current_brand, get_widget_ses
 from app.core.database import get_db
 from app.core.limiter import (
     b2b_ip_key,
+    client_address,
     b2b_session_key,
     decode_timeout_retry_after,
     limiter,
@@ -161,7 +161,7 @@ async def create_session(
     session cap (B2B_SESSIONS_PER_BRAND_IP_PER_DAY, 429 rate_limited) and
     quotas."""
     created = await b2b_session_service.create_session(
-        db, brand, body, client_ip=get_remote_address(request)
+        db, brand, body, client_ip=client_address(request)
     )
     return created.response
 

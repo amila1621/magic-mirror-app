@@ -65,6 +65,9 @@ DECODE_TIMEOUT_SECONDS = 5.0
 # A baseline JPEG has 1 scan, a standard progressive one about 10; 32 at
 # 12 MP decodes in ~0.2 s. Counted over the whole file, see the docstring.
 MAX_JPEG_SCANS = 32
+# Bounds on the header walk that looks for the frame type.
+_MAX_JPEG_HEADER_SEGMENTS = 512
+_MAX_JPEG_FILL_BYTES = 64
 
 _SOS = b"\xff\xda"
 # SOFn markers (C0-CF except DHT C4, JPG C8, DAC CC); progressive ones are
@@ -153,15 +156,24 @@ def _jpeg_frame_marker(raw: bytes) -> Optional[int]:
     """The SOFn marker byte of a JPEG, from a walk over the segments before
     the first scan (so bytes inside APPn payloads are never mistaken for
     markers). None if the header is malformed or has no frame; Pillow then
-    refuses the file itself."""
+    refuses the file itself. The walk is bounded (segments and fill bytes) so
+    a marker flood cannot make it slow."""
     i = 2  # after SOI
+    segments = fills = 0
     while i + 4 <= len(raw):
         if raw[i] != 0xFF:
             return None
         marker = raw[i + 1]
         if marker == 0xFF:  # fill byte
+            fills += 1
+            if fills > _MAX_JPEG_FILL_BYTES:
+                return None
             i += 1
             continue
+        fills = 0
+        segments += 1
+        if segments > _MAX_JPEG_HEADER_SEGMENTS:
+            return None
         if marker in _STANDALONE_MARKERS:
             i += 2
             continue
@@ -178,14 +190,19 @@ def _jpeg_frame_marker(raw: bytes) -> Optional[int]:
 
 def check_jpeg_structure(raw: bytes, *, allow_progressive: bool = True) -> None:
     """400 invalid_image for a JPEG with more than MAX_JPEG_SCANS scans or,
-    unless ``allow_progressive``, a progressive frame. Linear in the size,
-    cheap enough to run on the event loop; anything else is a no-op."""
+    unless ``allow_progressive``, a progressive frame or a header the walk
+    cannot read (junk before the frame must not hide a progressive SOF).
+    The scan count is a C-level byte count, cheap enough for the event loop;
+    the header walk is Python, so ``decode_upload`` runs it in the worker
+    thread. Anything that is not a JPEG is a no-op."""
     if not raw.startswith(b"\xff\xd8\xff"):
         return
     if raw.count(_SOS) > MAX_JPEG_SCANS:
         raise _invalid_image()
-    if not allow_progressive and _jpeg_frame_marker(raw) in _PROGRESSIVE_SOF_MARKERS:
-        raise _invalid_image()
+    if not allow_progressive:
+        marker = _jpeg_frame_marker(raw)
+        if marker is None or marker in _PROGRESSIVE_SOF_MARKERS:
+            raise _invalid_image()
 
 
 def _check_metadata(info: Mapping[str, object]) -> None:
@@ -264,8 +281,9 @@ async def decode_upload(
     raw: bytes, max_pixels: int, *, allow_progressive: bool = True
 ) -> bytes:
     """``decode_photo`` in a worker thread, at most ``DECODE_CONCURRENCY`` at
-    a time. The JPEG structure check runs first, on the event loop, so a
-    scan bomb never takes a decode slot. A decode that has not finished
+    a time. The JPEG scan count runs first, on the event loop, so a scan
+    bomb never takes a decode slot; the progressive check walks the header
+    in Python, so it runs in the worker with the decode. A decode that has not finished
     within ``DECODE_TIMEOUT_SECONDS`` (waiting for a slot included) is 503
     ai_unavailable; ``DecodeTimedOut`` if the decode itself ran over. A
     decode already running is not abandoned: this returns only when it ends,
@@ -278,12 +296,16 @@ async def decode_upload(
     (32 scans at 12 MP decode in ~0.2 s); the thread keeps the event loop
     free, the limiter bounds the CPU a burst of uploads can take, and the
     per-client in-flight guard keeps one client from holding every slot."""
-    check_jpeg_structure(raw, allow_progressive=allow_progressive)
+    check_jpeg_structure(raw)  # scan count only: C speed, safe on the loop
     scope = None
     try:
         with anyio.fail_after(DECODE_TIMEOUT_SECONDS) as scope:
             jpeg = await to_thread.run_sync(
-                decode_photo, raw, max_pixels, limiter=_DECODE_LIMITER
+                decode_photo,
+                raw,
+                max_pixels,
+                allow_progressive,
+                limiter=_DECODE_LIMITER,
             )
     except TimeoutError:  # still waiting for a decode slot
         logger.warning("B2B photo decode queue timed out")

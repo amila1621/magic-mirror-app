@@ -2,6 +2,7 @@
 Shared rate limiter instance — imported by main.py and route modules
 """
 
+import ipaddress
 import logging
 import math
 import time
@@ -14,7 +15,24 @@ from starlette.requests import Request
 
 logger = logging.getLogger(__name__)
 
-limiter = Limiter(key_func=get_remote_address)
+
+def client_address(request: Request) -> str:
+    """The client address for rate-limit keys. An IPv6 client is keyed on its
+    /64, since one subscriber usually gets a whole /64 and could otherwise
+    rotate through endless addresses. IPv4 and non-IP values pass through."""
+    address = get_remote_address(request)
+    try:
+        ip = ipaddress.ip_address(address)
+    except ValueError:
+        return address
+    if ip.version == 4:
+        return str(ip)
+    if ip.ipv4_mapped is not None:
+        return str(ip.ipv4_mapped)
+    return str(ipaddress.ip_network(f"{ip}/64", strict=False))
+
+
+limiter = Limiter(key_func=client_address)
 
 
 # --- B2B key functions (B2B Implementation Plan, section 4) -------------------
@@ -43,7 +61,7 @@ def brand_key_key(request: Request) -> str:
 def b2b_ip_key(request: Request) -> str:
     """``ip``: the client address. Stacked on session-keyed limits so minting
     new sessions does not reset a client's budget."""
-    return f"b2b:ip:{get_remote_address(request)}"
+    return f"b2b:ip:{client_address(request)}"
 
 
 # --- B2B authentication-failure budget ----------------------------------------
@@ -88,14 +106,14 @@ def _budget_hit(item: RateLimitItem, namespace: str, ident: str) -> None:
 def auth_failure_retry_after(request: Request) -> Optional[int]:
     """Seconds until this IP may authenticate again, or None if under budget."""
     return _budget_retry_after(
-        B2B_AUTH_FAILURE_LIMIT, _AUTH_FAILURE_NAMESPACE, get_remote_address(request)
+        B2B_AUTH_FAILURE_LIMIT, _AUTH_FAILURE_NAMESPACE, client_address(request)
     )
 
 
 def record_auth_failure(request: Request) -> None:
     """Count one rejected authentication against the client IP."""
     _budget_hit(
-        B2B_AUTH_FAILURE_LIMIT, _AUTH_FAILURE_NAMESPACE, get_remote_address(request)
+        B2B_AUTH_FAILURE_LIMIT, _AUTH_FAILURE_NAMESPACE, client_address(request)
     )
 
 

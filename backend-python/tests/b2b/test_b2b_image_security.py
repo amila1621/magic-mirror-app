@@ -238,14 +238,14 @@ async def test_decoding_runs_in_a_worker_thread(monkeypatch):
     calls: List[Dict[str, Any]] = []
     real = b2b_image.decode_photo
 
-    def spy(raw, max_pixels):
+    def spy(raw, max_pixels, *rest):
         try:
             asyncio.get_running_loop()
             has_loop = True
         except RuntimeError:
             has_loop = False
         calls.append({"thread": threading.get_ident(), "loop": has_loop})
-        return real(raw, max_pixels)
+        return real(raw, max_pixels, *rest)
 
     monkeypatch.setattr(b2b_image, "decode_photo", spy)
 
@@ -258,7 +258,7 @@ async def test_decoding_runs_in_a_worker_thread(monkeypatch):
 
 @pytest.mark.asyncio
 async def test_a_slow_decode_does_not_block_the_event_loop(monkeypatch):
-    monkeypatch.setattr(b2b_image, "decode_photo", lambda raw, px: time.sleep(0.3))
+    monkeypatch.setattr(b2b_image, "decode_photo", lambda raw, px, *_: time.sleep(0.3))
     ticks = 0
 
     async def ticker():
@@ -280,7 +280,7 @@ async def test_at_most_two_decodes_run_at_once(monkeypatch):
     lock = threading.Lock()
     running = peak = 0
 
-    def slow(raw, max_pixels):
+    def slow(raw, max_pixels, *rest):
         nonlocal running, peak
         with lock:
             running += 1
@@ -301,7 +301,7 @@ async def test_at_most_two_decodes_run_at_once(monkeypatch):
 @pytest.mark.asyncio
 async def test_a_decode_over_the_time_budget_is_503(monkeypatch):
     monkeypatch.setattr(b2b_image, "DECODE_TIMEOUT_SECONDS", 0.05)
-    monkeypatch.setattr(b2b_image, "decode_photo", lambda raw, px: time.sleep(0.2))
+    monkeypatch.setattr(b2b_image, "decode_photo", lambda raw, px, *_: time.sleep(0.2))
 
     with pytest.raises(B2BError) as caught:
         await b2b_image.decode_upload(b"x", PIXELS)
@@ -311,7 +311,7 @@ async def test_a_decode_over_the_time_budget_is_503(monkeypatch):
 
 @pytest.mark.asyncio
 async def test_waiting_too_long_for_a_decode_slot_is_503(monkeypatch):
-    monkeypatch.setattr(b2b_image, "decode_photo", lambda raw, px: time.sleep(0.3))
+    monkeypatch.setattr(b2b_image, "decode_photo", lambda raw, px, *_: time.sleep(0.3))
     results: List[Any] = []
 
     async def one():
@@ -342,9 +342,9 @@ def decoder_calls(monkeypatch) -> List[int]:
     calls: List[int] = []
     real = b2b_image.decode_photo
 
-    def spy(raw, max_pixels):
+    def spy(raw, max_pixels, *rest):
         calls.append(max_pixels)
-        return real(raw, max_pixels)
+        return real(raw, max_pixels, *rest)
 
     monkeypatch.setattr(b2b_image, "decode_photo", spy)
     return calls
@@ -587,23 +587,54 @@ def test_a_baseline_jpeg_with_ffc2_bytes_in_a_comment_is_not_progressive():
 
 
 @pytest.mark.asyncio
-async def test_decode_upload_refuses_progressive_before_taking_a_slot(monkeypatch):
-    calls: List[Any] = []
-    monkeypatch.setattr(b2b_image, "decode_photo", lambda *a: calls.append(a))
+async def test_decode_upload_refuses_progressive_in_the_worker(monkeypatch):
+    """The header walk is Python, so it runs in the worker thread with the
+    decode (M4), not on the event loop; a scan bomb is still refused on the
+    loop by the C-level scan count before any slot is taken."""
+    seen: List[Any] = []
+    real = b2b_image.decode_photo
 
+    def spy(raw, max_pixels, *rest):
+        seen.append(rest)
+        return real(raw, max_pixels, *rest)
+
+    monkeypatch.setattr(b2b_image, "decode_photo", spy)
     with pytest.raises(B2BError) as caught:
         await b2b_image.decode_upload(
             _progressive_jpeg(), PIXELS, allow_progressive=False
         )
-
     assert caught.value.code == "invalid_image"
-    assert calls == []
+    assert seen == [(False,)]
+
+    seen.clear()
+    with pytest.raises(B2BError):
+        await b2b_image.decode_upload(_scan_bomb(1000), PIXELS)
+    assert seen == []
+
+
+def test_junk_before_the_frame_cannot_hide_a_progressive_jpeg():
+    raw = _progressive_jpeg()
+    sof = raw.index(b"\xff\xc2")
+    hidden = raw[:sof] + b"\x00" + raw[sof:]
+    with pytest.raises(B2BError) as caught:
+        b2b_image.check_jpeg_structure(hidden, allow_progressive=False)
+    assert caught.value.code == "invalid_image"
+
+
+def test_the_header_walk_is_bounded_against_marker_floods():
+    flood_fill = b"\xff\xd8" + b"\xff" * 3_000_000 + b"\xd9"
+    flood_com = b"\xff\xd8" + b"\xff\xfe\x00\x02" * 750_000
+    for raw in (flood_fill, flood_com):
+        started = time.perf_counter()
+        with pytest.raises(B2BError):
+            b2b_image.check_jpeg_structure(raw, allow_progressive=False)
+        assert time.perf_counter() - started < 0.05
 
 
 @pytest.mark.asyncio
 async def test_only_a_slow_decode_is_a_decode_timeout_not_a_slow_queue(monkeypatch):
     monkeypatch.setattr(b2b_image, "DECODE_TIMEOUT_SECONDS", 0.05)
-    monkeypatch.setattr(b2b_image, "decode_photo", lambda raw, px: time.sleep(0.2))
+    monkeypatch.setattr(b2b_image, "decode_photo", lambda raw, px, *_: time.sleep(0.2))
     with pytest.raises(b2b_image.DecodeTimedOut):
         await b2b_image.decode_upload(b"x", PIXELS)
 
@@ -632,7 +663,7 @@ async def test_a_slow_decode_that_ends_in_an_error_is_still_a_strike(monkeypatch
     """Judged by time spent: a decode past the deadline that then fails
     (e.g. invalid_image) must not escape the timeout strike."""
 
-    def slow_then_invalid(raw, px):
+    def slow_then_invalid(raw, px, *rest):
         time.sleep(0.2)
         raise B2BError(400, "invalid_image", "The photo could not be read")
 
@@ -681,7 +712,9 @@ async def test_widget_refuses_progressive_and_accepts_baseline_jpeg(
     assert refused.status_code == 400, refused.text
     assert error_code(refused) == "invalid_image"
     assert accepted.status_code == 200, accepted.text
-    assert decoder_calls == [MAX_WIDGET_IMAGE_PIXELS]  # the baseline one only
+    # Both reach the worker (the progressive check runs there, M4); only the
+    # baseline one decodes.
+    assert decoder_calls == [MAX_WIDGET_IMAGE_PIXELS, MAX_WIDGET_IMAGE_PIXELS]
 
 
 # --- H1b: one decode in flight per session and per IP ------------------------------
@@ -706,10 +739,10 @@ def held_decoder(monkeypatch):
     release = threading.Event()
     real = b2b_image.decode_photo
 
-    def held(raw, max_pixels):
+    def held(raw, max_pixels, *rest):
         entered.set()
         release.wait(timeout=4)
-        return real(raw, max_pixels)
+        return real(raw, max_pixels, *rest)
 
     monkeypatch.setattr(b2b_image, "decode_photo", held)
     try:
@@ -838,7 +871,7 @@ async def test_three_slow_decodes_lock_the_session_and_ip_out_of_photo_routes(
     same_ip = bearer((await make_session(brand)).response.session_token)
     elsewhere = bearer((await make_session(brand)).response.session_token)
     monkeypatch.setattr(b2b_image, "DECODE_TIMEOUT_SECONDS", 0.05)
-    monkeypatch.setattr(b2b_image, "decode_photo", lambda raw, px: time.sleep(0.2))
+    monkeypatch.setattr(b2b_image, "decode_photo", lambda raw, px, *_: time.sleep(0.2))
 
     strikes = [
         await api.post(f"{B2B}/recognize", files=_photo(_jpeg()), headers=slow)
@@ -855,7 +888,7 @@ async def test_three_slow_decodes_lock_the_session_and_ip_out_of_photo_routes(
         )
         reads_while_locked = len(body_reads)
         monkeypatch.setattr(b2b_image, "DECODE_TIMEOUT_SECONDS", 5.0)
-        monkeypatch.setattr(b2b_image, "decode_photo", lambda raw, px: _jpeg())
+        monkeypatch.setattr(b2b_image, "decode_photo", lambda raw, px, *_: _jpeg())
         free = await other_ip.post(
             f"{B2B}/recognize", files=_photo(_jpeg()), headers=elsewhere
         )
@@ -895,10 +928,10 @@ async def test_the_db_connection_is_released_before_the_photo_is_decoded(
     real_decode = b2b_image.decode_photo
     real_read = b2b_widget._read_image_form
 
-    def decode_spy(raw, max_pixels):
+    def decode_spy(raw, max_pixels, *rest):
         [session] = sessions
         decoding.append(session.in_transaction())
-        return real_decode(raw, max_pixels)
+        return real_decode(raw, max_pixels, *rest)
 
     async def read_spy(request, form_model):
         [session] = sessions
