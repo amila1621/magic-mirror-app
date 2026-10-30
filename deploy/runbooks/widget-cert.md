@@ -116,17 +116,34 @@ echo | openssl s_client -connect widget.magicmirror.live:443 -servername widget.
   | openssl x509 -noout -issuer -enddate   # issuer is Let's Encrypt
 ```
 
-## 7. Shopper photos stay in memory (security finding M1)
+## 7. Shopper photos stay in memory (security findings M1, M2)
 
 Shopper photos must never touch disk. By default nginx keeps only 16 KB of a request
 body in memory and writes the rest to a temporary file under
 `/var/cache/nginx/client_temp` before it proxies the request. To stop this, every
-`/api/v1/b2b/` location in `nginx.conf` (the widget vhost, plus the api vhost's b2b
-`tryon` and `recognize|match|style` locations) sets `client_body_buffer_size 12m`,
-which is the same as its `client_max_body_size 12M`. Request buffering stays on, so
-bodies over 12 MB still get nginx's own 413. If you change one of these two values,
-change the other to match. If the buffer is smaller than the cap, photos are written
-to disk again.
+`/api/v1/b2b/` location in `nginx.conf` (widget vhost and api vhost) sets
+`client_body_buffer_size` equal to its `client_max_body_size`. Request buffering stays
+on, so oversized bodies still get nginx's own 413. If you change one of the two values,
+change the other to match. If the buffer is smaller than the cap, photos are written to
+disk again.
+
+nginx allocates that buffer as soon as it reads the request headers, sized from the
+declared `Content-Length` (up to the buffer size). A client that declares a large body
+and then sends it slowly holds that memory, so the caps are kept tight per route (M2):
+
+| Location | Cap and buffer | Why |
+|---|---|---|
+| `/api/v1/b2b/(recognize\|match\|style)` | 4 MB | widget photo cap `MAX_WIDGET_IMAGE_BYTES` (3 MB) + 64 KB multipart overhead |
+| `/api/v1/b2b/tryon` | 12 MB | try-on photos |
+| `/api/v1/b2b/` (everything else: session, events, usage, JSON match) | 64 KB | JSON bodies; the largest is JSON `/match` at 16 KB |
+
+Every b2b location also has `limit_conn b2b_conn 10` (at most 10 open b2b requests per
+client IP, across both vhosts; HTTP/2 streams count one each; over the limit is 503) and
+`client_body_timeout 15s` (a client that sends nothing for 15 s gets 408). One IP can
+therefore pin at most about 10 x 12 MB in body buffers, and only while it keeps sending.
+If shoppers behind one shared IP (office, carrier NAT) start getting 503s, look for
+`limiting connections by zone "b2b_conn"` in the nginx error log and raise the 10.
+If the backend raises a photo cap, raise the matching nginx cap and buffer with it.
 
 nginx unlinks the temporary file as soon as it opens it, so `ls` of
 `client_temp` always looks empty. To check for spooling, look at the worker's open
@@ -148,7 +165,7 @@ in RAM, not on the disk. Add this to the `nginx` service and run `$DC up -d ngin
       - /var/cache/nginx/client_temp:size=64m,mode=0700,uid=101,gid=101   # 101 = nginx user in nginx:alpine
 ```
 
-Size it for concurrent spooled uploads: each one can use up to 12 MB, and when the
+Size it for concurrent spooled uploads: each one can use up to 12 MB (the consumer `client_max_body_size`), and when the
 tmpfs is full nginx answers 500 to that upload. 64 MB means about five at once. The
 server's RAM is limited, so check `free -m` before you raise it. Check the mount with
 `$DC exec nginx grep client_temp /proc/mounts`.
