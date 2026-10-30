@@ -21,5 +21,6 @@
   "tryon_quota_exceeded": { "status": 429, "body": { "error": { "code": "quota_exceeded", "message": "The try-on allowance for this month is used up.", "retry_after": null } } },
   "tryon_capacity": { "status": 429, "body": { "error": { "code": "tryon_capacity", "message": "Try-on is at capacity. Try again later.", "retry_after": null } } },
   "image_fetch_failed": { "status": 502, "body": { "error": { "code": "image_fetch_failed", "message": "The product image could not be fetched.", "retry_after": null } } },
-  "tryon_unavailable": { "status": 503, "body": { "error": { "code": "tryon_unavailable", "message": "The try-on service is unavailable.", "retry_after": null } } }
+  "tryon_unavailable": { "status": 503, "body": { "error": { "code": "tryon_unavailable", "message": "The try-on service is unavailable.", "retry_after": null } } },
+  "tryon_invalid_image": { "status": 400, "body": { "error": { "code": "invalid_image", "message": "The photo could not be used for try-on, use a well-lit, front-facing photo", "retry_after": null } } }
 }

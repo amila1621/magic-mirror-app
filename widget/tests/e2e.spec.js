@@ -765,6 +765,26 @@ test.describe('try-on', () => {
     expect(tryons).toHaveLength(2);
   });
 
+  test('a photo FASHN cannot use (400 invalid_image) asks for another photo, not a retry of the same one', async ({
+    page,
+  }) => {
+    await toResultsDirect(page, 'tryon_invalid_image');
+    await consentAndUpload(page);
+    const heading = page.getByRole('heading', { name: 'Try a different photo' });
+    await expect(heading).toBeVisible();
+    await expect(heading).toBeFocused();
+    const view = page.locator('section[aria-labelledby="mm-tryon-title"]');
+    // Sending the same photo again cannot help, so "Try again" is not offered.
+    expect(await view.locator('.mm-actions button').allInnerTexts()).toEqual(['Try another photo', 'Back to your look']);
+
+    await page.getByRole('button', { name: 'Try another photo' }).click();
+    await expect(page.getByRole('heading', { name: 'Add a photo of you' })).toBeVisible();
+    await page.locator('input[type=file]').nth(1).setInputFiles(PERSON);
+    await expect(heading).toBeVisible();
+    const tryons = (await tryonRequests(page.mainFrame())).filter((r) => r.path === '/tryon');
+    expect(tryons).toHaveLength(2);
+  });
+
   test('no try-on button when the brand has try-on off', async ({ page }) => {
     await toResultsDirect(page, 'tryon_off');
     await expect(page.locator('.mm-card')).toHaveCount(4);

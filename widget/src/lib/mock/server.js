@@ -32,6 +32,7 @@
  *   tryon_capacity        /tryon 429 tryon_capacity
  *   tryon_fetch_failed    /tryon 502 image_fetch_failed
  *   tryon_unavailable     /tryon 503 tryon_unavailable
+ *   tryon_invalid_image   /tryon 400 invalid_image (FASHN could not use the photo: pose, moderation)
  *
  * Every request and event is recorded on window.__mmMock for tests, and every
  * recognition_token handed out on window.__mmMock.tokens.
@@ -59,6 +60,7 @@ const TRYON_ERRORS = {
   tryon_capacity: 'tryon_capacity',
   tryon_fetch_failed: 'image_fetch_failed',
   tryon_unavailable: 'tryon_unavailable',
+  tryon_invalid_image: 'tryon_invalid_image',
 };
 const LOOK_ID_RE = /^[0-9a-f]{32}$/;
 
