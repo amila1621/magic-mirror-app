@@ -59,7 +59,8 @@ export default defineConfig(({ mode }) => {
       host: '127.0.0.1',
       port: 5173,
       strictPort: true,
-      proxy: { '/api': { target: 'http://localhost:8000' } },
+      // MM_API_TARGET lets a local API run on another port when 8000 is taken.
+      proxy: { '/api': { target: process.env.MM_API_TARGET || 'http://localhost:8000' } },
       fs: { allow: [widgetRoot, localesDir] },
     },
   };

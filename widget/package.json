@@ -7,6 +7,7 @@
   "scripts": {
     "dev": "vite",
     "dev:mock": "VITE_MOCK_API=1 vite",
+    "dev:shop": "VITE_MOCK_API=1 vite --open /dev/demo-shop/?mock=1",
     "build": "vite build && vite build --mode loader && node scripts/size.mjs",
     "build:loader": "vite build --mode loader",
     "preview": "vite preview",
