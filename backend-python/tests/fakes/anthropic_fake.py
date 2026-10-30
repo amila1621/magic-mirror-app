@@ -110,11 +110,36 @@ def api_status_error(status_code: int, message: str = "fake API error") -> Excep
 Responder = Callable[[dict], Any]
 
 
+def _sdk_create_params() -> Optional[frozenset]:
+    """Keyword names the installed SDK's ``AsyncMessages.create`` accepts, or
+    None if that cannot be read. A fake that accepts anything hid a real bug
+    (``temperature`` is not a parameter in anthropic 2.x), so the fake rejects
+    what the real client would reject."""
+    try:
+        import inspect
+
+        from anthropic.resources.messages import AsyncMessages
+    except Exception:  # SDK layout changed: skip the check rather than guess
+        return None
+    params = inspect.signature(AsyncMessages.create).parameters
+    return frozenset(name for name in params if name != "self")
+
+
+_SDK_CREATE_PARAMS = _sdk_create_params()
+
+
 class _FakeMessages:
     def __init__(self, client: "FakeAnthropicClient"):
         self._client = client
 
     async def create(self, **kwargs: Any) -> SimpleNamespace:
+        if _SDK_CREATE_PARAMS is not None:
+            unknown = sorted(set(kwargs) - _SDK_CREATE_PARAMS)
+            if unknown:
+                raise TypeError(
+                    "AsyncMessages.create() got unexpected keyword argument(s) "
+                    f"{unknown} (not accepted by the installed anthropic SDK)"
+                )
         self._client.calls.append(copy.deepcopy(kwargs))
         if self._client._queue:
             item = self._client._queue.pop(0)

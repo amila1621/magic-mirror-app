@@ -38,10 +38,9 @@ from app.prompts.b2b.tone import brand_frame, sanitize_untrusted
 
 logger = logging.getLogger(__name__)
 
+# No sampling parameters: anthropic 2.x messages.create takes no temperature.
 FILTER_MAX_TOKENS = 300
-FILTER_TEMPERATURE = 0.0
 RANKING_MAX_TOKENS = 700
-RANKING_TEMPERATURE = 0.3
 NAME_MAX_CHARS = 80
 LABEL_MAX_CHARS = 60
 CLIENT_TIMEOUT_SECONDS = 30.0
@@ -213,7 +212,6 @@ async def extract_filters(
         response = await (client or _get_client()).messages.create(
             model=settings.b2b_filter_model,
             max_tokens=FILTER_MAX_TOKENS,
-            temperature=FILTER_TEMPERATURE,
             system=[
                 {
                     "type": "text",
@@ -438,7 +436,6 @@ async def rank_candidates(
         response = await (client or _get_client()).messages.create(
             model=settings.b2b_ranking_model,
             max_tokens=RANKING_MAX_TOKENS,
-            temperature=RANKING_TEMPERATURE,
             system=ranking_system(brand_name, tone_prompt, lang),
             tools=[ranking_prompt.PICK_PRODUCTS_TOOL],
             tool_choice={"type": "tool", "name": ranking_prompt.PICK_TOOL_NAME},

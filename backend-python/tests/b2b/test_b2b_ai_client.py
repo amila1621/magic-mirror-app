@@ -462,7 +462,7 @@ async def test_ranking_call_shape_and_cache_layout(monkeypatch, caplog):
     call = fake.calls[0]
     assert call["model"] == "ranking-model-y"
     assert call["max_tokens"] == 700
-    assert call["temperature"] == 0.3
+    assert "temperature" not in call
     assert call["tool_choice"] == {"type": "tool", "name": "pick_products"}
     system = call["system"]
     assert len(system) == 2
