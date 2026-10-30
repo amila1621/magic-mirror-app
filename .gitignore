@@ -80,6 +80,8 @@ dist
 # Gatsby files
 .cache/
 public
+# The widget serves its static demo placeholders from public/
+!widget/public/
 
 # Storybook build outputs
 .out

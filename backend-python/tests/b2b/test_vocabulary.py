@@ -854,7 +854,7 @@ def test_admin_brand_out_masks_feed_url_from_dict_and_object():
         ("HTTPS://Shop.Example.com/", True),
         ("https://shop.example.com:8443", True),
         ("http://localhost:5173", True),
-        ("app://marimekko", True),
+        ("app://demo-brand", True),
         ("http://shop.example.com", False),
         ("https://shop.example.com/path", False),
         ("*", False),

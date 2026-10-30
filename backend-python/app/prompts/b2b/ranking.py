@@ -17,6 +17,7 @@ from types import MappingProxyType
 from typing import Any, Dict, Mapping
 
 from app.prompts.b2b.common import vocabulary_reference
+from app.services.compatibility_service import LOOK_CATEGORY_CAPS
 
 PICK_TOOL_NAME = "pick_products"
 LOOK_NOTE_MAX_CHARS = 280  # MatchResponse.look_note
@@ -25,8 +26,11 @@ MIN_PICKS = 3
 MAX_PICKS = 5
 
 # Picks per category in one look; categories not listed allow DEFAULT_CATEGORY_CAP.
-CATEGORY_CAPS: Mapping[str, int] = MappingProxyType({"accessory": 2, "jewellery": 2})
+# Derived from compatibility_service.LOOK_CATEGORY_CAPS so the two never drift.
 DEFAULT_CATEGORY_CAP = 1
+CATEGORY_CAPS: Mapping[str, int] = MappingProxyType(
+    {cat: cap for cat, cap in LOOK_CATEGORY_CAPS.items() if cap != DEFAULT_CATEGORY_CAP}
+)
 
 PICK_PRODUCTS_TOOL: Dict[str, Any] = {
     "name": PICK_TOOL_NAME,
