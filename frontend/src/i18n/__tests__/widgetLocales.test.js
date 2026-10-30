@@ -86,7 +86,15 @@ describe('widget locale files', () => {
     }
   });
 
-  it.each(TRANSLATIONS)('%s is marked as a machine draft', (lang) => {
-    expect(readLocale(lang)._meta).toEqual({ status: 'machine-draft', review: 'needs human review' });
+  // Languages a person has reviewed; the rest stay marked as machine drafts.
+  const REVIEWED = ['fi'];
+
+  it.each(TRANSLATIONS)('%s carries its review status', (lang) => {
+    const meta = readLocale(lang)._meta;
+    if (REVIEWED.includes(lang)) {
+      expect(meta.status).toBe('human-reviewed');
+    } else {
+      expect(meta).toEqual({ status: 'machine-draft', review: 'needs human review' });
+    }
   });
 });
