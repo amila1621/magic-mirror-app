@@ -35,12 +35,17 @@
     "title": "¿Qué prenda quieres combinar?",
     "hint": "Toca una prenda en la foto o elígela de la lista.",
     "photo_alt": "Tu foto",
-    "item_button": "Combinar: {{label}}"
+    "item_button": "Combinar: {{label}}",
+    "find_other": "Buscar otras prendas",
+    "finding_other": "Buscando otras prendas…",
+    "no_other_title": "No encontramos otras prendas",
+    "no_other_body": "Elige entre las que encontramos o prueba con otra foto."
   },
   "request": {
     "title": "¿Para qué ocasión?",
     "hint": "Opcional. Elige una ocasión o describe lo que buscas.",
     "styling_item": "Prenda: {{label}}",
+    "not_this_item": "¿No es esta prenda?",
     "occasions_label": "Ocasión",
     "text_label": "¿Algo más?",
     "text_placeholder": "Por ejemplo: algo abrigado para un paseo de otoño",

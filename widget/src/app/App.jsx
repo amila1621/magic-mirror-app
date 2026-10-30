@@ -4,7 +4,7 @@ import { createBridge } from '../lib/bridge.js';
 import { prepareImage } from '../lib/image.js';
 import { I18nContext, loadLanguage, makeT, normalizeLanguage } from './i18n/index.js';
 import { applyBranding } from './theme.js';
-import { errorAction, initialState, reducer } from './flow.js';
+import { MAX_RETRIES, errorAction, initialState, reducer } from './flow.js';
 import Header from './components/Header.jsx';
 import Intro from './screens/Intro.jsx';
 import Capture from './screens/Capture.jsx';
@@ -132,6 +132,22 @@ export default function App() {
     [client, lang, reportError]
   );
 
+  // "Find other items": the same prepared photo again, excluding what the
+  // previous scan returned. 422 no_garment here means nothing else was found;
+  // the previous items stay on screen.
+  const findOther = useCallback(async () => {
+    const { photo, recognition } = state;
+    if (!photo || !recognition) return;
+    dispatch({ type: 'retrying' });
+    try {
+      const next = await client.recognize(photo.blob, lang, recognition.recognition_token);
+      dispatch({ type: 'recognized', recognition: next, retry: true });
+    } catch (err) {
+      if (err && err.code === 'no_garment') dispatch({ type: 'no_other' });
+      else reportError({ ...toError(err, 'scan'), retryOther: true });
+    }
+  }, [client, lang, reportError, state]);
+
   const onPhoto = useCallback(
     async (file) => {
       try {
@@ -187,11 +203,12 @@ export default function App() {
     if (!error) return;
     if (error.action === 'retry_boot') boot();
     else if (error.action === 'new_photo') dispatch({ type: 'go', phase: 'capture' });
+    else if (error.action === 'retry_scan' && error.retryOther && state.recognition) findOther();
     else if ((error.action === 'rescan' || error.action === 'retry_scan') && photo) scan(photo);
     else if (error.action === 'retry_match' && state.recognition && state.item) {
       onSubmitRequest({ occasion: state.occasion, text: state.requestText });
     } else dispatch({ type: 'go', phase: 'capture' });
-  }, [state, boot, scan, onSubmitRequest]);
+  }, [state, boot, scan, findOther, onSubmitRequest]);
 
   // --- Results actions ------------------------------------------------------
   const onView = useCallback(
@@ -226,6 +243,8 @@ export default function App() {
   const bridge = bridgeRef.current;
   const canClose = Boolean(bridge && bridge.connected);
   const showBack = ['capture', 'select', 'request', 'results', 'empty'].includes(state.phase);
+  const canFindOther = Boolean(state.photo) && state.retries < MAX_RETRIES && !state.noOther;
+  const singleItem = Boolean(state.recognition) && state.recognition.items.length === 1;
 
   let screen;
   switch (state.phase) {
@@ -239,7 +258,7 @@ export default function App() {
       screen = <Capture onFile={onPhoto} onCaptured={onCaptured} onError={(e) => reportError(toError(e, 'scan'))} />;
       break;
     case 'scanning':
-      screen = <Loading kind="scanning" photo={state.photo} />;
+      screen = <Loading kind={state.retryFrom ? 'finding_other' : 'scanning'} photo={state.photo} />;
       break;
     case 'select':
       screen = (
@@ -247,6 +266,8 @@ export default function App() {
           photo={state.photo}
           items={state.recognition.items}
           onSelect={(item) => dispatch({ type: 'select', item })}
+          noOther={state.noOther}
+          onFindOther={canFindOther ? findOther : null}
         />
       );
       break;
@@ -257,6 +278,8 @@ export default function App() {
           initialOccasion={state.occasion}
           initialText={state.requestText}
           onSubmit={onSubmitRequest}
+          noOther={singleItem && state.noOther}
+          onFindOther={singleItem && canFindOther ? findOther : null}
         />
       );
       break;

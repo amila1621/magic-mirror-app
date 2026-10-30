@@ -35,12 +35,17 @@
     "title": "Minkä vaatteen ympärille asu rakennetaan?",
     "hint": "Napauta vaatetta kuvassa tai valitse se listasta.",
     "photo_alt": "Kuvasi",
-    "item_button": "Stailaa: {{label}}"
+    "item_button": "Stailaa: {{label}}",
+    "find_other": "Etsi muita vaatteita",
+    "finding_other": "Etsitään muita vaatteita…",
+    "no_other_title": "Muita vaatteita ei löytynyt",
+    "no_other_body": "Valitse löydetyistä tai kokeile uutta kuvaa."
   },
   "request": {
     "title": "Mihin tilanteeseen?",
     "hint": "Valinnainen. Valitse tilaisuus tai kerro, mitä etsit.",
     "styling_item": "Stailattava: {{label}}",
+    "not_this_item": "Väärä vaate?",
     "occasions_label": "Tilaisuus",
     "text_label": "Jotain muuta?",
     "text_placeholder": "Esimerkiksi: jotain lämmintä syyskävelylle",

@@ -35,12 +35,17 @@
     "title": "どのアイテムに合わせますか？",
     "hint": "写真のアイテムをタップするか、リストから選んでください。",
     "photo_alt": "あなたの写真",
-    "item_button": "{{label}}に合わせる"
+    "item_button": "{{label}}に合わせる",
+    "find_other": "他のアイテムを探す",
+    "finding_other": "他のアイテムを探しています…",
+    "no_other_title": "他のアイテムは見つかりませんでした",
+    "no_other_body": "見つかったアイテムから選ぶか、別の写真をお試しください。"
   },
   "request": {
     "title": "どんなシーンで着ますか？",
     "hint": "任意です。シーンを選ぶか、希望を入力してください。",
     "styling_item": "対象アイテム：{{label}}",
+    "not_this_item": "このアイテムではない？",
     "occasions_label": "シーン",
     "text_label": "ほかにご希望は？",
     "text_placeholder": "例：秋のお散歩に暖かいもの",

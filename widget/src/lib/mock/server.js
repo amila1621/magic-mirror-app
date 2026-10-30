@@ -5,10 +5,12 @@
  * request models do (extra fields are a 422).
  *
  * Scenario: add ?mock=<name> to the frame URL (or set window.__mmMockScenario).
- *   default             three items, tap-select, four products
+ *   default             three items, tap-select, four products; "Find other items"
+ *                       (exclude_token) returns two different items
  *   single              one item, auto-advances past Select
  *   empty               /match returns empty_reason "no_candidates"
  *   no_garment          /recognize 422 no_garment
+ *   no_other            three items; a retry with exclude_token is 422 no_garment
  *   quota               /recognize 429 quota_exceeded
  *   rate_limited        /recognize 429 rate_limited (retry_after 30)
  *   expired             first /match 401 recognition_expired, later calls succeed
@@ -16,22 +18,25 @@
  *   session_expired     first authed call 401 session_invalid (client re-creates the session)
  *   invalid_key         /session 401 invalid_key
  *
- * Every request and event is recorded on window.__mmMock for tests.
+ * Every request and event is recorded on window.__mmMock for tests, and every
+ * recognition_token handed out on window.__mmMock.tokens.
  */
 import session from './fixtures/session.json';
 import brandConfig from './fixtures/brand-config.json';
 import recognizeMulti from './fixtures/recognize-multi.json';
 import recognizeSingle from './fixtures/recognize-single.json';
+import recognizeRetry from './fixtures/recognize-retry.json';
 import match from './fixtures/match.json';
 import matchEmpty from './fixtures/match-empty.json';
 import errors from './fixtures/errors.json';
 
 const CLIENT_EVENTS = ['widget_opened', 'match_clicked', 'add_to_cart', 'feedback'];
 const MATCH_FIELDS = ['recognition_token', 'item_id', 'request_text', 'language'];
+const RECOGNIZE_FIELDS = ['image', 'language', 'exclude_token'];
 const SESSION_FIELDS = ['visitor_id', 'host_origin', 'language', 'sku'];
 const LOOK_ID_RE = /^[0-9a-f]{32}$/;
 
-const log = (window.__mmMock = window.__mmMock || { requests: [], events: [] });
+const log = (window.__mmMock = window.__mmMock || { requests: [], events: [], tokens: [] });
 const state = { sessionToken: null, recognition: null, matchCalls: 0, sessionFailed: false, expiredSent: false };
 
 function scenario() {
@@ -103,13 +108,20 @@ export async function mockFetch(url, init = {}) {
 
   if (method === 'POST' && path === '/recognize') {
     if (!(body instanceof FormData) || !(body.get('image') instanceof Blob)) return fail('invalid_image');
-    if (sc === 'no_garment') return fail('no_garment');
+    if (!Array.from(body.keys()).every((k) => RECOGNIZE_FIELDS.includes(k))) return fail('validation_error');
+    const exclude = body.get('exclude_token');
+    // exclude_token must be the token of the scan being retried.
+    if (exclude !== null && (!state.recognition || exclude !== state.recognition.recognition_token)) {
+      return fail('recognition_invalid');
+    }
+    if (sc === 'no_garment' || (exclude && sc === 'no_other')) return fail('no_garment');
     if (sc === 'quota') return fail('quota_exceeded');
     if (sc === 'rate_limited') return fail('rate_limited');
-    const res = clone(sc === 'single' ? recognizeSingle : recognizeMulti);
+    const res = clone(exclude ? recognizeRetry : sc === 'single' ? recognizeSingle : recognizeMulti);
     res.recognition_token = `mock.recognition.${randomHex(16)}`;
     state.recognition = res;
     state.matchCalls = 0;
+    log.tokens.push(res.recognition_token);
     return respond(200, res);
   }
 

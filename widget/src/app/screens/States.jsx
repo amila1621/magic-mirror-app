@@ -6,13 +6,21 @@ import Icon from '../components/Icon.jsx';
 /** Loading: skeletons shaped like the screen that follows. */
 export function Loading({ kind, photo }) {
   const { t } = useI18n();
-  const message = kind === 'scanning' ? t('states.scanning') : kind === 'matching' ? t('states.matching') : t('common.loading');
+  const scanning = kind === 'scanning' || kind === 'finding_other';
+  const message =
+    kind === 'finding_other'
+      ? t('select.finding_other')
+      : kind === 'scanning'
+        ? t('states.scanning')
+        : kind === 'matching'
+          ? t('states.matching')
+          : t('common.loading');
   return (
     <section className="mm-screen" aria-busy="true">
       <p className="mm-status" role="status" aria-live="polite">
         {message}
       </p>
-      {kind === 'scanning' && photo && (
+      {scanning && photo && (
         <div className="mm-photo mm-scanning" style={{ aspectRatio: `${photo.width} / ${photo.height}` }}>
           <img src={photo.url} alt="" />
         </div>
@@ -38,6 +46,20 @@ export function Loading({ kind, photo }) {
         </div>
       )}
     </section>
+  );
+}
+
+/** "Find other items" found nothing new; the previous items are still shown. */
+export function NoOtherNotice() {
+  const { t } = useI18n();
+  return (
+    <div className="mm-note" role="status">
+      <Icon name="search" size={20} />
+      <div>
+        <p className="mm-note-title">{t('select.no_other_title')}</p>
+        <p className="mm-note-body">{t('select.no_other_body')}</p>
+      </div>
+    </div>
   );
 }
 

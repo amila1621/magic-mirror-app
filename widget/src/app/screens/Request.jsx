@@ -1,14 +1,18 @@
 import { useState } from 'react';
 import { useI18n } from '../i18n/index.js';
 import Screen from '../components/Screen.jsx';
+import { NoOtherNotice } from './States.jsx';
 
 // Shown as chips; the chosen label (in the shopper's language) goes into
 // request_text. The API has no occasion field.
 export const OCCASION_CHIPS = ['everyday', 'work', 'party', 'date_night', 'wedding_guest', 'holiday'];
 const MAX_TEXT = 240; // leaves room for the occasion label within the 300-char request_text
 
-/** Screen 4: optional occasion chip plus free text. */
-export default function Request({ item, initialOccasion, initialText, onSubmit }) {
+/**
+ * Screen 4: optional occasion chip plus free text. When the photo gave a single
+ * item (Select was skipped), onFindOther offers "Not this item?" to re-scan.
+ */
+export default function Request({ item, initialOccasion, initialText, onSubmit, noOther, onFindOther }) {
   const { t } = useI18n();
   const [occasion, setOccasion] = useState(initialOccasion || null);
   const [text, setText] = useState(initialText || '');
@@ -20,7 +24,20 @@ export default function Request({ item, initialOccasion, initialText, onSubmit }
 
   return (
     <Screen title={t('request.title')} subtitle={t('request.hint')}>
-      <p className="mm-pill">{t('request.styling_item', { label: item.label })}</p>
+      {noOther && <NoOtherNotice />}
+      <div className="mm-item-row">
+        <p className="mm-pill">{t('request.styling_item', { label: item.label })}</p>
+        {onFindOther && (
+          <button
+            type="button"
+            className="mm-link"
+            onClick={onFindOther}
+            aria-label={`${t('request.not_this_item')} ${t('select.find_other')}`}
+          >
+            {t('request.not_this_item')}
+          </button>
+        )}
+      </div>
       <form onSubmit={submit} className="mm-form">
         <fieldset className="mm-fieldset">
           <legend className="mm-label">{t('request.occasions_label')}</legend>

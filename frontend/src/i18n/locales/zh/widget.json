@@ -35,12 +35,17 @@
     "title": "要为哪件单品搭配？",
     "hint": "点击照片中的单品，或从列表中选择。",
     "photo_alt": "你的照片",
-    "item_button": "为{{label}}搭配"
+    "item_button": "为{{label}}搭配",
+    "find_other": "查找其他单品",
+    "finding_other": "正在查找其他单品…",
+    "no_other_title": "未找到其他单品",
+    "no_other_body": "请从已识别的单品中选择，或换一张照片。"
   },
   "request": {
     "title": "用于什么场合？",
     "hint": "可选。选择一个场合，或描述你想要的风格。",
     "styling_item": "搭配单品：{{label}}",
+    "not_this_item": "不是这件？",
     "occasions_label": "场合",
     "text_label": "还有其他要求吗？",
     "text_placeholder": "例如：适合秋日散步的保暖单品",

@@ -488,3 +488,77 @@ test.describe('error scenarios', () => {
     await expect(page.getByRole('heading', { name: 'Not available here' })).toBeVisible();
   });
 });
+
+// --- Find other items (same photo again with exclude_token) -----------------------------
+
+const chipNames = (page) => page.locator('.mm-chips .mm-chip').allInnerTexts();
+
+test.describe('find other items', () => {
+  test('a retry shows new items, carries the previous token, and stops after two', async ({ page }) => {
+    await startScenario(page, 'default');
+    await expect(page.getByRole('heading', { name: 'Which item should we style?' })).toBeVisible();
+    expect(await chipNames(page)).toEqual(['Striped shirt', 'Blue jeans', 'White trainers']);
+
+    await page.getByRole('button', { name: 'Find other items' }).click();
+    await expect(page.getByText('Looking for other items…')).toBeVisible();
+    await expect(page.locator('.mm-chips').getByRole('button', { name: 'Style the Denim jacket' })).toBeVisible();
+    expect(await chipNames(page)).toEqual(['Denim jacket', 'Brown belt']);
+
+    let mock = await page.evaluate(() => window.__mmMock);
+    let scans = mock.requests.filter((r) => r.path === '/recognize');
+    expect(scans).toHaveLength(2);
+    expect(scans[0].body.exclude_token).toBeUndefined();
+    expect(scans[1].body).toEqual({ image: '[blob]', language: 'en', exclude_token: mock.tokens[0] });
+
+    // Second and last retry: excludes the first retry's token, then the button is gone.
+    await page.getByRole('button', { name: 'Find other items' }).click();
+    await expect(page.getByText('Looking for other items…')).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Which item should we style?' })).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Find other items' })).toHaveCount(0);
+    mock = await page.evaluate(() => window.__mmMock);
+    scans = mock.requests.filter((r) => r.path === '/recognize');
+    expect(scans).toHaveLength(3);
+    expect(scans[2].body.exclude_token).toBe(mock.tokens[1]);
+
+    // The newest scan is the one matched against.
+    await page.locator('.mm-chips').getByRole('button', { name: 'Style the Denim jacket' }).click();
+    await page.getByRole('button', { name: 'Find my look' }).click();
+    await expect(page.getByRole('heading', { name: 'Your look' })).toBeVisible();
+    mock = await page.evaluate(() => window.__mmMock);
+    const match = mock.requests.find((r) => r.path === '/match');
+    expect(match.body.recognition_token).toBe(mock.tokens[2]);
+    expect(match.body.item_id).toBe('i1');
+  });
+
+  test('no other items keeps the previous items and hides the button', async ({ page }) => {
+    await startScenario(page, 'no_other');
+    await expect(page.getByRole('heading', { name: 'Which item should we style?' })).toBeVisible();
+
+    await page.getByRole('button', { name: 'Find other items' }).click();
+    await expect(page.getByText('No other items found')).toBeVisible();
+    await expect(page.getByText('Pick from what we found, or try a new photo.')).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Which item should we style?' })).toBeVisible();
+    expect(await chipNames(page)).toEqual(['Striped shirt', 'Blue jeans', 'White trainers']);
+    await expect(page.getByRole('button', { name: 'Find other items' })).toHaveCount(0);
+
+    // The original scan is still usable.
+    await pickJeansAndMatch(page);
+    await expect(page.getByRole('heading', { name: 'Your look' })).toBeVisible();
+    const mock = await page.evaluate(() => window.__mmMock);
+    expect(mock.requests.find((r) => r.path === '/match').body.recognition_token).toBe(mock.tokens[0]);
+  });
+
+  test('a single recognised item offers "Not this item?" on the request screen', async ({ page }) => {
+    await startScenario(page, 'single');
+    await expect(page.getByRole('heading', { name: 'What is it for?' })).toBeVisible();
+
+    await page.getByRole('button', { name: 'Not this item? Find other items' }).click();
+    await expect(page.getByRole('heading', { name: 'Which item should we style?' })).toBeVisible();
+    expect(await chipNames(page)).toEqual(['Denim jacket', 'Brown belt']);
+    const mock = await page.evaluate(() => window.__mmMock);
+    const scans = mock.requests.filter((r) => r.path === '/recognize');
+    expect(scans[1].body.exclude_token).toBe(mock.tokens[0]);
+    // One retry used; one left.
+    await expect(page.getByRole('button', { name: 'Find other items' })).toBeVisible();
+  });
+});
