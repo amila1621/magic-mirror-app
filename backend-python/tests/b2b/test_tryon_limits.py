@@ -4,8 +4,9 @@ I4, L2, L3).
 - M2 per-session and per-client (IP, IPv6 /64) daily caps, counted in
   Postgres, refused before the photo is read; they reset at UTC midnight.
 - M2 a brand may use at most B2B_TRYON_BRAND_DAILY_SHARE of the global cap.
-- M2 a FASHN bad-input result (400 invalid_image) does not count toward the
-  daily caps (the brand unit stays spent).
+- M2 a FASHN bad-input result (400 invalid_image) leaves the shared caps
+  (global, brand share) but still counts toward the per-session and
+  per-client caps; the brand unit stays spent.
 - M3 FASHN not configured: 503 before the body is read, nothing counted.
 - I4 the session deleted while FASHN runs: 200, completion without session.
 - L2/L3 the FASHN client ignores proxy env vars and logs no prediction ids.
@@ -437,13 +438,14 @@ async def test_brand_share_is_enforced_inside_reserve(
     assert await units(fresh, brand) == 2
 
 
-# --- Bad input does not count ---------------------------------------------------
+# --- Bad input leaves the shared caps, not the per-client ones -------------------
 
 
-async def test_fashn_bad_input_does_not_count_toward_the_daily_caps(
+async def test_fashn_bad_input_leaves_the_shared_caps_but_not_the_client_caps(
     pg, fresh, clients, shop, visit, fashn, caps
 ):
-    caps(global_cap=1, share=1, per_session=1, per_ip=1)
+    # Global cap 1: a bad-photo start must not use it up for every brand.
+    caps(global_cap=1, share=1, per_session=2, per_ip=2)
     brand = await shop()
     client = await clients(CLIENT_A)
     auth, _ = await visit(brand)
@@ -453,19 +455,40 @@ async def test_fashn_bad_input_does_not_count_toward_the_daily_caps(
     assert bad.status_code == 400 and code_of(bad) == "invalid_image"
 
     fashn.statuses = list(COMPLETED)
-    good = await post(client, auth)  # global, session and IP caps are all 1
+    good = await post(client, auth)  # the shared global cap of 1 is still free
     assert good.status_code == 200, good.text
 
-    assert code_of(await post(client, auth)) in {"tryon_capacity", "rate_limited"}
     events = await tryon_events(fresh, brand)
     assert [(e.type, e.payload and e.payload.get("outcome")) for e in events] == [
         ("tryon_started", "invalid_image"),
         ("tryon_started", None),
         ("tryon_completed", None),
     ]
-    assert "client" not in events[0].payload  # the hash is dropped with it
+    # The bad start keeps its client hash so the per-client caps still see it.
+    assert set(events[0].payload) == {"client", "outcome"}
     # The brand allowance policy is unchanged: both FASHN calls cost a unit.
     assert await units(fresh, brand) == 2
+
+
+async def test_bad_photos_still_use_up_the_per_session_and_per_client_caps(
+    pg, fresh, clients, shop, visit, fashn, caps
+):
+    """Repeated bad photos must not spend brand units past the client caps."""
+    caps(global_cap=50, share=1, per_session=2, per_ip=3)
+    brand = await shop()
+    client = await clients(CLIENT_A)
+
+    auth, _ = await visit(brand)
+    for _ in range(2):
+        fashn.statuses = list(POSE_ERROR)
+        assert code_of(await post(client, auth)) == "invalid_image"
+    assert code_of(await post(client, auth)) == "rate_limited"  # session cap
+
+    auth2, _ = await visit(brand)
+    fashn.statuses = list(POSE_ERROR)
+    assert code_of(await post(client, auth2)) == "invalid_image"
+    assert code_of(await post(client, auth2)) == "rate_limited"  # IP cap of 3
+    assert await units(fresh, brand) == 3
 
 
 async def test_other_fashn_failures_still_count(

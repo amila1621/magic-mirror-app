@@ -244,18 +244,22 @@ def brand_daily_cap(global_cap: int) -> int:
     return max(1, min(global_cap, math.floor(global_cap * share)))
 
 
-async def _started_today(db: AsyncSession, now: datetime, *conditions) -> int:
-    """Counted try-ons started since UTC midnight matching ``conditions``.
-    Starts whose FASHN call failed on the shopper's photo do not count."""
+async def _started_today(
+    db: AsyncSession, now: datetime, *conditions, include_bad_input: bool = False
+) -> int:
+    """Try-ons started since UTC midnight matching ``conditions``. Starts
+    whose FASHN call failed on the shopper's photo leave the shared caps
+    (global, brand share) but stay on the per-session and per-client caps,
+    so one client cannot spend brand units that no daily cap counts."""
+    filters = [
+        BrandEvent.type == STARTED,
+        BrandEvent.created_at >= _utc_day_start(now),
+        *conditions,
+    ]
+    if not include_bad_input:
+        filters.append(BrandEvent.payload["outcome"].astext.is_(None))
     count = await db.execute(
-        select(func.count())
-        .select_from(BrandEvent)
-        .where(
-            BrandEvent.type == STARTED,
-            BrandEvent.created_at >= _utc_day_start(now),
-            BrandEvent.payload["outcome"].astext.is_(None),
-            *conditions,
-        )
+        select(func.count()).select_from(BrandEvent).where(*filters)
     )
     return int(count.scalar_one())
 
@@ -284,14 +288,19 @@ async def _check_daily_caps(
         raise _capacity_reached(now)
     per_session = int(settings.B2B_TRYON_PER_SESSION_PER_DAY)
     if per_session > 0 and (
-        await _started_today(db, now, BrandEvent.session_id == session.id)
+        await _started_today(
+            db, now, BrandEvent.session_id == session.id, include_bad_input=True
+        )
         >= per_session
     ):
         raise _client_cap_reached(now)
     per_client = int(settings.B2B_TRYON_PER_IP_PER_DAY)
     if per_client > 0 and client is not None:
         used = await _started_today(
-            db, now, BrandEvent.payload["client"].astext == client
+            db,
+            now,
+            BrandEvent.payload["client"].astext == client,
+            include_bad_input=True,
         )
         if used >= per_client:
             raise _client_cap_reached(now)
@@ -362,14 +371,20 @@ async def reserve(
 
 async def _uncount_start(db: AsyncSession, event_id: int) -> None:
     """Mark a ``tryon_started`` whose FASHN call failed on the shopper's
-    photo, so it stops counting toward the daily caps. The client hash is
-    dropped with it. The brand unit stays spent. Never raises: the shopper
-    still gets their 400."""
+    photo, so it leaves the shared caps (global, brand share). It keeps its
+    client hash and still counts toward the per-session and per-client
+    caps. The brand unit stays spent. Never raises: the shopper still gets
+    their 400."""
     try:
+        current = await db.scalar(
+            select(BrandEvent.payload).where(
+                BrandEvent.id == event_id, BrandEvent.type == STARTED
+            )
+        )
         await db.execute(
             update(BrandEvent)
             .where(BrandEvent.id == event_id, BrandEvent.type == STARTED)
-            .values(payload={"outcome": BAD_INPUT_OUTCOME})
+            .values(payload={**(current or {}), "outcome": BAD_INPUT_OUTCOME})
             .execution_options(synchronize_session=False)
         )
         await db.commit()
