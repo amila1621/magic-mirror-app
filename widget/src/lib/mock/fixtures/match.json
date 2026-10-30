@@ -1,0 +1,52 @@
+{
+  "look_id": "3f2b8c1d9e4a4b6f8c7d2e1a0b9c8d7e",
+  "look_note": "Relaxed and polished: a clean base that lets the stripes lead.",
+  "item": { "item_id": "i1", "label": "Striped shirt" },
+  "products": [
+    {
+      "sku": "DEMO-001",
+      "name": "Wide-leg trousers",
+      "url": "https://shop.example.com/products/demo-001",
+      "image_url": "/demo-products/demo-004.svg",
+      "price": "79.00",
+      "currency": "EUR",
+      "reason": "A soft camel picks up the warmth in the stripes and keeps the look easy.",
+      "reason_key": null,
+      "tryon_available": true
+    },
+    {
+      "sku": "DEMO-002",
+      "name": "Merino crew-neck jumper",
+      "url": "https://shop.example.com/products/demo-002",
+      "image_url": "/demo-products/demo-007.svg",
+      "price": "89.00",
+      "currency": "EUR",
+      "reason": null,
+      "reason_key": "neutral_base",
+      "tryon_available": true
+    },
+    {
+      "sku": "DEMO-003",
+      "name": "Leather ankle boots",
+      "url": "https://shop.example.com/products/demo-003",
+      "image_url": "/demo-products/demo-009.svg",
+      "price": "149.00",
+      "currency": "EUR",
+      "reason": "Dark boots ground the outfit and work from office to evening.",
+      "reason_key": null,
+      "tryon_available": false
+    },
+    {
+      "sku": "DEMO-004",
+      "name": "Canvas tote bag",
+      "url": "https://shop.example.com/products/demo-004",
+      "image_url": "/demo-products/demo-012.svg",
+      "price": "39.00",
+      "currency": "EUR",
+      "reason": null,
+      "reason_key": "completes_look",
+      "tryon_available": false
+    }
+  ],
+  "empty_reason": null
+}

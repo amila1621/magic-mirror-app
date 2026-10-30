@@ -257,27 +257,29 @@ async def patch_product(
 ) -> Tuple[BrandProduct, List[str]]:
     """Apply manual tag edits and set tag_status=manual; return the product and
     the names of the fields that were set (for audit).
-    A sub-type alone sets its category; a sub-type from another category than
-    the product's is rejected. A category or sub-type change without an
-    explicit tryon_category re-derives it."""
+    A sub-type always implies its category: a sub-type sent without a category
+    (or with a null one) sets the category, and a category change that the
+    current sub-type does not belong to clears the sub-type. A category or
+    sub-type change without an explicit tryon_category re-derives it."""
     product = await get_product(db, brand, sku)
     values = body.model_dump(exclude_unset=True)
     if "in_stock" in values and values["in_stock"] is None:
         raise _validation_error("in_stock cannot be null")
     for name in _PRODUCT_LIST_FIELDS & values.keys():
         values[name] = values[name] or []
-    if values.get("sub_type") and "category" not in values:
-        values["category"] = SUB_TYPE_CATEGORY[values["sub_type"]]
-    elif values.get("category") and "sub_type" not in values and product.sub_type:
-        if SUB_TYPE_CATEGORY.get(product.sub_type) != values["category"]:
-            values["sub_type"] = None  # the old sub-type no longer fits
-    if (
-        "category" in values or "sub_type" in values
-    ) and "tryon_category" not in values:
-        values["tryon_category"] = tryon_category_for(
-            values.get("category", product.category),
-            values.get("sub_type", product.sub_type),
-        )
+    if "category" in values or "sub_type" in values:
+        category = values.get("category", product.category)
+        sub_type = values.get("sub_type", product.sub_type)
+        if values.get("sub_type") and not values.get("category"):
+            category = SUB_TYPE_CATEGORY[sub_type]
+        elif sub_type and SUB_TYPE_CATEGORY.get(sub_type) != category:
+            sub_type = None  # the old sub-type no longer fits
+        if category != product.category or "category" in values:
+            values["category"] = category
+        if sub_type != product.sub_type or "sub_type" in values:
+            values["sub_type"] = sub_type
+        if "tryon_category" not in values:
+            values["tryon_category"] = tryon_category_for(category, sub_type)
     for name, value in values.items():
         setattr(product, name, value)
     product.tag_status = "manual"

@@ -1,0 +1,120 @@
+{
+  "_meta": {
+    "status": "machine-draft",
+    "review": "needs human review"
+  },
+  "common": {
+    "close": "Cerrar",
+    "close_label": "Cerrar el asistente de estilo",
+    "back": "Atrás",
+    "loading": "Cargando…",
+    "ai_label": "Sugerido por IA"
+  },
+  "intro": {
+    "title": "Completa tu look",
+    "subtitle": "Haz una foto de una prenda que te encante y recibe sugerencias de {{brand}} que combinen con ella.",
+    "ai_disclosure": "Esta función usa IA para reconocer la ropa de tu foto y sugerir productos. Las sugerencias no siempre serán acertadas.",
+    "photo_privacy": "Tu foto solo se usa para encontrar combinaciones. No se guarda.",
+    "min_age": "Debes tener {{age}} años o más para usar esta función.",
+    "privacy_link": "Política de privacidad",
+    "start": "Empezar"
+  },
+  "capture": {
+    "title": "Añade una foto",
+    "hint": "Fotografía una prenda o un look completo con buena luz. Puesta o sobre una superficie, ambas opciones sirven.",
+    "take_photo": "Hacer una foto",
+    "choose_photo": "Elegir de tus fotos",
+    "live_camera": "Usar la cámara",
+    "camera_label": "Vista previa de la cámara",
+    "camera_capture": "Hacer foto",
+    "camera_cancel": "Cancelar",
+    "camera_denied": "El acceso a la cámara está desactivado. Elige una foto.",
+    "processing": "Preparando tu foto…"
+  },
+  "select": {
+    "title": "¿Qué prenda quieres combinar?",
+    "hint": "Toca una prenda en la foto o elígela de la lista.",
+    "photo_alt": "Tu foto",
+    "item_button": "Combinar: {{label}}"
+  },
+  "request": {
+    "title": "¿Para qué ocasión?",
+    "hint": "Opcional. Elige una ocasión o describe lo que buscas.",
+    "styling_item": "Prenda: {{label}}",
+    "occasions_label": "Ocasión",
+    "text_label": "¿Algo más?",
+    "text_placeholder": "Por ejemplo: algo abrigado para un paseo de otoño",
+    "counter": "{{count}} de {{max}} caracteres",
+    "submit": "Buscar mi look"
+  },
+  "occasions": {
+    "everyday": "Día a día",
+    "work": "Trabajo",
+    "party": "Fiesta",
+    "date_night": "Cita",
+    "wedding_guest": "Invitada/o de boda",
+    "holiday": "Vacaciones"
+  },
+  "results": {
+    "title": "Tu look",
+    "built_around": "Creado en torno a tu prenda: {{label}}",
+    "your_item": "Tu prenda: {{label}}",
+    "view": "Ver",
+    "view_label": "Ver {{name}} (se abre en una pestaña nueva)",
+    "add_to_cart": "Añadir a la cesta",
+    "add_to_cart_label": "Añadir {{name}} a la cesta",
+    "adding": "Añadiendo…",
+    "added": "Añadido a la cesta",
+    "add_failed": "No se ha podido añadir aquí. Abre la página del producto para comprarlo.",
+    "feedback_prompt": "¿Qué te parece este look?",
+    "feedback_up": "Me gusta este look",
+    "feedback_down": "No es para mí",
+    "feedback_thanks": "Gracias por tu opinión.",
+    "another_request": "Probar otra petición",
+    "another_item": "Combinar otra prenda",
+    "new_photo": "Nueva foto"
+  },
+  "reasons": {
+    "colour_match": "Sus colores recogen los tonos de tu prenda.",
+    "tonal": "Tonos del mismo color para un look sereno y cuidado.",
+    "analogous": "Colores vecinos que se funden con naturalidad.",
+    "complementary": "Un color de contraste que hace destacar tu prenda.",
+    "neutral_base": "Un tono neutro que deja todo el protagonismo a tu prenda.",
+    "print_balance": "Un estampado más discreto que equilibra el tuyo.",
+    "completes_look": "Remata el conjunto."
+  },
+  "states": {
+    "scanning": "Analizando tu foto…",
+    "matching": "Creando tu look…",
+    "empty_title": "Sin coincidencias por ahora",
+    "empty_body": "Ahora mismo no hay nada en stock que combine con esta prenda. Prueba otra petición u otra prenda."
+  },
+  "errors": {
+    "generic_title": "Algo ha salido mal",
+    "generic_body": "Algo ha fallado por nuestra parte. Inténtalo de nuevo en un momento.",
+    "offline_title": "No tienes conexión",
+    "offline_body": "Revisa tu conexión e inténtalo de nuevo.",
+    "no_garment_title": "No se ha encontrado ropa",
+    "no_garment_body": "Prueba con una foto en la que la prenda se vea bien y con buena luz.",
+    "invalid_image_title": "No hemos podido leer esa foto",
+    "invalid_image_body": "Prueba con otra foto. JPEG, PNG y WebP funcionan mejor.",
+    "image_too_large_title": "La foto es demasiado grande",
+    "image_too_large_body": "Prueba con una foto más pequeña.",
+    "quota_exceeded_title": "El servicio está muy solicitado",
+    "quota_exceeded_body": "Se han pedido demasiados looks. Inténtalo más tarde.",
+    "rate_limited_title": "Demasiadas solicitudes",
+    "rate_limited_body": "Espera un momento e inténtalo de nuevo.",
+    "rate_limited_wait": "Inténtalo de nuevo en {{seconds}} segundos.",
+    "recognition_expired_title": "El análisis ha caducado",
+    "recognition_expired_body": "Los análisis duran 10 minutos. Vuelve a analizar tu foto para continuar.",
+    "match_limit_title": "Límite alcanzado",
+    "match_limit_body": "Vuelve a analizar tu foto para hacer más peticiones.",
+    "ai_unavailable_title": "Servicio no disponible",
+    "ai_unavailable_body": "Nuestro servicio de estilismo no está disponible en este momento. Inténtalo en breve.",
+    "unavailable_title": "No disponible aquí",
+    "unavailable_body": "Esta función no está disponible en esta página por ahora.",
+    "action_retry": "Reintentar",
+    "action_new_photo": "Probar otra foto",
+    "action_rescan": "Analizar de nuevo"
+  }
+}

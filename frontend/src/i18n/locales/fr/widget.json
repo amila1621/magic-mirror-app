@@ -1,0 +1,120 @@
+{
+  "_meta": {
+    "status": "machine-draft",
+    "review": "needs human review"
+  },
+  "common": {
+    "close": "Fermer",
+    "close_label": "Fermer l’assistant style",
+    "back": "Retour",
+    "loading": "Chargement…",
+    "ai_label": "Suggéré par l’IA"
+  },
+  "intro": {
+    "title": "Complétez votre look",
+    "subtitle": "Photographiez une pièce que vous aimez et recevez des suggestions {{brand}} assorties.",
+    "ai_disclosure": "Cette fonctionnalité utilise l’IA pour reconnaître les vêtements sur votre photo et suggérer des produits. Les suggestions ne sont pas toujours justes.",
+    "photo_privacy": "Votre photo sert uniquement à trouver des articles assortis. Elle n’est pas conservée.",
+    "min_age": "Vous devez avoir {{age}} ans ou plus pour utiliser cette fonctionnalité.",
+    "privacy_link": "Politique de confidentialité",
+    "start": "Commencer"
+  },
+  "capture": {
+    "title": "Ajouter une photo",
+    "hint": "Photographiez un article ou une tenue complète, avec une bonne lumière. Porté ou à plat, les deux fonctionnent.",
+    "take_photo": "Prendre une photo",
+    "choose_photo": "Choisir dans vos photos",
+    "live_camera": "Utiliser la caméra",
+    "camera_label": "Aperçu de la caméra",
+    "camera_capture": "Prendre la photo",
+    "camera_cancel": "Annuler",
+    "camera_denied": "L’accès à la caméra est désactivé. Choisissez plutôt une photo.",
+    "processing": "Préparation de votre photo…"
+  },
+  "select": {
+    "title": "Quel article souhaitez-vous assortir ?",
+    "hint": "Touchez un article sur la photo ou choisissez-le dans la liste.",
+    "photo_alt": "Votre photo",
+    "item_button": "Assortir : {{label}}"
+  },
+  "request": {
+    "title": "Pour quelle occasion ?",
+    "hint": "Facultatif. Choisissez une occasion ou décrivez ce que vous cherchez.",
+    "styling_item": "Article : {{label}}",
+    "occasions_label": "Occasion",
+    "text_label": "Autre chose ?",
+    "text_placeholder": "Par exemple : quelque chose de chaud pour une balade d’automne",
+    "counter": "{{count}} sur {{max}} caractères",
+    "submit": "Trouver mon look"
+  },
+  "occasions": {
+    "everyday": "Quotidien",
+    "work": "Travail",
+    "party": "Soirée",
+    "date_night": "Rendez-vous",
+    "wedding_guest": "Invité(e) de mariage",
+    "holiday": "Vacances"
+  },
+  "results": {
+    "title": "Votre look",
+    "built_around": "Créé autour de votre article : {{label}}",
+    "your_item": "Votre article : {{label}}",
+    "view": "Voir",
+    "view_label": "Voir {{name}} (s’ouvre dans un nouvel onglet)",
+    "add_to_cart": "Ajouter au panier",
+    "add_to_cart_label": "Ajouter {{name}} au panier",
+    "adding": "Ajout…",
+    "added": "Ajouté au panier",
+    "add_failed": "Impossible d’ajouter cet article ici. Ouvrez la fiche produit pour l’acheter.",
+    "feedback_prompt": "Que pensez-vous de ce look ?",
+    "feedback_up": "J’aime ce look",
+    "feedback_down": "Pas pour moi",
+    "feedback_thanks": "Merci pour votre avis.",
+    "another_request": "Essayer une autre demande",
+    "another_item": "Assortir un autre article",
+    "new_photo": "Nouvelle photo"
+  },
+  "reasons": {
+    "colour_match": "Ses couleurs rappellent les nuances de votre pièce.",
+    "tonal": "Des nuances d’une même couleur pour un look harmonieux et soigné.",
+    "analogous": "Des couleurs voisines qui se fondent naturellement.",
+    "complementary": "Une couleur contrastée qui met votre pièce en valeur.",
+    "neutral_base": "Une teinte neutre qui laisse votre pièce s’exprimer.",
+    "print_balance": "Un motif plus sobre qui équilibre votre imprimé.",
+    "completes_look": "Complète la tenue."
+  },
+  "states": {
+    "scanning": "Analyse de votre photo…",
+    "matching": "Création de votre look…",
+    "empty_title": "Aucune suggestion pour le moment",
+    "empty_body": "Aucun article en stock ne s’accorde avec cette pièce pour l’instant. Essayez une autre demande ou un autre article."
+  },
+  "errors": {
+    "generic_title": "Un problème est survenu",
+    "generic_body": "Un problème est survenu de notre côté. Réessayez dans un instant.",
+    "offline_title": "Vous êtes hors ligne",
+    "offline_body": "Vérifiez votre connexion et réessayez.",
+    "no_garment_title": "Aucun vêtement détecté",
+    "no_garment_body": "Essayez une photo où l’article est bien visible, avec une bonne lumière.",
+    "invalid_image_title": "Impossible de lire cette photo",
+    "invalid_image_body": "Essayez une autre photo. Les formats JPEG, PNG et WebP fonctionnent le mieux.",
+    "image_too_large_title": "Cette photo est trop lourde",
+    "image_too_large_body": "Essayez une photo plus légère.",
+    "quota_exceeded_title": "Le service est très sollicité",
+    "quota_exceeded_body": "Trop de looks ont été demandés. Réessayez plus tard.",
+    "rate_limited_title": "Trop de demandes",
+    "rate_limited_body": "Patientez un instant, puis réessayez.",
+    "rate_limited_wait": "Réessayez dans {{seconds}} secondes.",
+    "recognition_expired_title": "Votre analyse a expiré",
+    "recognition_expired_body": "Une analyse reste valable 10 minutes. Analysez à nouveau votre photo pour continuer.",
+    "match_limit_title": "Limite atteinte",
+    "match_limit_body": "Analysez à nouveau votre photo pour faire d’autres demandes.",
+    "ai_unavailable_title": "Service indisponible",
+    "ai_unavailable_body": "Notre service de stylisme est momentanément indisponible. Réessayez sous peu.",
+    "unavailable_title": "Non disponible ici",
+    "unavailable_body": "Cette fonctionnalité n’est pas disponible sur cette page pour le moment.",
+    "action_retry": "Réessayer",
+    "action_new_photo": "Essayer une autre photo",
+    "action_rescan": "Analyser à nouveau"
+  }
+}

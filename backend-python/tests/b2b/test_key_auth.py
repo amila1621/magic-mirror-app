@@ -469,3 +469,23 @@ async def test_logs_never_contain_keys_tokens_or_secrets(
 
     assert TEST_SESSION_SECRET not in log_text
     assert TEST_RECOGNITION_SECRET not in log_text
+
+
+@pytest.mark.parametrize(
+    "host, key",
+    [
+        ("203.0.113.9", "203.0.113.9"),
+        ("2001:db8:1:2:aaaa::1", "2001:db8:1:2::/64"),
+        ("2001:db8:1:2:ffff:ffff:ffff:ffff", "2001:db8:1:2::/64"),
+        ("::ffff:203.0.113.9", "203.0.113.9"),
+        ("testclient", "testclient"),
+    ],
+)
+def test_client_address_keys_ipv6_on_its_64(host, key):
+    from starlette.requests import Request
+
+    from app.core.limiter import b2b_ip_key, client_address
+
+    request = Request({"type": "http", "headers": [], "client": (host, 1234)})
+    assert client_address(request) == key
+    assert b2b_ip_key(request) == f"b2b:ip:{key}"

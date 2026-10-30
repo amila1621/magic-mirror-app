@@ -1,0 +1,176 @@
+/*
+ * Widget API client (plan 4.2). The frame only calls its own origin: nginx
+ * (prod) or the Vite proxy (dev) forwards /api/v1/b2b/ to the API.
+ *
+ * Request bodies follow app/schemas/b2b.py exactly; the request models forbid
+ * extra fields, so only the documented keys are ever sent.
+ *
+ * With VITE_MOCK_API=1 every call is answered by src/lib/mock/server.js, which
+ * is a separate lazy chunk and is dropped from normal builds.
+ */
+
+const BASE = '/api/v1/b2b';
+const TIMEOUT_MS = 30000;
+const MOCK = import.meta.env.VITE_MOCK_API === '1';
+
+export class ApiError extends Error {
+  constructor(status, code, message, retryAfter = null, body = null) {
+    super(message || code);
+    this.status = status;
+    this.code = code;
+    this.retryAfter = retryAfter;
+    this.body = body;
+  }
+}
+
+async function transport(path, init) {
+  if (MOCK) {
+    const { mockFetch } = await import('./mock/server.js');
+    return mockFetch(BASE + path, init);
+  }
+  return fetch(BASE + path, init);
+}
+
+const STATUS_CODES = {
+  400: 'invalid_image',
+  401: 'session_invalid',
+  413: 'image_too_large',
+  415: 'unsupported_media_type',
+  422: 'validation_error',
+  429: 'rate_limited',
+  503: 'ai_unavailable',
+};
+
+async function toError(res) {
+  let body = null;
+  try {
+    body = await res.json();
+  } catch {
+    /* non-JSON error, e.g. from nginx */
+  }
+  const env = body && body.error && typeof body.error === 'object' ? body.error : null;
+  const header = Number(res.headers.get('Retry-After'));
+  const retryAfter =
+    env && Number.isInteger(env.retry_after) ? env.retry_after : Number.isFinite(header) && header > 0 ? header : null;
+  const code = (env && env.code) || STATUS_CODES[res.status] || 'internal_error';
+  return new ApiError(res.status, code, env && env.message, retryAfter, body);
+}
+
+async function request(path, { method = 'GET', headers = {}, body, keepalive = false } = {}) {
+  const ctrl = new AbortController();
+  const timer = setTimeout(() => ctrl.abort(), TIMEOUT_MS);
+  let res;
+  try {
+    res = await transport(path, { method, headers, body, keepalive, signal: ctrl.signal, credentials: 'omit' });
+  } catch {
+    throw new ApiError(0, 'offline');
+  } finally {
+    clearTimeout(timer);
+  }
+  if (!res.ok) throw await toError(res);
+  if (res.status === 204) return null;
+  return res.json();
+}
+
+const json = (value) => JSON.stringify(value);
+
+/** Drops undefined/null/empty-string keys so optional fields are simply absent. */
+function compact(obj) {
+  const out = {};
+  for (const [k, v] of Object.entries(obj)) if (v !== undefined && v !== null && v !== '') out[k] = v;
+  return out;
+}
+
+/**
+ * createClient({key, hostOrigin, language, sku})
+ * Holds the session token and re-creates the session once on session_invalid.
+ */
+export function createClient({ key, hostOrigin, language, sku }) {
+  let token = null;
+  // One in-flight session request shared by every caller, so calls made at the
+  // same moment without a token (or after the same 401) start one session, not
+  // one each. Cleared on settle; after a failure the next call tries again.
+  let pending = null;
+
+  function startSession() {
+    if (!pending) {
+      pending = request('/session', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'X-Brand-Key': key },
+        body: json(compact({ host_origin: hostOrigin, language, sku })),
+      })
+        .then((res) => {
+          token = res.session_token;
+          return res; // {session_token, expires_in, session_id, config}
+        })
+        .finally(() => {
+          pending = null;
+        });
+    }
+    return pending;
+  }
+
+  async function authed(path, init = {}, retried = false) {
+    if (pending || !token) await startSession();
+    const used = token;
+    try {
+      return await request(path, { ...init, headers: { ...init.headers, Authorization: `Bearer ${used}` } });
+    } catch (err) {
+      if (!retried && err.status === 401 && err.code === 'session_invalid') {
+        // Only the first caller rejected with this token drops it; the rest
+        // join that refresh, or reuse the token it already produced.
+        if (token === used) token = null;
+        return authed(path, init, true);
+      }
+      throw err;
+    }
+  }
+
+  return {
+    startSession,
+
+    getConfig() {
+      return authed('/config');
+    },
+
+    /** RecognizeResponse: {recognition_token, expires_in, multi_item, items[]} */
+    recognize(blob, lang) {
+      // A fresh FormData per attempt: a body stream cannot be sent twice.
+      return authed('/recognize', {
+        method: 'POST',
+        get body() {
+          const form = new FormData();
+          form.append('image', blob, 'photo.jpg');
+          if (lang) form.append('language', lang);
+          return form;
+        },
+      });
+    },
+
+    /** MatchRequest -> MatchResponse */
+    match({ recognitionToken, itemId, requestText, lang }) {
+      return authed('/match', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: json(
+          compact({
+            recognition_token: recognitionToken,
+            item_id: itemId,
+            request_text: requestText ? requestText.slice(0, 300) : undefined,
+            language: lang,
+          })
+        ),
+      });
+    },
+
+    /** EventCreateRequest; fire-and-forget, never throws. */
+    event(type, { lookId, sku, value } = {}) {
+      return authed('/events', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: json(compact({ type, look_id: lookId, sku, value })),
+        keepalive: true,
+      }).catch(() => null);
+    },
+  };
+}

@@ -223,7 +223,7 @@ def test_tryon_category_for(category, expected):
         ("dress", "maxi_dress", "one-pieces"),
         ("top", "trainers", "tops"),  # sub-type of another category is ignored
         ("lingerie", "bra", None),
-        ("swimwear", "bikini", None),
+        ("swimwear", "bikini_top", None),
     ],
 )
 def test_tryon_category_for_sub_type(category, sub_type, expected):
@@ -409,6 +409,9 @@ def test_colour_family_names(raw, expected):
         ("#C8A2C8", "lilac"),
         ("FF0000", "red"),
         ("#GGGGGG", None),
+        ("decade", None),  # a-f words are not hex without "#"
+        ("bed", None),
+        ("facade", None),
     ],
 )
 def test_colour_family_hex(raw, expected):
@@ -538,6 +541,9 @@ def test_normalize_season(raw, expected):
         ("Resort '27", "RS27"),
         ("Cruise 2027", "RS27"),
         ("Holiday 2025 collection", "HO25"),
+        ("AW25/26", "AW25"),
+        ("FW 2025-26", "AW25"),
+        ("Fall/Winter 2025/2026", "AW25"),
         ("summer", "SS"),
         ("pre-fall", "PF"),
         ("core", "core"),
@@ -592,6 +598,9 @@ def test_seasons_for_collection(collection, expected):
         (v.normalize_audience, "men's", "men"),
         (v.normalize_audience, "Menswear", "men"),
         (v.normalize_audience, "girls", "kids"),
+        (v.normalize_audience, "girl", "kids"),
+        (v.normalize_audience, "boy", "kids"),
+        (v.normalize_audience, "babies", "kids"),
         (v.normalize_audience, "gender neutral", "unisex"),
         (v.normalize_audience, "pets", None),
         (v.normalize_occasion, "office", "work"),
@@ -845,7 +854,7 @@ def test_admin_brand_out_masks_feed_url_from_dict_and_object():
         ("HTTPS://Shop.Example.com/", True),
         ("https://shop.example.com:8443", True),
         ("http://localhost:5173", True),
-        ("app://marimekko", True),
+        ("app://demo-brand", True),
         ("http://shop.example.com", False),
         ("https://shop.example.com/path", False),
         ("*", False),

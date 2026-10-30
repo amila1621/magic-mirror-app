@@ -1,0 +1,20 @@
+{
+  "recognition_token": "mock.recognition.token.single.00000",
+  "expires_in": 600,
+  "multi_item": false,
+  "items": [
+    {
+      "item_id": "i1",
+      "label": "Floral midi dress",
+      "category": "dress",
+      "sub_type": "midi_dress",
+      "colours": [
+        { "family": "pink", "hex": "#E8A0B4" },
+        { "family": "green", "hex": "#4C7A5A" }
+      ],
+      "pattern": "floral",
+      "pattern_scale": "medium",
+      "approx_bbox": { "x": 0.15, "y": 0.05, "w": 0.7, "h": 0.9 }
+    }
+  ]
+}

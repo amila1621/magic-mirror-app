@@ -1,0 +1,120 @@
+{
+  "_meta": {
+    "status": "machine-draft",
+    "review": "needs human review"
+  },
+  "common": {
+    "close": "閉じる",
+    "close_label": "スタイルアシスタントを閉じる",
+    "back": "戻る",
+    "loading": "読み込み中…",
+    "ai_label": "AIによる提案"
+  },
+  "intro": {
+    "title": "コーディネートを完成させよう",
+    "subtitle": "お気に入りのアイテムを撮影すると、{{brand}}から相性のよいアイテムをご提案します。",
+    "ai_disclosure": "この機能はAIを使って写真の服を認識し、商品を提案します。提案が必ずしも正確とは限りません。",
+    "photo_privacy": "写真はコーディネート検索のみに使用し、保存はしません。",
+    "min_age": "この機能のご利用は{{age}}歳以上の方に限ります。",
+    "privacy_link": "プライバシーポリシー",
+    "start": "はじめる"
+  },
+  "capture": {
+    "title": "写真を追加",
+    "hint": "明るい場所で、アイテム1点またはコーディネート全体を撮影してください。着用でも平置きでもOKです。",
+    "take_photo": "写真を撮る",
+    "choose_photo": "写真から選ぶ",
+    "live_camera": "カメラを使う",
+    "camera_label": "カメラのプレビュー",
+    "camera_capture": "撮影",
+    "camera_cancel": "キャンセル",
+    "camera_denied": "カメラへのアクセスがオフです。写真を選んでください。",
+    "processing": "写真を準備しています…"
+  },
+  "select": {
+    "title": "どのアイテムに合わせますか？",
+    "hint": "写真のアイテムをタップするか、リストから選んでください。",
+    "photo_alt": "あなたの写真",
+    "item_button": "{{label}}に合わせる"
+  },
+  "request": {
+    "title": "どんなシーンで着ますか？",
+    "hint": "任意です。シーンを選ぶか、希望を入力してください。",
+    "styling_item": "対象アイテム：{{label}}",
+    "occasions_label": "シーン",
+    "text_label": "ほかにご希望は？",
+    "text_placeholder": "例：秋のお散歩に暖かいもの",
+    "counter": "{{count}}/{{max}}文字",
+    "submit": "コーデを探す"
+  },
+  "occasions": {
+    "everyday": "普段着",
+    "work": "仕事",
+    "party": "パーティー",
+    "date_night": "デート",
+    "wedding_guest": "結婚式のゲスト",
+    "holiday": "休暇"
+  },
+  "results": {
+    "title": "あなたのコーデ",
+    "built_around": "あなたの{{label}}を主役にしたコーデ",
+    "your_item": "あなたの{{label}}",
+    "view": "見る",
+    "view_label": "{{name}}を見る（新しいタブで開きます）",
+    "add_to_cart": "カートに入れる",
+    "add_to_cart_label": "{{name}}をカートに入れる",
+    "adding": "追加中…",
+    "added": "カートに追加しました",
+    "add_failed": "ここでは追加できませんでした。商品ページからご購入ください。",
+    "feedback_prompt": "このコーデはいかがですか？",
+    "feedback_up": "このコーデが好き",
+    "feedback_down": "好みではない",
+    "feedback_thanks": "ご意見ありがとうございます。",
+    "another_request": "別の条件で探す",
+    "another_item": "別のアイテムに合わせる",
+    "new_photo": "新しい写真"
+  },
+  "reasons": {
+    "colour_match": "アイテムの色味を拾ったカラーです。",
+    "tonal": "同系色の濃淡で、落ち着いたまとまりのある印象に。",
+    "analogous": "隣り合う色で、自然になじみます。",
+    "complementary": "反対色で、アイテムを引き立てます。",
+    "neutral_base": "ニュートラルカラーで、アイテムが主役に。",
+    "print_balance": "控えめな柄で、プリントとのバランスをとります。",
+    "completes_look": "コーディネートを仕上げます。"
+  },
+  "states": {
+    "scanning": "写真を確認しています…",
+    "matching": "コーデを組んでいます…",
+    "empty_title": "現在、合うアイテムがありません",
+    "empty_body": "このアイテムに合う在庫が今はありません。別の条件か別のアイテムでお試しください。"
+  },
+  "errors": {
+    "generic_title": "問題が発生しました",
+    "generic_body": "システムで問題が発生しました。しばらくしてからもう一度お試しください。",
+    "offline_title": "オフラインです",
+    "offline_body": "接続を確認して、もう一度お試しください。",
+    "no_garment_title": "服が見つかりません",
+    "no_garment_body": "明るい場所で、アイテムがはっきり写った写真でお試しください。",
+    "invalid_image_title": "写真を読み込めませんでした",
+    "invalid_image_body": "別の写真でお試しください。JPEG、PNG、WebPがおすすめです。",
+    "image_too_large_title": "写真のサイズが大きすぎます",
+    "image_too_large_body": "もっと小さい写真でお試しください。",
+    "quota_exceeded_title": "ただいま混み合っています",
+    "quota_exceeded_body": "リクエストが集中しています。時間をおいてお試しください。",
+    "rate_limited_title": "リクエストが多すぎます",
+    "rate_limited_body": "少し待ってから、もう一度お試しください。",
+    "rate_limited_wait": "{{seconds}}秒後にもう一度お試しください。",
+    "recognition_expired_title": "スキャンの有効期限が切れました",
+    "recognition_expired_body": "スキャンの有効期間は10分です。続けるには写真をもう一度スキャンしてください。",
+    "match_limit_title": "スキャンの上限に達しました",
+    "match_limit_body": "さらに試すには、写真をもう一度スキャンしてください。",
+    "ai_unavailable_title": "スタイリングを利用できません",
+    "ai_unavailable_body": "スタイリングサービスが一時的に停止しています。まもなくお試しください。",
+    "unavailable_title": "ここでは利用できません",
+    "unavailable_body": "この機能は現在このページではご利用いただけません。",
+    "action_retry": "再試行",
+    "action_new_photo": "別の写真を試す",
+    "action_rescan": "もう一度スキャン"
+  }
+}

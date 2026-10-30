@@ -1,0 +1,83 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <link rel="icon" href="data:," />
+    <title>Example Shop (widget dev host)</title>
+    <style>
+      body { font-family: Georgia, serif; margin: 0; color: #222; background: #faf8f5; }
+      header { display: flex; justify-content: space-between; align-items: center; padding: 16px 24px; border-bottom: 1px solid #e6e1da; }
+      main { max-width: 960px; margin: 0 auto; padding: 24px; display: grid; gap: 24px; grid-template-columns: 1fr; }
+      @media (min-width: 720px) { main { grid-template-columns: 1fr 1fr; } }
+      .product-image { aspect-ratio: 3 / 4; background: #e9e4dc url(/demo-products/demo-001.svg) center / cover; border-radius: 4px; }
+      #mm-slot { margin: 16px 0; }
+      #log { font: 12px/1.5 ui-monospace, monospace; background: #fff; border: 1px solid #e6e1da; padding: 12px; max-height: 240px; overflow: auto; white-space: pre-wrap; }
+      code { background: #eee; padding: 0 4px; }
+    </style>
+  </head>
+  <body>
+    <header>
+      <strong>Example Shop</strong>
+      <span>Cart: <span id="cart-count" data-testid="cart-count">0</span></span>
+    </header>
+    <main>
+      <div class="product-image" role="img" aria-label="Product photo"></div>
+      <div>
+        <h1>Wide-leg trousers</h1>
+        <p>EUR 79.00</p>
+        <p>A fake product page that embeds the MagicMirror loader, as a shop would.</p>
+        <div id="mm-slot"></div>
+        <p><button type="button" id="open-api">Open with MagicMirror.open()</button></p>
+        <p>
+          Query params: <code>?key=mm_pub_...</code> (default <code>mm_pub_dev_local</code>),
+          <code>?lang=fi</code>, <code>?widget=http://localhost:5173</code> (frame origin; load this page from
+          <code>127.0.0.1</code> to test cross-origin messaging), <code>?cart=fail</code> (the shop refuses add-to-cart).
+        </p>
+        <h2>Messages from the widget</h2>
+        <div id="log" data-testid="host-log" aria-live="polite"></div>
+      </div>
+    </main>
+    <script>
+      (function () {
+        var q = new URLSearchParams(location.search);
+        var widgetOrigin = q.get('widget') || location.origin;
+        var cart = 0;
+        var logEl = document.getElementById('log');
+        function log(line) {
+          logEl.textContent += line + '\n';
+          (window.__hostLog = window.__hostLog || []).push(line);
+        }
+
+        var s = document.createElement('script');
+        // Dev serves the loader source; production is /v1/loader.js.
+        s.src = widgetOrigin + '/src/loader/loader.js';
+        s.async = true;
+        s.dataset.key = q.get('key') || 'mm_pub_dev_local';
+        s.dataset.sku = 'DEMO-001';
+        s.dataset.target = '#mm-slot';
+        if (q.get('lang')) s.dataset.lang = q.get('lang');
+        s.onload = function () {
+          var mm = window.MagicMirror;
+          mm.on('ready', function () { log('ready'); });
+          mm.on('close', function () { log('close'); });
+          mm.on('error', function (d) { log('error ' + d.code); });
+          mm.on('product_click', function (d) { log('product_click ' + d.sku + ' ' + d.url); });
+          mm.on('add_to_cart', function (d) {
+            log('add_to_cart ' + d.sku + ' look=' + d.look_id);
+            if (q.get('cart') === 'fail') return false;
+            return new Promise(function (resolve) {
+              setTimeout(function () {
+                cart += 1;
+                document.getElementById('cart-count').textContent = String(cart);
+                resolve(true);
+              }, 300);
+            });
+          });
+          document.getElementById('open-api').onclick = function () { mm.open({ sku: 'DEMO-001' }); };
+        };
+        document.body.appendChild(s);
+      })();
+    </script>
+  </body>
+</html>

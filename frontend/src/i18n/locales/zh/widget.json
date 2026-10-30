@@ -1,0 +1,120 @@
+{
+  "_meta": {
+    "status": "machine-draft",
+    "review": "needs human review"
+  },
+  "common": {
+    "close": "关闭",
+    "close_label": "关闭穿搭助手",
+    "back": "返回",
+    "loading": "加载中…",
+    "ai_label": "AI 推荐"
+  },
+  "intro": {
+    "title": "完成你的穿搭",
+    "subtitle": "拍下一件你喜欢的单品，获取 {{brand}} 为它搭配的推荐。",
+    "ai_disclosure": "此功能使用 AI 识别照片中的服装并推荐商品。推荐结果不一定总是准确。",
+    "photo_privacy": "你的照片仅用于查找搭配，不会被保存。",
+    "min_age": "你必须年满 {{age}} 岁才能使用此功能。",
+    "privacy_link": "隐私政策",
+    "start": "开始"
+  },
+  "capture": {
+    "title": "添加照片",
+    "hint": "在光线充足的地方拍摄一件单品或整套穿搭。穿在身上或平铺拍摄都可以。",
+    "take_photo": "拍照",
+    "choose_photo": "从相册选择",
+    "live_camera": "使用相机",
+    "camera_label": "相机实时预览",
+    "camera_capture": "拍摄",
+    "camera_cancel": "取消",
+    "camera_denied": "相机权限已关闭，请改为选择照片。",
+    "processing": "正在处理照片…"
+  },
+  "select": {
+    "title": "要为哪件单品搭配？",
+    "hint": "点击照片中的单品，或从列表中选择。",
+    "photo_alt": "你的照片",
+    "item_button": "为{{label}}搭配"
+  },
+  "request": {
+    "title": "用于什么场合？",
+    "hint": "可选。选择一个场合，或描述你想要的风格。",
+    "styling_item": "搭配单品：{{label}}",
+    "occasions_label": "场合",
+    "text_label": "还有其他要求吗？",
+    "text_placeholder": "例如：适合秋日散步的保暖单品",
+    "counter": "{{count}}/{{max}} 字",
+    "submit": "查找搭配"
+  },
+  "occasions": {
+    "everyday": "日常",
+    "work": "通勤",
+    "party": "派对",
+    "date_night": "约会",
+    "wedding_guest": "婚礼宾客",
+    "holiday": "度假"
+  },
+  "results": {
+    "title": "你的穿搭",
+    "built_around": "围绕你的{{label}}搭配",
+    "your_item": "你的{{label}}",
+    "view": "查看",
+    "view_label": "查看 {{name}}（在新标签页中打开）",
+    "add_to_cart": "加入购物车",
+    "add_to_cart_label": "将 {{name}} 加入购物车",
+    "adding": "正在添加…",
+    "added": "已加入购物车",
+    "add_failed": "无法在此添加。请打开商品页面购买。",
+    "feedback_prompt": "你觉得这套穿搭怎么样？",
+    "feedback_up": "我喜欢这套穿搭",
+    "feedback_down": "不适合我",
+    "feedback_thanks": "感谢你的反馈。",
+    "another_request": "换个需求试试",
+    "another_item": "搭配另一件单品",
+    "new_photo": "换张照片"
+  },
+  "reasons": {
+    "colour_match": "它的颜色呼应了你单品中的色调。",
+    "tonal": "同色系深浅搭配，沉稳又利落。",
+    "analogous": "相邻色彩，自然融合。",
+    "complementary": "对比色让你的单品更加出彩。",
+    "neutral_base": "中性色让你的单品成为焦点。",
+    "print_balance": "更素雅的图案，平衡你的印花。",
+    "completes_look": "让整体造型更完整。"
+  },
+  "states": {
+    "scanning": "正在识别照片…",
+    "matching": "正在为你搭配…",
+    "empty_title": "暂无匹配商品",
+    "empty_body": "目前没有与此单品相配的现货商品。请换个需求或换件单品试试。"
+  },
+  "errors": {
+    "generic_title": "出了点问题",
+    "generic_body": "我们这边出了点问题，请稍后再试。",
+    "offline_title": "你已离线",
+    "offline_body": "请检查网络连接后重试。",
+    "no_garment_title": "未识别到服装",
+    "no_garment_body": "请换一张光线充足、单品清晰可见的照片。",
+    "invalid_image_title": "无法读取该照片",
+    "invalid_image_body": "请换一张照片。JPEG、PNG 和 WebP 格式效果最佳。",
+    "image_too_large_title": "照片太大",
+    "image_too_large_body": "请换一张较小的照片。",
+    "quota_exceeded_title": "当前请求较多",
+    "quota_exceeded_body": "穿搭请求过多，请稍后再试。",
+    "rate_limited_title": "请求过于频繁",
+    "rate_limited_body": "请稍等片刻再试。",
+    "rate_limited_wait": "请在 {{seconds}} 秒后重试。",
+    "recognition_expired_title": "识别已过期",
+    "recognition_expired_body": "识别结果有效期为 10 分钟。请重新识别照片以继续。",
+    "match_limit_title": "已达识别上限",
+    "match_limit_body": "请重新识别照片以尝试更多需求。",
+    "ai_unavailable_title": "穿搭服务暂不可用",
+    "ai_unavailable_body": "我们的穿搭服务暂时中断，请稍后再试。",
+    "unavailable_title": "此处不可用",
+    "unavailable_body": "此功能目前在本页面不可用。",
+    "action_retry": "重试",
+    "action_new_photo": "换张照片",
+    "action_rescan": "重新识别"
+  }
+}

@@ -80,6 +80,8 @@ dist
 # Gatsby files
 .cache/
 public
+# The widget serves its static demo placeholders from public/
+!widget/public/
 
 # Storybook build outputs
 .out
@@ -203,3 +205,9 @@ backend-python/docker-compose.aws.yml
 **/localhost.key
 **/localhost.crt
 backend-python/nginx.conf
+
+# Built widget copied next to the compose file on deploy
+backend-python/widget-dist/
+
+# B2B private seed data (real brand catalogs, demo keys); never commit
+backend-python/seed_data/b2b/private/

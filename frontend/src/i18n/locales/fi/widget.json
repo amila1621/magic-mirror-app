@@ -1,0 +1,120 @@
+{
+  "_meta": {
+    "status": "machine-draft",
+    "review": "needs human review"
+  },
+  "common": {
+    "close": "Sulje",
+    "close_label": "Sulje tyyliavustaja",
+    "back": "Takaisin",
+    "loading": "Ladataan…",
+    "ai_label": "Tekoälyn ehdotus"
+  },
+  "intro": {
+    "title": "Viimeistele asusi",
+    "subtitle": "Kuvaa vaate, josta pidät, ja saat {{brand}}-ehdotuksia, jotka sopivat sen kanssa.",
+    "ai_disclosure": "Tämä ominaisuus tunnistaa vaatteet kuvastasi tekoälyn avulla ja ehdottaa tuotteita. Ehdotukset eivät aina osu oikeaan.",
+    "photo_privacy": "Kuvaasi käytetään vain sopivien tuotteiden etsimiseen. Sitä ei tallenneta.",
+    "min_age": "Sinun on oltava vähintään {{age}}-vuotias käyttääksesi tätä ominaisuutta.",
+    "privacy_link": "Tietosuojaseloste",
+    "start": "Aloita"
+  },
+  "capture": {
+    "title": "Lisää kuva",
+    "hint": "Kuvaa yksi vaate tai koko asu hyvässä valossa. Päällä tai tasolla – kumpi tahansa käy.",
+    "take_photo": "Ota kuva",
+    "choose_photo": "Valitse kuvistasi",
+    "live_camera": "Käytä kameraa",
+    "camera_label": "Kameran esikatselu",
+    "camera_capture": "Ota kuva",
+    "camera_cancel": "Peruuta",
+    "camera_denied": "Kameran käyttö on estetty. Valitse kuva sen sijaan.",
+    "processing": "Valmistellaan kuvaa…"
+  },
+  "select": {
+    "title": "Minkä vaatteen ympärille asu rakennetaan?",
+    "hint": "Napauta vaatetta kuvassa tai valitse se listasta.",
+    "photo_alt": "Kuvasi",
+    "item_button": "Stailaa: {{label}}"
+  },
+  "request": {
+    "title": "Mihin tilanteeseen?",
+    "hint": "Valinnainen. Valitse tilaisuus tai kerro, mitä etsit.",
+    "styling_item": "Stailattava: {{label}}",
+    "occasions_label": "Tilaisuus",
+    "text_label": "Jotain muuta?",
+    "text_placeholder": "Esimerkiksi: jotain lämmintä syyskävelylle",
+    "counter": "{{count}}/{{max}} merkkiä",
+    "submit": "Etsi asuni"
+  },
+  "occasions": {
+    "everyday": "Arki",
+    "work": "Työ",
+    "party": "Juhlat",
+    "date_night": "Treffit",
+    "wedding_guest": "Häävieras",
+    "holiday": "Loma"
+  },
+  "results": {
+    "title": "Asusi",
+    "built_around": "Rakennettu tämän ympärille: {{label}}",
+    "your_item": "Sinun: {{label}}",
+    "view": "Katso",
+    "view_label": "Katso {{name}} (avautuu uuteen välilehteen)",
+    "add_to_cart": "Lisää ostoskoriin",
+    "add_to_cart_label": "Lisää {{name}} ostoskoriin",
+    "adding": "Lisätään…",
+    "added": "Lisätty ostoskoriin",
+    "add_failed": "Tuotetta ei voitu lisätä tästä. Avaa tuotesivu ostaaksesi sen.",
+    "feedback_prompt": "Mitä pidät asusta?",
+    "feedback_up": "Pidän tästä asusta",
+    "feedback_down": "Ei minun tyyliäni",
+    "feedback_thanks": "Kiitos palautteesta.",
+    "another_request": "Kokeile toista toivetta",
+    "another_item": "Stailaa toinen vaate",
+    "new_photo": "Uusi kuva"
+  },
+  "reasons": {
+    "colour_match": "Sen värit toistavat vaatteesi sävyjä.",
+    "tonal": "Saman värin sävyjä rauhalliseen, viimeisteltyyn ilmeeseen.",
+    "analogous": "Vierekkäiset värit, jotka sulautuvat luontevasti.",
+    "complementary": "Kontrastiväri, joka nostaa vaatteesi esiin.",
+    "neutral_base": "Neutraali sävy, joka antaa vaatteesi loistaa.",
+    "print_balance": "Rauhallisempi kuvio tasapainottaa printtiäsi.",
+    "completes_look": "Viimeistelee asun."
+  },
+  "states": {
+    "scanning": "Tutkitaan kuvaasi…",
+    "matching": "Kootaan asuasi…",
+    "empty_title": "Ei sopivia tuotteita juuri nyt",
+    "empty_body": "Varastossa ei ole tällä hetkellä tähän sopivia tuotteita. Kokeile toista toivetta tai toista vaatetta."
+  },
+  "errors": {
+    "generic_title": "Jokin meni pieleen",
+    "generic_body": "Jokin meni pieleen meidän päässämme. Yritä hetken päästä uudelleen.",
+    "offline_title": "Ei verkkoyhteyttä",
+    "offline_body": "Tarkista yhteys ja yritä uudelleen.",
+    "no_garment_title": "Vaatteita ei löytynyt",
+    "no_garment_body": "Kokeile kuvaa, jossa vaate näkyy selvästi hyvässä valossa.",
+    "invalid_image_title": "Kuvaa ei voitu lukea",
+    "invalid_image_body": "Kokeile toista kuvaa. JPEG, PNG ja WebP toimivat parhaiten.",
+    "image_too_large_title": "Kuva on liian suuri",
+    "image_too_large_body": "Kokeile pienempää kuvaa.",
+    "quota_exceeded_title": "Stailaus on nyt ruuhkautunut",
+    "quota_exceeded_body": "Asuja on pyydetty liian monta. Yritä myöhemmin uudelleen.",
+    "rate_limited_title": "Liian monta pyyntöä",
+    "rate_limited_body": "Odota hetki ja yritä uudelleen.",
+    "rate_limited_wait": "Yritä uudelleen {{seconds}} sekunnin päästä.",
+    "recognition_expired_title": "Skannaus on vanhentunut",
+    "recognition_expired_body": "Skannaus on voimassa 10 minuuttia. Skannaa kuva uudelleen jatkaaksesi.",
+    "match_limit_title": "Skannauksen raja täynnä",
+    "match_limit_body": "Skannaa kuva uudelleen kokeillaksesi lisää toiveita.",
+    "ai_unavailable_title": "Stailaus ei ole käytettävissä",
+    "ai_unavailable_body": "Stailauspalvelumme on hetken poissa käytöstä. Yritä pian uudelleen.",
+    "unavailable_title": "Ei käytettävissä täällä",
+    "unavailable_body": "Tämä ominaisuus ei ole juuri nyt käytettävissä tällä sivulla.",
+    "action_retry": "Yritä uudelleen",
+    "action_new_photo": "Kokeile toista kuvaa",
+    "action_rescan": "Skannaa uudelleen"
+  }
+}

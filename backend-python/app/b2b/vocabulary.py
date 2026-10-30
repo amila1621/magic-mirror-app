@@ -105,7 +105,13 @@ SUB_TYPES: Mapping[str, Tuple[str, ...]] = MappingProxyType(
         ),
         "loungewear": ("pyjamas", "nightdress", "robe", "lounge_set"),
         "lingerie": ("bra", "briefs", "shapewear", "hosiery", "socks"),
-        "swimwear": ("bikini", "swimsuit", "swim_shorts", "cover_up"),
+        "swimwear": (
+            "bikini_top",
+            "bikini_bottom",
+            "swimsuit",
+            "swim_shorts",
+            "cover_up",
+        ),
         "shoes": (
             "trainers",
             "boots",
@@ -621,7 +627,8 @@ _SUB_TYPE_SYNONYMS = _invert(
         "hosiery": ("tights", "stockings", "pantyhose"),
         "socks": ("sock",),
         # swimwear
-        "bikini": (),
+        "bikini_top": ("bikini bra", "triangle bikini top", "bandeau bikini"),
+        "bikini_bottom": ("bikini briefs", "bikini bottoms", "bikini pants"),
         "swimsuit": (
             "one-piece swimsuit",
             "bathing suit",
@@ -694,7 +701,7 @@ _CATEGORY_ONLY_SYNONYMS = _invert(
         ),
         "loungewear": ("sleepwear", "nightwear", "lounge", "homewear"),
         "lingerie": ("underwear", "intimates", "undies"),
-        "swimwear": ("swim", "beachwear", "swimming"),
+        "swimwear": ("swim", "beachwear", "swimming", "bikini", "bikinis"),
         "shoes": ("shoe", "footwear"),
         "bag": ("bags", "purse"),
         "jewellery": ("jewelry", "jewels", "fine jewellery", "costume jewellery"),
@@ -1027,9 +1034,12 @@ _AUDIENCE_SYNONYMS = _invert(
             "child",
             "childrens",
             "children's",
+            "boy",
             "boys",
+            "girl",
             "girls",
             "baby",
+            "babies",
             "junior",
             "toddler",
         ),
@@ -1094,7 +1104,8 @@ def colour_family(value: object) -> Optional[str]:
         if found:
             return found
     match = _HEX_RE.match(key)
-    if match:
+    # Without "#", only six characters with a digit count as hex ("bed" is not).
+    if match and (key.startswith("#") or (len(key) == 6 and re.search(r"\d", key))):
         return _family_from_hex(match.group(1))
     return None
 
@@ -1198,6 +1209,8 @@ def normalize_collection(value: object) -> Optional[str]:
     """
     key = _key(value).replace("-", " ")
     key = re.sub(r"\s*collection$", "", key)
+    # Cross-year labels keep the first year: "AW25/26", "FW 2025-26" -> 25.
+    key = re.sub(r"(\d{2}|\d{4})\s*[/ ]\s*(\d{2}|\d{4})$", r"\1", key)
     if not key:
         return None
     match = _COLLECTION_YEAR_RE.match(key)

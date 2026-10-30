@@ -1,0 +1,16 @@
+{
+  "invalid_key": { "status": 401, "body": { "error": { "code": "invalid_key", "message": "The widget key is not valid.", "retry_after": null } } },
+  "origin_not_allowed": { "status": 403, "body": { "error": { "code": "origin_not_allowed", "message": "This site is not allowed to use the widget.", "retry_after": null } } },
+  "session_invalid": { "status": 401, "body": { "error": { "code": "session_invalid", "message": "The session is invalid or has expired.", "retry_after": null } } },
+  "no_garment": { "status": 422, "body": { "error": { "code": "no_garment", "message": "No garment was found in the photo.", "retry_after": null } } },
+  "invalid_image": { "status": 400, "body": { "error": { "code": "invalid_image", "message": "The image could not be read.", "retry_after": null } } },
+  "quota_exceeded": { "status": 429, "body": { "error": { "code": "quota_exceeded", "message": "The styling allowance for this month is used up.", "retry_after": null } } },
+  "rate_limited": { "status": 429, "body": { "error": { "code": "rate_limited", "message": "Too many requests.", "retry_after": 30 } } },
+  "recognition_expired": { "status": 401, "body": { "error": { "code": "recognition_expired", "message": "The recognition token has expired.", "retry_after": null } } },
+  "recognition_invalid": { "status": 401, "body": { "error": { "code": "recognition_invalid", "message": "The recognition token is not valid.", "retry_after": null } } },
+  "item_not_found": { "status": 404, "body": { "error": { "code": "item_not_found", "message": "The item is not in this recognition.", "retry_after": null } } },
+  "match_limit": { "status": 429, "body": { "error": { "code": "match_limit", "message": "Too many matches for this recognition.", "retry_after": null } } },
+  "ai_unavailable": { "status": 503, "body": { "error": { "code": "ai_unavailable", "message": "The AI service is unavailable.", "retry_after": null } } },
+  "invalid_event": { "status": 422, "body": { "error": { "code": "invalid_event", "message": "The event is not valid.", "retry_after": null } } },
+  "validation_error": { "status": 422, "body": { "error": { "code": "validation_error", "message": "The request is not valid.", "retry_after": null } } }
+}
