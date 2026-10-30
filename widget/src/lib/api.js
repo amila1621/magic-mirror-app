@@ -133,8 +133,12 @@ export function createClient({ key, hostOrigin, language, sku }) {
       return authed('/config');
     },
 
-    /** RecognizeResponse: {recognition_token, expires_in, multi_item, items[]} */
-    recognize(blob, lang) {
+    /**
+     * RecognizeResponse: {recognition_token, expires_in, multi_item, items[]}
+     * excludeToken: the previous scan's recognition_token, to ask for items
+     * other than the ones it returned ("Find other items").
+     */
+    recognize(blob, lang, excludeToken) {
       // A fresh FormData per attempt: a body stream cannot be sent twice.
       return authed('/recognize', {
         method: 'POST',
@@ -142,6 +146,7 @@ export function createClient({ key, hostOrigin, language, sku }) {
           const form = new FormData();
           form.append('image', blob, 'photo.jpg');
           if (lang) form.append('language', lang);
+          if (excludeToken) form.append('exclude_token', excludeToken);
           return form;
         },
       });

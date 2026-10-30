@@ -1,0 +1,27 @@
+{
+  "recognition_token": "mock.recognition.token.retry.000000",
+  "expires_in": 600,
+  "multi_item": true,
+  "items": [
+    {
+      "item_id": "i1",
+      "label": "Denim jacket",
+      "category": "outerwear",
+      "sub_type": "denim_jacket",
+      "colours": [{ "family": "denim", "hex": "#4A6A99" }],
+      "pattern": "solid",
+      "pattern_scale": "none",
+      "approx_bbox": { "x": 0.12, "y": 0.06, "w": 0.76, "h": 0.46 }
+    },
+    {
+      "item_id": "i2",
+      "label": "Brown belt",
+      "category": "accessory",
+      "sub_type": "belt",
+      "colours": [{ "family": "brown", "hex": "#6B4226" }],
+      "pattern": "solid",
+      "pattern_scale": "none",
+      "approx_bbox": { "x": 0.3, "y": 0.46, "w": 0.4, "h": 0.06 }
+    }
+  ]
+}

@@ -12,6 +12,9 @@ export const initialState = {
   look: null, // MatchResponse
   occasion: null,
   requestText: '',
+  retries: 0, // "Find other items" attempts on this photo
+  retryFrom: null, // phase to return to when a retry finds nothing new
+  noOther: false, // the last retry found no other items
   error: null, // {code, retryAfter, action: 'retry_scan'|'retry_match'|'retry_boot'|'new_photo'|'rescan'|null}
 };
 
@@ -35,6 +38,9 @@ const ACTIONS = {
   feature_disabled: null,
 };
 
+// "Find other items" re-sends the same photo at most this often per photo.
+export const MAX_RETRIES = 2;
+
 export function errorAction(code, step) {
   if (code in ACTIONS) return ACTIONS[code];
   return `retry_${step}`; // offline, rate_limited, ai_unavailable, internal_error, ...
@@ -50,19 +56,37 @@ export function reducer(state, action) {
       if (state.photo && state.photo.url !== action.photo.url) URL.revokeObjectURL(state.photo.url);
       return { ...state, photo: action.photo };
     case 'scanning':
-      return { ...state, phase: 'scanning', recognition: null, item: null, look: null, error: null };
+      return {
+        ...state,
+        phase: 'scanning',
+        recognition: null,
+        item: null,
+        look: null,
+        retries: 0,
+        retryFrom: null,
+        noOther: false,
+        error: null,
+      };
+    case 'retrying':
+      // Keeps the current recognition so "no other items" can return to it.
+      return { ...state, phase: 'scanning', retryFrom: state.phase, noOther: false, error: null };
+    case 'no_other':
+      return { ...state, phase: state.retryFrom || 'select', retries: state.retries + 1, noOther: true };
     case 'recognized': {
       const { recognition } = action;
       const single = recognition.items.length === 1;
       return {
         ...state,
         recognition,
+        look: null,
+        retries: action.retry ? state.retries + 1 : state.retries,
+        noOther: false,
         item: single ? recognition.items[0] : null,
         phase: single ? 'request' : 'select',
       };
     }
     case 'select':
-      return { ...state, item: action.item, phase: 'request' };
+      return { ...state, item: action.item, phase: 'request', noOther: false };
     case 'request':
       return { ...state, occasion: action.occasion, requestText: action.text };
     case 'matching':

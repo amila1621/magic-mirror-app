@@ -1,12 +1,18 @@
 import { useI18n } from '../i18n/index.js';
 import Screen from '../components/Screen.jsx';
+import { NoOtherNotice } from './States.jsx';
 
-/** Screen 3: tap an item on the photo (bbox outlines) or in the chip list. */
-export default function Select({ photo, items, onSelect }) {
+/**
+ * Screen 3: tap an item on the photo (bbox outlines) or in the chip list.
+ * onFindOther (null when no retries are left) re-scans the same photo for
+ * items not in this list.
+ */
+export default function Select({ photo, items, onSelect, noOther, onFindOther }) {
   const { t } = useI18n();
   const boxed = items.filter((i) => i.approx_bbox);
   return (
     <Screen title={t('select.title')} subtitle={t('select.hint')}>
+      {noOther && <NoOtherNotice />}
       {photo && (
         <div className="mm-photo" style={{ aspectRatio: `${photo.width} / ${photo.height}` }}>
           <img src={photo.url} alt={t('select.photo_alt')} />
@@ -47,6 +53,13 @@ export default function Select({ photo, items, onSelect }) {
           </li>
         ))}
       </ul>
+      {onFindOther && (
+        <div className="mm-actions">
+          <button type="button" className="mm-btn" onClick={onFindOther}>
+            {t('select.find_other')}
+          </button>
+        </div>
+      )}
     </Screen>
   );
 }

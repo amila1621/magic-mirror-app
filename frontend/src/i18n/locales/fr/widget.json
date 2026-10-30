@@ -35,12 +35,17 @@
     "title": "Quel article souhaitez-vous assortir ?",
     "hint": "Touchez un article sur la photo ou choisissez-le dans la liste.",
     "photo_alt": "Votre photo",
-    "item_button": "Assortir : {{label}}"
+    "item_button": "Assortir : {{label}}",
+    "find_other": "Trouver d’autres articles",
+    "finding_other": "Recherche d’autres articles…",
+    "no_other_title": "Aucun autre article trouvé",
+    "no_other_body": "Choisissez parmi les articles trouvés ou essayez une autre photo."
   },
   "request": {
     "title": "Pour quelle occasion ?",
     "hint": "Facultatif. Choisissez une occasion ou décrivez ce que vous cherchez.",
     "styling_item": "Article : {{label}}",
+    "not_this_item": "Pas cet article ?",
     "occasions_label": "Occasion",
     "text_label": "Autre chose ?",
     "text_placeholder": "Par exemple : quelque chose de chaud pour une balade d’automne",
