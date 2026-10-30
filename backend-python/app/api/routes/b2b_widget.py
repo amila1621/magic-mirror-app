@@ -2,6 +2,7 @@
 B2B widget routes (B2B Implementation Plan, section 4.2), mounted at
 /api/v1/b2b. Phase 1: /frame-policy, /session, /config, /events and
 DELETE /session. Phase 2: /recognize and /match ("complete my look").
+Phase 3: /tryon-consent and /tryon (try-on via catalog).
 
 Auth: /frame-policy (``?key=`` or X-Brand-Key) and POST /session
 (X-Brand-Key only) take the public widget key; the rest take the session token
@@ -73,8 +74,17 @@ from app.schemas.b2b import (
     RequestModel,
     SessionCreateRequest,
     SessionCreateResponse,
+    Sku,
+    TryonConsentRequest,
+    TryonConsentResponse,
+    TryonResponse,
 )
-from app.services import b2b_image, b2b_session_service, brand_styling_service
+from app.services import (
+    b2b_image,
+    b2b_session_service,
+    brand_styling_service,
+    brand_tryon_service,
+)
 
 router = APIRouter()
 
@@ -349,14 +359,21 @@ class _Part:
 
 
 class _InMemoryForm:
-    """multipart/form-data collected in memory: one ``image`` part (allowed
-    content type, at most ``max_image_bytes``) plus the named text fields (at
-    most MAX_FORM_FIELD_BYTES each). The image's content type is checked as
-    soon as its part headers arrive, before any of its bytes are kept."""
+    """multipart/form-data collected in memory: one image part named
+    ``image_field`` (allowed content type, at most ``max_image_bytes``) plus
+    the named text fields (at most MAX_FORM_FIELD_BYTES each). The image's
+    content type is checked as soon as its part headers arrive, before any of
+    its bytes are kept."""
 
-    def __init__(self, text_fields: frozenset, max_image_bytes: int) -> None:
+    def __init__(
+        self,
+        text_fields: frozenset,
+        max_image_bytes: int,
+        image_field: str = IMAGE_FIELD,
+    ) -> None:
         self.text_fields = text_fields
         self.max_image_bytes = max_image_bytes
+        self.image_field = image_field
         self.image: Optional[bytes] = None
         self.image_type = ""
         self.fields: Dict[str, str] = {}
@@ -395,13 +412,13 @@ class _InMemoryForm:
     def _on_headers_finished(self) -> None:
         _, options = parse_options_header(self._headers.get(b"content-disposition"))
         name = options.get(b"name", b"").decode("utf-8", "replace")
-        if name != IMAGE_FIELD and name not in self.text_fields:
+        if name != self.image_field and name not in self.text_fields:
             raise _form_error("Unexpected form field")
         if name in self._seen:
             raise _form_error(f"{name}: sent more than once")
         self._seen.add(name)
         self._part.name = name
-        if name == IMAGE_FIELD:
+        if name == self.image_field:
             content_type = _media_type(
                 self._headers.get(b"content-type", b"").decode("latin-1")
             )
@@ -412,17 +429,17 @@ class _InMemoryForm:
     def _on_part_data(self, data: bytes, start: int, end: int) -> None:
         cap = (
             self.max_image_bytes
-            if self._part.name == IMAGE_FIELD
+            if self._part.name == self.image_field
             else MAX_FORM_FIELD_BYTES
         )
         if len(self._part.data) + (end - start) > cap:
-            if self._part.name == IMAGE_FIELD:
+            if self._part.name == self.image_field:
                 raise _image_too_large()
             raise _form_error(f"{self._part.name}: field is too large")
         self._part.data.extend(data[start:end])
 
     def _on_part_end(self) -> None:
-        if self._part.name == IMAGE_FIELD:
+        if self._part.name == self.image_field:
             self.image = bytes(self._part.data)
             self.image_type = self._part.content_type
             return
@@ -435,7 +452,7 @@ class _InMemoryForm:
 
 
 async def _read_image_form(
-    request: Request, form_model: Type[FormModel]
+    request: Request, form_model: Type[FormModel], image_field: str = IMAGE_FIELD
 ) -> Tuple[bytes, str, FormModel]:
     """(image bytes, image content type, text fields) of a multipart request.
     415 for a non-multipart request or a disallowed image type, 413 over
@@ -450,7 +467,9 @@ async def _read_image_form(
     limit = MAX_WIDGET_IMAGE_BYTES + MULTIPART_OVERHEAD_BYTES
     _check_declared_length(request, limit, _image_too_large, _invalid_content_length)
 
-    form = _InMemoryForm(frozenset(form_model.model_fields), MAX_WIDGET_IMAGE_BYTES)
+    form = _InMemoryForm(
+        frozenset(form_model.model_fields), MAX_WIDGET_IMAGE_BYTES, image_field
+    )
     parser = MultipartParser(boundary, form.callbacks())
     received = 0
     try:
@@ -463,7 +482,7 @@ async def _read_image_form(
     except MultipartParseError:
         raise _form_error("Malformed multipart body") from None
     if form.image is None:
-        raise _form_error(f"{IMAGE_FIELD}: Field required")
+        raise _form_error(f"{image_field}: Field required")
     return form.image, form.image_type, _validate_form(form_model, form.fields)
 
 
@@ -479,6 +498,19 @@ def _client_keys(request: Request) -> Tuple[str, ...]:
     return (b2b_session_key(request), b2b_ip_key(request))
 
 
+def _check_decode_budget(request: Request) -> None:
+    """429 rate_limited while the session or IP has used up its slow-photo
+    budget (H1b)."""
+    retry_after = decode_timeout_retry_after(_client_keys(request))
+    if retry_after is not None:
+        raise B2BError(
+            429,
+            "rate_limited",
+            "Too many photos could not be processed, try again later",
+            retry_after=retry_after,
+        )
+
+
 async def _prepare_photo_request(
     request: Request, widget: WidgetSession, db: AsyncSession, *, with_match: bool
 ) -> None:
@@ -489,14 +521,7 @@ async def _prepare_photo_request(
     pool for the body read and the decode (M3). The session is
     expire_on_commit=False, so ``widget`` stays loaded, and the next query
     checks a connection out again as usual."""
-    retry_after = decode_timeout_retry_after(_client_keys(request))
-    if retry_after is not None:
-        raise B2BError(
-            429,
-            "rate_limited",
-            "Too many photos could not be processed, try again later",
-            retry_after=retry_after,
-        )
+    _check_decode_budget(request)
     await brand_styling_service.check_photo_allowed(
         db, widget.brand, with_match=with_match
     )
@@ -537,11 +562,14 @@ _IMAGE_ERRORS = {
 }
 
 
-def _multipart_schema(form_model: Type[RequestModel]) -> Dict[str, Any]:
+def _multipart_schema(
+    form_model: Type[RequestModel], image_field: str = IMAGE_FIELD
+) -> Dict[str, Any]:
     schema = form_model.model_json_schema()
-    properties = {IMAGE_FIELD: {"type": "string", "format": "binary"}}
+    properties = {image_field: {"type": "string", "format": "binary"}}
     properties.update(schema.get("properties", {}))
-    return {"type": "object", "required": [IMAGE_FIELD], "properties": properties}
+    required = [image_field, *schema.get("required", [])]
+    return {"type": "object", "required": required, "properties": properties}
 
 
 @router.post(
@@ -700,3 +728,99 @@ async def match(
     if kind == "multipart/form-data":
         return await _match_by_photo(request, widget, db)
     raise _unsupported_media_type()
+
+
+# --- Phase 3: /tryon-consent and /tryon ------------------------------------------
+
+PERSON_IMAGE_FIELD = "person_image"
+
+
+class TryonForm(RequestModel):
+    """Text fields of multipart POST /tryon (besides ``person_image``)."""
+
+    sku: Sku
+
+
+@router.post(
+    "/tryon-consent",
+    response_model=TryonConsentResponse,
+    responses={**_AUTH_ERRORS, 409: {"model": ErrorResponse}},
+    summary="Record the shopper's consent to try-on",
+)
+@limiter.limit("30/minute", key_func=b2b_ip_key)
+@limiter.limit("10/minute", key_func=b2b_session_key)
+async def tryon_consent(
+    request: Request,
+    body: TryonConsentRequest,
+    widget: WidgetSession = Depends(get_widget_session),
+    db: AsyncSession = Depends(get_db),
+) -> TryonConsentResponse:
+    """``{consent_version}`` must be the brand's current consent_version
+    (from /config), else 409 consent_version_mismatch. Stored on the
+    session; /tryon requires it."""
+    return await brand_tryon_service.consent(
+        db, widget.session, widget.brand, body.consent_version
+    )
+
+
+async def _prepare_tryon_request(
+    request: Request, widget: WidgetSession, db: AsyncSession
+) -> None:
+    """Checks /tryon runs before reading the body: slow-photo budget (429
+    rate_limited), feature (403 feature_disabled), consent (403
+    consent_required), brand allowance and global capacity (429
+    quota_exceeded / tryon_capacity); nothing is counted. Then the connection
+    is released for the upload and decode (M3)."""
+    _check_decode_budget(request)
+    await brand_tryon_service.check_tryon_allowed(db, widget.session, widget.brand)
+    await db.commit()
+
+
+@router.post(
+    "/tryon",
+    response_model=TryonResponse,
+    responses={
+        **_IMAGE_ERRORS,
+        404: {"model": ErrorResponse},
+        409: {"model": ErrorResponse},
+        502: {"model": ErrorResponse},
+    },
+    summary="Try a catalog product on the shopper's photo",
+    openapi_extra={
+        "requestBody": {
+            "required": True,
+            "content": {
+                "multipart/form-data": {
+                    "schema": _multipart_schema(TryonForm, PERSON_IMAGE_FIELD)
+                }
+            },
+        }
+    },
+)
+@limiter.limit("10/minute", key_func=b2b_ip_key)
+@limiter.limit("3/minute", key_func=b2b_session_key)
+async def try_on(
+    request: Request,
+    widget: WidgetSession = Depends(get_widget_session),
+    db: AsyncSession = Depends(get_db),
+) -> TryonResponse:
+    """Multipart ``person_image`` (JPEG, PNG or WebP, at most 3 MB and 12
+    megapixels) and ``sku``. 200 ``{image: "data:image/jpeg;base64,...",
+    sku}``. The shopper's photo and the result are processed in memory only:
+    never stored, cached or logged.
+
+    403 consent_required (POST /tryon-consent first) / feature_disabled, 404
+    sku_not_found, 409 not_tryable, 429 quota_exceeded / tryon_capacity /
+    rate_limited, 502 image_fetch_failed (the catalog image), 503
+    tryon_unavailable, plus the /recognize photo errors (400 invalid_image
+    also when the try-on provider cannot use the photo, 413, 415, 422)."""
+    await _prepare_tryon_request(request, widget, db)
+    raw, _, fields = await _read_image_form(request, TryonForm, PERSON_IMAGE_FIELD)
+    # A wrong SKU is refused before the photo is decoded.
+    await brand_tryon_service.load_tryable_product(db, widget.brand, fields.sku)
+    await db.commit()
+    photo = await _decode_photo(request, raw)
+    del raw
+    return await brand_tryon_service.tryon(
+        db, widget.session, widget.brand, photo, fields.sku
+    )
