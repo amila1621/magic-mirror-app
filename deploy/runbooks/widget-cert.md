@@ -155,6 +155,44 @@ $DC exec -T -u nginx nginx sh -c 'ls -l /proc/[0-9]*/fd 2>/dev/null | grep clien
 # no output = nothing spooled. "... -> /var/cache/nginx/client_temp/000000000N (deleted)" = spooled
 ```
 
+**Responses (the try-on result) stay in memory too.** `/tryon` returns the shopper's
+AI likeness as a base64 JPEG inside JSON (typically 0.3-1 MB; the backend allows up to
+16 MB). By default nginx buffers a proxied response in 8 x 4 KB in memory and, when
+the client reads slower than the API answers, writes the rest to
+`/var/cache/nginx/proxy_temp`. To stop that, every `/api/v1/b2b/` location (both vhosts)
+sets `proxy_max_temp_file_size 0`: when the in-memory buffers are full, nginx stops
+reading from the API until the client catches up, and never writes the response to
+disk. Do not remove it, and do not turn `proxy_buffering` off as a "fix" for anything
+in these locations without re-checking this section.
+
+The two `= /api/v1/b2b/tryon` locations also size the response buffers:
+
+| Directive | Value | Why |
+|---|---|---|
+| `proxy_buffer_size` | 16k | response headers + first part of the body |
+| `proxy_buffers` | 32 64k (2 MB) | holds a typical result whole, so the API worker is free at once; larger results stream in step with the client |
+| `proxy_busy_buffers_size` | 128k | how much may be queued to a slow client at once; must be >= one buffer and < total buffers minus one |
+
+Buffers are allocated as the response arrives, so short replies (errors) cost little.
+Worst case is 10 connections per IP (`limit_conn`) x 2 MB. The other b2b locations
+(small JSON) keep the default buffer sizes and only set `proxy_max_temp_file_size 0`.
+Rule: any new location that proxies shopper photos or try-on results needs
+`proxy_max_temp_file_size 0` as well as `client_body_buffer_size` = `client_max_body_size`.
+
+Check it the same way as for request bodies, while a slow client downloads a large
+response (no output = nothing spooled):
+
+```bash
+$DC exec -T -u nginx nginx sh -c 'ls -l /proc/[0-9]*/fd 2>/dev/null | grep proxy_temp'
+```
+
+On a test box the kernel socket buffers (several MB on loopback) can absorb a 3 MB
+response, so even an unhardened location may show nothing. To prove the check works,
+start a throwaway nginx with small socket buffers
+(`--sysctl net.ipv4.tcp_wmem="4096 65536 131072" --sysctl net.ipv4.tcp_rmem="4096 65536 131072"`),
+run the client inside it with `curl --limit-rate 100k`, and compare against a plain
+`location { proxy_pass http://api; }`, which does show a `proxy_temp/... (deleted)` fd.
+
 **Defence in depth (optional, not yet in `docker-compose.lightsail.yml`):** put
 nginx's body temp directory on tmpfs so anything that does spool (for example a
 consumer `/api/v1/analyze` upload, which still uses the default 16 KB buffer) is held
