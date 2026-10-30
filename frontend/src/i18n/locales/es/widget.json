@@ -159,7 +159,9 @@
       "unavailable_title": "La prueba virtual no está disponible",
       "unavailable_body": "No hemos podido crear tu vista previa esta vez. Inténtalo más tarde.",
       "off_title": "La prueba virtual no está disponible aquí",
-      "off_body": "Esta tienda no ofrece la prueba virtual por ahora."
+      "off_body": "Esta tienda no ofrece la prueba virtual por ahora.",
+      "photo_title": "Prueba con otra foto",
+      "photo_body": "Usa una foto nítida y bien iluminada en la que mires a la cámara y se vea tu torso o tu cuerpo entero."
     }
   }
 }

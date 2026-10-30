@@ -164,6 +164,8 @@ const en = {
       unavailable_body: 'We could not create your preview this time. Try again later.',
       off_title: 'Try-on is not available here',
       off_body: 'This shop does not offer try-on right now.',
+      photo_title: 'Try a different photo',
+      photo_body: 'Use a clear, well-lit photo of yourself facing the camera, with your upper body or full body in view.',
     },
   },
 };

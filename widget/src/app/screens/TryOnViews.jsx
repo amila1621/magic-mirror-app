@@ -201,7 +201,8 @@ const ERRORS = {
   quota_exceeded: ['tryon.errors.busy', ['done']],
   tryon_capacity: ['tryon.errors.busy', ['done']],
   feature_disabled: ['tryon.errors.off', ['done']],
-  invalid_image: ['errors.invalid_image', ['photo', 'done']],
+  // On try-on, invalid_image also covers the AI rejecting the pose or content.
+  invalid_image: ['tryon.errors.photo', ['photo', 'done']],
   unsupported_media_type: ['errors.invalid_image', ['photo', 'done']],
   image_too_large: ['errors.image_too_large', ['photo', 'done']],
   offline: ['errors.offline', ['retry', 'done']],

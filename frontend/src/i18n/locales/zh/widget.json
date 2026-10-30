@@ -159,7 +159,9 @@
       "unavailable_title": "试穿暂不可用",
       "unavailable_body": "这次未能生成预览，请稍后再试。",
       "off_title": "此处不提供试穿",
-      "off_body": "这家店目前不提供试穿功能。"
+      "off_body": "这家店目前不提供试穿功能。",
+      "photo_title": "请换一张照片",
+      "photo_body": "请使用清晰、光线充足、正对镜头的照片，并露出上半身或全身。"
     }
   }
 }
