@@ -235,16 +235,6 @@ async def test_bikini_top_is_completed_by_the_bikini_bottom(pg, api, demo_shop, 
     assert [c["sub_type"] for c in swim] == ["bikini_bottom"]
 
 
-@pytest.mark.xfail(
-    strict=True,
-    reason=(
-        "BUG P2-11-1: a scanned print only mixes with prints of a DIFFERENT "
-        "scale (compatibility_service._pattern_rule_for), so the matching "
-        "bottom of a printed bikini set (same stripe, same scale, same "
-        "colours) is filtered out, although 3.7a split bikini_top / "
-        "bikini_bottom precisely so the two can be matched."
-    ),
-)
 async def test_striped_bikini_top_is_completed_by_its_matching_striped_bottom(
     pg, api, demo_shop, claude
 ):

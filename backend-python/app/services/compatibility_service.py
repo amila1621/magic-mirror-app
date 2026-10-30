@@ -71,6 +71,8 @@ PATTERN_ANY = "any"  # scanned item is solid (or unknown): any pattern passes
 PATTERN_MIX = "mix"  # scanned item is a print: solids, or a print that mixes
 PATTERN_SOLID_ONLY = "solid_only"  # shopper asked to avoid prints
 PATTERN_RULES: Tuple[str, ...] = (PATTERN_ANY, PATTERN_MIX, PATTERN_SOLID_ONLY)
+# Scales a print can be checked at ("none" and NULL cannot).
+_PRINT_SCALES: Tuple[str, ...] = ("small", "medium", "large")
 
 # Harmony classes, best first. Several classes share one rank.
 TONAL = "tonal"
@@ -121,6 +123,10 @@ class CandidateFilter:
       (``colour_families`` plus ``main_colour``) is in this set, or it has none.
     - ``pattern_rule`` with ``print_scales_allowed`` and ``print_share_families``:
       under ``mix`` a print passes only at an allowed scale and sharing a family.
+    - ``set_pattern`` / ``set_pattern_scale``: matching sets (section 3.7a).
+      Under ``mix``, a ``self_category`` product may also wear exactly this
+      print at exactly this scale when it shares a family (bikini top and
+      bottom in the same stripe). Set only for a SELF_COMPLEMENT print.
     - ``formality_range``: inclusive (low, high); NULL formality passes.
     - ``seasons`` / ``collection_codes``: weather seasons wanted, and the
       collection codes whose implied seasons overlap them.
@@ -137,6 +143,8 @@ class CandidateFilter:
     pattern_rule: str = PATTERN_ANY
     print_scales_allowed: Tuple[str, ...] = ()
     print_share_families: Tuple[str, ...] = ()
+    set_pattern: Optional[str] = None
+    set_pattern_scale: Optional[str] = None
     formality_range: Optional[Tuple[int, int]] = None
     seasons: Tuple[str, ...] = ()
     collection_codes: Tuple[str, ...] = ()
@@ -316,7 +324,7 @@ def _pattern_rule_for(item: Garment) -> Tuple[str, Tuple[str, ...], Tuple[str, .
     if scale == "large":
         scales: Tuple[str, ...] = ("small",)
     elif scale in ("small", "medium"):
-        scales = tuple(s for s in ("small", "medium", "large") if s != scale)
+        scales = tuple(s for s in _PRINT_SCALES if s != scale)
     else:
         scales = ()
     share = _ordered(_item_colours(item) - {v.MULTI}, v.COLOUR_FAMILIES)
@@ -338,6 +346,13 @@ def build_filter(item: Garment) -> CandidateFilter:
         else:
             targets = tuple(c for c in targets if c != item.category)
     rule, scales, share = _pattern_rule_for(item)
+    # Matching sets: the other piece of a set may wear the very same print.
+    # Only with a known scale; same category is already gated on sub_type.
+    is_set_print = (
+        self_category is not None
+        and rule == PATTERN_MIX
+        and item.pattern_scale in _PRINT_SCALES
+    )
     seasons = () if "all" in item.seasons else tuple(item.seasons)
     audiences = (
         ()
@@ -352,6 +367,8 @@ def build_filter(item: Garment) -> CandidateFilter:
         pattern_rule=rule,
         print_scales_allowed=scales,
         print_share_families=share,
+        set_pattern=item.pattern if is_set_print else None,
+        set_pattern_scale=item.pattern_scale if is_set_print else None,
         formality_range=(
             _formality_window(item.formality) if item.formality is not None else None
         ),
@@ -485,7 +502,9 @@ def sql_filter_params(f: CandidateFilter) -> Dict[str, Any]:
     - ``pattern_rule``: ``any`` no clause; ``solid_only`` pattern NULL or solid;
       ``mix`` pattern NULL or solid, or
       ``pattern_scale = ANY(:print_scales_allowed)`` and colours overlap
-      ``print_share_families``
+      ``print_share_families``, or (matching set) ``category = :self_category``
+      and ``pattern = :set_pattern`` and ``pattern_scale = :set_pattern_scale``
+      and colours overlap ``print_share_families``
     - ``formality_min/max``: NULL or BETWEEN
     - ``seasons`` (skipped when empty): a product with its own seasons needs
       ``seasons && :seasons OR 'all' = ANY(seasons)``; a product with none
@@ -506,6 +525,8 @@ def sql_filter_params(f: CandidateFilter) -> Dict[str, Any]:
         "pattern_rule": f.pattern_rule,
         "print_scales_allowed": list(f.print_scales_allowed),
         "print_share_families": list(f.print_share_families),
+        "set_pattern": f.set_pattern,
+        "set_pattern_scale": f.set_pattern_scale,
         "formality_min": low,
         "formality_max": high,
         "seasons": list(f.seasons),
@@ -540,9 +561,16 @@ def _pattern_ok(f: CandidateFilter, product: Any, colours: FrozenSet[str]) -> bo
         return True
     if f.pattern_rule == PATTERN_SOLID_ONLY:
         return False
+    if not colours & set(f.print_share_families):
+        return False
     scale = getattr(product, "pattern_scale", None)
-    return scale in f.print_scales_allowed and bool(
-        colours & set(f.print_share_families)
+    if scale in f.print_scales_allowed:
+        return True
+    return (
+        f.set_pattern is not None
+        and getattr(product, "category", None) == f.self_category
+        and getattr(product, "pattern", None) == f.set_pattern
+        and scale == f.set_pattern_scale
     )
 
 
@@ -612,7 +640,34 @@ def tier(
     occasions = getattr(product, "occasions", None) or ()
     boost = 0 if occasion is None or occasion in occasions else 1
     no_formality = 1 if getattr(product, "formality", None) is None else 0
-    return (priority, HARMONY_RANK[harmony(item, product)], boost, no_formality)
+    rank = (
+        0 if _is_matching_set(item, product) else HARMONY_RANK[harmony(item, product)]
+    )
+    return (priority, rank, boost, no_formality)
+
+
+def _is_matching_set(item: Garment, product: Any) -> bool:
+    """
+    The other piece of a coordinated set (section 3.7a): a SELF_COMPLEMENT
+    item and a product of its category with a known, different sub-type,
+    the same pattern (and, for a print, the same known scale) and at least
+    one shared colour family. Ranked at the best harmony tier.
+    """
+    if item.category not in v.SELF_COMPLEMENT or item.sub_type is None:
+        return False
+    if getattr(product, "category", None) != item.category:
+        return False
+    sub_type = getattr(product, "sub_type", None)
+    if sub_type is None or sub_type == item.sub_type:
+        return False
+    if item.pattern is None or getattr(product, "pattern", None) != item.pattern:
+        return False
+    if _is_print(item.pattern) and (
+        item.pattern_scale not in _PRINT_SCALES
+        or getattr(product, "pattern_scale", None) != item.pattern_scale
+    ):
+        return False
+    return bool((_item_colours(item) & _product_colours(product)) - {v.MULTI})
 
 
 _REASON_FOR_HARMONY: Mapping[str, str] = MappingProxyType(
@@ -632,9 +687,12 @@ _REASON_FOR_HARMONY: Mapping[str, str] = MappingProxyType(
 
 def reason_key_for(item: Garment, product: Any) -> str:
     """One of ``vocabulary.REASON_KEYS`` for a deterministic fallback pick.
-    Two prints, or a solid picking up a print's colour, give ``print_balance``."""
+    Two prints, or a solid picking up a print's colour, give ``print_balance``;
+    a solid matching set gives ``tonal``."""
     colours = _product_colours(product)
     item_print = _is_print(item.pattern)
+    if not item_print and _is_matching_set(item, product):
+        return "tonal"
     product_print = _is_print(getattr(product, "pattern", None))
     if item_print and product_print:
         return "print_balance"

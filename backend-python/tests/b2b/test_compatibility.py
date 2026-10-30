@@ -323,6 +323,215 @@ def test_solid_item_accepts_a_large_print():
     assert ok(item, P(pattern="floral", pattern_scale="large", colour_families=["red"]))
 
 
+def _striped_bikini_top(**overrides) -> Garment:
+    values = dict(
+        category="swimwear",
+        sub_type="bikini_top",
+        main_colour="navy",
+        colour_families=("navy", "white"),
+        pattern="stripe",
+        pattern_scale="medium",
+    )
+    values.update(overrides)
+    return G(**values)
+
+
+@pytest.mark.parametrize(
+    "item, product, expected",
+    [
+        (  # the matching bottom of a striped bikini set
+            _striped_bikini_top(),
+            P(
+                category="swimwear",
+                sub_type="bikini_bottom",
+                main_colour="navy",
+                colour_families=["navy", "white"],
+                pattern="stripe",
+                pattern_scale="medium",
+            ),
+            True,
+        ),
+        (  # same print, no shared colour family: not a set
+            _striped_bikini_top(),
+            P(
+                category="swimwear",
+                sub_type="bikini_bottom",
+                main_colour="red",
+                colour_families=["red", "yellow"],
+                pattern="stripe",
+                pattern_scale="medium",
+            ),
+            False,
+        ),
+        (  # same print at another scale still follows the mixing rule
+            _striped_bikini_top(),
+            P(
+                category="swimwear",
+                sub_type="bikini_bottom",
+                main_colour="navy",
+                pattern="stripe",
+                pattern_scale="small",
+            ),
+            True,
+        ),
+        (  # another print at the same scale is not a set
+            _striped_bikini_top(),
+            P(
+                category="swimwear",
+                sub_type="bikini_bottom",
+                main_colour="navy",
+                pattern="dot",
+                pattern_scale="medium",
+            ),
+            False,
+        ),
+        (  # same print, same sub-type: never a set
+            _striped_bikini_top(),
+            P(
+                category="swimwear",
+                sub_type="bikini_top",
+                main_colour="navy",
+                pattern="stripe",
+                pattern_scale="medium",
+            ),
+            False,
+        ),
+        (  # same print, other category: the scale rule is unchanged
+            _striped_bikini_top(),
+            P(
+                category="accessory",
+                main_colour="navy",
+                pattern="stripe",
+                pattern_scale="medium",
+            ),
+            False,
+        ),
+        (  # same print as a non-SELF_COMPLEMENT category (top with bottom)
+            G(
+                category="top",
+                sub_type="t_shirt",
+                main_colour="navy",
+                colour_families=("navy", "white"),
+                pattern="stripe",
+                pattern_scale="medium",
+            ),
+            P(
+                category="bottom",
+                main_colour="navy",
+                colour_families=["navy", "white"],
+                pattern="stripe",
+                pattern_scale="medium",
+            ),
+            False,
+        ),
+        (  # floral pyjama pieces
+            G(
+                category="loungewear",
+                sub_type="pyjamas",
+                main_colour="pink",
+                colour_families=("pink", "white"),
+                pattern="floral",
+                pattern_scale="small",
+            ),
+            P(
+                category="loungewear",
+                sub_type="robe",
+                main_colour="pink",
+                colour_families=["pink", "white"],
+                pattern="floral",
+                pattern_scale="small",
+            ),
+            True,
+        ),
+        (  # two large prints in one set are one coordinated print
+            _striped_bikini_top(pattern_scale="large"),
+            P(
+                category="swimwear",
+                sub_type="bikini_bottom",
+                main_colour="navy",
+                pattern="stripe",
+                pattern_scale="large",
+            ),
+            True,
+        ),
+        (  # two large prints across categories stay excluded
+            _striped_bikini_top(pattern_scale="large"),
+            P(
+                category="accessory",
+                main_colour="navy",
+                pattern="stripe",
+                pattern_scale="large",
+            ),
+            False,
+        ),
+        (  # scanned print of unknown scale cannot be checked: solids only
+            _striped_bikini_top(pattern_scale="none"),
+            P(
+                category="swimwear",
+                sub_type="bikini_bottom",
+                main_colour="navy",
+                pattern="stripe",
+                pattern_scale="none",
+            ),
+            False,
+        ),
+    ],
+)
+def test_matching_sets(item, product, expected):
+    assert ok(item, product) is expected
+
+
+@pytest.mark.parametrize("category", v.SELF_COMPLEMENT)
+def test_matching_set_needs_a_known_scanned_sub_type(category):
+    item = G(
+        category=category,
+        sub_type=None,
+        main_colour="navy",
+        colour_families=("navy",),
+        pattern="stripe",
+        pattern_scale="medium",
+    )
+    f = build_filter(item)
+    assert f.set_pattern is None
+    product = P(
+        category=category,
+        sub_type=v.SUB_TYPES[category][1],
+        main_colour="navy",
+        pattern="stripe",
+        pattern_scale="medium",
+    )
+    assert not passes(f, product)
+
+
+def test_matching_set_ranks_at_the_best_harmony_tier():
+    item = _striped_bikini_top(main_colour="gold", colour_families=("gold",))
+    bottom = P(
+        category="swimwear",
+        sub_type="bikini_bottom",
+        main_colour="gold",
+        pattern="stripe",
+        pattern_scale="medium",
+    )
+    assert harmony(item, bottom) == "metallic"
+    assert passes(build_filter(item), bottom)
+    assert tier(item, bottom)[1] == HARMONY_RANK["tonal"]
+    assert reason_key_for(item, bottom) == "print_balance"
+
+
+def test_avoid_prints_drops_the_matching_set_print():
+    f = merge_filters(
+        build_filter(_striped_bikini_top()), ShopperFilters(avoid_prints=True)
+    )
+    bottom = P(
+        category="swimwear",
+        sub_type="bikini_bottom",
+        main_colour="navy",
+        pattern="stripe",
+        pattern_scale="medium",
+    )
+    assert not passes(f, bottom)
+
+
 # --- Formality ----------------------------------------------------------------
 
 
@@ -594,6 +803,33 @@ def test_tier_is_an_internal_int_tuple():
             ),
             P(pattern="solid", main_colour="red"),
             "print_balance",
+        ),
+        (
+            _striped_bikini_top(),
+            P(
+                category="swimwear",
+                sub_type="bikini_bottom",
+                main_colour="navy",
+                pattern="stripe",
+                pattern_scale="medium",
+            ),
+            "print_balance",
+        ),
+        (  # a solid set of a metallic colour still reads as tonal
+            _striped_bikini_top(
+                main_colour="gold",
+                colour_families=("gold",),
+                pattern="solid",
+                pattern_scale="none",
+            ),
+            P(
+                category="swimwear",
+                sub_type="bikini_bottom",
+                main_colour="gold",
+                pattern="solid",
+                pattern_scale="none",
+            ),
+            "tonal",
         ),
     ],
 )

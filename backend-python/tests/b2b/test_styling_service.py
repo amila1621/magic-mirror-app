@@ -428,6 +428,24 @@ async def test_sql_matches_python_passes(pg, ctx, make_product):
                 in_stock=rng.random() > 0.15,
             )
         )
+    # Swimwear around the printed set item below, so the matching-set branch
+    # (same pattern and scale inside a SELF_COMPLEMENT category) is exercised.
+    for n in range(24):
+        products.append(
+            await make_product(
+                brand,
+                f"set{n}",
+                category="swimwear",
+                sub_type=rng.choice((None, *v.SUB_TYPES["swimwear"])),
+                main_colour=rng.choice(("navy", "white", "red")),
+                colour_families=rng.sample(["navy", "white", "red"], rng.randint(1, 2)),
+                pattern=rng.choice(("stripe", "stripe", "floral", "solid")),
+                pattern_scale=rng.choice(
+                    ("medium", "medium", "small", "large", "none")
+                ),
+                audience=rng.choice((None, "women")),
+            )
+        )
     items = [
         garment(),
         garment(
@@ -446,6 +464,14 @@ async def test_sql_matches_python_passes(pg, ctx, make_product):
             sub_type="bikini_top",
             main_colour="red",
             colour_families=("red",),
+        ),
+        garment(
+            category="swimwear",
+            sub_type="bikini_top",
+            main_colour="navy",
+            colour_families=("navy", "white"),
+            pattern="stripe",
+            pattern_scale="medium",
         ),
         garment(
             category="bottom",
@@ -473,6 +499,13 @@ async def test_sql_matches_python_passes(pg, ctx, make_product):
             got = await svc.load_candidates(pg, brand.id, f, 10_000)
             expected = {p.sku for p in products if cs.passes(f, p)}
             assert {p.sku for p in got} == expected, (item.category, sf)
+    printed_set = cs.build_filter(items[3])
+    assert any(
+        p.sku.startswith("set")
+        and (p.pattern, p.pattern_scale) == ("stripe", "medium")
+        and cs.passes(printed_set, p)
+        for p in products
+    ), "the seed must produce at least one matching-set candidate"
 
 
 async def test_round_robin_across_categories(

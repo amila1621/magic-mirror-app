@@ -424,12 +424,23 @@ def _pattern_clauses(p: Mapping[str, Any]) -> list:
         return [solid]
     if p["pattern_rule"] != PATTERN_MIX:
         return []
-    if not (p["print_scales_allowed"] and p["print_share_families"]):
+    if not p["print_share_families"]:
         return [solid]
-    mixing_print = and_(
-        BrandProduct.pattern_scale.in_(p["print_scales_allowed"]),
-        _colours_overlap(p["print_share_families"]),
-    )
+    prints = []
+    if p["print_scales_allowed"]:
+        prints.append(BrandProduct.pattern_scale.in_(p["print_scales_allowed"]))
+    if p["set_pattern"] and p["self_category"]:
+        # Matching set (3.7a): the other piece in the very same print.
+        prints.append(
+            and_(
+                BrandProduct.category == p["self_category"],
+                BrandProduct.pattern == p["set_pattern"],
+                BrandProduct.pattern_scale == p["set_pattern_scale"],
+            )
+        )
+    if not prints:
+        return [solid]
+    mixing_print = and_(or_(*prints), _colours_overlap(p["print_share_families"]))
     return [or_(solid, mixing_print)]
 
 
