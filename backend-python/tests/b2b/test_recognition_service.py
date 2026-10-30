@@ -258,7 +258,7 @@ async def test_request_shape_and_model_from_settings(monkeypatch):
     call = fake.calls[0]
     assert call["model"] == "claude-test-recognition"
     assert call["max_tokens"] == 1200
-    assert call["temperature"] == 0
+    assert "temperature" not in call
     assert call["tool_choice"] == {"type": "tool", "name": "record_garments"}
     assert [t["name"] for t in call["tools"]] == ["record_garments"]
     assert call["tools"][0].get("strict") is svc.STRICT_TOOLS

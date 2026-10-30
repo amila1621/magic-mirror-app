@@ -37,8 +37,7 @@ from app.prompts.b2b import recognition as prompt
 
 logger = logging.getLogger(__name__)
 
-MAX_TOKENS = 1200
-TEMPERATURE = 0
+MAX_TOKENS = 1200  # no temperature: anthropic 2.x messages.create takes none
 MAX_ATTEMPTS = 2  # one call plus one retry
 RETRY_DELAY_SECONDS = 0.5
 CLIENT_TIMEOUT_SECONDS = 30.0
@@ -143,7 +142,6 @@ async def recognize(image_jpeg: bytes, lang: str, *, client=None) -> List[Garmen
     request = {
         "model": model,
         "max_tokens": MAX_TOKENS,
-        "temperature": TEMPERATURE,
         "system": prompt.system_blocks(lang),
         "tools": [prompt.record_garments_tool(strict=STRICT_TOOLS)],
         "tool_choice": dict(prompt.TOOL_CHOICE),
