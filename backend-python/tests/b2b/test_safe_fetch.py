@@ -567,3 +567,34 @@ async def test_admin_import_keeps_the_dev_loopback_image_but_it_is_never_fetched
         url=row.image_url, hosts=["localhost"], resolver=resolver, recorder=recorder
     )
     assert resolver.calls == [] and recorder.requests == []
+
+
+# --- Content-Encoding (decompression bombs) ----------------------------------------
+
+
+@pytest.mark.parametrize(
+    "encoding", ["gzip", "deflate", "br", "GZIP", "gzip, identity"]
+)
+async def test_an_encoded_response_is_refused_not_decompressed(encoding):
+    import gzip
+
+    bomb = gzip.compress(b"\0" * (32 * 1024 * 1024))  # ~32 KB on the wire
+    recorder = Recorder(
+        lambda request: httpx.Response(
+            200,
+            headers={"content-type": "image/jpeg", "content-encoding": encoding},
+            content=bomb,
+        )
+    )
+    await assert_refused(recorder=recorder)
+
+
+async def test_identity_encoding_is_accepted():
+    recorder = Recorder(
+        lambda request: httpx.Response(
+            200,
+            headers={"content-type": "image/jpeg", "content-encoding": "identity"},
+            content=jpeg_bytes(),
+        )
+    )
+    assert (await fetch(recorder=recorder)).startswith(b"\xff\xd8\xff")

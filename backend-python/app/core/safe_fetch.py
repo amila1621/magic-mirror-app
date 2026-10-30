@@ -218,6 +218,9 @@ def _check_declared_length(response: httpx.Response, cap: int) -> None:
 
 
 async def _read_capped(response: httpx.Response, cap: int) -> bytes:
+    """Only called after any non-identity Content-Encoding was refused, so
+    httpx decodes nothing and the cap counts the bytes sent on the wire (no
+    decompression-bomb expansion)."""
     body = bytearray()
     async for chunk in response.aiter_bytes(CHUNK_BYTES):
         body.extend(chunk)
@@ -261,6 +264,14 @@ async def _download(
                 ALLOWED_CONTENT_TYPES
             ):
                 raise FetchRefused("content_type")
+            # We asked for identity; any other encoding is refused, not decoded.
+            if response.headers.get(
+                "content-encoding", "identity"
+            ).strip().lower() not in (
+                "",
+                "identity",
+            ):
+                raise FetchRefused("content_encoding")
             _check_declared_length(response, cap)
             return await _read_capped(response, cap)
         finally:
