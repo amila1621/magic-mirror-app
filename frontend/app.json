@@ -62,11 +62,7 @@
             },
             {
               "scheme": "https",
-              "host": "fashioninsight.app"
-            },
-            {
-              "scheme": "https",
-              "host": "*.fashioninsight.app"
+              "host": "magicmirror.live"
             }
           ],
           "category": [

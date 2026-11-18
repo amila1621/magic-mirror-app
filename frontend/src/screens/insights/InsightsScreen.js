@@ -665,8 +665,8 @@ const InsightsScreen = ({ route, navigation }) => {
         }
       >
         <View style={styles.trendCardHeader}>
-          <View style={styles.trendIconContainer}>
-            <TrendingUpIcon size={20} color={COLORS.accent} />
+          <View style={[styles.trendIconContainer, { backgroundColor: theme.accentPale }]}>
+            <TrendingUpIcon size={20} color={theme.accent} />
           </View>
           <View style={styles.trendInfo}>
             <Text style={[styles.trendTitle, { color: theme.text.primary }]}>
@@ -677,7 +677,7 @@ const InsightsScreen = ({ route, navigation }) => {
             )}
           </View>
           <View style={styles.trendScore}>
-            <View style={styles.trendScoreCircle}>
+            <View style={[styles.trendScoreCircle, { backgroundColor: theme.accentPale, borderColor: theme.accent }]}>
               <Text style={[styles.trendPercentage, { color: theme.accent }]}>
                 {Math.round(matchPercentage)}%
               </Text>

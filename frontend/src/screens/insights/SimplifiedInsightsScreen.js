@@ -186,15 +186,15 @@ const SimplifiedInsightsScreen = ({ route, navigation }) => {
         {/* Style Profile Summary */}
         <View style={[styles.profileSection, { backgroundColor: theme.surface }]}>
           <View style={styles.profileHeader}>
-            <View style={styles.profileIconContainer}>
-              <CheckIcon size={20} color={COLORS.white} />
+            <View style={[styles.profileIconContainer, { backgroundColor: theme.primary }]}>
+              <CheckIcon size={20} color={theme.white} />
             </View>
             <Text style={[styles.profileTitle, { color: theme.text.primary }]}>Style Profile</Text>
           </View>
 
           <View style={[styles.summaryCard, { backgroundColor: theme.background }]}>
             <View style={styles.scoreContainer}>
-              <View style={styles.scoreCircle}>
+              <View style={[styles.scoreCircle, { backgroundColor: theme.primary }]}>
                 <Text style={styles.scoreText}>{outfitProfile.score}%</Text>
                 <Text style={styles.scoreLabel}>Overall</Text>
               </View>
@@ -205,7 +205,7 @@ const SimplifiedInsightsScreen = ({ route, navigation }) => {
                 {outfitProfile.summary}
               </Text>
 
-              <View style={[styles.recommendationContainer, { backgroundColor: theme.surface }]}>
+              <View style={[styles.recommendationContainer, { backgroundColor: theme.surface, borderLeftColor: theme.primary }]}>
                 <Text style={[styles.recommendationText, { color: theme.text.secondary }]}>
                   {outfitProfile.recommendation}
                 </Text>
