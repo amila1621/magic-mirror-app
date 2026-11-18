@@ -168,7 +168,7 @@ const CameraScreen = ({ navigation }) => {
 
   if (!permission) {
     return (
-      <Animated.View style={[styles.permissionContainer, { opacity: fadeAnim, backgroundColor: COLORS.black }]}>
+      <Animated.View style={[styles.permissionContainer, { opacity: fadeAnim, backgroundColor: theme.background }]}>
         <View style={styles.permissionIconContainer}>
           <CameraIcon size={50} color={theme.primary} />
           <ActivityIndicator style={styles.permissionLoading} size="large" color={theme.primary} />
@@ -184,7 +184,7 @@ const CameraScreen = ({ navigation }) => {
 
   if (!permission.granted) {
     return (
-      <Animated.View style={[styles.permissionContainer, { opacity: fadeAnim, backgroundColor: COLORS.black }]}>
+      <Animated.View style={[styles.permissionContainer, { opacity: fadeAnim, backgroundColor: theme.background }]}>
         <View style={styles.permissionIconContainer}>
           <ShieldIcon size={50} color={theme.primary} />
         </View>

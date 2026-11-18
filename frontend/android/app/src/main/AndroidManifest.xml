@@ -30,11 +30,10 @@
         <category android:name="android.intent.category.BROWSABLE"/>
         <data android:scheme="fashioninsight"/>
       </intent-filter>
-      <intent-filter data-generated="true">
+      <intent-filter data-generated="true" android:autoVerify="true">
         <action android:name="android.intent.action.VIEW"/>
         <data android:scheme="fashioninsight"/>
-        <data android:scheme="https" android:host="fashioninsight.app"/>
-        <data android:scheme="https" android:host="*.fashioninsight.app"/>
+        <data android:scheme="https" android:host="magicmirror.live"/>
         <category android:name="android.intent.category.BROWSABLE"/>
         <category android:name="android.intent.category.DEFAULT"/>
       </intent-filter>

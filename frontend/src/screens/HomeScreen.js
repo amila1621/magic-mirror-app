@@ -105,11 +105,12 @@ const OUTFIT_PALETTE = ['#B87EA8', '#7B2D42', '#3A2E4A', '#C9A870', '#9A6890', '
 
 const OutfitThumbnailCard = React.memo(({ item, onPress }) => {
   const [imgError, setImgError] = useState(false);
+  const { theme, isDarkMode } = useTheme();
   const accentColor = OUTFIT_PALETTE[Math.abs(parseInt(String(item.id)) || 0) % OUTFIT_PALETTE.length];
   const showPhoto = !!item.thumbnail_url && !imgError;
 
   return (
-    <TouchableOpacity style={thumbStyles.card} onPress={onPress} activeOpacity={0.85}>
+    <TouchableOpacity style={[thumbStyles.card, { backgroundColor: theme.surface }]} onPress={onPress} activeOpacity={0.85}>
       {/* Image / colour fill */}
       <View style={[thumbStyles.visual, { backgroundColor: accentColor }]}>
         {showPhoto && (
@@ -129,17 +130,17 @@ const OutfitThumbnailCard = React.memo(({ item, onPress }) => {
         {/* Gradient-like bottom scrim */}
         <View style={thumbStyles.scrim} />
         {/* Score badge */}
-        <View style={thumbStyles.scoreBadge}>
-          <Text style={thumbStyles.scoreText}>{item.matchScore}%</Text>
+        <View style={[thumbStyles.scoreBadge, { backgroundColor: isDarkMode ? 'rgba(28,20,40,0.92)' : 'rgba(255,255,255,0.92)' }]}>
+          <Text style={[thumbStyles.scoreText, { color: theme.text.primary }]}>{item.matchScore}%</Text>
         </View>
         {/* Saved indicator */}
         {item.isSaved && <View style={thumbStyles.savedDot} />}
       </View>
       {/* Text row */}
       <View style={thumbStyles.textRow}>
-        <Text style={thumbStyles.cardTitle} numberOfLines={1}>{item.title}</Text>
+        <Text style={[thumbStyles.cardTitle, { color: theme.text.primary }]} numberOfLines={1}>{item.title}</Text>
         {item.style && item.style !== item.title && (
-          <Text style={thumbStyles.cardStyle} numberOfLines={1}>{item.style}</Text>
+          <Text style={[thumbStyles.cardStyle, { color: theme.text.secondary }]} numberOfLines={1}>{item.style}</Text>
         )}
       </View>
     </TouchableOpacity>
@@ -521,6 +522,7 @@ const gsBannerStyles = StyleSheet.create({
 });
 
 const SmartBanner = ({ isPremium, onNavigate }) => {
+  const { theme } = useTheme();
   const [dismissCount, setDismissCount] = useState(null);
   const [privacyDismissed, setPrivacyDismissed] = useState(null);
   const [dismissed, setDismissed] = useState(false);
@@ -576,19 +578,19 @@ const SmartBanner = ({ isPremium, onNavigate }) => {
   if ((privacyDismissed || 0) >= 5) return null; // hide after 5 dismissals
   return (
     <View style={bsStyles.wrapper}>
-      <View style={bsStyles.privacyBanner}>
-        <View style={[bsStyles.bannerIconWrap, { backgroundColor: COLORS.primaryPale }]}>
-          <MaterialCommunityIcons name="shield-lock-outline" size={22} color={COLORS.primary} />
+      <View style={[bsStyles.privacyBanner, { backgroundColor: theme.surface }]}>
+        <View style={[bsStyles.bannerIconWrap, { backgroundColor: theme.primaryPale }]}>
+          <MaterialCommunityIcons name="shield-lock-outline" size={22} color={theme.primary} />
         </View>
         <View style={bsStyles.bannerBody}>
-          <Text style={[bsStyles.bannerEyebrow, { color: COLORS.primary }]}>Privacy</Text>
-          <Text style={bsStyles.privacyTitle}>Your photos stay on your device</Text>
+          <Text style={[bsStyles.bannerEyebrow, { color: theme.primary }]}>Privacy</Text>
+          <Text style={[bsStyles.privacyTitle, { color: theme.text.primary }]}>Your photos stay on your device</Text>
         </View>
         <TouchableOpacity style={bsStyles.privacyCta} onPress={() => onNavigate(SCREENS.PRIVACY_POLICY)}>
-          <Text style={bsStyles.privacyCtaText}>Learn more</Text>
+          <Text style={[bsStyles.privacyCtaText, { color: theme.primary }]}>Learn more</Text>
         </TouchableOpacity>
         <TouchableOpacity style={bsStyles.dismissBtn} onPress={handleDismissPrivacy} hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}>
-          <MaterialCommunityIcons name="close" size={16} color={COLORS.muted} />
+          <MaterialCommunityIcons name="close" size={16} color={theme.text.secondary} />
         </TouchableOpacity>
       </View>
     </View>
@@ -1121,7 +1123,7 @@ const HomeScreen = ({ navigation }) => {
     return (
       <View style={styles.styleLoadingFooter}>
         <ActivityIndicator size="small" color={COLORS.primary} />
-        <Text style={styles.loadingMoreText}>{t('common.loading')}</Text>
+        <Text style={[styles.loadingMoreText, { color: theme.text.secondary }]}>{t('common.loading')}</Text>
       </View>
     );
   };
@@ -1149,14 +1151,14 @@ const HomeScreen = ({ navigation }) => {
     greeting: {
       fontSize: 26,
       fontWeight: '500',
-      color: COLORS.deep,
+      color: theme.text.primary,
       marginBottom: 4,
       letterSpacing: 0.3,
     },
     subGreeting: {
       fontSize: 12,
       fontWeight: '600',
-      color: COLORS.muted,
+      color: theme.text.secondary,
       letterSpacing: 0.3,
       textTransform: 'uppercase',
     },
@@ -1346,16 +1348,16 @@ const HomeScreen = ({ navigation }) => {
         {/* ── Header ── */}
         <View style={[styles.header, { paddingHorizontal: responsiveDims.horizontalPadding, paddingTop: insets.top + 16 }]}>
           <View style={{ flex: 1 }}>
-            <Text style={styles.headerEyebrow}>{getGreetingLabel()}</Text>
-            <Text style={styles.headerName}>{firstName} </Text>
-            <Text style={styles.headerDate}>{todayStr}</Text>
+            <Text style={[styles.headerEyebrow, { color: theme.text.secondary }]}>{getGreetingLabel()}</Text>
+            <Text style={[styles.headerName, { color: theme.text.primary }]}>{firstName} </Text>
+            <Text style={[styles.headerDate, { color: theme.text.secondary }]}>{todayStr}</Text>
           </View>
           <TouchableOpacity
             style={styles.bellBtn}
             onPress={() => navigation.navigate(SCREENS.PROFILE)}
             hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
           >
-            <MaterialCommunityIcons name="bell-outline" size={24} color={COLORS.deep} />
+            <MaterialCommunityIcons name="bell-outline" size={24} color={theme.text.primary} />
           </TouchableOpacity>
         </View>
 
@@ -1378,7 +1380,7 @@ const HomeScreen = ({ navigation }) => {
                   horizontalPadding={0}
                 />
               </View>
-              <View style={styles.insightScoreCard}>
+              <View style={[styles.insightScoreCard, { backgroundColor: theme.surface, borderColor: theme.border }]}>
                 <Text style={styles.insightScoreEyebrow}>YOUR Score </Text>
                 <ScoreRing score={styleScore?.score ?? 0} size={86} />
                 {/* <Text style={styles.insightScoreLabel}>
@@ -1388,7 +1390,7 @@ const HomeScreen = ({ navigation }) => {
                       ? 'SCORE'
                       : `0/5 LOOKS`}
                 </Text> */}
-                <Text style={styles.insightScoreSentence}>
+                <Text style={[styles.insightScoreSentence, { color: theme.text.secondary }]}>
                   {getScoreTagline(styleScore?.score ?? null, styleScore?.trend_direction)}
                 </Text>
                 {styleScore?.trend_direction && styleScore.trend_direction !== 'stable' && (
@@ -1451,12 +1453,12 @@ const HomeScreen = ({ navigation }) => {
         {/* ── Recent Looks ── */}
         <View style={[styles.section, { marginBottom: 20 }]}>
           <View style={[styles.sectionHeader, { paddingHorizontal: responsiveDims.horizontalPadding }]}>
-            <Text style={styles.sectionTitle}>{t('home.recentOutfits')}</Text>
+            <Text style={[styles.sectionTitle, { color: theme.text.primary }]}>{t('home.recentOutfits')}</Text>
             <TouchableOpacity
               style={styles.seeAllButton}
               onPress={() => navigation.navigate(SCREENS.LOOKBOOK, { filter: 'saved' })}
             >
-              <Text style={styles.seeAllText}>View all →</Text>
+              <Text style={[styles.seeAllText, { color: theme.primary }]}>View all →</Text>
             </TouchableOpacity>
           </View>
 
@@ -1492,7 +1494,7 @@ const HomeScreen = ({ navigation }) => {
                   activeOpacity={0.85}
                 >
                   <MaterialCommunityIcons name="camera-outline" size={28} color={COLORS.muted} />
-                  <Text style={styles.recentEmptyText}>Your looks appear here</Text>
+                  <Text style={[styles.recentEmptyText, { color: theme.text.secondary }]}>Your looks appear here</Text>
                 </TouchableOpacity>
               }
             />
@@ -1505,12 +1507,12 @@ const HomeScreen = ({ navigation }) => {
         {/* ── Style Inspiration ── */}
         <View style={[styles.section, { marginBottom: 20 }]}>
           <View style={[styles.sectionHeader, { paddingHorizontal: responsiveDims.horizontalPadding }]}>
-            <Text style={styles.sectionTitle}>{t('home.styleInspiration')}</Text>
+            <Text style={[styles.sectionTitle, { color: theme.text.primary }]}>{t('home.styleInspiration')}</Text>
             <TouchableOpacity
               style={styles.seeAllButton}
               onPress={() => navigation.navigate(SCREENS.STYLE_INSPIRATION, { styleTitle: 'Fashion' })}
             >
-              <Text style={styles.seeAllText}>{t('home.exploreStyles')} →</Text>
+              <Text style={[styles.seeAllText, { color: theme.primary }]}>{t('home.exploreStyles')} →</Text>
             </TouchableOpacity>
           </View>
           
@@ -1537,7 +1539,7 @@ const HomeScreen = ({ navigation }) => {
                   {loadingMoreStyles && (
                     <View style={styles.styleLoadingFooter}>
                       <ActivityIndicator size="small" color={theme.primary} />
-                      <Text style={styles.loadingText}>{t('common.loading')}</Text>
+                      <Text style={[styles.loadingText, { color: theme.text.secondary }]}>{t('common.loading')}</Text>
                     </View>
                   )}
 
