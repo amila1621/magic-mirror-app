@@ -200,7 +200,7 @@ const PhotoPreviewScreen = ({ route, navigation }) => {
           <Image source={{ uri: photoUri }} style={styles.heroImage} resizeMode="cover" />
         ) : (
           <View style={styles.heroPlaceholder}>
-            <Text style={styles.heroPlaceholderText}>{t('camera.preview.noPhotoAvailable')}</Text>
+            <Text style={[styles.heroPlaceholderText, { color: theme.white }]}>{t('camera.preview.noPhotoAvailable')}</Text>
           </View>
         )}
       </View>
@@ -345,7 +345,6 @@ const styles = StyleSheet.create({
     alignItems: 'center',
   },
   heroPlaceholderText: {
-    color: '#FFFFFF',
     fontSize: 14,
     fontWeight: '300',
     letterSpacing: 1,

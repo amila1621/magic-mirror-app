@@ -1,0 +1,10 @@
+[
+  {
+    "relation": ["delegate_permission/common.handle_all_urls"],
+    "target": {
+      "namespace": "android_app",
+      "package_name": "com.fashioninsight.app",
+      "sha256_cert_fingerprints": ["7E:88:EE:21:7F:22:B4:90:92:A8:30:01:F9:41:19:33:55:70:E0:77:C7:11:A9:E7:5E:E6:AA:D8:46:FD:6E:AD"]
+    }
+  }
+]

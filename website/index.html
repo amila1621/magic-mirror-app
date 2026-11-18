@@ -15,13 +15,13 @@
   <meta property="og:url" content="https://magicmirror.live/">
   <meta property="og:title" content="Magic Mirror: AI Outfit Analyzer & Personal Stylist App">
   <meta property="og:description" content="Get instant AI outfit scores, honest style analysis, and personal fashion advice. Privacy-first, GDPR compliant. Free on Android.">
-  <meta property="og:image" content="https://magicmirror.live/assets/frame-3.jpg">
+  <meta property="og:image" content="https://magicmirror.live/assets/og-image.png">
 
   <!-- Twitter Card -->
   <meta name="twitter:card" content="summary_large_image">
   <meta name="twitter:title" content="Magic Mirror: AI Outfit Analyzer & Personal Stylist App">
   <meta name="twitter:description" content="Get instant AI outfit scores, honest style analysis, and personal fashion advice. Privacy-first, GDPR compliant. Free on Android.">
-  <meta name="twitter:image" content="https://magicmirror.live/assets/frame-3.jpg">
+  <meta name="twitter:image" content="https://magicmirror.live/assets/og-image.png">
 
   <!-- Favicon -->
   <link rel="icon" type="image/png" href="assets/favicon.png">
@@ -1264,6 +1264,36 @@
     /* ── MIRROR QUOTE ── */
     .mirror-quote { color: var(--mauve); }
 
+    /* ── FAQ SECTION ── */
+    .faq-section {
+      background: var(--ink);
+      padding: 5rem 1.5rem;
+    }
+    .faq-section .container { max-width: 800px; margin: 0 auto; }
+    .faq-section .eyebrow { color: var(--mauve); }
+    .faq-grid { display: flex; flex-direction: column; gap: 1.5rem; margin-top: 2.5rem; }
+    .faq-item {
+      background: rgba(255,255,255,0.03);
+      border: 1px solid var(--bd);
+      border-radius: 12px;
+      padding: 1.5rem 1.75rem;
+      transition: border-color 0.2s;
+    }
+    .faq-item:hover { border-color: var(--mauve-dim); }
+    .faq-item h3 {
+      font-family: var(--font-display);
+      font-size: 1.125rem;
+      font-weight: 600;
+      color: var(--white-w);
+      margin: 0 0 0.5rem;
+    }
+    .faq-item p {
+      color: var(--muted-w);
+      font-size: 0.95rem;
+      line-height: 1.6;
+      margin: 0;
+    }
+
     /* ── DESKTOP NAV ── */
     @media (min-width: 768px) {
       .nav-links { display: flex; }
@@ -1274,6 +1304,7 @@
   </style>
 
   <!-- Schema.org JSON-LD -->
+  <!-- MobileApplication -->
   <script type="application/ld+json">
   {
     "@context": "https://schema.org",
@@ -1359,6 +1390,75 @@
   }
   </script>
 
+  <!-- FAQPage -->
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "FAQPage",
+    "mainEntity": [
+      {
+        "@type": "Question",
+        "name": "What is Magic Mirror?",
+        "acceptedAnswer": {
+          "@type": "Answer",
+          "text": "Magic Mirror is an AI outfit analyzer and personal stylist app. You take a photo of your outfit and the AI gives you an honest score out of 10, a detailed breakdown of what works and what doesn't, and personalised tips to improve your look."
+        }
+      },
+      {
+        "@type": "Question",
+        "name": "Is Magic Mirror free?",
+        "acceptedAnswer": {
+          "@type": "Answer",
+          "text": "Yes. Magic Mirror is free to download with 5 outfit scores per day and 3 detailed analyses per month. Premium is $4.99/month for unlimited analyses, AI stylist chat, and an ad-free experience."
+        }
+      },
+      {
+        "@type": "Question",
+        "name": "Does Magic Mirror store my photos?",
+        "acceptedAnswer": {
+          "@type": "Answer",
+          "text": "No. Your photos are analysed in memory and never written to our servers. Photos are stored locally on your device in a private, encrypted directory. Magic Mirror is fully GDPR compliant."
+        }
+      },
+      {
+        "@type": "Question",
+        "name": "What AI does Magic Mirror use?",
+        "acceptedAnswer": {
+          "@type": "Answer",
+          "text": "Magic Mirror is powered by Claude AI, developed by Anthropic. Claude analyses your outfit for colour harmony, fit, silhouette, and occasion suitability."
+        }
+      },
+      {
+        "@type": "Question",
+        "name": "Is Magic Mirror available on iPhone?",
+        "acceptedAnswer": {
+          "@type": "Answer",
+          "text": "Magic Mirror is currently available on Android via Google Play. An iOS App Store version is coming soon."
+        }
+      }
+    ]
+  }
+  </script>
+
+  <!-- Organization -->
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "Organization",
+    "name": "Magic Mirror",
+    "url": "https://magicmirror.live",
+    "logo": "https://magicmirror.live/assets/icon.png",
+    "contactPoint": {
+      "@type": "ContactPoint",
+      "email": "contact@magicmirror.live",
+      "contactType": "customer support"
+    },
+    "sameAs": [
+      "https://play.google.com/store/apps/details?id=com.fashioninsight.app"
+    ]
+  }
+  </script>
+
 
   <!-- Google Tag Manager -->
 <script>(function(w,d,s,l,i){w[l]=w[l]||[];w[l].push({'gtm.start':
@@ -1408,7 +1508,7 @@ height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
     <div class="nav-overlay-content">
 
       <div class="nav-overlay-brand">
-        <img src="assets/icon.png" alt="" width="36" height="36" style="border-radius:8px;">
+        <img src="assets/icon.png" alt="Magic Mirror AI Stylist app icon" width="36" height="36" style="border-radius:8px;">
         <span>Magic Mirror</span>
       </div>
 
@@ -1456,9 +1556,7 @@ height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
       <p class="hero-incantation" aria-hidden="true" style="margin-top:0.5rem;margin-bottom:0;">"Who's the most stylish of them all?"</p>
 
       <p class="hero-subtitle">
-        The magic mirror from the classic fairy tale — reimagined for your wardrobe.
-        <strong>Ask it about your outfit.</strong> It always tells the truth.
-        An instant score, honest analysis, and style wisdom that grows with you.
+        The AI outfit analyzer that gives your look an honest score in seconds.
       </p>
 
       <div class="privacy-ticker-wrap" aria-label="Privacy highlights" style="display:flex;align-items:center;gap:6px;">
@@ -1550,7 +1648,7 @@ height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
       <div class="animate-on-scroll">
         <span class="eyebrow">✦ The Oracle's Promise</span>
         <h2 class="oracle-headline" style="margin-top:1rem;">
-          The Mirror<br>always tells<br><em>the truth.</em>
+          Honest AI outfit analysis<br>— no fake compliments
         </h2>
         <p class="oracle-body">
           No vanity filters. No empty compliments. Magic Mirror uses <strong>Claude AI</strong> to
@@ -1600,7 +1698,7 @@ height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
   <div class="container">
     <div class="section-header" style="margin-bottom:3rem;">
       <span class="eyebrow">✦ What the mirror reveals</span>
-      <h2 class="section-title" id="features-title">The Mirror Sees Everything</h2>
+      <h2 class="section-title" id="features-title">6 ways your AI stylist analyses your outfit</h2>
       <p class="section-subtitle">Six ways your AI oracle gives you the truth about your style — every single day.</p>
     </div>
 
@@ -1612,7 +1710,7 @@ height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
             <polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/>
           </svg>
         </div>
-        <h3 class="feature-title">The Mirror Scores</h3>
+        <h3 class="feature-title">Instant outfit score out of 10</h3>
         <p class="feature-desc">An instant 1–10 verdict the moment you ask. Colour harmony, fit, occasion — the mirror sees it all and tells you honestly.</p>
       </article>
 
@@ -1642,7 +1740,7 @@ height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
             <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/>
           </svg>
         </div>
-        <h3 class="feature-title">The Mirror Speaks</h3>
+        <h3 class="feature-title">Chat with your personal AI stylist</h3>
         <p class="feature-desc">Talk to your mirror. "What shoes go with this?", "Is this too casual for a date?" — honest, thoughtful answers from your personal stylist on call.</p>
       </article>
 
@@ -1969,6 +2067,42 @@ height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
   </div>
 </section>
 
+
+<!-- ════════════════════════════════════════════════════════════
+     FAQ SECTION
+════════════════════════════════════════════════════════════ -->
+<section class="faq-section" aria-labelledby="faq-title">
+  <div class="container">
+    <div class="section-header" style="margin-bottom:1rem;">
+      <span class="eyebrow">✦ Frequently Asked Questions</span>
+      <h2 class="section-title" id="faq-title" style="font-family:var(--font-display);font-style:italic;margin-top:0.75rem;">
+        Ask the Mirror anything
+      </h2>
+    </div>
+    <div class="faq-grid">
+      <div class="faq-item animate-on-scroll">
+        <h3>What is Magic Mirror?</h3>
+        <p>Magic Mirror is an AI outfit analyzer and personal stylist app. You take a photo of your outfit and the AI gives you an honest score out of 10, a detailed breakdown of what works and what doesn't, and personalised tips to improve your look.</p>
+      </div>
+      <div class="faq-item animate-on-scroll">
+        <h3>Is Magic Mirror free?</h3>
+        <p>Yes. Magic Mirror is free to download with 5 outfit scores per day and 3 detailed analyses per month. Premium is $4.99/month for unlimited analyses, AI stylist chat, and an ad-free experience.</p>
+      </div>
+      <div class="faq-item animate-on-scroll">
+        <h3>Does Magic Mirror store my photos?</h3>
+        <p>No. Your photos are analysed in memory and never written to our servers. Photos are stored locally on your device in a private, encrypted directory. Magic Mirror is fully GDPR compliant.</p>
+      </div>
+      <div class="faq-item animate-on-scroll">
+        <h3>What AI does Magic Mirror use?</h3>
+        <p>Magic Mirror is powered by Claude AI, developed by Anthropic. Claude analyses your outfit for colour harmony, fit, silhouette, and occasion suitability.</p>
+      </div>
+      <div class="faq-item animate-on-scroll">
+        <h3>Is Magic Mirror available on iPhone?</h3>
+        <p>Magic Mirror is currently available on Android via Google Play. An iOS App Store version is coming soon.</p>
+      </div>
+    </div>
+  </div>
+</section>
 
 <!-- ════════════════════════════════════════════════════════════
      FOOTER
