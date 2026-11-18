@@ -31,7 +31,9 @@ target_metadata = Base.metadata
 # Get database URL from settings — strip async driver for Alembic's sync engine
 settings = get_settings()
 sync_url = settings.DATABASE_URL.replace("postgresql+asyncpg://", "postgresql://")
-config.set_main_option("sqlalchemy.url", sync_url)
+# Escape % so ConfigParser does not treat %-encoded password chars (e.g. %5B, %23)
+# as interpolation; config.get_main_option un-escapes %% back to % on read.
+config.set_main_option("sqlalchemy.url", sync_url.replace("%", "%%"))
 
 
 def run_migrations_offline() -> None:
