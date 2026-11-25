@@ -439,6 +439,20 @@ class ProductCard(ResponseModel):
         return self
 
 
+class ProductSummary(ResponseModel):
+    """GET /product?sku=: one catalog product for the widget's direct try-on
+    (a "Try on" button on the shop's product page). ``tryon_available`` is
+    the brand's try-on switch and the product's try-on category together."""
+
+    sku: str
+    name: str
+    url: str
+    image_url: str
+    price: Optional[Decimal] = None  # JSON string, e.g. "49.00"
+    currency: Optional[str] = Field(None, pattern=r"^[A-Z]{3}$")
+    tryon_available: bool
+
+
 class MatchItemRef(ResponseModel):
     item_id: ItemId
     label: str

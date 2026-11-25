@@ -49,6 +49,7 @@ ALLOWED_NUMERIC: Dict[str, Set[str]] = {
     "RecognizeResponse": {"expires_in"},
     "MultipleItemsResponse": {"expires_in"},
     "ProductCard": {"price"},
+    "ProductSummary": {"price"},
     "CatalogSyncStarted": {"sync_id"},
     "CatalogSyncOut": {"sync_id"},
     "AdminSyncOut": {"sync_id"},
@@ -104,6 +105,7 @@ SHOPPER_MODELS = (
     "StyleResponse",
     "TryonConsentResponse",
     "TryonResponse",
+    "ProductSummary",
 )
 # Internal-only words. ("tonal", "analogous", ... are fine: they are reason_key
 # i18n keys, vocabulary.REASON_KEYS.)

@@ -793,3 +793,73 @@ test.describe('try-on', () => {
     await expect(page.getByRole('button', { name: /^Try on / })).toHaveCount(0);
   });
 });
+
+// --- Direct try-on from a product page (loader open({sku, mode: 'tryon'})) -------------
+
+test.describe('direct try-on', () => {
+  const directUrl = (scenario, sku) => `${frameUrl(scenario)}&mode=tryon&sku=${sku}`;
+  const actions = (page) =>
+    page.locator('section[aria-labelledby="mm-tryon-title"] .mm-actions button').allInnerTexts();
+
+  test('opens straight into try-on for the SKU: consent, photo, result, another photo, close', async ({ page }) => {
+    await page.addInitScript(() => {
+      window.__mmMockTryonDelay = 300;
+    });
+    await page.goto(directUrl('default', 'demo-001'));
+    await expect(page.getByRole('heading', { name: 'Before you try it on' })).toBeVisible();
+    await page.getByRole('button', { name: 'I agree' }).click();
+    await expect(page.getByRole('heading', { name: 'Add a photo of you' })).toBeVisible();
+    await expect(page.getByText('Demo item 1')).toBeVisible();
+    await page.locator('input[type=file]').last().setInputFiles(PERSON);
+    await expect(page.getByRole('heading', { name: 'Your try-on' })).toBeVisible();
+    // No look to go back to: "another photo" of this item, and Close.
+    expect(await actions(page)).toEqual(['Try another photo', 'Close']);
+    expect(await tryonRequests(page.mainFrame())).toEqual([
+      { path: '/tryon-consent', body: { consent_version: '2026-10' } },
+      { path: '/tryon', body: { person_image: '[blob]', sku: 'demo-001' } },
+    ]);
+    const products = await page.evaluate(() => window.__mmMock.requests.filter((r) => r.path.startsWith('/product')).map((r) => r.path));
+    expect(products).toEqual(['/product?sku=demo-001']);
+
+    await page.getByRole('button', { name: 'Try another photo' }).click();
+    await expect(page.getByRole('heading', { name: 'Add a photo of you' })).toBeVisible();
+  });
+
+  test('a SKU that cannot be tried on says so and only offers Close', async ({ page }) => {
+    await page.goto(directUrl('default', 'demo-009'));
+    await expect(page.getByRole('heading', { name: 'This item can’t be tried on' })).toBeVisible();
+    expect(await actions(page)).toEqual(['Close']);
+    await expect(page.getByRole('heading', { name: 'Before you try it on' })).toHaveCount(0);
+  });
+
+  test('try-on off for the brand shows "not available" before any photo', async ({ page }) => {
+    await page.goto(directUrl('tryon_off', 'demo-001'));
+    await expect(page.getByRole('heading', { name: 'Try-on is not available here' })).toBeVisible();
+    expect(await actions(page)).toEqual(['Close']);
+  });
+
+  test('through the loader: Try on opens try-on, Close closes the widget, Complete my look opens the look flow', async ({
+    page,
+  }) => {
+    await page.goto(HOST_URL);
+    await page.waitForFunction(() => Boolean(window.MagicMirror));
+    await page.evaluate(() => window.MagicMirror.open({ sku: 'demo-002', mode: 'tryon' }));
+    const frame = page.frameLocator('iframe[title="Style assistant"]');
+    await expect(frame.getByRole('heading', { name: 'Before you try it on' })).toBeVisible();
+    await expect(frame.getByText('Demo item 2', { exact: false })).toBeVisible();
+
+    await frame.getByRole('button', { name: 'Cancel' }).click();
+    await expect(page.locator('iframe[title="Style assistant"]')).toBeHidden();
+    await page.waitForFunction(() => (window.__hostLog || []).includes('close'));
+
+    // The same frame, opened by the "Complete my look" button: the look flow.
+    await page.getByRole('button', { name: 'Complete my look' }).click();
+    await expect(frame.getByRole('heading', { name: 'Complete your look' })).toBeVisible();
+    await expect(frame.getByRole('heading', { name: 'Before you try it on' })).toHaveCount(0);
+
+    // And Try on again from the same page reopens try-on (consent not given yet).
+    await page.evaluate(() => window.MagicMirror.close());
+    await page.evaluate(() => window.MagicMirror.open({ sku: 'demo-003', mode: 'tryon' }));
+    await expect(frame.getByRole('heading', { name: 'Before you try it on' })).toBeVisible();
+  });
+});

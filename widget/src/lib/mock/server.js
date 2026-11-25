@@ -74,6 +74,7 @@ const state = {
   sessionFailed: false,
   expiredSent: false,
   look: null, // last /match response, for /tryon sku checks
+  product: null, // last GET /product response (direct try-on), for /tryon sku checks
   consentVersion: null, // consent given in this session
   consentRequiredSent: false,
 };
@@ -254,6 +255,28 @@ export async function mockFetch(url, init = {}) {
     return respond(200, res);
   }
 
+  // GET /product?sku= (direct try-on from a product page). The demo catalog's
+  // tops, bottoms and one-pieces are tryable; the rest (shoes, bags,
+  // jewellery, swimwear) are not, as in the real demo-brand catalog.
+  if (method === 'GET' && path.startsWith('/product?')) {
+    const sku = new URLSearchParams(path.slice('/product?'.length)).get('sku');
+    if (!sku) return fail('validation_error');
+    const m = /^demo-0(\d\d)$/i.exec(sku);
+    if (!m || Number(m[1]) < 1 || Number(m[1]) > 18) return fail('sku_not_found');
+    const n = Number(m[1]);
+    const product = {
+      sku,
+      name: `Demo item ${n}`,
+      url: `https://shop.example.com/products/${sku.toLowerCase()}`,
+      image_url: new URL(`/demo-products/${sku.toLowerCase()}.svg`, location.origin).href,
+      price: '49.00',
+      currency: 'EUR',
+      tryon_available: currentConfig(sc).features.tryon && (n <= 8 || n === 17 || n === 18),
+    };
+    state.product = product;
+    return respond(200, product);
+  }
+
   if (method === 'POST' && path === '/tryon-consent') {
     if (!body || !hasOnly(body, ['consent_version']) || typeof body.consent_version !== 'string') {
       return fail('validation_error');
@@ -277,7 +300,10 @@ export async function mockFetch(url, init = {}) {
       return fail('consent_required');
     }
     if (TRYON_ERRORS[sc]) return fail(TRYON_ERRORS[sc]);
-    const product = state.look && state.look.products.find((p) => p.sku === body.get('sku'));
+    const sku = body.get('sku');
+    const product =
+      (state.look && state.look.products.find((p) => p.sku === sku)) ||
+      (state.product && state.product.sku === sku ? state.product : null);
     if (!product) return fail('sku_not_found');
     if (!product.tryon_available) return fail('not_tryable');
     log.tryons += 1;

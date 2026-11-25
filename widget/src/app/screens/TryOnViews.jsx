@@ -152,7 +152,7 @@ export function WaitingView({ product, person, onCancel }) {
 }
 
 /** The generated image (blob: URL in memory), AI label, add to cart, next steps. */
-export function ResultView({ product, image, cartState, canAddToCart, onAddToCart, onAnother, onDone }) {
+export function ResultView({ product, image, cartState, canAddToCart, onAddToCart, onAnother, onDone, direct }) {
   const { t } = useI18n();
   return (
     <Screen key="result" titleId={TITLE_ID} title={t('tryon.result_title')}>
@@ -177,10 +177,10 @@ export function ResultView({ product, image, cartState, canAddToCart, onAddToCar
           </button>
         )}
         <button type="button" className="mm-btn" onClick={onAnother}>
-          {t('tryon.another_item')}
+          {t(direct ? 'errors.action_new_photo' : 'tryon.another_item')}
         </button>
         <button type="button" className="mm-btn mm-btn-ghost" onClick={onDone}>
-          {t('tryon.done')}
+          {t(direct ? 'common.close' : 'tryon.done')}
         </button>
       </div>
       {cartState === 'failed' && (
@@ -218,10 +218,15 @@ const ACTION_LABEL = {
   done: 'tryon.done',
 };
 
-export function ErrorView({ code, canRetry, onAction }) {
+// direct: try-on opened from a product page. There is no look to go back to,
+// so "another item" and "back to your look" both become "Close".
+export function ErrorView({ code, canRetry, onAction, direct }) {
   const { t } = useI18n();
   const [key, actions] = ERRORS[code] || FALLBACK;
-  const shown = actions.filter((a) => a !== 'retry' || canRetry);
+  const shown = [
+    ...new Set(actions.filter((a) => a !== 'retry' || canRetry).map((a) => (direct && a === 'another' ? 'done' : a))),
+  ];
+  const label = (a) => (direct && a === 'done' ? t('common.close') : t(ACTION_LABEL[a]));
   return (
     <Screen key={`error-${code}`} titleId={TITLE_ID} title={t(`${key}_title`)} subtitle={t(`${key}_body`)} className="mm-center">
       <div className="mm-state-icon" aria-hidden="true">
@@ -235,7 +240,7 @@ export function ErrorView({ code, canRetry, onAction }) {
             className={`mm-btn${i === 0 ? ' mm-btn-primary' : ''}`}
             onClick={() => onAction(a)}
           >
-            {t(ACTION_LABEL[a])}
+            {label(a)}
           </button>
         ))}
       </div>

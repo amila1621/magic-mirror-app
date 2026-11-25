@@ -14,7 +14,7 @@
  *   ?lang=fi          initial language (also remembered in localStorage)
  */
 import {
-  BY_SKU, CATEGORIES, PRINTS, PRODUCTS, artwork, heroPrint, priceOf, printSwatch, sizesFor,
+  BY_SKU, CATEGORIES, PRINTS, PRODUCTS, TRYON_SKUS, artwork, heroPrint, priceOf, printSwatch, sizesFor,
 } from './catalog.js';
 
 const q = new URLSearchParams(location.search);
@@ -46,7 +46,7 @@ const COPY = {
     printsTitle: 'Our prints',
     printsBody: 'Every Saaristo print starts as a hand-cut paper shape.',
     styleTitle: 'Not sure what goes with it?',
-    styleBody: 'Open "Complete my look" on any product page. Take a photo of something you own and get a full outfit from our collection.',
+    styleBody: 'Tap "Complete my look" at the bottom of any page. Take a photo of something you own and get a full outfit from our collection.',
     footer: 'Saaristo is a fictional brand for demonstrating the MagicMirror widget. No real products are sold here.',
     sale: 'Sale',
     from: 'Was',
@@ -57,7 +57,8 @@ const COPY = {
     addedByWidget: (name) => `${name} added to your bag from your look.`,
     details: 'Details',
     delivery: 'Free delivery over 80 EUR. Free returns within 30 days.',
-    styleHint: 'Snap something you own and we will build a look around it.',
+    tryOnLabel: 'Try it on',
+    tryOnHint: 'Add a photo of yourself and see this on you, made by AI.',
     notFound: 'We could not find that product.',
     backToShop: 'Back to the shop',
     count: (n) => `${n} ${n === 1 ? 'product' : 'products'}`,
@@ -86,7 +87,7 @@ const COPY = {
     printsTitle: 'Kuosimme',
     printsBody: 'Jokainen Saariston kuosi syntyy käsin leikatusta paperimuodosta.',
     styleTitle: 'Mietitkö, mikä sopii yhteen?',
-    styleBody: 'Avaa "Viimeistele asuni" millä tahansa tuotesivulla. Kuvaa oma vaatteesi ja saat kokonaisen asun mallistostamme.',
+    styleBody: 'Napauta "Viimeistele asuni" minkä tahansa sivun alareunassa. Kuvaa oma vaatteesi ja saat kokonaisen asun mallistostamme.',
     footer: 'Saaristo on kuvitteellinen brändi MagicMirror-widgetin esittelyyn. Täällä ei myydä oikeita tuotteita.',
     sale: 'Ale',
     from: 'Ennen',
@@ -97,7 +98,8 @@ const COPY = {
     addedByWidget: (name) => `${name} lisätty ostoskassiin asustasi.`,
     details: 'Tiedot',
     delivery: 'Ilmainen toimitus yli 80 EUR:n tilauksiin. Ilmainen palautus 30 päivän ajan.',
-    styleHint: 'Kuvaa oma vaatteesi, niin kokoamme asun sen ympärille.',
+    tryOnLabel: 'Sovita päälle',
+    tryOnHint: 'Lisää kuva itsestäsi ja näe tuote päälläsi tekoälyn tekemänä.',
     notFound: 'Tuotetta ei löytynyt.',
     backToShop: 'Takaisin kauppaan',
     count: (n) => `${n} tuote${n === 1 ? '' : 'tta'}`,
@@ -359,10 +361,9 @@ function renderProduct() {
   document.title = `${p.name} | Saaristo`;
   const sizes = sizesFor(p);
   if (sizes.length === 1) selectedSize = sizes[0];
-  // The widget slot is created once and kept across re-renders (language
-  // switch), so the loader's button is not lost.
-  const slot = document.getElementById('mm-slot') || Object.assign(document.createElement('div'), { id: 'mm-slot' });
-  slot.className = 'mm-slot';
+  // "Try on" opens the widget straight into try-on for this product
+  // (MagicMirror.open with mode "tryon"); only products with a try-on category.
+  const tryable = Boolean(widgetKey()) && TRYON_SKUS.has(p.sku);
   document.getElementById('main').innerHTML = `
     <nav class="crumbs" aria-label="${esc(c.breadcrumbs)}">
       <a href="${href('index.html')}">${esc(c.shop)}</a> <span aria-hidden="true">/</span>
@@ -383,15 +384,20 @@ function renderProduct() {
           <p class="field-error" id="size-error" hidden><span aria-hidden="true">!</span> ${esc(c.pickSize)}</p>
         </fieldset>
         <button type="button" class="btn btn-primary btn-block" id="add">${esc(c.addToBag)}</button>
-        <div id="mm-slot-host"></div>
-        <p class="hint">${esc(c.styleHint)}</p>
+        ${tryable ? `<button type="button" class="btn btn-tryon btn-block" id="mm-tryon">${esc(c.tryOnLabel)}</button>
+        <p class="hint">${esc(c.tryOnHint)}</p>` : ''}
         <h2 class="h-small">${esc(c.details)}</h2>
         <p>${esc(p.description)}</p>
         <p class="muted">${esc(c.delivery)}</p>
         <p class="muted mono">SKU ${esc(p.sku)}</p>
       </div>
     </article>`;
-  document.getElementById('mm-slot-host').replaceWith(slot);
+  const tryBtn = document.getElementById('mm-tryon');
+  if (tryBtn) {
+    tryBtn.addEventListener('click', () => {
+      if (window.MagicMirror) window.MagicMirror.open({ sku: p.sku, mode: 'tryon' });
+    });
+  }
 
   const err = document.getElementById('size-error');
   document.querySelectorAll('.chip').forEach((b) =>
@@ -422,8 +428,12 @@ function render() {
 
 // --- MagicMirror embed -------------------------------------------------------------
 
+function widgetKey() {
+  return KEY || (MOCK ? MOCK_KEY : null);
+}
+
 function loadWidget() {
-  const key = KEY || (MOCK ? MOCK_KEY : null);
+  const key = widgetKey();
   if (!key) return;
   const product = PAGE === 'product' ? BY_SKU[(q.get('sku') || '').toLowerCase()] : null;
   if (PAGE === 'product' && !product) return;
@@ -435,14 +445,12 @@ function loadWidget() {
   s.dataset.key = key;
   s.dataset.lang = lang;
   s.dataset.label = t().widgetLabel;
-  if (product) {
-    s.dataset.sku = product.sku;
-    s.dataset.target = '#mm-slot';
-  } else {
-    // Listing pages: the loader's default button, after the script tag,
-    // floated by shop.css.
-    document.body.classList.add('mm-floating');
-  }
+  // Product pages pass their SKU for context; "Try on" is the shop's own
+  // button (see renderProduct).
+  if (product) s.dataset.sku = product.sku;
+  // Every page: the loader's default button, after the script tag, floated
+  // by shop.css.
+  document.body.classList.add('mm-floating');
   s.onload = () => {
     const mm = window.MagicMirror;
     if (!mm) return;

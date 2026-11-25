@@ -175,6 +175,14 @@ export function createClient({ key, hostOrigin, language, sku }) {
       });
     },
 
+    /**
+     * ProductSummary {sku, name, url, image_url, price, currency, tryon_available}
+     * for direct try-on from a product page; 404 sku_not_found.
+     */
+    product(sku) {
+      return authed(`/product?sku=${encodeURIComponent(sku)}`);
+    },
+
     /** TryonConsentRequest -> {consented_at}; 409 consent_version_mismatch. */
     tryonConsent(consentVersion) {
       return authed('/tryon-consent', {

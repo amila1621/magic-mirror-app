@@ -47,6 +47,8 @@ async function toImage(dataUrl) {
  *   onFeatureOff()    the brand has try-on switched off
  *   cartState, canAddToCart, onAddToCart   same add_to_cart bridge as Results
  *   onClose({another})  back to the look; another: pick another item to try on
+ *   direct         opened from a product page, not a look: "another" means
+ *                  another photo of the same item, and closing closes the widget
  */
 export default function TryOn(props) {
   const { product, config, consented, person, client, cartState, canAddToCart, onAddToCart } = props;
@@ -172,6 +174,7 @@ export default function TryOn(props) {
 
   function onErrorAction(action) {
     if (action === 'retry' && person) tryOn(person);
+    else if (action === 'another' && props.direct) props.onClose({ another: false });
     else if (action === 'photo') setStep('photo');
     else props.onClose({ another: action === 'another' });
   }
@@ -209,11 +212,12 @@ export default function TryOn(props) {
           cartState={cartState}
           canAddToCart={canAddToCart}
           onAddToCart={onAddToCart}
-          onAnother={() => props.onClose({ another: true })}
+          onAnother={props.direct ? () => setStep('photo') : () => props.onClose({ another: true })}
           onDone={() => props.onClose({ another: false })}
+          direct={props.direct}
         />
       );
     default:
-      return <ErrorView code={errorCode} canRetry={Boolean(person)} onAction={onErrorAction} />;
+      return <ErrorView code={errorCode} canRetry={Boolean(person)} direct={props.direct} onAction={onErrorAction} />;
   }
 }

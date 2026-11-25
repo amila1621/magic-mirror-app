@@ -234,6 +234,7 @@ async def event_types(db, brand) -> List[str]:
     [
         ("try_on", "10 per 1 minute", "3 per 1 minute"),
         ("tryon_consent", "30 per 1 minute", "10 per 1 minute"),
+        ("get_product", "120 per 1 minute", "30 per 1 minute"),
     ],
 )
 async def test_rate_limits_are_registered(endpoint, ip_limit, session_limit):
@@ -368,6 +369,57 @@ async def test_refusals_happen_before_the_body_is_read(pg, api, shop, monkeypatc
     response = await api.post(f"{B2B}/tryon", headers=auth, **form())
     assert_envelope(response, 403, "consent_required")
     assert called == []
+
+
+# --- GET /product (direct try-on from a product page) -----------------------------
+
+
+async def test_product_returns_the_catalog_card_with_tryon_available(pg, api, shop):
+    _, _, auth = await shop()
+    response = await api.get(f"{B2B}/product", headers=auth, params={"sku": "TOP-1"})
+    assert response.status_code == 200, response.text
+    body = response.json()
+    assert set(body) == {"sku", "name", "url", "image_url", "price", "currency", "tryon_available"}
+    assert body["sku"] == "TOP-1"
+    assert body["image_url"] == f"https://{IMG_HOST}/i/TOP-1.jpg"
+    assert body["tryon_available"] is True
+
+
+async def test_product_without_a_tryon_category_is_not_tryable(pg, api, shop):
+    _, _, auth = await shop()
+    response = await api.get(f"{B2B}/product", headers=auth, params={"sku": "BAG-1"})
+    assert response.status_code == 200, response.text
+    assert response.json()["tryon_available"] is False
+
+
+async def test_product_with_try_on_off_is_not_tryable(pg, api, shop):
+    _, _, auth = await shop(enabled_features={"complete_look": True, "tryon": False})
+    response = await api.get(f"{B2B}/product", headers=auth, params={"sku": "TOP-1"})
+    assert response.status_code == 200, response.text
+    assert response.json()["tryon_available"] is False
+
+
+@pytest.mark.parametrize("sku", ["NOPE", "OLD-1"])
+async def test_product_unknown_or_out_of_stock_is_404(pg, api, shop, sku):
+    _, _, auth = await shop()
+    response = await api.get(f"{B2B}/product", headers=auth, params={"sku": sku})
+    assert_envelope(response, 404, "sku_not_found")
+
+
+async def test_product_of_another_brand_is_404(pg, api, shop, make_brand, make_product):
+    other = await make_brand("other")
+    await make_product(other, "THEIRS-1", tryon_category="tops")
+    _, _, auth = await shop()
+    response = await api.get(f"{B2B}/product", headers=auth, params={"sku": "THEIRS-1"})
+    assert_envelope(response, 404, "sku_not_found")
+
+
+async def test_product_needs_a_session_and_a_sku(pg, api, api_nodb, shop):
+    response = await api_nodb.get(f"{B2B}/product", params={"sku": "TOP-1"})
+    assert response.status_code == 401
+    _, _, auth = await shop()
+    response = await api.get(f"{B2B}/product", headers=auth)
+    assert response.status_code == 422
 
 
 @pytest.mark.parametrize("sku", ["NOPE", "OLD-1"])

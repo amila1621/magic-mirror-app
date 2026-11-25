@@ -7,6 +7,13 @@
  * (big dots, wide stripes, waves, rock shapes, colour blocks).
  */
 
+// SKUs with a try-on category in the demo-brand catalog (tops, bottoms,
+// one-pieces). Product pages show "Try on" only for these.
+export const TRYON_SKUS = new Set([
+  'demo-001', 'demo-002', 'demo-003', 'demo-004', 'demo-005',
+  'demo-006', 'demo-007', 'demo-008', 'demo-017', 'demo-018',
+]);
+
 export const PRODUCTS = [
   { sku: 'demo-001', name: 'Linen Shirt', price: 59, sub: 'shirt', colour: 'white', pattern: 'solid', audience: 'women', print: 'dots', panel: 'sun', description: 'Relaxed white linen shirt with a straight hem.' },
   { sku: 'demo-002', name: 'Small Floral Blouse', price: 45, sub: 'blouse', colour: 'blue', pattern: 'smalldots', audience: 'women', print: 'blocks', panel: 'pink', description: 'Light blouse with a small blue and white floral print.' },

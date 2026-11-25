@@ -94,7 +94,7 @@ from app.models.brand import DEFAULT_ENABLED_FEATURES, Brand
 from app.models.brand_event import BrandEvent
 from app.models.brand_product import BrandProduct
 from app.models.brand_session import BrandSession
-from app.schemas.b2b import TryonConsentResponse, TryonResponse
+from app.schemas.b2b import ProductSummary, TryonConsentResponse, TryonResponse
 from app.services.b2b_session_service import record_event
 from app.services.b2b_usage_service import check_available, consume
 from app.services.fashn_service import FashnService, TryOnError
@@ -427,6 +427,35 @@ async def load_tryable_product(
     if category is None:
         raise _not_tryable()
     return TryableProduct(sku=row.sku, image_url=row.image_url, category=category)
+
+
+async def product_summary(db: AsyncSession, brand: Brand, sku: str) -> ProductSummary:
+    """This brand's in-stock product ``sku`` for the widget's direct try-on:
+    404 sku_not_found (also another brand's SKU or out of stock), the same
+    rule /tryon applies. A non-tryable product is returned with
+    tryon_available false, so the widget can say so before asking for a
+    photo."""
+    product = (
+        await db.execute(
+            select(BrandProduct).where(
+                BrandProduct.brand_id == brand.id,
+                BrandProduct.sku == sku,
+                BrandProduct.in_stock.is_(True),
+            )
+        )
+    ).scalar_one_or_none()
+    if product is None:
+        raise _sku_not_found()
+    return ProductSummary(
+        sku=product.sku,
+        name=product.name,
+        url=product.url,
+        image_url=product.image_url,
+        price=product.price,
+        currency=product.currency,
+        tryon_available=tryon_enabled(brand)
+        and (product.tryon_category or "") in FASHN_CATEGORIES,
+    )
 
 
 # --- Try-on -------------------------------------------------------------------

@@ -70,6 +70,7 @@ from app.schemas.b2b import (
     MatchRequest,
     MatchResponse,
     MultipleItemsResponse,
+    ProductSummary,
     RecognizeResponse,
     RequestModel,
     SessionCreateRequest,
@@ -740,6 +741,27 @@ class TryonForm(RequestModel):
     """Text fields of multipart POST /tryon (besides ``person_image``)."""
 
     sku: Sku
+
+
+@router.get(
+    "/product",
+    response_model=ProductSummary,
+    responses={**_AUTH_ERRORS, 404: {"model": ErrorResponse}},
+    summary="One catalog product, for direct try-on from a product page",
+)
+@limiter.limit("120/minute", key_func=b2b_ip_key)
+@limiter.limit("30/minute", key_func=b2b_session_key)
+async def get_product(
+    request: Request,
+    sku: Sku = Query(..., description="The product's SKU in this brand's catalog"),
+    widget: WidgetSession = Depends(get_widget_session),
+    db: AsyncSession = Depends(get_db),
+) -> ProductSummary:
+    """The product the shop's "Try on" button opened the widget for (loader
+    ``open({sku, mode: "tryon"})``): name and image for the try-on screens,
+    and ``tryon_available``. 404 sku_not_found for an unknown, out-of-stock
+    or other brand's SKU. Read-only; charges nothing."""
+    return await brand_tryon_service.product_summary(db, widget.brand, sku)
 
 
 @router.post(
