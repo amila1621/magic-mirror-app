@@ -139,6 +139,9 @@ HttpsUrlStr = Annotated[
 # Catalog product images: https, or plain http on a loopback host for local
 # development (the seed script's default image base is the widget dev server).
 # The host must end at a port or the path, so "localhost.example" is refused.
+# Only the admin catalog import accepts this; the loopback form is shown by
+# the widget but never fetched server-side (app.core.safe_fetch refuses
+# anything but https on a public address, in every environment).
 ImageUrlStr = Annotated[
     str,
     Field(
@@ -559,7 +562,9 @@ class ProductIn(RequestModel):
     sku: Sku
     name: str = Field(min_length=1, max_length=300)
     url: HttpUrlStr
-    image_url: HttpUrlStr
+    # https only (Phase 2 security review): try-on fetches it server-side,
+    # and safe_fetch refuses anything but https on an image_hosts host.
+    image_url: HttpsUrlStr
     price: Optional[Price] = None
     currency: Optional[str] = Field(None, pattern=r"^[A-Z]{3}$")
     in_stock: bool

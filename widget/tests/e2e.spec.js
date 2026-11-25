@@ -562,3 +562,234 @@ test.describe('find other items', () => {
     await expect(page.getByRole('button', { name: 'Find other items' })).toBeVisible();
   });
 });
+
+// --- Try-on (Phase 3; plan 6.2 step 7, contract 4.2) ------------------------------------
+
+/** Everything the page keeps in web storage, as one string; the try-on photo and
+ * result must never be there. Also lists IndexedDB databases and Cache API caches. */
+async function storageOf(frame) {
+  return frame.evaluate(async () => {
+    const dbs = indexedDB.databases ? (await indexedDB.databases()).map((d) => d.name) : [];
+    const caches_ = typeof caches !== 'undefined' ? await caches.keys() : [];
+    return JSON.stringify({
+      local: Object.entries(localStorage),
+      session: Object.entries(sessionStorage),
+      dbs,
+      caches: caches_,
+    });
+  });
+}
+const EMPTY_STORAGE = JSON.stringify({ local: [], session: [], dbs: [], caches: [] });
+
+/** Direct frame in a mock scenario, through to the Results screen. */
+async function toResultsDirect(page, scenario, { tryonDelay = 300 } = {}) {
+  await page.addInitScript((ms) => {
+    window.__mmMockTryonDelay = ms;
+  }, tryonDelay);
+  await startScenario(page, scenario);
+  await expect(page.getByRole('heading', { name: 'Which item should we style?' })).toBeVisible();
+  await pickJeansAndMatch(page);
+  await expect(page.getByRole('heading', { name: 'Your look' })).toBeVisible();
+}
+
+/** Results -> consent -> agree -> photo -> upload. */
+async function consentAndUpload(page) {
+  await page.getByRole('button', { name: 'Try on Wide-leg trousers' }).click();
+  await expect(page.getByRole('heading', { name: 'Before you try it on' })).toBeVisible();
+  await page.getByRole('button', { name: 'I agree' }).click();
+  await expect(page.getByRole('heading', { name: 'Add a photo of you' })).toBeVisible();
+  await page.locator('input[type=file]').nth(1).setInputFiles(PERSON);
+}
+
+const PERSON = { name: 'me.png', mimeType: 'image/png', buffer: png(500, 900) };
+const tryonRequests = (f) =>
+  f.evaluate(() => window.__mmMock.requests.filter((r) => r.path.startsWith('/tryon')).map((r) => ({ path: r.path, body: r.body })));
+
+test.describe('try-on', () => {
+  test('consent once per session, photo, waiting, result in memory, add to cart reaches the host', async ({ page }) => {
+    const errors = await track(page);
+    await page.addInitScript(() => {
+      window.__mmMockTryonDelay = 1500;
+    });
+    const frame = await openWidget(page);
+    await toResults(page, frame);
+
+    // Only products with tryon_available get the button.
+    await expect(frame.locator('.mm-tryon-btn')).toHaveCount(2);
+    for (const name of ['Leather ankle boots', 'Canvas tote bag']) {
+      await expect(frame.getByRole('button', { name: `Try on ${name}` })).toHaveCount(0);
+    }
+
+    await tap(page, frame.getByRole('button', { name: 'Try on Wide-leg trousers' }));
+    const consentHeading = frame.getByRole('heading', { name: 'Before you try it on' });
+    await expect(consentHeading).toBeVisible();
+    await expect(consentHeading).toBeFocused();
+    await expect(frame.getByText('Your photo is sent to our AI partner only to create this image.')).toBeVisible();
+    await expect(frame.getByText('Your photo and the image are not stored.')).toBeVisible();
+    await expect(frame.getByText('You must be 16 or older.')).toBeVisible();
+    await expect(frame.getByRole('link', { name: 'Privacy policy' })).toHaveAttribute('href', 'https://example.com/privacy');
+
+    await tap(page, frame.getByRole('button', { name: 'I agree' }));
+    await expect(frame.getByRole('heading', { name: 'Add a photo of you' })).toBeVisible();
+    await expect(frame.getByText('A full-body or upper-body photo works best.')).toBeVisible();
+    await frame.locator('input[type=file]').nth(1).setInputFiles(PERSON);
+
+    await expect(frame.getByRole('heading', { name: 'Creating your preview' })).toBeVisible();
+    await expect(frame.getByText('Sending your photo…')).toBeVisible();
+    await expect(frame.getByRole('button', { name: 'Cancel' })).toBeVisible();
+
+    await expect(frame.getByRole('heading', { name: 'Your try-on' })).toBeVisible();
+    const result = frame.getByRole('img', { name: 'Preview of you wearing Wide-leg trousers' });
+    await expect(result).toBeVisible();
+    const src = await result.getAttribute('src');
+    expect(src).toMatch(/^blob:/);
+    await expect(frame.getByText('AI-generated image', { exact: true })).toBeVisible();
+
+    const f = frameOf(page);
+    expect(await tryonRequests(f)).toEqual([
+      { path: '/tryon-consent', body: { consent_version: '2026-10' } },
+      { path: '/tryon', body: { person_image: '[blob]', sku: 'DEMO-001' } },
+    ]);
+    // Nothing about the photo or the result is persisted, in the frame or the shop.
+    expect(await storageOf(f)).toBe(EMPTY_STORAGE);
+    expect(await storageOf(page.mainFrame())).not.toMatch(/data:image|blob:/);
+
+    await tap(page, frame.getByRole('button', { name: 'Add Wide-leg trousers to cart' }));
+    await expect(frame.getByRole('button', { name: 'Added to cart' })).toBeVisible();
+    await expect(page.getByTestId('cart-count')).toHaveText('1');
+    const toHost = (await page.evaluate(() => window.__mmSeen)).filter((m) => m.type === 'mm:add_to_cart');
+    expect(toHost).toHaveLength(1);
+    expect(toHost[0]).toMatchObject({ origin: FRAME_ORIGIN, data: { sku: 'DEMO-001' } });
+
+    // "Try another item": back to the look, focus on the button that opened try-on.
+    await tap(page, frame.getByRole('button', { name: 'Try another item' }));
+    await expect(frame.getByRole('heading', { name: 'Your look' })).toBeVisible();
+    await expect(frame.getByRole('button', { name: 'Try on Wide-leg trousers' })).toBeFocused();
+    // The result image was released.
+    expect(await f.evaluate((u) => fetch(u).then(() => 'alive', () => 'revoked'), src)).toBe('revoked');
+    // Results kept its state: the cart button still says added.
+    await expect(frame.getByRole('button', { name: 'Added to cart' })).toBeVisible();
+
+    // Second try-on in the same session: no consent sheet, the same photo can be reused.
+    await tap(page, frame.getByRole('button', { name: 'Try on Merino crew-neck jumper' }));
+    await expect(frame.getByRole('heading', { name: 'Add a photo of you' })).toBeVisible();
+    await tap(page, frame.getByRole('button', { name: 'Use the same photo' }));
+    await expect(frame.getByRole('img', { name: 'Preview of you wearing Merino crew-neck jumper' })).toBeVisible();
+    const reqs = await tryonRequests(f);
+    expect(reqs.filter((r) => r.path === '/tryon-consent')).toHaveLength(1);
+    expect(reqs.filter((r) => r.path === '/tryon').map((r) => r.body.sku)).toEqual(['DEMO-001', 'DEMO-002']);
+
+    await tap(page, frame.getByRole('button', { name: 'Back to your look' }));
+    await expect(frame.getByRole('heading', { name: 'Your look' })).toBeVisible();
+    expect(await storageOf(f)).toBe(EMPTY_STORAGE);
+    expect(errors).toEqual([]);
+  });
+
+  test('a consent version mismatch reloads the config and asks again', async ({ page }) => {
+    await toResultsDirect(page, 'tryon_mismatch');
+    await page.getByRole('button', { name: 'Try on Wide-leg trousers' }).click();
+    await page.getByRole('button', { name: 'I agree' }).click();
+
+    await expect(page.getByText('Our try-on terms have changed. Read them and agree again to continue.')).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Before you try it on' })).toBeVisible();
+    const paths = await page.evaluate(() => window.__mmMock.requests.map((r) => r.method + ' ' + r.path));
+    expect(paths.slice(paths.indexOf('POST /tryon-consent'))).toEqual(['POST /tryon-consent', 'GET /config']);
+
+    await page.getByRole('button', { name: 'I agree' }).click();
+    await expect(page.getByRole('heading', { name: 'Add a photo of you' })).toBeVisible();
+    const versions = (await tryonRequests(page.mainFrame())).map((r) => r.body.consent_version);
+    expect(versions).toEqual(['2026-10', '2026-11']);
+  });
+
+  test('consent_required during a try-on shows consent again, then continues with the same photo', async ({ page }) => {
+    await toResultsDirect(page, 'tryon_consent_required');
+    await consentAndUpload(page);
+
+    await expect(page.getByText('Please agree again to continue.')).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Before you try it on' })).toBeVisible();
+    await page.getByRole('button', { name: 'I agree' }).click();
+    await expect(page.getByRole('img', { name: 'Preview of you wearing Wide-leg trousers' })).toBeVisible();
+    const paths = (await tryonRequests(page.mainFrame())).map((r) => r.path);
+    expect(paths).toEqual(['/tryon-consent', '/tryon', '/tryon-consent', '/tryon']);
+  });
+
+  test('cancel while waiting returns to the photo step; Escape closes try-on, not the widget', async ({ page }) => {
+    await toResultsDirect(page, 'default', { tryonDelay: 60_000 });
+    await consentAndUpload(page);
+    await expect(page.getByRole('heading', { name: 'Creating your preview' })).toBeVisible();
+
+    await page.getByRole('button', { name: 'Cancel' }).click();
+    await expect(page.getByRole('heading', { name: 'Add a photo of you' })).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Use the same photo' })).toBeVisible();
+    expect(await page.evaluate(() => window.__mmMock.tryons)).toBe(0);
+
+    await page.keyboard.press('Escape');
+    await expect(page.getByRole('heading', { name: 'Your look' })).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Try on Wide-leg trousers' })).toBeFocused();
+  });
+
+  const ERROR_CASES = [
+    ['tryon_not_tryable', 'This item can’t be tried on', ['Try another item']],
+    ['tryon_sku_not_found', 'This item can’t be tried on', ['Try another item']],
+    ['tryon_capacity', 'Try-on is busy right now', ['Back to your look']],
+    ['tryon_quota', 'Try-on is busy right now', ['Back to your look']],
+    ['tryon_daily', 'That’s all for today', ['Back to your look']],
+    ['tryon_fetch_failed', 'Try-on is unavailable', ['Try again', 'Back to your look']],
+    ['tryon_unavailable', 'Try-on is unavailable', ['Try again', 'Back to your look']],
+    ['tryon_feature_disabled', 'Try-on is not available here', ['Back to your look']],
+  ];
+  for (const [scenario, title, buttons] of ERROR_CASES) {
+    test(`${scenario} shows "${title}"`, async ({ page }) => {
+      await toResultsDirect(page, scenario);
+      await consentAndUpload(page);
+      const heading = page.getByRole('heading', { name: title });
+      await expect(heading).toBeVisible();
+      await expect(heading).toBeFocused();
+      const view = page.locator('section[aria-labelledby="mm-tryon-title"]');
+      expect(await view.locator('.mm-actions button').allInnerTexts()).toEqual(buttons);
+      expect(await view.innerText()).not.toMatch(/quota|capacity|fetch|5\d\d|4\d\d/i);
+
+      await page.getByRole('button', { name: buttons[buttons.length - 1] }).click();
+      await expect(page.getByRole('heading', { name: 'Your look' })).toBeVisible();
+      // A brand that switched try-on off loses the buttons for the rest of the session.
+      await expect(page.locator('.mm-tryon-btn')).toHaveCount(scenario === 'tryon_feature_disabled' ? 0 : 2);
+    });
+  }
+
+  test('"Try again" after tryon_unavailable re-sends the same photo', async ({ page }) => {
+    await toResultsDirect(page, 'tryon_unavailable');
+    await consentAndUpload(page);
+    await expect(page.getByRole('heading', { name: 'Try-on is unavailable' })).toBeVisible();
+    await page.getByRole('button', { name: 'Try again' }).click();
+    await expect(page.getByRole('heading', { name: 'Try-on is unavailable' })).toBeVisible();
+    const tryons = (await tryonRequests(page.mainFrame())).filter((r) => r.path === '/tryon');
+    expect(tryons).toHaveLength(2);
+  });
+
+  test('a photo FASHN cannot use (400 invalid_image) asks for another photo, not a retry of the same one', async ({
+    page,
+  }) => {
+    await toResultsDirect(page, 'tryon_invalid_image');
+    await consentAndUpload(page);
+    const heading = page.getByRole('heading', { name: 'Try a different photo' });
+    await expect(heading).toBeVisible();
+    await expect(heading).toBeFocused();
+    const view = page.locator('section[aria-labelledby="mm-tryon-title"]');
+    // Sending the same photo again cannot help, so "Try again" is not offered.
+    expect(await view.locator('.mm-actions button').allInnerTexts()).toEqual(['Try another photo', 'Back to your look']);
+
+    await page.getByRole('button', { name: 'Try another photo' }).click();
+    await expect(page.getByRole('heading', { name: 'Add a photo of you' })).toBeVisible();
+    await page.locator('input[type=file]').nth(1).setInputFiles(PERSON);
+    await expect(heading).toBeVisible();
+    const tryons = (await tryonRequests(page.mainFrame())).filter((r) => r.path === '/tryon');
+    expect(tryons).toHaveLength(2);
+  });
+
+  test('no try-on button when the brand has try-on off', async ({ page }) => {
+    await toResultsDirect(page, 'tryon_off');
+    await expect(page.locator('.mm-card')).toHaveCount(4);
+    await expect(page.locator('.mm-tryon-btn')).toHaveCount(0);
+    await expect(page.getByRole('button', { name: /^Try on / })).toHaveCount(0);
+  });
+});

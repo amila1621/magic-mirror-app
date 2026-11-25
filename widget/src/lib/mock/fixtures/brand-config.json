@@ -9,7 +9,7 @@
     "logo_url": null,
     "radius": 12
   },
-  "features": { "complete_look": true, "style_owned": false, "tryon": false },
+  "features": { "complete_look": true, "style_owned": false, "tryon": true },
   "languages": ["en", "fi"],
   "default_language": "en",
   "privacy_url": "https://example.com/privacy",

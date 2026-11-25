@@ -58,6 +58,9 @@ SESSION_ROW_TTL = timedelta(days=30)  # section 3.4: created_at + 30 days
 EVENT_PAYLOAD_KEYS: Dict[str, frozenset] = {
     "item_scanned": frozenset({"category", "main_colour"}),
     "feedback": frozenset({"value"}),
+    # Server-written only (brand_tryon_service): the day's client hash for the
+    # per-client cap, and "invalid_image" once a start stops counting.
+    "tryon_started": frozenset({"client", "outcome"}),
 }
 
 

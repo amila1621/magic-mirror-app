@@ -11,6 +11,7 @@ import Capture from './screens/Capture.jsx';
 import Select from './screens/Select.jsx';
 import Request from './screens/Request.jsx';
 import Results from './screens/Results.jsx';
+import TryOn from './screens/TryOn.jsx';
 import { EmptyState, ErrorState, Loading } from './screens/States.jsx';
 
 const params = new URLSearchParams(location.search);
@@ -43,6 +44,15 @@ export default function App() {
   const cartTimers = useRef({});
   const lookRef = useRef(null);
   lookRef.current = state.look;
+  // Try-on (Phase 3): the product being tried on, the consent version agreed
+  // in this session, the shopper's photo (memory only), and a brand switch-off.
+  const [tryon, setTryon] = useState(null); // {product, key}
+  const [consentedVersion, setConsentedVersion] = useState(null);
+  const [person, setPerson] = useState(null);
+  const [tryonOff, setTryonOff] = useState(false);
+  const tryonRef = useRef(null);
+  tryonRef.current = tryon;
+  const tryonReturn = useRef(null); // {el, scrollY} to restore on close
 
   const t = useMemo(() => makeT(lang), [lang, i18nVersion]);
   const i18n = useMemo(() => ({ lang, t }), [lang, t]);
@@ -108,7 +118,9 @@ export default function App() {
     });
     ro.observe(root);
     const onKey = (e) => {
-      if (e.key === 'Escape') bridge.send('mm:close');
+      if (e.key !== 'Escape') return;
+      if (tryonRef.current) closeTryOnRef.current({ another: false });
+      else bridge.send('mm:close');
     };
     document.addEventListener('keydown', onKey);
     return () => {
@@ -240,6 +252,53 @@ export default function App() {
     [client, state.look]
   );
 
+  // --- Try-on ---------------------------------------------------------------
+  const replacePerson = useCallback((photo) => {
+    setPerson((prev) => {
+      if (prev && (!photo || prev.url !== photo.url)) URL.revokeObjectURL(prev.url);
+      return photo;
+    });
+  }, []);
+
+  const openTryOn = useCallback((product) => {
+    tryonReturn.current = { el: document.activeElement, scrollY: window.scrollY };
+    setTryon((prev) => ({ product, key: (prev ? prev.key : 0) + 1 }));
+    window.scrollTo(0, 0);
+  }, []);
+
+  // another: back to the look to pick another item; the photo is kept for it.
+  // Otherwise the shopper is done with try-on and the photo is dropped.
+  const closeTryOn = useCallback(
+    ({ another }) => {
+      setTryon(null);
+      if (!another) replacePerson(null);
+      const back = tryonReturn.current;
+      tryonReturn.current = null;
+      requestAnimationFrame(() => {
+        if (!back) return;
+        window.scrollTo(0, back.scrollY);
+        if (back.el && back.el.isConnected) back.el.focus();
+      });
+    },
+    [replacePerson]
+  );
+  const closeTryOnRef = useRef(closeTryOn);
+  closeTryOnRef.current = closeTryOn;
+
+  const refreshConfig = useCallback(async () => {
+    const cfg = await client.getConfig();
+    configRef.current = cfg;
+    setConfig(cfg);
+    return cfg;
+  }, [client]);
+
+  // A new look or photo ends any open try-on.
+  useEffect(() => {
+    if (state.phase !== 'results' && tryonRef.current) setTryon(null);
+  }, [state.phase]);
+
+  const tryonEnabled = Boolean(config && config.features && config.features.tryon) && !tryonOff;
+
   const bridge = bridgeRef.current;
   const canClose = Boolean(bridge && bridge.connected);
   const showBack = ['capture', 'select', 'request', 'results', 'empty'].includes(state.phase);
@@ -297,6 +356,7 @@ export default function App() {
           onView={onView}
           onAddToCart={onAddToCart}
           onFeedback={onFeedback}
+          onTryOn={tryonEnabled ? openTryOn : null}
           onAnotherRequest={() => dispatch({ type: 'go', phase: 'request' })}
           onAnotherItem={() =>
             dispatch({ type: 'go', phase: state.recognition.items.length > 1 ? 'select' : 'capture' })
@@ -319,15 +379,41 @@ export default function App() {
       screen = <ErrorState error={state.error} onAction={onErrorAction} />;
   }
 
+  // Try-on sits over Results, which stays mounted (hidden) so its feedback and
+  // cart state survive and focus can return to the button that opened it.
+  const tryonOpen = Boolean(tryon) && state.phase === 'results';
+  const tryonView = tryonOpen && (
+    <TryOn
+      key={tryon.key}
+      product={tryon.product}
+      config={config}
+      consented={consentedVersion === config.consent_version}
+      person={person}
+      client={client}
+      onConsented={setConsentedVersion}
+      onConsentLost={() => setConsentedVersion(null)}
+      refreshConfig={refreshConfig}
+      onPerson={replacePerson}
+      onFeatureOff={() => setTryonOff(true)}
+      cartState={cart[tryon.product.sku]}
+      canAddToCart={canClose}
+      onAddToCart={onAddToCart}
+      onClose={closeTryOn}
+    />
+  );
+
   return (
     <I18nContext.Provider value={i18n}>
       <div className="mm-app">
         <Header
           config={config}
-          onBack={showBack ? () => dispatch({ type: 'back' }) : null}
+          onBack={tryonOpen ? () => closeTryOn({ another: false }) : showBack ? () => dispatch({ type: 'back' }) : null}
           onClose={canClose ? () => bridge.send('mm:close') : null}
         />
-        <main className="mm-main">{screen}</main>
+        <main className="mm-main">
+          <div hidden={tryonOpen}>{screen}</div>
+          {tryonView}
+        </main>
       </div>
     </I18nContext.Provider>
   );

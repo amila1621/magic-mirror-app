@@ -5,13 +5,17 @@ Privacy rules for this integration:
 - Images are sent and returned as base64 data URIs (return_base64=True), so
   nothing is written to FASHN's CDN.
 - Only the two images and try-on options are sent; never user identifiers.
-- Image data is never logged; only prediction IDs, statuses and durations.
+- Image data is never logged; only a short hash of the prediction ID
+  (``_log_id``), statuses and durations.
+- The HTTP client ignores proxy and CA environment variables
+  (``trust_env=False``), so the images only ever go to api.fashn.ai.
 
 API reference: https://docs.fashn.ai/api-reference/tryon-v1-6
 """
 
 import asyncio
 import base64
+import hashlib
 import logging
 import time
 from typing import Optional
@@ -46,6 +50,12 @@ class TryOnError(Exception):
         self.code = code
         self.http_status = http_status
         self.user_message = user_message
+
+
+def _log_id(prediction_id: str) -> str:
+    """A short, stable stand-in for a prediction ID in logs: enough to
+    correlate lines of one try-on, not enough to query FASHN for it."""
+    return hashlib.sha256(str(prediction_id).encode()).hexdigest()[:10]
 
 
 def _data_uri(jpeg_bytes: bytes) -> str:
@@ -92,11 +102,12 @@ class FashnService:
         started = time.monotonic()
 
         async with httpx.AsyncClient(base_url=FASHN_BASE_URL, headers=headers,
-                                     timeout=30.0, transport=self._transport) as client:
+                                     timeout=30.0, transport=self._transport,
+                                     trust_env=False) as client:
             prediction_id = await self._submit(client, payload)
             result = await self._poll(client, prediction_id, started)
 
-        logger.info("FASHN try-on %s completed in %.1fs", prediction_id, time.monotonic() - started)
+        logger.info("FASHN try-on %s completed in %.1fs", _log_id(prediction_id), time.monotonic() - started)
         return result
 
     async def _submit(self, client: httpx.AsyncClient, payload: dict) -> str:
@@ -123,17 +134,17 @@ class FashnService:
     async def _poll(self, client: httpx.AsyncClient, prediction_id: str, started: float) -> str:
         while True:
             if time.monotonic() - started > self.timeout_seconds:
-                logger.warning("FASHN try-on %s timed out", prediction_id)
+                logger.warning("FASHN try-on %s timed out", _log_id(prediction_id))
                 raise TryOnError("tryon_timeout", 504, "Virtual try-on took too long. Please try again.")
 
             await asyncio.sleep(POLL_INTERVAL_SECONDS)
             try:
                 response = await client.get(f"/status/{prediction_id}")
             except httpx.HTTPError as e:
-                logger.warning("FASHN status check for %s failed: %s", prediction_id, type(e).__name__)
+                logger.warning("FASHN status check for %s failed: %s", _log_id(prediction_id), type(e).__name__)
                 continue
             if response.status_code >= 400:
-                logger.warning("FASHN status for %s returned HTTP %s", prediction_id, response.status_code)
+                logger.warning("FASHN status for %s returned HTTP %s", _log_id(prediction_id), response.status_code)
                 continue
 
             data = response.json()
@@ -147,7 +158,7 @@ class FashnService:
             if status == "failed":
                 error = data.get("error") or {}
                 name = error.get("name") if isinstance(error, dict) else str(error)
-                logger.info("FASHN try-on %s failed: %s", prediction_id, name)
+                logger.info("FASHN try-on %s failed: %s", _log_id(prediction_id), name)
                 if name in _INPUT_ERRORS:
                     raise TryOnError("tryon_bad_input", 422, _INPUT_ERRORS[name])
                 raise TryOnError("tryon_provider_error", 502, "Virtual try-on failed. Please try again.")
