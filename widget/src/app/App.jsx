@@ -11,6 +11,8 @@ import Capture from './screens/Capture.jsx';
 import Select from './screens/Select.jsx';
 import Request from './screens/Request.jsx';
 import Results from './screens/Results.jsx';
+import TryOn from './screens/TryOn.jsx';
+import { ErrorView } from './screens/TryOnViews.jsx';
 import { EmptyState, ErrorState, Loading } from './screens/States.jsx';
 
 const params = new URLSearchParams(location.search);
@@ -39,10 +41,27 @@ export default function App() {
     []
   );
   const bridgeRef = useRef(null);
+  const booted = useRef(false);
+  // Direct try-on asked for before the session was ready (first open).
+  const pendingDirect = useRef(FRAME.mode === 'tryon' && FRAME.sku ? FRAME.sku : null);
+  const openDirectRef = useRef(() => {});
+  const directSeq = useRef(0);
   const configRef = useRef(null);
   const cartTimers = useRef({});
   const lookRef = useRef(null);
   lookRef.current = state.look;
+  // Try-on (Phase 3): the product being tried on, the consent version agreed
+  // in this session, the shopper's photo (memory only), and a brand switch-off.
+  // direct: opened from the shop's product page ("Try on" button, mode
+  // "tryon") rather than from a look; then product is null while it loads and
+  // errorCode is set when it cannot be tried on.
+  const [tryon, setTryon] = useState(null); // {product, key, direct?, errorCode?}
+  const [consentedVersion, setConsentedVersion] = useState(null);
+  const [person, setPerson] = useState(null);
+  const [tryonOff, setTryonOff] = useState(false);
+  const tryonRef = useRef(null);
+  tryonRef.current = tryon;
+  const tryonReturn = useRef(null); // {el, scrollY} to restore on close
 
   const t = useMemo(() => makeT(lang), [lang, i18nVersion]);
   const i18n = useMemo(() => ({ lang, t }), [lang, t]);
@@ -77,6 +96,12 @@ export default function App() {
       await switchLanguage(FRAME.lang);
       dispatch({ type: 'ready' });
       client.event('widget_opened');
+      booted.current = true;
+      if (pendingDirect.current) {
+        const sku = pendingDirect.current;
+        pendingDirect.current = null;
+        openDirectRef.current(sku);
+      }
     } catch (err) {
       reportError(toError(err, 'boot'));
     }
@@ -84,7 +109,17 @@ export default function App() {
 
   useEffect(() => {
     const bridge = createBridge(FRAME.origin, (msg) => {
-      if (msg.type === 'mm:open') client.event('widget_opened');
+      if (msg.type === 'mm:open') {
+        client.event('widget_opened');
+        // The same frame serves the floating "Complete my look" button and the
+        // product page's "Try on" button; each open says which one it was.
+        if (msg.mode === 'tryon' && msg.sku) {
+          if (booted.current) openDirectRef.current(msg.sku);
+          else pendingDirect.current = msg.sku;
+        } else if (tryonRef.current && tryonRef.current.direct) {
+          setTryon(null);
+        }
+      }
       if (msg.type === 'mm:set_language') switchLanguage(msg.lang);
       if (msg.type === 'mm:cart_result') {
         clearTimeout(cartTimers.current[msg.sku]);
@@ -108,7 +143,9 @@ export default function App() {
     });
     ro.observe(root);
     const onKey = (e) => {
-      if (e.key === 'Escape') bridge.send('mm:close');
+      if (e.key !== 'Escape') return;
+      if (tryonRef.current) closeTryOnRef.current({ another: false });
+      else bridge.send('mm:close');
     };
     document.addEventListener('keydown', onKey);
     return () => {
@@ -240,6 +277,85 @@ export default function App() {
     [client, state.look]
   );
 
+  // --- Try-on ---------------------------------------------------------------
+  const replacePerson = useCallback((photo) => {
+    setPerson((prev) => {
+      if (prev && (!photo || prev.url !== photo.url)) URL.revokeObjectURL(prev.url);
+      return photo;
+    });
+  }, []);
+
+  const openTryOn = useCallback((product) => {
+    tryonReturn.current = { el: document.activeElement, scrollY: window.scrollY };
+    setTryon((prev) => ({ product, key: (prev ? prev.key : 0) + 1 }));
+    window.scrollTo(0, 0);
+  }, []);
+
+  // Direct try-on: load the product, then the same consent -> photo ->
+  // result flow as from a look. Errors show on the try-on error screen.
+  const openDirect = useCallback(
+    async (sku) => {
+      directSeq.current += 1;
+      const key = directSeq.current;
+      setTryon({ product: null, key, direct: true });
+      window.scrollTo(0, 0);
+      let next;
+      try {
+        const product = await client.product(sku);
+        const cfg = configRef.current;
+        if (product.tryon_available) next = { product };
+        else next = { errorCode: cfg && cfg.features && cfg.features.tryon ? 'not_tryable' : 'feature_disabled' };
+      } catch (err) {
+        next = { errorCode: (err && err.code) || 'tryon_unavailable' };
+      }
+      // Ignore a late answer for a try-on that was closed or replaced.
+      setTryon((prev) => (prev && prev.direct && prev.key === key ? { ...prev, ...next } : prev));
+    },
+    [client]
+  );
+  openDirectRef.current = openDirect;
+
+  // another: back to the look to pick another item; the photo is kept for it.
+  // Otherwise the shopper is done with try-on and the photo is dropped.
+  // Direct try-on has no look to go back to: closing it closes the widget.
+  const closeTryOn = useCallback(
+    ({ another }) => {
+      const direct = Boolean(tryonRef.current && tryonRef.current.direct);
+      setTryon(null);
+      if (direct) {
+        replacePerson(null);
+        tryonReturn.current = null;
+        if (bridgeRef.current) bridgeRef.current.send('mm:close');
+        return;
+      }
+      if (!another) replacePerson(null);
+      const back = tryonReturn.current;
+      tryonReturn.current = null;
+      requestAnimationFrame(() => {
+        if (!back) return;
+        window.scrollTo(0, back.scrollY);
+        if (back.el && back.el.isConnected) back.el.focus();
+      });
+    },
+    [replacePerson]
+  );
+  const closeTryOnRef = useRef(closeTryOn);
+  closeTryOnRef.current = closeTryOn;
+
+  const refreshConfig = useCallback(async () => {
+    const cfg = await client.getConfig();
+    configRef.current = cfg;
+    setConfig(cfg);
+    return cfg;
+  }, [client]);
+
+  // A new look or photo ends any open try-on from a look.
+  useEffect(() => {
+    if (state.phase !== 'results' && tryonRef.current && !tryonRef.current.direct) setTryon(null);
+  }, [state.phase]);
+
+  const tryonEnabled = Boolean(config && config.features && config.features.tryon) && !tryonOff;
+
   const bridge = bridgeRef.current;
   const canClose = Boolean(bridge && bridge.connected);
   const showBack = ['capture', 'select', 'request', 'results', 'empty'].includes(state.phase);
@@ -297,6 +413,7 @@ export default function App() {
           onView={onView}
           onAddToCart={onAddToCart}
           onFeedback={onFeedback}
+          onTryOn={tryonEnabled ? openTryOn : null}
           onAnotherRequest={() => dispatch({ type: 'go', phase: 'request' })}
           onAnotherItem={() =>
             dispatch({ type: 'go', phase: state.recognition.items.length > 1 ? 'select' : 'capture' })
@@ -319,15 +436,49 @@ export default function App() {
       screen = <ErrorState error={state.error} onAction={onErrorAction} />;
   }
 
+  // Try-on sits over Results, which stays mounted (hidden) so its feedback and
+  // cart state survive and focus can return to the button that opened it.
+  const tryonOpen = Boolean(tryon) && (state.phase === 'results' || Boolean(tryon.direct));
+  let tryonView = null;
+  if (tryonOpen && tryon.errorCode) {
+    tryonView = (
+      <ErrorView key={tryon.key} code={tryon.errorCode} canRetry={false} direct onAction={() => closeTryOn({ another: false })} />
+    );
+  } else if (tryonOpen && !tryon.product) {
+    tryonView = <Loading kind="boot" />;
+  } else if (tryonOpen) tryonView = (
+    <TryOn
+      key={tryon.key}
+      product={tryon.product}
+      config={config}
+      consented={consentedVersion === config.consent_version}
+      person={person}
+      client={client}
+      onConsented={setConsentedVersion}
+      onConsentLost={() => setConsentedVersion(null)}
+      refreshConfig={refreshConfig}
+      onPerson={replacePerson}
+      onFeatureOff={() => setTryonOff(true)}
+      cartState={cart[tryon.product.sku]}
+      canAddToCart={canClose}
+      onAddToCart={onAddToCart}
+      onClose={closeTryOn}
+      direct={Boolean(tryon.direct)}
+    />
+  );
+
   return (
     <I18nContext.Provider value={i18n}>
       <div className="mm-app">
         <Header
           config={config}
-          onBack={showBack ? () => dispatch({ type: 'back' }) : null}
+          onBack={tryonOpen ? () => closeTryOn({ another: false }) : showBack ? () => dispatch({ type: 'back' }) : null}
           onClose={canClose ? () => bridge.send('mm:close') : null}
         />
-        <main className="mm-main">{screen}</main>
+        <main className="mm-main">
+          <div hidden={tryonOpen}>{screen}</div>
+          {tryonView}
+        </main>
       </div>
     </I18nContext.Provider>
   );

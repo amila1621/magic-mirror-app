@@ -1,8 +1,8 @@
 """
-Migrations 015_b2b_core and 016_b2b_product_tags (B2B Implementation Plan,
-sections 3 and 7.2; gate G1-1).
+Migrations 015_b2b_core, 016_b2b_product_tags and 017_b2b_tryon_index (B2B
+Implementation Plan, sections 3 and 7.2; gate G1-1).
 
-The offline SQL from ``alembic upgrade 014_add_fashn_aimodel:016_b2b_product_tags --sql``
+The offline SQL from ``alembic upgrade 014_add_fashn_aimodel:017_b2b_tryon_index --sql``
 must render without a database, and on Postgres it must apply twice without
 error both on an empty database and on one where ``create_all`` already made
 the tables. The brand_* schema it produces must match what ``create_all``
@@ -50,7 +50,7 @@ def offline_sql() -> str:
             "-m",
             "alembic",
             "upgrade",
-            "014_add_fashn_aimodel:016_b2b_product_tags",
+            "014_add_fashn_aimodel:017_b2b_tryon_index",
             "--sql",
         ],
         cwd=BACKEND,
@@ -86,6 +86,14 @@ def test_offline_sql_renders_every_table_idempotently(offline_sql):
         assert (
             f"alter table brand_products add column if not exists {column} " in lowered
         )
+    assert (
+        "create index if not exists ix_be_tryon_started_created "
+        "on brand_events (created_at) where type = 'tryon_started'"
+    ) in lowered
+    assert (
+        "update alembic_version set version_num='017_b2b_tryon_index' "
+        "where alembic_version.version_num = '016_b2b_product_tags'"
+    ) in lowered
     for statement in _statements(lowered):
         if statement.startswith("create index"):
             assert statement.startswith("create index if not exists"), statement
@@ -95,7 +103,9 @@ def test_offline_sql_renders_every_table_idempotently(offline_sql):
             pytest.fail(f"unguarded ADD CONSTRAINT: {statement[:120]}")
 
 
-@pytest.mark.parametrize("revision", ["015_b2b_core", "016_b2b_product_tags"])
+@pytest.mark.parametrize(
+    "revision", ["015_b2b_core", "016_b2b_product_tags", "017_b2b_tryon_index"]
+)
 def test_revision_id_fits_the_default_alembic_version_width(revision):
     source = (BACKEND / f"migrations/versions/{revision}.py").read_text()
 
@@ -184,11 +194,11 @@ async def _apply_twice(url: str, sql: str) -> None:
         )
         await conn.execute(sql)
         assert await conn.fetchval("SELECT version_num FROM alembic_version") == (
-            "016_b2b_product_tags"
+            "017_b2b_tryon_index"
         )
         await conn.execute(sql)  # the second apply must be a no-op, not an error
         assert await conn.fetchval("SELECT version_num FROM alembic_version") == (
-            "016_b2b_product_tags"
+            "017_b2b_tryon_index"
         )
     finally:
         await conn.close()
@@ -279,6 +289,12 @@ async def test_migration_and_create_all_build_the_same_brand_schema(
     from_migration = await _brand_schema(migrated)
     from_models = await _brand_schema(modelled)
 
+    assert any(
+        row[1] == "ix_be_tryon_started_created"
+        and "WHERE" in row[2]
+        and "tryon_started" in row[2]
+        for row in from_migration["indexes"]
+    )
     for part in ("columns", "indexes", "constraints"):
         only_migration = set(from_migration[part]) - set(from_models[part])
         only_models = set(from_models[part]) - set(from_migration[part])

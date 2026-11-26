@@ -155,6 +155,19 @@ class Settings(BaseSettings):
     B2B_TRYON_DAILY_GLOBAL_CAP: int = Field(
         default=25, description="Try-ons per UTC day across all brands"
     )
+    # Per-client daily try-on caps, counted in Postgres from tryon_started
+    # events (see app/services/brand_tryon_service.py). 0 disables a cap.
+    B2B_TRYON_PER_SESSION_PER_DAY: int = Field(
+        default=3, description="Try-ons one widget session may start per UTC day"
+    )
+    B2B_TRYON_PER_IP_PER_DAY: int = Field(
+        default=5, description="Try-ons one client IP (IPv6 /64) may start per UTC day"
+    )
+    # A brand may use at most this fraction of B2B_TRYON_DAILY_GLOBAL_CAP per
+    # UTC day (at least 1 try-on), so one brand cannot use up every brand's.
+    B2B_TRYON_BRAND_DAILY_SHARE: float = Field(
+        default=0.5, ge=0, le=1, description="Max share of the global daily try-on cap per brand"
+    )
     # Empty means fallback: recognition/ranking -> CLAUDE_MODEL, filter/tagging -> CLAUDE_FAST_MODEL
     B2B_RECOGNITION_MODEL: str = Field(default="", description="Override for recognition")
     B2B_RANKING_MODEL: str = Field(default="", description="Override for ranking")

@@ -159,21 +159,13 @@ main:focus { outline: none; }
   .pdp-info { position: sticky; top: 96px; }
 }
 
-/* The loader's button, restyled by the shop. The loader sets inline styles,
-   so overrides need !important (as on any real shop). */
-.mm-slot:empty { display: none; }
-.mm-slot .mm-open-button {
-  width: 100% !important;
-  justify-content: center !important;
-  min-height: 52px !important;
-  border: 2px solid var(--ink) !important;
-  border-radius: 999px !important;
-  background: var(--sun) !important;
-  color: var(--ink) !important;
-  font-weight: 800 !important;
-}
-.mm-slot .mm-open-button:hover { background: #ffc300 !important; }
-.mm-slot .mm-open-button::before { content: ''; width: 14px; height: 14px; border-radius: 50%; background: var(--coral); box-shadow: 10px 0 0 -2px var(--blue); margin-right: 10px; }
+/* Product page "Try on" button (the shop's own; it calls MagicMirror.open). */
+.btn-tryon { background: var(--sun); color: var(--ink); }
+.btn-tryon:hover { background: #ffc300; }
+.btn-tryon::before { content: ''; width: 14px; height: 14px; border-radius: 50%; background: var(--coral); box-shadow: 10px 0 0 -2px var(--blue); margin-right: 10px; }
+
+/* The loader's "Complete my look" button, floating on every page. The loader
+   sets inline styles, so overrides need !important (as on any real shop). */
 
 .mm-floating > .mm-open-button {
   position: fixed !important;

@@ -134,14 +134,14 @@ and then sends it slowly holds that memory, so the caps are kept tight per route
 | Location | Cap and buffer | Why |
 |---|---|---|
 | `/api/v1/b2b/(recognize\|match\|style)` | 4 MB | widget photo cap `MAX_WIDGET_IMAGE_BYTES` (3 MB) + 64 KB multipart overhead |
-| `/api/v1/b2b/tryon` | 12 MB | try-on photos |
-| `/api/v1/b2b/` (everything else: session, events, usage, JSON match) | 64 KB | JSON bodies; the largest is JSON `/match` at 16 KB |
+| `= /api/v1/b2b/tryon` (exact match) | 4 MB | one <= 1200 px JPEG person photo, same 3 MB widget cap + multipart overhead; 180 s proxy timeouts |
+| `/api/v1/b2b/` (everything else: session, events, usage, JSON match, `/tryon-consent`) | 64 KB | JSON bodies; the largest is JSON `/match` at 16 KB |
 
 Every b2b location also has `limit_conn b2b_conn 10` (at most 10 open b2b requests per
-client IP, across both vhosts; HTTP/2 streams count one each; over the limit is 503) and
+client IP, across both vhosts; HTTP/2 streams count one each; over the limit is 429, `limit_conn_status`) and
 `client_body_timeout 15s` (a client that sends nothing for 15 s gets 408). One IP can
-therefore pin at most about 10 x 12 MB in body buffers, and only while it keeps sending.
-If shoppers behind one shared IP (office, carrier NAT) start getting 503s, look for
+therefore pin at most about 10 x 4 MB in body buffers, and only while it keeps sending.
+If shoppers behind one shared IP (office, carrier NAT) start getting 429s, look for
 `limiting connections by zone "b2b_conn"` in the nginx error log and raise the 10.
 If the backend raises a photo cap, raise the matching nginx cap and buffer with it.
 
@@ -154,6 +154,44 @@ fd links):
 $DC exec -T -u nginx nginx sh -c 'ls -l /proc/[0-9]*/fd 2>/dev/null | grep client_temp'
 # no output = nothing spooled. "... -> /var/cache/nginx/client_temp/000000000N (deleted)" = spooled
 ```
+
+**Responses (the try-on result) stay in memory too.** `/tryon` returns the shopper's
+AI likeness as a base64 JPEG inside JSON (typically 0.3-1 MB; the backend allows up to
+16 MB). By default nginx buffers a proxied response in 8 x 4 KB in memory and, when
+the client reads slower than the API answers, writes the rest to
+`/var/cache/nginx/proxy_temp`. To stop that, every `/api/v1/b2b/` location (both vhosts)
+sets `proxy_max_temp_file_size 0`: when the in-memory buffers are full, nginx stops
+reading from the API until the client catches up, and never writes the response to
+disk. Do not remove it, and do not turn `proxy_buffering` off as a "fix" for anything
+in these locations without re-checking this section.
+
+The two `= /api/v1/b2b/tryon` locations also size the response buffers:
+
+| Directive | Value | Why |
+|---|---|---|
+| `proxy_buffer_size` | 16k | response headers + first part of the body |
+| `proxy_buffers` | 32 64k (2 MB) | holds a typical result whole, so the API worker is free at once; larger results stream in step with the client |
+| `proxy_busy_buffers_size` | 128k | how much may be queued to a slow client at once; must be >= one buffer and < total buffers minus one |
+
+Buffers are allocated as the response arrives, so short replies (errors) cost little.
+Worst case is 10 connections per IP (`limit_conn`) x 2 MB. The other b2b locations
+(small JSON) keep the default buffer sizes and only set `proxy_max_temp_file_size 0`.
+Rule: any new location that proxies shopper photos or try-on results needs
+`proxy_max_temp_file_size 0` as well as `client_body_buffer_size` = `client_max_body_size`.
+
+Check it the same way as for request bodies, while a slow client downloads a large
+response (no output = nothing spooled):
+
+```bash
+$DC exec -T -u nginx nginx sh -c 'ls -l /proc/[0-9]*/fd 2>/dev/null | grep proxy_temp'
+```
+
+On a test box the kernel socket buffers (several MB on loopback) can absorb a 3 MB
+response, so even an unhardened location may show nothing. To prove the check works,
+start a throwaway nginx with small socket buffers
+(`--sysctl net.ipv4.tcp_wmem="4096 65536 131072" --sysctl net.ipv4.tcp_rmem="4096 65536 131072"`),
+run the client inside it with `curl --limit-rate 100k`, and compare against a plain
+`location { proxy_pass http://api; }`, which does show a `proxy_temp/... (deleted)` fd.
 
 **Defence in depth (optional, not yet in `docker-compose.lightsail.yml`):** put
 nginx's body temp directory on tmpfs so anything that does spool (for example a
@@ -169,6 +207,25 @@ Size it for concurrent spooled uploads: each one can use up to 12 MB (the consum
 tmpfs is full nginx answers 500 to that upload. 64 MB means about five at once. The
 server's RAM is limited, so check `free -m` before you raise it. Check the mount with
 `$DC exec nginx grep client_temp /proc/mounts`.
+
+## 8. Try-on (Phase 3) deploy notes
+
+- `FASHN_API_KEY` must be in the server's `backend-python/.env`. Compose passes it
+  by name only (no value in the file). Without it `/api/v1/b2b/tryon` answers 503
+  `tryon_unavailable`. Check without printing it:
+  `$DC exec api sh -c 'test -n "$FASHN_API_KEY" && echo set || echo MISSING'`.
+- `B2B_TRYON_DAILY_GLOBAL_CAP` (default 25) is the try-on limit per UTC day across
+  all brands, because the FASHN credits are shared with the consumer app. Over the
+  cap the route answers 429 `tryon_capacity`. Raise it (and the brands'
+  `allowances.tryon`) only after buying B2B credits, then `$DC up -d api`.
+- `FASHN_TIMEOUT_SECONDS` (default 45) bounds the FASHN wait; nginx gives the whole
+  try-on request 180 s (catalog image fetch + FASHN), so keep the app timeout well
+  under 180 s if you raise it.
+- `B2B_IMAGE_FETCH_MAX_BYTES` (default 8 MB) caps the catalog product image the API
+  fetches; it is not a client upload and is unrelated to the nginx 4 MB cap.
+- After a reload, a 5 MB POST to `https://widget.magicmirror.live/api/v1/b2b/tryon`
+  must get nginx's 413, and a JSON POST to `/api/v1/b2b/tryon-consent` must reach the
+  API (401 without a session, not 413).
 
 ## Rollback
 
