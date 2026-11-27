@@ -9,6 +9,7 @@ Provides:
 """
 
 import asyncio
+import hmac
 import logging
 from datetime import datetime, timezone
 from typing import Any, Dict, Optional
@@ -244,8 +245,14 @@ async def revenuecat_webhook(
 ):
     """Handle RevenueCat subscription lifecycle webhooks."""
     settings = get_settings()
+    secret = settings.REVENUECAT_WEBHOOK_SECRET
+    if not secret:
+        # Unset secret must not mean "no auth": a request without an
+        # Authorization header would otherwise match "" and grant premium.
+        logger.error("REVENUECAT_WEBHOOK_SECRET is not set; refusing RevenueCat webhook")
+        raise HTTPException(status_code=503, detail="Webhook not configured")
     auth_header = request.headers.get("Authorization", "")
-    if auth_header != settings.REVENUECAT_WEBHOOK_SECRET:
+    if not hmac.compare_digest(auth_header.encode(), secret.encode()):
         raise HTTPException(status_code=401, detail="Invalid webhook secret")
 
     body = await request.json()

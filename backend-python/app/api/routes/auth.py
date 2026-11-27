@@ -344,7 +344,7 @@ async def reset_password(
 
 @router.post(
     "/change-password",
-    response_model=Dict[str, str],
+    response_model=Dict[str, Any],
     summary="Change password",
     description="Change password for authenticated user"
 )
@@ -355,19 +355,23 @@ async def change_password(
     current_user: User = Depends(get_current_user),
     db: AsyncSession = Depends(get_db)
 ):
-    """Change password — requires current password, invalidates all tokens on success"""
+    """Change password — requires current password.
+
+    Every existing token (all devices) is revoked on success; the response
+    carries a new token pair so this session stays signed in.
+    """
     if body.password != body.password_confirmation:
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,
             detail="Passwords do not match"
         )
-    success = await AuthService.change_password(current_user.id, body.current_password, body.password, db)
-    if not success:
+    tokens = await AuthService.change_password(current_user.id, body.current_password, body.password, db)
+    if tokens is None:
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,
             detail="Current password is incorrect"
         )
-    return {"message": "Password changed successfully"}
+    return {"message": "Password changed successfully", "tokens": tokens}
 
 
 @router.post(

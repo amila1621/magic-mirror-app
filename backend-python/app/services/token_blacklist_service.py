@@ -25,6 +25,7 @@ class TokenBlacklistService:
         self.cache_service = CacheService()
         self.blacklist_prefix = "blacklisted_token:"
         self.user_tokens_prefix = "user_tokens:"
+        self.revoked_before_prefix = "tokens_revoked_before:"
     
     async def blacklist_token(self, token: str, user_id: int) -> bool:
         """
@@ -93,35 +94,40 @@ class TokenBlacklistService:
         result = await self.cache_service.get(token_key)
         return result is not None
     
-    async def blacklist_all_user_tokens(self, user_id: int) -> int:
+    async def revoke_all_user_tokens(self, user_id: int) -> None:
         """
-        Blacklist all tokens for a specific user
-        
-        Args:
-            user_id: User ID whose tokens to blacklist
-            
-        Returns:
-            int: Number of tokens blacklisted
-        """
-        try:
-            user_tokens_key = self.user_tokens_prefix + str(user_id)
-            token_keys = await self.cache_service.smembers(user_tokens_key)
-            
-            if token_keys:
-                # Blacklist all tokens
-                for token_key in token_keys:
-                    await self.cache_service.set(token_key, "1", 7 * 24 * 3600)  # 7 days = max refresh token lifetime
+        Revoke every access and refresh token issued to the user up to now.
 
-                # Clear the user tokens set
-                await self.cache_service.delete(user_tokens_key)
-                
-                return len(token_keys)
-            
-            return 0
-            
-        except Exception:
-            return 0
-    
+        Stores the current time (whole seconds) under tokens_revoked_before:<id>.
+        is_issued_before_revocation then rejects any token whose iat is earlier,
+        so tokens the server never saw again (a stolen refresh token) stop
+        working too. The marker lives as long as the longest token.
+
+        Raises RuntimeError when the marker cannot be written, so callers fail
+        before they change the password instead of leaving old sessions alive.
+        """
+        key = self.revoked_before_prefix + str(user_id)
+        ttl_seconds = settings.REFRESH_TOKEN_EXPIRE_DAYS * 24 * 3600
+        revoked_at = int(datetime.now(timezone.utc).timestamp())
+        if not await self.cache_service.set(key, str(revoked_at), ttl_seconds):
+            raise RuntimeError(f"Could not store token revocation for user {user_id}")
+
+    async def is_issued_before_revocation(self, user_id: int, issued_at: Optional[int]) -> bool:
+        """
+        True when the user revoked all tokens after this token was issued.
+
+        A token without iat (issued before iat was added) counts as revoked
+        once the user has a revocation marker. A token issued in the same
+        second as the revocation stays valid, so the tokens handed out right
+        after a password change work.
+        """
+        revoked_before = await self.cache_service.get(self.revoked_before_prefix + str(user_id))
+        if revoked_before is None:
+            return False
+        if issued_at is None:
+            return True
+        return int(issued_at) < int(revoked_before)
+
     async def cleanup_expired_tokens(self) -> int:
         """
         Clean up expired blacklisted tokens (called by background job)

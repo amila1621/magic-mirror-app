@@ -34,7 +34,14 @@ def create_access_token(
             minutes=settings.ACCESS_TOKEN_EXPIRE_MINUTES
         )
     
-    to_encode = {"exp": expire, "sub": str(subject), "type": "access"}
+    # iat lets get_current_user reject tokens issued before a password change
+    # or reset (token_blacklist_service.revoke_all_user_tokens).
+    to_encode = {
+        "exp": expire,
+        "iat": datetime.now(timezone.utc),
+        "sub": str(subject),
+        "type": "access",
+    }
     encoded_jwt = jwt.encode(
         to_encode,
         settings.SECRET_KEY,
@@ -45,6 +52,11 @@ def create_access_token(
 
 def verify_token(token: str) -> str:
     """Verify and decode JWT access token (validates type claim to prevent token confusion)"""
+    return verify_access_token_claims(token)["sub"]
+
+
+def verify_access_token_claims(token: str) -> dict:
+    """Verify a JWT access token and return its claims (sub is checked to be present)."""
     try:
         payload = jwt.decode(
             token,
@@ -64,7 +76,7 @@ def verify_token(token: str) -> str:
                 detail="Invalid authentication credentials",
                 headers={"WWW-Authenticate": "Bearer"},
             )
-        return user_id
+        return payload
     except JWTError:
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED,
@@ -75,6 +87,11 @@ def verify_token(token: str) -> str:
 
 def verify_refresh_token(token: str) -> str:
     """Verify and decode JWT refresh token (validates type claim to prevent token confusion)"""
+    return verify_refresh_token_claims(token)["sub"]
+
+
+def verify_refresh_token_claims(token: str) -> dict:
+    """Verify a JWT refresh token and return its claims (sub is checked to be present)."""
     try:
         payload = jwt.decode(
             token,
@@ -92,7 +109,7 @@ def verify_refresh_token(token: str) -> str:
                 status_code=status.HTTP_401_UNAUTHORIZED,
                 detail="Invalid authentication credentials",
             )
-        return user_id
+        return payload
     except JWTError:
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED,
@@ -115,7 +132,12 @@ def get_password_hash(password: str) -> str:
 def create_refresh_token(subject: Union[str, Any]) -> str:
     """Create a refresh token (longer expiration)"""
     expire = datetime.now(timezone.utc) + timedelta(days=settings.REFRESH_TOKEN_EXPIRE_DAYS)
-    to_encode = {"exp": expire, "sub": str(subject), "type": "refresh"}
+    to_encode = {
+        "exp": expire,
+        "iat": datetime.now(timezone.utc),
+        "sub": str(subject),
+        "type": "refresh",
+    }
     encoded_jwt = jwt.encode(
         to_encode, 
         settings.SECRET_KEY, 
