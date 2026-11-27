@@ -34,11 +34,13 @@ def create_access_token(
             minutes=settings.ACCESS_TOKEN_EXPIRE_MINUTES
         )
     
-    # iat lets get_current_user reject tokens issued before a password change
-    # or reset (token_blacklist_service.revoke_all_user_tokens).
+    # iat_ms lets get_current_user reject tokens issued before a password
+    # change or reset (token_blacklist_service.revoke_all_user_tokens).
+    issued = datetime.now(timezone.utc)
     to_encode = {
         "exp": expire,
-        "iat": datetime.now(timezone.utc),
+        "iat": issued,
+        "iat_ms": int(issued.timestamp() * 1000),
         "sub": str(subject),
         "type": "access",
     }
@@ -132,9 +134,11 @@ def get_password_hash(password: str) -> str:
 def create_refresh_token(subject: Union[str, Any]) -> str:
     """Create a refresh token (longer expiration)"""
     expire = datetime.now(timezone.utc) + timedelta(days=settings.REFRESH_TOKEN_EXPIRE_DAYS)
+    issued = datetime.now(timezone.utc)
     to_encode = {
         "exp": expire,
-        "iat": datetime.now(timezone.utc),
+        "iat": issued,
+        "iat_ms": int(issued.timestamp() * 1000),
         "sub": str(subject),
         "type": "refresh",
     }

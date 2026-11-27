@@ -167,7 +167,7 @@ class AuthService:
                 )
 
             # Password changed or reset after this refresh token was issued
-            if await token_blacklist_service.is_issued_before_revocation(user.id, claims.get("iat")):
+            if await token_blacklist_service.is_issued_before_revocation(user.id, claims.get("iat_ms")):
                 raise HTTPException(status_code=401, detail="Refresh token has been revoked")
             
             # Blacklist the old refresh token so it can't be reused
@@ -198,16 +198,27 @@ class AuthService:
     async def register_social_user(
         provider: str,
         provider_id: str,
-        email: str,
+        email: Optional[str],
         name: str,
         db: AsyncSession
     ) -> Tuple[User, Token, bool]:
-        """Register user via social authentication. Third return value is True for new users."""
+        """Register user via social authentication. Third return value is True for new users.
 
-        # Check if user already exists by email
-        stmt = select(User).where(User.email == email)
-        result = await db.execute(stmt)
+        email must be a provider-signed, provider-verified address, or None.
+        The account is found by provider id first, then by email; with no email
+        there is no email match (Apple users get a private relay placeholder).
+        """
+
+        id_column = User.google_id if provider == "google" else User.apple_id
+        result = await db.execute(select(User).where(id_column == provider_id))
         existing_user = result.scalar_one_or_none()
+
+        if existing_user is None and email:
+            result = await db.execute(select(User).where(User.email == email))
+            existing_user = result.scalar_one_or_none()
+
+        if existing_user is None and not email:
+            email = f"{provider_id}@privaterelay.appleid.com"
 
         if existing_user:
             if not existing_user.email_verified_at:

@@ -456,7 +456,10 @@ async def apple_oauth(
         raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Authentication failed. Please try again.")
 
     provider_id = payload.get("sub")
-    email = payload.get("email") or social_data.email
+    # Only an email signed by Apple and marked verified may match or link an
+    # existing account. Never fall back to social_data.email: it comes from
+    # the client, and trusting it would let anyone sign in as any email.
+    email = payload.get("email") if payload.get("email_verified") in (True, "true") else None
     name = social_data.name or ""
 
     if not provider_id:
@@ -468,7 +471,7 @@ async def apple_oauth(
     user, tokens, is_new_user = await AuthService.register_social_user(
         provider="apple",
         provider_id=provider_id,
-        email=email or f"{provider_id}@privaterelay.appleid.com",
+        email=email,
         name=name,
         db=db
     )

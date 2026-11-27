@@ -42,7 +42,7 @@ async def get_current_user_optional(
             return None
 
         try:
-            if await token_blacklist_service.is_issued_before_revocation(user.id, claims.get("iat")):
+            if await token_blacklist_service.is_issued_before_revocation(user.id, claims.get("iat_ms")):
                 return None
         except Exception:
             return None
@@ -102,7 +102,7 @@ async def get_current_user(
         # Password changed or reset after this token was issued — fail closed
         try:
             revoked = await token_blacklist_service.is_issued_before_revocation(
-                user.id, claims.get("iat")
+                user.id, claims.get("iat_ms")
             )
         except Exception:
             raise HTTPException(

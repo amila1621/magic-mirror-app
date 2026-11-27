@@ -50,11 +50,19 @@ asyncio_test = pytest.mark.asyncio
 
 
 class FakeCache:
-    """Dict-backed stand-in for CacheService (get/set only)."""
+    """Dict-backed stand-in for CacheService (get/set, plus redis_client.get)."""
 
-    def __init__(self, fail_set: bool = False):
+    def __init__(self, fail_set: bool = False, redis_down: bool = False):
         self.data = {}
         self.fail_set = fail_set
+        self._initialized = True
+        self.redis_client = None if redis_down else SimpleNamespace(get=self._raw_get)
+
+    async def initialize(self):
+        self._initialized = True
+
+    async def _raw_get(self, key):
+        return self.data.get(key)
 
     async def get(self, key):
         value = self.data.get(key)
@@ -112,6 +120,7 @@ def _token_issued_at(token_type: str, issued: datetime, user_id: int = 7) -> str
         "sub": str(user_id),
         "type": token_type,
         "iat": issued,
+        "iat_ms": int(issued.timestamp() * 1000),
         "exp": issued + timedelta(days=1),
     }
     return jwt.encode(payload, settings.SECRET_KEY, algorithm=settings.ALGORITHM)
@@ -126,31 +135,51 @@ def cache(monkeypatch):
 
 async def _revoke_at(cache: FakeCache, user_id: int, when: datetime):
     cache.data[token_blacklist_service.revoked_before_prefix + str(user_id)] = str(
-        int(when.timestamp())
+        int(when.timestamp() * 1000)
     )
 
 
 # --- 1. revocation marker -----------------------------------------------------
 
 
-def test_new_tokens_carry_iat():
+def test_new_tokens_carry_iat_ms():
     for token in (create_access_token("7"), create_refresh_token("7")):
         claims = jwt.decode(token, settings.SECRET_KEY, algorithms=[settings.ALGORITHM])
-        assert isinstance(claims["iat"], int)
+        assert isinstance(claims["iat_ms"], int)
 
 
 @asyncio_test
-async def test_marker_rejects_older_and_missing_iat_keeps_same_second(cache):
-    now = int(datetime.now(timezone.utc).timestamp())
-    assert not await token_blacklist_service.is_issued_before_revocation(7, now - 100)
+async def test_marker_rejects_older_same_ms_and_missing_iat(cache):
+    now_ms = int(datetime.now(timezone.utc).timestamp() * 1000)
+    assert not await token_blacklist_service.is_issued_before_revocation(7, now_ms - 100)
 
     await token_blacklist_service.revoke_all_user_tokens(7)
     marker = int(cache.data[token_blacklist_service.revoked_before_prefix + "7"])
 
     assert await token_blacklist_service.is_issued_before_revocation(7, marker - 1)
+    assert await token_blacklist_service.is_issued_before_revocation(7, marker)
     assert await token_blacklist_service.is_issued_before_revocation(7, None)
-    assert not await token_blacklist_service.is_issued_before_revocation(7, marker)
+    assert not await token_blacklist_service.is_issued_before_revocation(7, marker + 1)
     assert not await token_blacklist_service.is_issued_before_revocation(8, marker - 1)
+    # A token created right after revoking is newer than the marker
+    fresh = jwt.decode(create_access_token("7"), settings.SECRET_KEY, algorithms=[settings.ALGORITHM])
+    assert not await token_blacklist_service.is_issued_before_revocation(7, fresh["iat_ms"])
+
+
+@asyncio_test
+async def test_revocation_check_fails_closed_when_redis_down(monkeypatch):
+    monkeypatch.setattr(token_blacklist_service, "cache_service", FakeCache(redis_down=True))
+    with pytest.raises(RuntimeError):
+        await token_blacklist_service.is_issued_before_revocation(7, 0)
+
+    user = _user()
+    creds = HTTPAuthorizationCredentials(scheme="Bearer", credentials=create_access_token("7"))
+    with pytest.raises(HTTPException) as exc:
+        await auth_deps.get_current_user(credentials=creds, db=FakeDB(user))
+    assert exc.value.status_code == 503
+    with pytest.raises(HTTPException) as exc:
+        await AuthService.refresh_access_token(create_refresh_token("7"), FakeDB(user))
+    assert exc.value.status_code == 401
 
 
 @asyncio_test
@@ -164,7 +193,7 @@ async def test_revoke_raises_when_marker_not_stored(monkeypatch):
 async def test_get_current_user_rejects_token_issued_before_revocation(cache):
     user = _user()
     old = _token_issued_at("access", datetime.now(timezone.utc) - timedelta(minutes=5))
-    await _revoke_at(cache, user.id, datetime.now(timezone.utc))
+    await token_blacklist_service.revoke_all_user_tokens(user.id)
 
     creds = HTTPAuthorizationCredentials(scheme="Bearer", credentials=old)
     with pytest.raises(HTTPException) as exc:
@@ -244,7 +273,7 @@ async def test_password_reset_revokes_all_tokens(cache, monkeypatch):
     user = _user()
     assert await AuthService.confirm_password_reset(raw, "new-password-456", FakeDB(user))
     assert await token_blacklist_service.is_issued_before_revocation(
-        user.id, int(datetime.now(timezone.utc).timestamp()) - 60
+        user.id, int(datetime.now(timezone.utc).timestamp() * 1000) - 60_000
     )
 
 
@@ -282,6 +311,87 @@ async def test_social_login_on_verified_account_keeps_password_and_sessions(cach
 
     assert user.password == before
     assert cache.data == {}
+
+
+class LookupDB(FakeDB):
+    """Answers provider-id lookups and email lookups from separate rows."""
+
+    def __init__(self, by_provider_id=None, by_email=None):
+        super().__init__(None)
+        self.answers = [by_provider_id, by_email]
+        self.added = []
+
+    async def execute(self, _stmt):
+        return FakeResult(self.answers.pop(0) if self.answers else None)
+
+    def add(self, obj):
+        obj.id = 99
+        self.added.append(obj)
+
+
+@asyncio_test
+async def test_social_login_without_email_never_matches_by_email(cache):
+    victim = _user(email="victim@example.com")
+    db = LookupDB(by_provider_id=None, by_email=victim)
+
+    user, _tokens, is_new = await AuthService.register_social_user(
+        provider="apple", provider_id="attacker-sub", email=None, name="", db=db,
+    )
+
+    assert is_new
+    assert user is not victim
+    assert user.email == "attacker-sub@privaterelay.appleid.com"
+
+
+@asyncio_test
+async def test_social_login_prefers_provider_id_match(cache):
+    linked = _user(apple_id="a-1", email="a-1@privaterelay.appleid.com")
+    user, _tokens, is_new = await AuthService.register_social_user(
+        provider="apple", provider_id="a-1", email=None, name="", db=LookupDB(by_provider_id=linked),
+    )
+    assert not is_new
+    assert user is linked
+
+
+@pytest.mark.parametrize(
+    "payload, expected_email",
+    [
+        ({"sub": "s1", "email": "victim@example.com", "email_verified": "true"}, "victim@example.com"),
+        ({"sub": "s1", "email": "victim@example.com", "email_verified": True}, "victim@example.com"),
+        ({"sub": "s1", "email": "victim@example.com", "email_verified": "false"}, None),
+        ({"sub": "s1", "email": "victim@example.com"}, None),
+        ({"sub": "s1"}, None),
+    ],
+)
+def test_apple_route_uses_only_signed_verified_email(monkeypatch, payload, expected_email):
+    from app.api.routes import auth as auth_routes
+    from app.core.database import get_db
+    from app.core.limiter import limiter
+
+    async def _verified(_token):
+        return payload
+
+    seen = {}
+
+    async def _register(provider, provider_id, email, name, db):
+        seen["email"] = email
+        return _user(), SimpleNamespace(access_token="a", token_type="bearer", refresh_token="r"), False
+
+    monkeypatch.setattr(auth_routes, "verify_apple_id_token", _verified)
+    monkeypatch.setattr(auth_routes.AuthService, "register_social_user", _register)
+    monkeypatch.setattr(auth_routes, "UserResponse", SimpleNamespace(model_validate=lambda _u: {}))
+    monkeypatch.setattr(limiter, "enabled", False)
+    app = FastAPI()
+    app.include_router(auth_routes.router)
+
+    async def _no_db():
+        yield FakeDB(None)
+
+    app.dependency_overrides[get_db] = _no_db
+    path = next(r.path for r in app.routes if r.path.endswith("/oauth/apple"))
+    body = {"id_token": "x", "email": "victim@example.com"}  # client-supplied email is ignored
+    assert TestClient(app).post(path, json=body).status_code == 200
+    assert seen["email"] == expected_email
 
 
 # --- 3. RevenueCat webhook ----------------------------------------------------
