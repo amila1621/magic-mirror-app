@@ -66,7 +66,8 @@ const userApi = {
       const response = await apiClient.put('/user/password', passwordData);
       return response;
     } catch (error) {
-      console.error('Change password error:', error);
+      // Message only: the axios error holds the request body with both passwords.
+      console.error('Change password error:', error?.message);
       throw error;
     }
   },
