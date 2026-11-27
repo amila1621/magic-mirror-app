@@ -33,6 +33,13 @@ const TRYON_CATEGORY = {
   'one-pieces': 'one-pieces',
 };
 
+// Coats and other bulky or layered garments are tried on without removing the
+// clothes in the person photo (FASHN segmentation_free); everything else is
+// fitted to the body underneath.
+const BULKY_TYPE = /\b(coat|jacket|parka|puffer|blazer|cardigan|gilet|trench|bomber|anorak|overcoat|raincoat)\b/i;
+const isBulkyGarment = (item) =>
+  (item.item_category || '').toLowerCase() === 'outerwear' || BULKY_TYPE.test(item.item_type || '');
+
 const WardrobeScreen = ({ navigation }) => {
   const { t } = useTranslation();
   const { theme, isDarkMode } = useTheme();
@@ -148,6 +155,7 @@ const WardrobeScreen = ({ navigation }) => {
           garmentSource: 'wardrobe',
           category: TRYON_CATEGORY[item.item_category.toLowerCase()],
           garmentPhotoType: 'model',
+          segmentationFree: isBulkyGarment(item),
         })
         : undefined}
     />

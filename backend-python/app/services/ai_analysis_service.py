@@ -858,12 +858,16 @@ Return ONLY a JSON object with this exact structure:
             raise HTTPException(status_code=500, detail=f"Style search failed: {str(e)}")
 
     async def virtual_tryon(self, person_image: bytes, garment_image: bytes,
-                            category: str = "auto", garment_photo_type: str = "auto") -> Dict[str, Any]:
+                            category: str = "auto", garment_photo_type: str = "auto",
+                            segmentation_free: bool = False) -> Dict[str, Any]:
         """
         Virtual try-on via FASHN. Inputs must already be processed by ImageService
         (resized, EXIF stripped). Raises fashn_service.TryOnError on failure.
         """
-        result_image = await FashnService().try_on(person_image, garment_image, category, garment_photo_type)
+        result_image = await FashnService().try_on(
+            person_image, garment_image, category, garment_photo_type,
+            segmentation_free=segmentation_free,
+        )
         return {
             "result_image": result_image,
             "provider": "fashn",

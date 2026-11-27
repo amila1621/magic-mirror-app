@@ -226,6 +226,9 @@ class MultiAIAnalysisApi {
     formData.append('request_data', JSON.stringify({
       category: options.category || 'auto',
       garment_photo_type: options.garmentPhotoType || 'auto',
+      // true only for coats and other bulky/layered garments; otherwise FASHN
+      // removes the clothes in the person photo first and fits to the body.
+      segmentation_free: options.segmentationFree === true,
     }));
 
     try {
