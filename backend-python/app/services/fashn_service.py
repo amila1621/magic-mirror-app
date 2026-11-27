@@ -75,8 +75,14 @@ class FashnService:
         return bool(self.api_key)
 
     async def try_on(self, person_jpeg: bytes, garment_jpeg: bytes,
-                     category: str = "auto", garment_photo_type: str = "auto") -> str:
-        """Run a try-on and return the result as a JPEG data URI."""
+                     category: str = "auto", garment_photo_type: str = "auto",
+                     segmentation_free: bool = True) -> str:
+        """Run a try-on and return the result as a JPEG data URI.
+
+        ``segmentation_free`` (FASHN's default, true) fits the garment without
+        removing the clothes in the person photo, which suits bulky or layered
+        garments. False makes FASHN remove the original clothes first, so the
+        garment follows the body even when the person wears a baggy jacket."""
         if not self.is_configured:
             raise TryOnError("tryon_unavailable", 503, "Virtual try-on is temporarily unavailable.")
         if category not in CATEGORIES:
@@ -91,6 +97,7 @@ class FashnService:
                 "garment_image": _data_uri(garment_jpeg),
                 "category": category,
                 "garment_photo_type": garment_photo_type,
+                "segmentation_free": bool(segmentation_free),
                 "mode": "balanced",
                 "moderation_level": "conservative",
                 "output_format": "jpeg",

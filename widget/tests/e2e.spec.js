@@ -598,6 +598,7 @@ async function consentAndUpload(page) {
   await expect(page.getByRole('heading', { name: 'Before you try it on' })).toBeVisible();
   await page.getByRole('button', { name: 'I agree' }).click();
   await expect(page.getByRole('heading', { name: 'Add a photo of you' })).toBeVisible();
+  await expect(page.getByText('take off coats, jackets and bulky layers')).toBeVisible();
   await page.locator('input[type=file]').nth(1).setInputFiles(PERSON);
 }
 

@@ -2,7 +2,7 @@
   "_meta": {
     "status": "human-reviewed",
     "review": "reviewed by the product owner 2026-10-30",
-    "pending_review": "tryon.* keys added 2026-10-30 (Phase 3) need a human review before the demo"
+    "pending_review": "tryon.* keys added 2026-10-30 (Phase 3) need a human review before the demo; tryon.photo_clothes_tip added 2026-11-27 (machine-translated) needs a human review"
   },
   "common": {
     "close": "Sulje",
@@ -139,6 +139,7 @@
     "cancel": "Peruuta",
     "photo_title": "Lisää kuva itsestäsi",
     "photo_hint": "Katso suoraan kameraan yksiväristä taustaa vasten. Koko vartalon tai ylävartalon kuva toimii parhaiten.",
+    "photo_clothes_tip": "Parhaan istuvuuden saat, kun käytät vartalonmyötäisiä vaatteita ja riisut takin ja paksut kerrokset.",
     "photo_privacy": "Kuvaasi käytetään vain tähän esikatseluun, eikä sitä tallenneta.",
     "same_photo": "Käytä samaa kuvaa",
     "waiting_title": "Esikatselua luodaan",

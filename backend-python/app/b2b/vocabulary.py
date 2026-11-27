@@ -367,6 +367,15 @@ TRYON_SUB_TYPE: Mapping[str, Optional[str]] = MappingProxyType(
     }
 )
 
+# Layered or bulky garments, sent to FASHN with segmentation_free=true: the
+# garment is fitted over the photo without removing what the shopper wears,
+# which keeps a coat's volume. Every other tryable garment is sent with
+# segmentation_free=false, so FASHN removes the shopper's own clothes first and
+# fits the new item to the body; otherwise a fitted top drawn over a baggy
+# jacket keeps the jacket's shape. brand_products.tryon_bulky overrides this.
+TRYON_BULKY_CATEGORIES: frozenset = frozenset({"outerwear"})
+TRYON_BULKY_SUB_TYPES: frozenset = frozenset({"cardigan", "track_jacket", "robe"})
+
 # Shopper occasions understood by request-to-filter extraction (section 5.2),
 # also stored per product in brand_products.occasions.
 Occasion = Literal[
@@ -1296,6 +1305,18 @@ def tryon_category_for(category: object, sub_type: object = None) -> Optional[st
     if sub in TRYON_SUB_TYPE:
         return TRYON_SUB_TYPE[sub]
     return TRYON_CATEGORY.get(normalized)
+
+
+def tryon_bulky_for(category: object, sub_type: object = None) -> bool:
+    """True when the garment is layered or bulky (see TRYON_BULKY_CATEGORIES):
+    FASHN then fits it without removing the shopper's own clothes."""
+    normalized = normalize_category(category)
+    if not normalized:
+        return False
+    if normalized in TRYON_BULKY_CATEGORIES:
+        return True
+    sub = normalize_sub_type(sub_type, normalized) if sub_type is not None else None
+    return sub in TRYON_BULKY_SUB_TYPES
 
 
 def is_neutral(family: object) -> bool:

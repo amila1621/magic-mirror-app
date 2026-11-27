@@ -1119,3 +1119,25 @@ def test_product_in_price_precision():
         s.ProductIn(**base, in_stock=True, price="12.505")
     with pytest.raises(ValidationError):
         s.ProductIn(**base, price="12.50")  # in_stock is required
+
+
+@pytest.mark.parametrize(
+    "category, sub_type, expected",
+    [
+        ("outerwear", None, True),
+        ("outerwear", "blazer", True),
+        ("jacket", "puffer jacket", True),
+        ("knitwear", "cardigan", True),
+        ("knitwear", "jumper", False),
+        ("top", "hoodie", False),
+        ("top", None, False),
+        ("dress", None, False),
+        ("bottom", None, False),
+        (None, None, False),
+        ("nonsense", None, False),
+    ],
+)
+def test_tryon_bulky_for(category, sub_type, expected):
+    from app.b2b.vocabulary import tryon_bulky_for
+
+    assert tryon_bulky_for(category, sub_type) is expected

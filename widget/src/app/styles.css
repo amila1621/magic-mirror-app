@@ -148,6 +148,7 @@ a { color: inherit; text-underline-offset: 2px; }
 .mm-note svg { flex-shrink: 0; margin-top: 2px; color: var(--mm-muted); }
 .mm-note-title { margin: 0; font-weight: 600; }
 .mm-note-body { margin: 4px 0 0; font-size: 0.875rem; color: var(--mm-muted); }
+.mm-note > .mm-note-body:first-of-type { margin-top: 0; }
 .mm-pill { display: inline-block; margin: 0 0 8px; padding: 4px 12px; border-radius: 999px; background: var(--mm-surface); font-size: 0.875rem; font-weight: 600; }
 
 /* Form */
