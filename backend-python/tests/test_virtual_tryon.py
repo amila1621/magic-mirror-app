@@ -168,7 +168,8 @@ class FakeFeatureRouter:
         self.failed = error
 
 
-def _client(monkeypatch, user, router=None, configured=True, tryon_result=None, tryon_error=None):
+def _client(monkeypatch, user, router=None, configured=True, tryon_result=None, tryon_error=None,
+            calls=None):
     from app.api.dependencies.auth import get_current_user
     from app.api.routes import analyze
     from app.core.database import get_db
@@ -178,7 +179,10 @@ def _client(monkeypatch, user, router=None, configured=True, tryon_result=None, 
     monkeypatch.setattr(analyze, "feature_router", router)
     monkeypatch.setattr(FashnService, "is_configured", property(lambda self: configured))
 
-    async def fake_virtual_tryon(self, person, garment, category="auto", garment_photo_type="auto"):
+    async def fake_virtual_tryon(self, person, garment, category="auto", garment_photo_type="auto",
+                                 segmentation_free=False):
+        if calls is not None:
+            calls.append({"category": category, "segmentation_free": segmentation_free})
         # Inputs must arrive already resized and without EXIF
         for data in (person, garment):
             img = Image.open(io.BytesIO(data))
@@ -260,6 +264,31 @@ def test_route_provider_error_is_mapped_and_refunded(monkeypatch):
     assert response.status_code == 422
     assert response.json()["detail"] == {"error": "tryon_bad_input", "message": "Use a clearer photo"}
     assert router.failed == "tryon_bad_input"
+
+
+@pytest.mark.parametrize("request_data, expected", [
+    ('{"category": "tops"}', False),  # default: remove the clothes in the photo first
+    ('{"category": "tops", "segmentation_free": false}', False),
+    ('{"category": "tops", "segmentation_free": true}', True),  # coats and other bulky garments
+])
+def test_route_passes_segmentation_free(monkeypatch, request_data, expected):
+    calls = []
+    client, _ = _client(monkeypatch, PREMIUM_WITH_CONSENT, calls=calls)
+    response = _post(client, request_data=request_data)
+    assert response.status_code == 200, response.text
+    assert calls == [{"category": "tops", "segmentation_free": expected}]
+
+
+def test_service_sends_segmentation_free_to_fashn():
+    captured = {}
+    transport = _fashn_transport(
+        [{"status": "completed", "output": [RESULT_B64], "error": None}], captured=captured
+    )
+    service = FashnService(api_key="key", transport=transport)
+
+    asyncio.run(service.try_on(b"person", b"garment", "tops", "model", segmentation_free=False))
+
+    assert captured["body"]["inputs"]["segmentation_free"] is False
 
 
 def test_route_rejects_invalid_category(monkeypatch):
