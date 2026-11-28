@@ -6,6 +6,7 @@ import { useTranslation } from 'react-i18next';
 import { COLORS } from '../../constants/colors';
 import { SCREENS } from '../../constants/routes';
 import { useTheme } from '../../utils/ThemeContext';
+import { makeEditorialStyles } from '../../design-system/editorial';
 
 import { CameraIcon, FlipCameraIcon, TimerIcon, BackIcon, ImageIcon, ShieldIcon } from '../../utils/Icons';
 import { useFocusEffect } from '@react-navigation/native';
@@ -20,7 +21,14 @@ const TIMER_OPTIONS = [0, 3, 5, 10]; // 0 = off
 
 const CameraScreen = ({ navigation }) => {
   const { t } = useTranslation();
-  const { theme } = useTheme();
+  const { theme, isDarkMode } = useTheme();
+  const E = makeEditorialStyles(theme, isDarkMode);
+  // Permission screens sit on the theme background (white in light mode), so
+  // every colour here comes from the theme, not the camera's white-on-black.
+  const permissionIconBox = [styles.permissionIconContainer, {
+    backgroundColor: theme.surface,
+    borderColor: isDarkMode ? 'rgba(255,255,255,0.12)' : 'rgba(184,126,168,0.25)',
+  }];
   const [permission, requestPermission] = useCameraPermissions();
   const [facing, setFacing] = useState('front');
   const [isCapturing, setIsCapturing] = useState(false);
@@ -169,14 +177,14 @@ const CameraScreen = ({ navigation }) => {
   if (!permission) {
     return (
       <Animated.View style={[styles.permissionContainer, { opacity: fadeAnim, backgroundColor: theme.background }]}>
-        <View style={styles.permissionIconContainer}>
+        <View style={permissionIconBox}>
           <CameraIcon size={50} color={theme.primary} />
           <ActivityIndicator style={styles.permissionLoading} size="large" color={theme.primary} />
         </View>
-        <Text style={styles.permissionTitle}>{t('camera.permissions.initializingTitle')}</Text>
-        <Text style={styles.permissionText}>{t('camera.permissions.initializingText')}</Text>
-        <TouchableOpacity style={styles.cancelButton} onPress={() => navigation.goBack()}>
-          <Text style={styles.cancelButtonText}>{t('common.cancel')}</Text>
+        <Text style={[E.subheading, styles.permissionTitle]}>{t('camera.permissions.initializingTitle')}</Text>
+        <Text style={[E.bodySmall, styles.permissionText]}>{t('camera.permissions.initializingText')}</Text>
+        <TouchableOpacity style={[E.btnOutline, E.btnFullWidth]} onPress={() => navigation.goBack()}>
+          <Text style={E.btnTextPrimary}>{t('common.cancel')}</Text>
         </TouchableOpacity>
       </Animated.View>
     );
@@ -185,21 +193,21 @@ const CameraScreen = ({ navigation }) => {
   if (!permission.granted) {
     return (
       <Animated.View style={[styles.permissionContainer, { opacity: fadeAnim, backgroundColor: theme.background }]}>
-        <View style={styles.permissionIconContainer}>
+        <View style={permissionIconBox}>
           <ShieldIcon size={50} color={theme.primary} />
         </View>
-        <Text style={styles.permissionTitle}>{t('camera.permissions.accessRequiredTitle')}</Text>
-        <Text style={styles.permissionText}>
+        <Text style={[E.subheading, styles.permissionTitle]}>{t('camera.permissions.accessRequiredTitle')}</Text>
+        <Text style={[E.body, styles.permissionText]}>
           {t('camera.permissions.accessRequiredText')}
         </Text>
-        <Text style={styles.permissionSubText}>
+        <Text style={[E.caption, styles.permissionSubText]}>
           {t('camera.permissions.privacyNote')}
         </Text>
-        <TouchableOpacity style={[styles.permissionButton, { backgroundColor: theme.primary }]} onPress={requestPermission}>
-          <Text style={styles.permissionButtonText}>{t('camera.permissions.allowButton')}</Text>
+        <TouchableOpacity style={[E.btnFilled, E.btnFullWidth, styles.permissionButton]} onPress={requestPermission}>
+          <Text style={E.btnText}>{t('camera.permissions.allowButton')}</Text>
         </TouchableOpacity>
-        <TouchableOpacity style={styles.cancelButton} onPress={() => navigation.goBack()}>
-          <Text style={styles.cancelButtonText}>{t('common.cancel')}</Text>
+        <TouchableOpacity style={[E.btnOutline, E.btnFullWidth]} onPress={() => navigation.goBack()}>
+          <Text style={E.btnTextPrimary}>{t('common.cancel')}</Text>
         </TouchableOpacity>
       </Animated.View>
     );
@@ -427,9 +435,7 @@ const styles = StyleSheet.create({
     width: 100,
     height: 100,
     borderRadius: 24,
-    backgroundColor: 'rgba(255, 255, 255, 0.1)',
-    borderWidth: StyleSheet.hairlineWidth,
-    borderColor: 'rgba(255,255,255,0.2)',
+    borderWidth: 1,
     justifyContent: 'center',
     alignItems: 'center',
     marginBottom: 30,
@@ -439,59 +445,20 @@ const styles = StyleSheet.create({
     top: 0, left: 0, right: 0, bottom: 0,
   },
   permissionTitle: {
-    color: '#FFFFFF',
-    fontSize: 18,
-    fontWeight: '300',
-    letterSpacing: 3,
-    textAlign: 'center',
-    marginBottom: 16,
-  },
-  permissionText: {
-    color: 'rgba(255,255,255,0.8)',
-    fontSize: 13,
     textAlign: 'center',
     marginBottom: 12,
-    lineHeight: 22,
+  },
+  permissionText: {
+    textAlign: 'center',
+    marginBottom: 12,
   },
   permissionSubText: {
-    color: 'rgba(255, 255, 255, 0.5)',
-    fontSize: 11,
-    letterSpacing: 0.3,
     textAlign: 'center',
     marginBottom: 30,
     lineHeight: 18,
   },
   permissionButton: {
     marginBottom: 12,
-    paddingVertical: 14,
-    paddingHorizontal: 20,
-    borderRadius: 12,
-    width: '100%',
-    alignItems: 'center',
-  },
-  permissionButtonText: {
-    color: '#FFFFFF',
-    fontSize: 9,
-    fontWeight: '700',
-    letterSpacing: 2.5,
-    textAlign: 'center',
-  },
-  cancelButton: {
-    paddingVertical: 14,
-    paddingHorizontal: 20,
-    borderRadius: 12,
-    borderWidth: StyleSheet.hairlineWidth,
-    borderColor: 'rgba(255, 255, 255, 0.4)',
-    backgroundColor: 'transparent',
-    width: '100%',
-    alignItems: 'center',
-  },
-  cancelButtonText: {
-    color: 'rgba(255,255,255,0.7)',
-    fontSize: 9,
-    fontWeight: '700',
-    letterSpacing: 2.5,
-    textAlign: 'center',
   },
 });
 
