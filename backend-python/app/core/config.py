@@ -174,6 +174,10 @@ class Settings(BaseSettings):
     B2B_FILTER_MODEL: str = Field(default="", description="Override for filter extraction")
     B2B_TAGGING_MODEL: str = Field(default="", description="Override for catalog tagging")
     B2B_FEED_MAX_BYTES: int = Field(default=20971520, description="Max catalog feed size")
+    B2B_REPORTS_DIR: str = Field(
+        default="/app/logs/b2b",
+        description="Monthly rollup output (per-brand CSVs and HTML report)",
+    )
     B2B_IMAGE_FETCH_MAX_BYTES: int = Field(
         default=8388608, description="Max product image size fetched for try-on"
     )
