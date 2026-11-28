@@ -3,6 +3,8 @@
  * Prevents console.log in production while maintaining debugging capabilities
  */
 
+import { redactSensitive } from './redact';
+
 const isDevelopment = __DEV__ || process.env.NODE_ENV !== 'production';
 
 class Logger {
@@ -19,14 +21,14 @@ class Logger {
   }
 
   static error(...args) {
-    // Always log errors, even in production, but sanitize sensitive data
+    // Always log errors, even in production, but sanitize sensitive data.
+    // Error objects are reduced to name and message: an axios error carries
+    // the request config, whose body can hold a password.
     const sanitizedArgs = args.map(arg => {
-      if (typeof arg === 'string') {
-        return arg.replace(/Bearer\s+[A-Za-z0-9-_]+/g, 'Bearer [REDACTED]')
-                 .replace(/password["\s]*[:\s]*["\s]*[^"}\s,]+/gi, 'password: [REDACTED]')
-                 .replace(/api[_-]?key["\s]*[:\s]*["\s]*[^"}\s,]+/gi, 'api_key: [REDACTED]');
+      if (arg instanceof Error) {
+        return `${arg.name}: ${redactSensitive(arg.message)}`;
       }
-      return arg;
+      return redactSensitive(arg);
     });
     console.error(...sanitizedArgs);
   }

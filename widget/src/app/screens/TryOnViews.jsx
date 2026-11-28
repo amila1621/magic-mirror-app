@@ -83,6 +83,10 @@ export function PhotoView({ product, person, busy, onFile, onSamePhoto }) {
   return (
     <Screen key="photo" titleId={TITLE_ID} title={t('tryon.photo_title')} subtitle={t('tryon.photo_hint')}>
       <ProductLine product={product} />
+      <div className="mm-note">
+        <Icon name="person" size={20} />
+        <p className="mm-note-body">{t('tryon.photo_clothes_tip')}</p>
+      </div>
       <div className="mm-actions">
         {person && (
           <button type="button" className="mm-btn mm-btn-primary" onClick={onSamePhoto} disabled={busy}>

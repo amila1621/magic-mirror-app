@@ -335,6 +335,25 @@ async def test_product_patch_sets_manual_status_and_derives_tryon_category(
     ]
 
 
+async def test_product_patch_sets_and_clears_tryon_bulky(
+    pg, admin, make_brand, make_product
+):
+    brand = await make_brand("shopco")
+    await make_product(brand, "TOP-1")
+
+    response = await admin.patch(
+        "/admin/brands/shopco/products/TOP-1", json={"tryon_bulky": True}
+    )
+    assert response.status_code == 200, response.text
+    assert response.json()["tryon_bulky"] is True
+
+    response = await admin.patch(
+        "/admin/brands/shopco/products/TOP-1", json={"tryon_bulky": None}
+    )
+    assert response.status_code == 200, response.text
+    assert response.json()["tryon_bulky"] is None
+
+
 async def test_product_patch_shop_tags_sub_type_sets_category_and_tryon(
     pg, admin, make_brand, make_product
 ):

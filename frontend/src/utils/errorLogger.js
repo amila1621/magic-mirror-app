@@ -3,6 +3,8 @@
  * Provides centralized error handling and reporting
  */
 
+import { redactSensitive } from './redact';
+
 class ErrorLogger {
   constructor() {
     this.errors = [];
@@ -24,7 +26,9 @@ class ErrorLogger {
         name: error.name,
       },
       context,
-      additionalData,
+      // Request/response bodies can hold passwords and tokens: never keep or
+      // print them as sent.
+      additionalData: redactSensitive(additionalData),
       userAgent: navigator.userAgent || 'Unknown',
       url: window.location ? window.location.href : 'React Native App',
     };

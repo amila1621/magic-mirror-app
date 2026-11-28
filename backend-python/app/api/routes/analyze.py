@@ -180,6 +180,12 @@ class VirtualTryOnRequest(BaseAnalysisRequest):
         "auto", description="Garment category; auto lets FASHN detect it")
     garment_photo_type: Literal["auto", "flat-lay", "model"] = Field(
         "auto", description="flat-lay for product shots, model for photos of someone wearing it")
+    segmentation_free: bool = Field(
+        False,
+        description="FASHN segmentation_free. false (default): remove the clothes in the "
+                    "person photo first, so the garment follows the body even over a coat or "
+                    "baggy clothes. true: fit without removing them, for coats and other "
+                    "bulky or layered garments")
 
 
 class CaptionRequest(BaseModel):
@@ -792,6 +798,7 @@ async def virtual_tryon(
                 processed_garment['image_data'],
                 category=tryon_request.category,
                 garment_photo_type=tryon_request.garment_photo_type,
+                segmentation_free=tryon_request.segmentation_free,
             )
         except TryOnError as tryon_error:
             await feature_router.mark_usage_failed(db, routing_result.usage_record.id, tryon_error.code)

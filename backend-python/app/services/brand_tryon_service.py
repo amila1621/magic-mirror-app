@@ -87,6 +87,7 @@ from sqlalchemy import func, select, text, update
 from sqlalchemy.exc import IntegrityError, SQLAlchemyError
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.b2b.vocabulary import tryon_bulky_for
 from app.core import safe_fetch
 from app.core.b2b_errors import B2BError
 from app.core.config import get_settings
@@ -402,6 +403,7 @@ class TryableProduct:
     sku: str
     image_url: str
     category: str
+    segmentation_free: bool = False
 
 
 async def load_tryable_product(
@@ -413,7 +415,12 @@ async def load_tryable_product(
     row = (
         await db.execute(
             select(
-                BrandProduct.sku, BrandProduct.image_url, BrandProduct.tryon_category
+                BrandProduct.sku,
+                BrandProduct.image_url,
+                BrandProduct.tryon_category,
+                BrandProduct.category,
+                BrandProduct.sub_type,
+                BrandProduct.tryon_bulky,
             ).where(
                 BrandProduct.brand_id == brand.id,
                 BrandProduct.sku == sku,
@@ -426,7 +433,17 @@ async def load_tryable_product(
     category = FASHN_CATEGORIES.get(row.tryon_category or "")
     if category is None:
         raise _not_tryable()
-    return TryableProduct(sku=row.sku, image_url=row.image_url, category=category)
+    bulky = (
+        row.tryon_bulky
+        if row.tryon_bulky is not None
+        else tryon_bulky_for(row.category, row.sub_type)
+    )
+    return TryableProduct(
+        sku=row.sku,
+        image_url=row.image_url,
+        category=category,
+        segmentation_free=bool(bulky),
+    )
 
 
 async def product_summary(db: AsyncSession, brand: Brand, sku: str) -> ProductSummary:
@@ -480,6 +497,7 @@ async def _run_fashn(
     person_jpeg: bytes,
     garment_jpeg: bytes,
     category: str,
+    segmentation_free: bool = False,
 ) -> str:
     try:
         result = await fashn.try_on(
@@ -487,6 +505,7 @@ async def _run_fashn(
             garment_jpeg,
             category=category,
             garment_photo_type=GARMENT_PHOTO_TYPE,
+            segmentation_free=segmentation_free,
         )
     except TryOnError as exc:
         logger.warning("B2B try-on failed brand_id=%s code=%s", brand.id, exc.code)
@@ -570,7 +589,12 @@ async def tryon(
     started_id = await reserve(db, session, brand, product.sku, client_ip=client_ip)
     try:
         result = await _run_fashn(
-            fashn, brand, person_image_jpeg, garment_jpeg, product.category
+            fashn,
+            brand,
+            person_image_jpeg,
+            garment_jpeg,
+            product.category,
+            product.segmentation_free,
         )
     except B2BError as exc:
         if exc.code == "invalid_image":

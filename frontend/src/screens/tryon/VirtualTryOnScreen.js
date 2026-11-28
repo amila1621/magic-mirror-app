@@ -24,7 +24,8 @@ import MultiAIAnalysisApi from '../../api/multiAIAnalysisApi';
 import userApi from '../../api/userApi';
 import Logger from '../../utils/logger';
 
-// Route params: { garmentUri?, garmentSource: 'search'|'wardrobe'|'gallery', category?, garmentPhotoType? }
+// Route params: { garmentUri?, garmentSource: 'search'|'wardrobe'|'gallery', category?, garmentPhotoType?,
+//                 segmentationFree? (true for coats and other bulky garments) }
 // Privacy: the result exists only as a file in the app cache and is deleted when
 // the user leaves this screen, unless they choose Save or Share.
 
@@ -116,6 +117,7 @@ const VirtualTryOnScreen = ({ navigation, route }) => {
       const { resultImage, quotaRemaining: remaining } = await MultiAIAnalysisApi.virtualTryOn(personUri, garmentUri, {
         category: params.category,
         garmentPhotoType: params.garmentPhotoType,
+        segmentationFree: params.segmentationFree === true,
       });
       if (!resultImage) throw Object.assign(new Error('empty result'), { code: 'tryon_failed' });
       const fileUri = `${FileSystem.cacheDirectory}tryon-${Date.now()}.jpg`;

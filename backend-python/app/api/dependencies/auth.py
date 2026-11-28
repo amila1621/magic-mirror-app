@@ -9,7 +9,7 @@ from sqlalchemy import select
 from typing import Optional
 
 from app.core.database import get_db
-from app.core.security import verify_token
+from app.core.security import verify_access_token_claims
 from app.services.token_blacklist_service import token_blacklist_service
 from app.models.user import User
 
@@ -33,12 +33,18 @@ async def get_current_user_optional(
         if is_blacklisted:
             return None
             
-        user_id = verify_token(credentials.credentials)
-        stmt = select(User).where(User.id == int(user_id))
+        claims = verify_access_token_claims(credentials.credentials)
+        stmt = select(User).where(User.id == int(claims["sub"]))
         result = await db.execute(stmt)
         user = result.scalar_one_or_none()
         
         if not user or not user.is_active:
+            return None
+
+        try:
+            if await token_blacklist_service.is_issued_before_revocation(user.id, claims.get("iat_ms")):
+                return None
+        except Exception:
             return None
             
         return user
@@ -74,8 +80,8 @@ async def get_current_user(
                 headers={"WWW-Authenticate": "Bearer"},
             )
 
-        user_id = verify_token(credentials.credentials)
-        stmt = select(User).where(User.id == int(user_id))
+        claims = verify_access_token_claims(credentials.credentials)
+        stmt = select(User).where(User.id == int(claims["sub"]))
         result = await db.execute(stmt)
         user = result.scalar_one_or_none()
         
@@ -90,6 +96,23 @@ async def get_current_user(
             raise HTTPException(
                 status_code=status.HTTP_401_UNAUTHORIZED,
                 detail="Account is disabled",
+                headers={"WWW-Authenticate": "Bearer"},
+            )
+
+        # Password changed or reset after this token was issued — fail closed
+        try:
+            revoked = await token_blacklist_service.is_issued_before_revocation(
+                user.id, claims.get("iat_ms")
+            )
+        except Exception:
+            raise HTTPException(
+                status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+                detail="Authentication service temporarily unavailable",
+            )
+        if revoked:
+            raise HTTPException(
+                status_code=status.HTTP_401_UNAUTHORIZED,
+                detail="Token has been invalidated",
                 headers={"WWW-Authenticate": "Bearer"},
             )
         

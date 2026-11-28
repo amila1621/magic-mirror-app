@@ -2,6 +2,7 @@
 Authentication service
 """
 
+import logging
 from datetime import timedelta, datetime, timezone
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy import select
@@ -14,7 +15,7 @@ from app.core.security import (
     create_access_token,
     create_refresh_token,
     verify_token,
-    verify_refresh_token,
+    verify_refresh_token_claims,
 )
 from app.core.config import get_settings
 from app.models.user import User
@@ -22,6 +23,7 @@ from app.schemas.auth import UserRegister, UserLogin, Token
 from app.services.token_blacklist_service import token_blacklist_service
 
 settings = get_settings()
+logger = logging.getLogger(__name__)
 
 
 class AuthService:
@@ -151,10 +153,10 @@ class AuthService:
                 raise HTTPException(status_code=401, detail="Refresh token has been revoked")
 
             # Verify refresh token (also validates type claim)
-            user_id = verify_refresh_token(refresh_token)
+            claims = verify_refresh_token_claims(refresh_token)
             
             # Get user to verify they still exist and are active
-            stmt = select(User).where(User.id == int(user_id))
+            stmt = select(User).where(User.id == int(claims["sub"]))
             result = await db.execute(stmt)
             user = result.scalar_one_or_none()
             
@@ -163,6 +165,10 @@ class AuthService:
                     status_code=status.HTTP_401_UNAUTHORIZED,
                     detail="Invalid refresh token"
                 )
+
+            # Password changed or reset after this refresh token was issued
+            if await token_blacklist_service.is_issued_before_revocation(user.id, claims.get("iat_ms")):
+                raise HTTPException(status_code=401, detail="Refresh token has been revoked")
             
             # Blacklist the old refresh token so it can't be reused
             await token_blacklist_service.blacklist_token(refresh_token, user.id)
@@ -192,18 +198,38 @@ class AuthService:
     async def register_social_user(
         provider: str,
         provider_id: str,
-        email: str,
+        email: Optional[str],
         name: str,
         db: AsyncSession
     ) -> Tuple[User, Token, bool]:
-        """Register user via social authentication. Third return value is True for new users."""
+        """Register user via social authentication. Third return value is True for new users.
 
-        # Check if user already exists by email
-        stmt = select(User).where(User.email == email)
-        result = await db.execute(stmt)
+        email must be a provider-signed, provider-verified address, or None.
+        The account is found by provider id first, then by email; with no email
+        there is no email match (Apple users get a private relay placeholder).
+        """
+
+        id_column = User.google_id if provider == "google" else User.apple_id
+        result = await db.execute(select(User).where(id_column == provider_id))
         existing_user = result.scalar_one_or_none()
 
+        if existing_user is None and email:
+            result = await db.execute(select(User).where(User.email == email))
+            existing_user = result.scalar_one_or_none()
+
+        if existing_user is None and not email:
+            email = f"{provider_id}@privaterelay.appleid.com"
+
         if existing_user:
+            if not existing_user.email_verified_at:
+                # Nobody proved they own this address when the row was created,
+                # so its password and tokens may belong to someone who
+                # registered the victim's email first (account pre-hijacking).
+                # The provider has now proven ownership: drop that password and
+                # revoke every token issued so far before linking.
+                await AuthService._revoke_all_tokens_or_503(existing_user.id)
+                existing_user.password = None
+
             # Update existing user with social provider info
             if provider == "google" and not existing_user.google_id:
                 existing_user.google_id = provider_id
@@ -346,19 +372,46 @@ class AuthService:
         return raw_token
 
     @staticmethod
-    async def change_password(user_id: int, current_password: str, new_password: str, db: AsyncSession) -> bool:
-        """Verify current password then update to new password. Invalidates all existing tokens."""
+    async def _revoke_all_tokens_or_503(user_id: int) -> None:
+        """Revoke all of the user's tokens; 503 if the revocation cannot be stored."""
+        try:
+            await token_blacklist_service.revoke_all_user_tokens(user_id)
+        except Exception:
+            logger.exception("Token revocation failed for user %s", user_id)
+            raise HTTPException(
+                status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+                detail="Authentication service temporarily unavailable",
+            )
+
+    @staticmethod
+    async def change_password(
+        user_id: int, current_password: str, new_password: str, db: AsyncSession
+    ) -> Optional[Token]:
+        """Verify current password then update to new password.
+
+        Revokes every existing token (all devices) and returns a fresh token
+        pair for the caller's session, or None if the current password is wrong.
+        """
         stmt = select(User).where(User.id == user_id)
         result = await db.execute(stmt)
         user = result.scalar_one_or_none()
         if not user or not user.password:
-            return False
+            return None
         if not verify_password(current_password, user.password):
-            return False
+            return None
+        # Revoke first: if Redis is down the password stays unchanged (503)
+        await AuthService._revoke_all_tokens_or_503(user.id)
         user.password = get_password_hash(new_password)
         await db.commit()
-        await token_blacklist_service.blacklist_all_user_tokens(user.id)
-        return True
+        return Token(
+            access_token=create_access_token(
+                subject=str(user.id),
+                expires_delta=timedelta(minutes=settings.ACCESS_TOKEN_EXPIRE_MINUTES),
+            ),
+            refresh_token=create_refresh_token(subject=str(user.id)),
+            token_type="bearer",
+            expires_in=settings.ACCESS_TOKEN_EXPIRE_MINUTES * 60,
+        )
 
     @staticmethod
     async def confirm_password_reset(token: str, new_password: str, db: AsyncSession) -> bool:
@@ -377,7 +430,8 @@ class AuthService:
         user = result.scalar_one_or_none()
         if not user:
             return False
+        # Revoke first: if Redis is down the password stays unchanged (503)
+        await AuthService._revoke_all_tokens_or_503(user.id)
         user.password = get_password_hash(new_password)
         await db.commit()
-        await token_blacklist_service.blacklist_all_user_tokens(user.id)
         return True

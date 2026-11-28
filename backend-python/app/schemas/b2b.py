@@ -891,6 +891,7 @@ class AdminProductOut(ResponseModel):
     occasions: List[Occasion] = Field(default_factory=list)
     style_tags: List[str] = Field(default_factory=list)
     tryon_category: Optional[TryonCategory] = None
+    tryon_bulky: Optional[bool] = None  # null: derived from category and sub-type
     in_stock: bool
     tag_status: TagStatus
     synced_at: Optional[datetime] = None
@@ -918,6 +919,9 @@ class AdminProductPatch(RequestModel):
         Field(None, max_length=8)
     )
     tryon_category: Optional[TryonCategory] = None
+    # true: layered/bulky (FASHN keeps the shopper's clothes); false: fitted to
+    # the body; null: derived from category and sub-type
+    tryon_bulky: Optional[bool] = None
     in_stock: Optional[bool] = None
 
     @field_validator("sub_type")

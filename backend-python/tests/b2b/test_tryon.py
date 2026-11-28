@@ -201,6 +201,11 @@ def shop(pg, make_brand, make_session, make_product, catalog, fashn):
         for sku, extra in (
             ("TOP-1", dict(category="top", tryon_category="tops")),
             ("DRESS-1", dict(category="dress", tryon_category="one-pieces")),
+            ("COAT-1", dict(category="outerwear", sub_type="coat", tryon_category="tops")),
+            (
+                "SHIRT-1",
+                dict(category="top", tryon_category="tops", tryon_bulky=True),
+            ),
             ("BAG-1", dict(category="bag", tryon_category=None)),
             ("OLD-1", dict(category="top", tryon_category="tops", in_stock=False)),
         ):
@@ -645,6 +650,8 @@ async def test_success_returns_a_jpeg_data_url(
     inputs = fashn.captured["body"]["inputs"]
     assert inputs["category"] == category
     assert inputs["garment_photo_type"] == "auto"
+    # Fitted garments: FASHN removes the shopper's own clothes first.
+    assert inputs["segmentation_free"] is False
     assert inputs["model_image"].startswith("data:image/jpeg;base64,")
     assert inputs["garment_image"].startswith("data:image/jpeg;base64,")
     [request] = catalog.requests
@@ -662,6 +669,25 @@ async def test_success_returns_a_jpeg_data_url(
         assert e.sku == sku and e.session_id == session.id
         # tryon_started holds only the day's client hash (per-IP daily cap).
         assert set(e.payload or {}) <= {"client"} and e.look_id is None
+
+
+@pytest.mark.parametrize(
+    "sku, segmentation_free",
+    [
+        ("TOP-1", False),  # fitted top: derived
+        ("COAT-1", True),  # outerwear: derived bulky
+        ("SHIRT-1", True),  # top with the product override set
+    ],
+)
+async def test_segmentation_free_follows_the_garment(
+    pg, api, shop, fashn, sku, segmentation_free
+):
+    _, _, auth = await shop()
+
+    response = await api.post(f"{B2B}/tryon", headers=auth, **form(sku=sku))
+
+    assert response.status_code == 200, response.text
+    assert fashn.captured["body"]["inputs"]["segmentation_free"] is segmentation_free
 
 
 async def test_person_photo_is_sent_re_encoded_without_metadata(pg, api, shop, fashn):
