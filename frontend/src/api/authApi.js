@@ -224,6 +224,17 @@ const authApi = {
   changePassword: async (passwordData) => {
     try {
       const response = await apiClient.post('/auth/change-password', passwordData);
+
+      // The server revokes every old token on a password change and returns a
+      // new pair for this session; store it or the next request gets a 401.
+      const body = response?.data ?? response;
+      const token = body?.tokens?.access_token;
+      const newRefreshToken = body?.tokens?.refresh_token;
+      if (token) {
+        useAuthStore.getState().setToken(token);
+        if (newRefreshToken) useAuthStore.getState().setRefreshToken(newRefreshToken);
+      }
+
       return response;
     } catch (error) {
       Logger.error('Change password error:', error);

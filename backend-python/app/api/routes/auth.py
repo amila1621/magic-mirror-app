@@ -344,7 +344,7 @@ async def reset_password(
 
 @router.post(
     "/change-password",
-    response_model=Dict[str, str],
+    response_model=Dict[str, Any],
     summary="Change password",
     description="Change password for authenticated user"
 )
@@ -355,19 +355,23 @@ async def change_password(
     current_user: User = Depends(get_current_user),
     db: AsyncSession = Depends(get_db)
 ):
-    """Change password — requires current password, invalidates all tokens on success"""
+    """Change password — requires current password.
+
+    Every existing token (all devices) is revoked on success; the response
+    carries a new token pair so this session stays signed in.
+    """
     if body.password != body.password_confirmation:
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,
             detail="Passwords do not match"
         )
-    success = await AuthService.change_password(current_user.id, body.current_password, body.password, db)
-    if not success:
+    tokens = await AuthService.change_password(current_user.id, body.current_password, body.password, db)
+    if tokens is None:
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,
             detail="Current password is incorrect"
         )
-    return {"message": "Password changed successfully"}
+    return {"message": "Password changed successfully", "tokens": tokens}
 
 
 @router.post(
@@ -452,7 +456,10 @@ async def apple_oauth(
         raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Authentication failed. Please try again.")
 
     provider_id = payload.get("sub")
-    email = payload.get("email") or social_data.email
+    # Only an email signed by Apple and marked verified may match or link an
+    # existing account. Never fall back to social_data.email: it comes from
+    # the client, and trusting it would let anyone sign in as any email.
+    email = payload.get("email") if payload.get("email_verified") in (True, "true") else None
     name = social_data.name or ""
 
     if not provider_id:
@@ -464,7 +471,7 @@ async def apple_oauth(
     user, tokens, is_new_user = await AuthService.register_social_user(
         provider="apple",
         provider_id=provider_id,
-        email=email or f"{provider_id}@privaterelay.appleid.com",
+        email=email,
         name=name,
         db=db
     )
