@@ -166,5 +166,25 @@
       "photo_title": "Essayez une autre photo",
       "photo_body": "Utilisez une photo nette et bien éclairée, face à l’objectif, où l’on voit le haut du corps ou le corps entier."
     }
+  },
+  "style": {
+    "title": "Associez-le à vos vêtements",
+    "subtitle": "Prenez en photo des vêtements que vous avez déjà et découvrez comment porter {{product}} avec.",
+    "photo_privacy": "Votre photo sert uniquement à ce look. Elle n'est pas conservée.",
+    "start": "Ajouter mes vêtements",
+    "pick_title": "Quelles pièces utiliser ?",
+    "pick_hint": "Choisissez vos pièces à porter avec {{product}}.",
+    "pick_item_label": "Utiliser votre {{label}}",
+    "pick_submit": "Continuer",
+    "styling": "Création de votre look…",
+    "result_title": "Comment le porter",
+    "from_shop": "De {{brand}}",
+    "your_items_title": "Avec vos propres pièces",
+    "your_item": "Votre {{label}}",
+    "extras_title": "Pour compléter le look",
+    "another_request": "Essayer une autre demande",
+    "new_photo": "Utiliser d'autres vêtements",
+    "unavailable_title": "Ce produit ne peut pas être stylé",
+    "unavailable_body": "Il est peut-être épuisé ou ne fait pas partie de ce service. Fermez cette fenêtre et essayez un autre produit."
   }
 }

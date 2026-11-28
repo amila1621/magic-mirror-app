@@ -171,6 +171,28 @@ const en = {
       photo_body: 'Use a clear, well-lit photo of yourself facing the camera, with your upper body or full body in view.',
     },
   },
+  // Phase 4: "Style it with what you own", opened from a product page
+  // (loader open({sku, mode: 'style_owned'})).
+  style: {
+    title: 'Style it with what you own',
+    subtitle: 'Take a photo of clothes you already have and see how to wear {{product}} with them.',
+    photo_privacy: 'Your photo is only used for this look. It is not stored.',
+    start: 'Add my clothes',
+    pick_title: 'Which pieces should we use?',
+    pick_hint: 'Choose your items to wear with {{product}}.',
+    pick_item_label: 'Use your {{label}}',
+    pick_submit: 'Continue',
+    styling: 'Styling your look…',
+    result_title: 'How to wear it',
+    from_shop: 'From {{brand}}',
+    your_items_title: 'With your own pieces',
+    your_item: 'Your {{label}}',
+    extras_title: 'To finish the look',
+    another_request: 'Try another request',
+    new_photo: 'Use other clothes',
+    unavailable_title: "This product can't be styled",
+    unavailable_body: 'It may be sold out or not part of this service. Close this and try another product.',
+  },
 };
 
 export default en;

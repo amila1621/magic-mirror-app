@@ -166,5 +166,25 @@
       "photo_title": "请换一张照片",
       "photo_body": "请使用清晰、光线充足、正对镜头的照片，并露出上半身或全身。"
     }
+  },
+  "style": {
+    "title": "用你已有的衣服搭配",
+    "subtitle": "拍下你已有的衣服，看看如何把{{product}}和它们搭配。",
+    "photo_privacy": "你的照片仅用于这次搭配，不会被保存。",
+    "start": "添加我的衣服",
+    "pick_title": "用哪些单品？",
+    "pick_hint": "选择要与{{product}}搭配的单品。",
+    "pick_item_label": "使用你的{{label}}",
+    "pick_submit": "继续",
+    "styling": "正在搭配…",
+    "result_title": "如何穿搭",
+    "from_shop": "来自{{brand}}",
+    "your_items_title": "搭配你自己的单品",
+    "your_item": "你的{{label}}",
+    "extras_title": "完善整体造型",
+    "another_request": "换个需求试试",
+    "new_photo": "换其他衣服",
+    "unavailable_title": "此商品暂时无法搭配",
+    "unavailable_body": "它可能已售罄或不在此服务范围内。请关闭并试试其他商品。"
   }
 }

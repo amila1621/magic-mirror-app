@@ -162,6 +162,8 @@ main:focus { outline: none; }
 /* Product page "Try on" button (the shop's own; it calls MagicMirror.open). */
 .btn-tryon { background: var(--sun); color: var(--ink); }
 .btn-tryon:hover { background: #ffc300; }
+.btn-style { background: transparent; color: var(--ink); border: 2px solid var(--ink); }
+.btn-style:hover { background: var(--ink); color: #fff; }
 .btn-tryon::before { content: ''; width: 14px; height: 14px; border-radius: 50%; background: var(--coral); box-shadow: 10px 0 0 -2px var(--blue); margin-right: 10px; }
 
 /* The loader's "Complete my look" button, floating on every page. The loader

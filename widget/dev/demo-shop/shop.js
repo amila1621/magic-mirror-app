@@ -59,6 +59,8 @@ const COPY = {
     delivery: 'Free delivery over 80 EUR. Free returns within 30 days.',
     tryOnLabel: 'Try it on',
     tryOnHint: 'Add a photo of yourself and see this on you, made by AI.',
+    styleOwnLabel: 'Style it with my clothes',
+    styleOwnHint: 'Take a photo of clothes you already own and see how to wear this with them.',
     notFound: 'We could not find that product.',
     backToShop: 'Back to the shop',
     count: (n) => `${n} ${n === 1 ? 'product' : 'products'}`,
@@ -100,6 +102,8 @@ const COPY = {
     delivery: 'Ilmainen toimitus yli 80 EUR:n tilauksiin. Ilmainen palautus 30 päivän ajan.',
     tryOnLabel: 'Sovita päälle',
     tryOnHint: 'Lisää kuva itsestäsi ja näe tuote päälläsi tekoälyn tekemänä.',
+    styleOwnLabel: 'Yhdistä omiin vaatteisiini',
+    styleOwnHint: 'Kuvaa vaatteita, jotka sinulla jo on, ja katso, miten tätä käytetään niiden kanssa.',
     notFound: 'Tuotetta ei löytynyt.',
     backToShop: 'Takaisin kauppaan',
     count: (n) => `${n} tuote${n === 1 ? '' : 'tta'}`,
@@ -364,6 +368,9 @@ function renderProduct() {
   // "Try on" opens the widget straight into try-on for this product
   // (MagicMirror.open with mode "tryon"); only products with a try-on category.
   const tryable = Boolean(widgetKey()) && TRYON_SKUS.has(p.sku);
+  // "Style it with my clothes" opens the widget's product-first flow for any
+  // product (MagicMirror.open with mode "style_owned").
+  const stylable = Boolean(widgetKey());
   document.getElementById('main').innerHTML = `
     <nav class="crumbs" aria-label="${esc(c.breadcrumbs)}">
       <a href="${href('index.html')}">${esc(c.shop)}</a> <span aria-hidden="true">/</span>
@@ -386,12 +393,20 @@ function renderProduct() {
         <button type="button" class="btn btn-primary btn-block" id="add">${esc(c.addToBag)}</button>
         ${tryable ? `<button type="button" class="btn btn-tryon btn-block" id="mm-tryon">${esc(c.tryOnLabel)}</button>
         <p class="hint">${esc(c.tryOnHint)}</p>` : ''}
+        ${stylable ? `<button type="button" class="btn btn-style btn-block" id="mm-style">${esc(c.styleOwnLabel)}</button>
+        <p class="hint">${esc(c.styleOwnHint)}</p>` : ''}
         <h2 class="h-small">${esc(c.details)}</h2>
         <p>${esc(p.description)}</p>
         <p class="muted">${esc(c.delivery)}</p>
         <p class="muted mono">SKU ${esc(p.sku)}</p>
       </div>
     </article>`;
+  const styleBtn = document.getElementById('mm-style');
+  if (styleBtn) {
+    styleBtn.addEventListener('click', () => {
+      if (window.MagicMirror) window.MagicMirror.open({ sku: p.sku, mode: 'style_owned' });
+    });
+  }
   const tryBtn = document.getElementById('mm-tryon');
   if (tryBtn) {
     tryBtn.addEventListener('click', () => {

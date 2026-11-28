@@ -45,12 +45,14 @@ import recognizeSingle from './fixtures/recognize-single.json';
 import recognizeRetry from './fixtures/recognize-retry.json';
 import match from './fixtures/match.json';
 import matchEmpty from './fixtures/match-empty.json';
+import styleLook from './fixtures/style.json';
 import errors from './fixtures/errors.json';
 import tryonConsent from './fixtures/tryon-consent.json';
 
 const CLIENT_EVENTS = ['widget_opened', 'match_clicked', 'add_to_cart', 'feedback'];
 const MATCH_FIELDS = ['recognition_token', 'item_id', 'request_text', 'language'];
 const RECOGNIZE_FIELDS = ['image', 'language', 'exclude_token'];
+const STYLE_FIELDS = ['recognition_token', 'anchor_sku', 'item_ids', 'request_text', 'language'];
 const SESSION_FIELDS = ['visitor_id', 'host_origin', 'language', 'sku'];
 const TRYON_FIELDS = ['person_image', 'sku'];
 const TRYON_ERRORS = {
@@ -109,6 +111,8 @@ function currentConfig(sc) {
   const cfg = clone(brandConfig);
   if (sc === 'tryon_off') cfg.features.tryon = false;
   if (sc === 'tryon_mismatch') cfg.consent_version = '2026-11';
+  // Phase 4 is on in the mock unless a scenario switches it off.
+  cfg.features.style_owned = sc !== 'style_off';
   return cfg;
 }
 
@@ -188,7 +192,7 @@ export async function mockFetch(url, init = {}) {
     const ms = Number.isFinite(window.__mmMockTryonDelay) ? window.__mmMockTryonDelay : 2500;
     await abortableDelay(ms, init.signal);
   } else {
-    await delay(path === '/recognize' || path === '/match' ? 700 : 120);
+    await delay(path === '/recognize' || path === '/match' || path === '/style' ? 700 : 120);
   }
 
   if (method === 'POST' && path === '/session') {
@@ -196,6 +200,7 @@ export async function mockFetch(url, init = {}) {
     if (!body || !hasOnly(body, SESSION_FIELDS) || !body.host_origin) return fail('validation_error');
     const res = clone(session);
     if (sc === 'tryon_off') res.config.features.tryon = false;
+    res.config.features.style_owned = currentConfig(sc).features.style_owned;
     res.session_token = `mock.session.${randomHex(12)}`;
     state.sessionToken = res.session_token;
     state.consentVersion = null; // consent belongs to the session
@@ -252,6 +257,32 @@ export async function mockFetch(url, init = {}) {
     res.item = { item_id: item.item_id, label: item.label };
     for (const p of res.products) p.image_url = new URL(p.image_url, location.origin).href;
     state.look = res;
+    return respond(200, res);
+  }
+
+  // POST /style (Phase 4): the shop's product styled with the shopper's own
+  // items. The anchor is any demo SKU (as /product); pairings and extras keep
+  // only what the request allows, like the real route.
+  if (method === 'POST' && path === '/style') {
+    if (!body || !hasOnly(body, STYLE_FIELDS)) return fail('validation_error');
+    if (typeof body.request_text === 'string' && body.request_text.length > 300) return fail('validation_error');
+    if (!currentConfig(sc).features.style_owned) return fail('feature_disabled');
+    if (!state.recognition || body.recognition_token !== state.recognition.recognition_token) {
+      return fail('recognition_invalid');
+    }
+    const m = /^demo-0(\d\d)$/i.exec(body.anchor_sku || '');
+    if (!m || Number(m[1]) < 1 || Number(m[1]) > 18) return fail('sku_not_found');
+    const known = state.recognition.items.map((i) => i.item_id);
+    const ids = body.item_ids === undefined ? known : body.item_ids;
+    if (!Array.isArray(ids) || !ids.length || !ids.every((id) => known.includes(id))) return fail('item_not_found');
+    if (sc === 'ai_unavailable') return fail('ai_unavailable');
+    const res = clone(styleLook);
+    res.look_id = randomHex(16);
+    res.pairings = res.pairings.filter((p) => ids.includes(p.item_id));
+    res.products = res.products.filter((p) => p.sku.toLowerCase() !== body.anchor_sku.toLowerCase());
+    for (const p of res.products) p.image_url = new URL(p.image_url, location.origin).href;
+    state.look = res;
+    log.styles = (log.styles || []).concat([{ ...body }]);
     return respond(200, res);
   }
 

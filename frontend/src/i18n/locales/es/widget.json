@@ -166,5 +166,25 @@
       "photo_title": "Prueba con otra foto",
       "photo_body": "Usa una foto nítida y bien iluminada en la que mires a la cámara y se vea tu torso o tu cuerpo entero."
     }
+  },
+  "style": {
+    "title": "Combínalo con tu ropa",
+    "subtitle": "Haz una foto de la ropa que ya tienes y descubre cómo llevar {{product}} con ella.",
+    "photo_privacy": "Tu foto solo se usa para este look. No se guarda.",
+    "start": "Añadir mi ropa",
+    "pick_title": "¿Qué prendas usamos?",
+    "pick_hint": "Elige tus prendas para llevar con {{product}}.",
+    "pick_item_label": "Usar tu {{label}}",
+    "pick_submit": "Continuar",
+    "styling": "Creando tu look…",
+    "result_title": "Cómo llevarlo",
+    "from_shop": "De {{brand}}",
+    "your_items_title": "Con tus propias prendas",
+    "your_item": "Tu {{label}}",
+    "extras_title": "Para completar el look",
+    "another_request": "Probar otra petición",
+    "new_photo": "Usar otra ropa",
+    "unavailable_title": "Este producto no se puede combinar",
+    "unavailable_body": "Puede que esté agotado o que no forme parte de este servicio. Cierra esto y prueba con otro producto."
   }
 }

@@ -12,6 +12,7 @@ import Select from './screens/Select.jsx';
 import Request from './screens/Request.jsx';
 import Results from './screens/Results.jsx';
 import TryOn from './screens/TryOn.jsx';
+import StyleOwned from './screens/StyleOwned.jsx';
 import { ErrorView } from './screens/TryOnViews.jsx';
 import { EmptyState, ErrorState, Loading } from './screens/States.jsx';
 
@@ -49,7 +50,16 @@ export default function App() {
   const configRef = useRef(null);
   const cartTimers = useRef({});
   const lookRef = useRef(null);
-  lookRef.current = state.look;
+  // Phase 4: "Style it with what you own" from a product page (mode
+  // "style_owned"): {sku, key} while open; its look id once styled.
+  const [style, setStyle] = useState(null);
+  const [styleLookId, setStyleLookId] = useState(null);
+  const pendingStyle = useRef(FRAME.mode === 'style_owned' && FRAME.sku ? FRAME.sku : null);
+  const styleRef = useRef(null);
+  styleRef.current = style;
+  const styleBack = useRef(null);
+  const styleSeq = useRef(0);
+  lookRef.current = style ? (styleLookId ? { look_id: styleLookId } : null) : state.look;
   // Try-on (Phase 3): the product being tried on, the consent version agreed
   // in this session, the shopper's photo (memory only), and a brand switch-off.
   // direct: opened from the shop's product page ("Try on" button, mode
@@ -102,6 +112,11 @@ export default function App() {
         pendingDirect.current = null;
         openDirectRef.current(sku);
       }
+      if (pendingStyle.current) {
+        const sku = pendingStyle.current;
+        pendingStyle.current = null;
+        openStyleRef.current(sku);
+      }
     } catch (err) {
       reportError(toError(err, 'boot'));
     }
@@ -116,8 +131,13 @@ export default function App() {
         if (msg.mode === 'tryon' && msg.sku) {
           if (booted.current) openDirectRef.current(msg.sku);
           else pendingDirect.current = msg.sku;
-        } else if (tryonRef.current && tryonRef.current.direct) {
-          setTryon(null);
+        } else if (msg.mode === 'style_owned' && msg.sku) {
+          if (tryonRef.current && tryonRef.current.direct) setTryon(null);
+          if (booted.current) openStyleRef.current(msg.sku);
+          else pendingStyle.current = msg.sku;
+        } else {
+          if (tryonRef.current && tryonRef.current.direct) setTryon(null);
+          if (styleRef.current) setStyle(null);
         }
       }
       if (msg.type === 'mm:set_language') switchLanguage(msg.lang);
@@ -258,8 +278,8 @@ export default function App() {
   );
 
   const onAddToCart = useCallback(
-    (product) => {
-      const lookId = state.look && state.look.look_id;
+    (product, styleLook) => {
+      const lookId = styleLook || (state.look && state.look.look_id);
       setCart((c) => ({ ...c, [product.sku]: 'pending' }));
       bridgeRef.current.send('mm:add_to_cart', { sku: product.sku, look_id: lookId });
       clearTimeout(cartTimers.current[product.sku]);
@@ -314,6 +334,31 @@ export default function App() {
     [client]
   );
   openDirectRef.current = openDirect;
+
+  // Style it with what you own: a fresh flow per open (key), over any screen.
+  const openStyle = useCallback((sku) => {
+    styleSeq.current += 1;
+    setStyleLookId(null);
+    setStyle({ sku, key: styleSeq.current });
+    window.scrollTo(0, 0);
+  }, []);
+  const openStyleRef = useRef(openStyle);
+  openStyleRef.current = openStyle;
+
+  // Like direct try-on: the style flow has no screen to go back to.
+  const closeStyle = useCallback(() => {
+    setStyle(null);
+    setStyleLookId(null);
+    if (bridgeRef.current) bridgeRef.current.send('mm:close');
+  }, []);
+
+  const onStyleView = useCallback(
+    (product, lookId) => {
+      client.event('match_clicked', { sku: product.sku, lookId });
+      bridgeRef.current.send('mm:product_click', { sku: product.sku, url: product.url, look_id: lookId });
+    },
+    [client]
+  );
 
   // another: back to the look to pick another item; the photo is kept for it.
   // Otherwise the shopper is done with try-on and the photo is dropped.
@@ -439,6 +484,22 @@ export default function App() {
   // Try-on sits over Results, which stays mounted (hidden) so its feedback and
   // cart state survive and focus can return to the button that opened it.
   const tryonOpen = Boolean(tryon) && (state.phase === 'results' || Boolean(tryon.direct));
+  const styleOpen = Boolean(style) && !tryonOpen && state.phase !== 'boot' && Boolean(config);
+  const styleView = styleOpen ? (
+    <StyleOwned
+      key={style.key}
+      sku={style.sku}
+      config={config}
+      client={client}
+      cart={cart}
+      canAddToCart={canClose}
+      onView={onStyleView}
+      onAddToCart={onAddToCart}
+      onLook={setStyleLookId}
+      onClose={closeStyle}
+      backRef={styleBack}
+    />
+  ) : null;
   let tryonView = null;
   if (tryonOpen && tryon.errorCode) {
     tryonView = (
@@ -472,11 +533,22 @@ export default function App() {
       <div className="mm-app">
         <Header
           config={config}
-          onBack={tryonOpen ? () => closeTryOn({ another: false }) : showBack ? () => dispatch({ type: 'back' }) : null}
+          onBack={
+            tryonOpen
+              ? () => closeTryOn({ another: false })
+              : styleOpen
+                ? () => styleBack.current && styleBack.current()
+                : showBack
+                  ? () => dispatch({ type: 'back' })
+                  : null
+          }
           onClose={canClose ? () => bridge.send('mm:close') : null}
         />
         <main className="mm-main">
-          <div hidden={tryonOpen}>{screen}</div>
+          {/* The look flow keeps its state in the reducer, so it is not mounted
+              under the style flow (no duplicate screen headings or ids). */}
+          {!styleOpen && <div hidden={tryonOpen}>{screen}</div>}
+          {styleView}
           {tryonView}
         </main>
       </div>

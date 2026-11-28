@@ -166,5 +166,25 @@
       "photo_title": "වෙනත් ඡායාරූපයක් උත්සාහ කරන්න",
       "photo_body": "කැමරාව දෙස බලා සිටින, ඔබගේ ඉහළ ශරීරය හෝ මුළු ශරීරයම පෙනෙන, පැහැදිලි හා හොඳින් ආලෝකමත් ඡායාරූපයක් භාවිත කරන්න."
     }
+  },
+  "style": {
+    "title": "ඔයා ළඟ තියෙන ඇඳුම් එක්ක style කරන්න",
+    "subtitle": "ඔයා ළඟ දැනටමත් තියෙන ඇඳුම් photo එකක් ගන්න, {{product}} ඒවා එක්ක අඳින විදිහ බලන්න.",
+    "photo_privacy": "ඔයාගේ photo එක මේ look එකට විතරයි පාවිච්චි කරන්නේ. ඒක save කරන්නේ නැහැ.",
+    "start": "මගේ ඇඳුම් add කරන්න",
+    "pick_title": "මොන items ද පාවිච්චි කරන්නේ?",
+    "pick_hint": "{{product}} එක්ක අඳින්න ඔයාගේ items තෝරන්න.",
+    "pick_item_label": "ඔයාගේ {{label}} පාවිච්චි කරන්න",
+    "pick_submit": "ඉදිරියට",
+    "styling": "ඔයාගේ look එක හදනවා…",
+    "result_title": "මේක අඳින විදිහ",
+    "from_shop": "{{brand}} වෙතින්",
+    "your_items_title": "ඔයාගේම items එක්ක",
+    "your_item": "ඔයාගේ {{label}}",
+    "extras_title": "Look එක සම්පූර්ණ කරන්න",
+    "another_request": "වෙනත් request එකක් try කරන්න",
+    "new_photo": "වෙනත් ඇඳුම් පාවිච්චි කරන්න",
+    "unavailable_title": "මේ product එක style කරන්න බැහැ",
+    "unavailable_body": "ඒක sold out වෙලා හෝ මේ service එකේ නැති වෙන්න පුළුවන්. මේක close කරලා වෙනත් product එකක් try කරන්න."
   }
 }

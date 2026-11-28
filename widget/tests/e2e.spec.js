@@ -864,3 +864,106 @@ test.describe('direct try-on', () => {
     await expect(frame.getByRole('heading', { name: 'Before you try it on' })).toBeVisible();
   });
 });
+
+// --- Phase 4: Style it with what you own (product page, mode "style_owned") ----------
+
+test.describe('style with what you own', () => {
+  const styleUrl = (scenario, sku) => `${frameUrl(scenario)}&mode=style_owned&sku=${sku}`;
+  const styles = (page) => page.evaluate(() => (window.__mmMock.styles || []).map(({ recognition_token, ...rest }) => rest));
+
+  test('product, own photo, pick some items, request, advice with pairings and an extra', async ({ page }) => {
+    const errors = await track(page);
+    await page.goto(styleUrl('default', 'demo-001'));
+    await expect(page.getByRole('heading', { name: 'Style it with what you own' })).toBeVisible();
+    await expect(page.locator('.mm-anchor').getByText('Demo item 1')).toBeVisible();
+    await page.getByRole('button', { name: 'Add my clothes' }).click();
+    await expect(page.getByRole('heading', { name: 'Add a photo' })).toBeVisible();
+    await page.locator('input[type=file]').nth(1).setInputFiles(PHOTO);
+
+    await expect(page.getByRole('heading', { name: 'Which pieces should we use?' })).toBeVisible();
+    const chips = page.locator('.mm-chips button');
+    await expect(chips).toHaveCount(3);
+    for (const chip of await chips.all()) await expect(chip).toHaveAttribute('aria-pressed', 'true');
+    // Leave the third item out; then nothing picked disables Continue.
+    await chips.nth(2).click();
+    await expect(chips.nth(2)).toHaveAttribute('aria-pressed', 'false');
+    await page.getByRole('button', { name: 'Continue' }).click();
+
+    await expect(page.getByRole('heading', { name: 'What is it for?' })).toBeVisible();
+    await page.getByRole('button', { name: 'Weekend' }).or(page.getByRole('button', { name: 'Everyday' })).first().click();
+    await page.getByRole('button', { name: 'Find my look' }).click();
+
+    await expect(page.getByRole('heading', { name: 'How to wear it' })).toBeVisible();
+    await expect(page.getByText('Let the print lead', { exact: false })).toBeVisible();
+    await expect(page.locator('.mm-pairing')).toHaveCount(2);
+    await expect(page.getByText('Canvas tote bag')).toBeVisible();
+    await expect(page.locator('main')).not.toContainText(SCORE_TEXT);
+
+    const sent = await styles(page);
+    expect(sent).toHaveLength(1);
+    expect(sent[0].anchor_sku).toBe('demo-001');
+    expect(sent[0].item_ids).toEqual(['i1', 'i2']);
+    expect(typeof sent[0].request_text).toBe('string');
+
+    // Another request goes back to the request screen; Back from there to the pick.
+    await page.getByRole('button', { name: 'Try another request' }).click();
+    await expect(page.getByRole('heading', { name: 'What is it for?' })).toBeVisible();
+    await page.getByRole('button', { name: 'Back' }).click();
+    await expect(page.getByRole('heading', { name: 'Which pieces should we use?' })).toBeVisible();
+    expect(errors).toEqual([]);
+  });
+
+  test('every item kept sends no item_ids (all of them)', async ({ page }) => {
+    await page.goto(styleUrl('default', 'demo-002'));
+    await page.getByRole('button', { name: 'Add my clothes' }).click();
+    await page.locator('input[type=file]').nth(1).setInputFiles(PHOTO);
+    await page.getByRole('button', { name: 'Continue' }).click();
+    await page.getByRole('button', { name: 'Find my look' }).click();
+    await expect(page.getByRole('heading', { name: 'How to wear it' })).toBeVisible();
+    expect((await styles(page))[0]).not.toHaveProperty('item_ids');
+  });
+
+  test('style_owned off for the brand: "can\'t be styled" before any photo', async ({ page }) => {
+    await page.goto(styleUrl('style_off', 'demo-001'));
+    await expect(page.getByRole('heading', { name: "This product can't be styled" })).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Add my clothes' })).toHaveCount(0);
+  });
+
+  test('an unknown product SKU says it cannot be styled', async ({ page }) => {
+    await page.goto(styleUrl('default', 'demo-099'));
+    await expect(page.getByRole('heading', { name: "This product can't be styled" })).toBeVisible();
+  });
+
+  test('ai_unavailable on /style offers a retry that sends the same request', async ({ page }) => {
+    await page.goto(styleUrl('ai_unavailable', 'demo-001'));
+    await page.getByRole('button', { name: 'Add my clothes' }).click();
+    await page.locator('input[type=file]').nth(1).setInputFiles(PHOTO);
+    await page.getByRole('button', { name: 'Continue' }).click();
+    await page.getByRole('button', { name: 'Find my look' }).click();
+    const retry = page.getByRole('button', { name: 'Try again' });
+    await expect(retry).toBeVisible();
+    await retry.click();
+    await expect(retry).toBeVisible();
+    const requests = await page.evaluate(() => window.__mmMock.requests.filter((r) => r.path === '/style').length);
+    expect(requests).toBe(2);
+  });
+
+  test('through the loader: open({sku, mode: "style_owned"}), then Complete my look opens the look flow', async ({
+    page,
+  }) => {
+    await page.goto(HOST_URL);
+    await page.waitForFunction(() => Boolean(window.MagicMirror));
+    await page.evaluate(() => window.MagicMirror.open({ sku: 'demo-003', mode: 'style_owned' }));
+    const frame = page.frameLocator('iframe[title="Style assistant"]');
+    await expect(frame.getByRole('heading', { name: 'Style it with what you own' })).toBeVisible();
+    await expect(frame.locator('.mm-anchor').getByText('Demo item 3')).toBeVisible();
+
+    // Back on the first step closes the widget.
+    await tap(page, frame.getByRole('button', { name: 'Back' }));
+    await expect(page.locator('iframe[title="Style assistant"]')).toBeHidden();
+
+    await page.getByRole('button', { name: 'Complete my look' }).click();
+    await expect(frame.getByRole('heading', { name: 'Complete your look' })).toBeVisible();
+    await expect(frame.getByRole('heading', { name: 'Style it with what you own' })).toHaveCount(0);
+  });
+});

@@ -3,6 +3,7 @@ B2B widget routes (B2B Implementation Plan, section 4.2), mounted at
 /api/v1/b2b. Phase 1: /frame-policy, /session, /config, /events and
 DELETE /session. Phase 2: /recognize and /match ("complete my look").
 Phase 3: /tryon-consent and /tryon (try-on via catalog).
+Phase 4: /style ("style it with what you own", product-first).
 
 Auth: /frame-policy (``?key=`` or X-Brand-Key) and POST /session
 (X-Brand-Key only) take the public widget key; the rest take the session token
@@ -76,6 +77,8 @@ from app.schemas.b2b import (
     SessionCreateRequest,
     SessionCreateResponse,
     Sku,
+    StyleRequest,
+    StyleResponse,
     TryonConsentRequest,
     TryonConsentResponse,
     TryonResponse,
@@ -730,6 +733,58 @@ async def match(
     if kind == "multipart/form-data":
         return await _match_by_photo(request, widget, db)
     raise _unsupported_media_type()
+
+
+# --- Phase 4: /style --------------------------------------------------------------
+
+
+@router.post(
+    "/style",
+    response_model=StyleResponse,
+    responses={**_AUTH_ERRORS, 404: {"model": ErrorResponse}, 422: {"model": ErrorResponse}},
+    summary="Style the shop's product with the shopper's own items",
+)
+@limiter.limit("30/minute", key_func=b2b_ip_key)
+@limiter.limit("6/minute", key_func=b2b_session_key)
+async def style(
+    request: Request,
+    widget: WidgetSession = Depends(get_widget_session),
+    db: AsyncSession = Depends(get_db),
+) -> StyleResponse:
+    """JSON ``{recognition_token, anchor_sku, item_ids?, request_text?,
+    language?}``. ``recognition_token`` is a /recognize answer for a photo
+    of the shopper's own clothes; ``item_ids`` picks some of its items
+    (default: all). Returns advice on wearing ``anchor_sku`` (the shop's
+    product page) with them, one note per owned item used, and 0-3 extra
+    products; the anchor itself is never among the extras.
+
+    401 recognition_invalid / recognition_expired, 403 recognition_mismatch /
+    feature_disabled, 404 item_not_found / sku_not_found (also out of stock
+    or another brand's SKU), 415 unsupported_media_type, 422
+    validation_error, 429 match_limit / quota_exceeded / rate_limited, 503
+    ai_unavailable."""
+    if _media_type(request.headers.get("content-type")) != "application/json":
+        raise _unsupported_media_type()
+    raw = await _read_capped_body(
+        request,
+        MAX_MATCH_JSON_BYTES,
+        lambda: _form_error("Request body is too large"),
+        _invalid_content_length,
+    )
+    try:
+        body = StyleRequest.model_validate_json(raw or b"null")
+    except ValidationError as exc:
+        raise _form_error(summarize_validation_errors(exc.errors())) from None
+    return await brand_styling_service.style_with_owned(
+        db,
+        widget.session,
+        widget.brand,
+        recognition_token=body.recognition_token,
+        anchor_sku=body.anchor_sku,
+        item_ids=body.item_ids,
+        request_text=body.request_text,
+        lang=normalize_language(body.language) if body.language else None,
+    )
 
 
 # --- Phase 3: /tryon-consent and /tryon ------------------------------------------

@@ -2,7 +2,7 @@
   "_meta": {
     "status": "human-reviewed",
     "review": "reviewed by the product owner 2026-10-30",
-    "pending_review": "tryon.* keys added 2026-10-30 (Phase 3) need a human review before the demo; tryon.photo_clothes_tip added 2026-11-27 (machine-translated) needs a human review"
+    "pending_review": "tryon.* keys added 2026-10-30 (Phase 3) need a human review before the demo; tryon.photo_clothes_tip added 2026-11-27 (machine-translated) needs a human review; style.* keys added 2026-11-28 (Phase 4, machine-translated) need a human review"
   },
   "common": {
     "close": "Sulje",
@@ -167,5 +167,25 @@
       "photo_title": "Kokeile toista kuvaa",
       "photo_body": "Käytä selkeää, hyvin valaistua kuvaa, jossa olet kasvot kameraan päin ja ylävartalosi tai koko vartalosi näkyy."
     }
+  },
+  "style": {
+    "title": "Yhdistä omiin vaatteisiisi",
+    "subtitle": "Kuvaa vaatteita, jotka sinulla jo on, ja katso, miten {{product}} sopii niiden kanssa.",
+    "photo_privacy": "Kuvaasi käytetään vain tähän asuun. Sitä ei tallenneta.",
+    "start": "Lisää omat vaatteeni",
+    "pick_title": "Mitä vaatteita käytetään?",
+    "pick_hint": "Valitse vaatteet, joiden kanssa haluat käyttää tuotetta {{product}}.",
+    "pick_item_label": "Käytä: {{label}}",
+    "pick_submit": "Jatka",
+    "styling": "Kootaan asuasi…",
+    "result_title": "Näin käytät sitä",
+    "from_shop": "{{brand}}",
+    "your_items_title": "Omien vaatteidesi kanssa",
+    "your_item": "Oma: {{label}}",
+    "extras_title": "Asun viimeistelyyn",
+    "another_request": "Kokeile toista toivetta",
+    "new_photo": "Käytä muita vaatteita",
+    "unavailable_title": "Tätä tuotetta ei voi yhdistellä",
+    "unavailable_body": "Se voi olla loppuunmyyty tai ei mukana tässä palvelussa. Sulje tämä ja kokeile toista tuotetta."
   }
 }
