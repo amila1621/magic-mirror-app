@@ -9,6 +9,11 @@ Claude calls for "Complete my look" (B2B Implementation Plan, sections 5.2,
   look note and 3-5 validated picks. Failures raise ``RankingUnavailable``
   (API) or ``RankingInsufficient`` (fewer than 3 valid picks); the caller
   falls back to deterministic tiers.
+- ``advise_with_anchor`` (Phase 4): the shop product a shopper is looking at
+  + the shopper's own recognised items (+ optional extra candidates) ->
+  advice, one note per owned item used, and 0-3 validated extras. Failures
+  raise ``StylingUnavailable`` (API) or ``StylingInsufficient`` (no usable
+  advice); there is no deterministic fallback for written advice.
 
 Prompt caching (5.6): ``system`` is two blocks, both ``cache_control:
 ephemeral``: the static rules + vocabulary, then the brand frame + tone. The
@@ -34,6 +39,7 @@ from app.b2b.look_types import Garment, ShopperFilters
 from app.core.config import get_settings
 from app.prompts.b2b import filters as filter_prompt
 from app.prompts.b2b import ranking as ranking_prompt
+from app.prompts.b2b import style_with_owned as style_prompt
 from app.prompts.b2b.tone import brand_frame, sanitize_untrusted
 
 logger = logging.getLogger(__name__)
@@ -41,6 +47,7 @@ logger = logging.getLogger(__name__)
 # No sampling parameters: anthropic 2.x messages.create takes no temperature.
 FILTER_MAX_TOKENS = 300
 RANKING_MAX_TOKENS = 700
+STYLE_MAX_TOKENS = 900
 NAME_MAX_CHARS = 80
 LABEL_MAX_CHARS = 60
 CLIENT_TIMEOUT_SECONDS = 30.0
@@ -470,6 +477,204 @@ async def rank_candidates(
     )
 
 
+# --- Style with what you own (Phase 4) -----------------------------------------
+
+
+class StylingError(Exception):
+    """Base class: the caller answers 503 ai_unavailable on any of these."""
+
+
+class StylingUnavailable(StylingError):
+    """The styling call failed (API error, timeout, no client)."""
+
+
+class StylingInsufficient(StylingError):
+    """No usable tool output or no advice left after cleaning."""
+
+
+class StylePairing(NamedTuple):
+    item_id: str
+    note: str
+
+
+@dataclass(frozen=True)
+class StyleAdvice:
+    advice: str
+    pairings: Tuple[StylePairing, ...]
+    extras: Tuple[RankedPick, ...]
+
+
+def owned_line(item_id: str, item: Garment) -> str:
+    return " | ".join([item_id, item_line(item)])
+
+
+def anchor_line(product: Any) -> str:
+    """The shop product as one line: category, name and tags (no ref, SKU,
+    URL, price or description)."""
+    fields = _attribute_fields(product, with_occasions=True)
+    fields[1] = _quoted(getattr(product, "name", None), NAME_MAX_CHARS)
+    return " | ".join(fields)
+
+
+def style_user_message(
+    anchor: Any,
+    owned: Sequence[Tuple[str, Garment]],
+    extra_lines: Sequence[str],
+    *,
+    occasion: Optional[str],
+    request_text: Optional[str],
+) -> str:
+    parts = [
+        f"<shop_product>\n{anchor_line(anchor)}\n</shop_product>",
+        "<owned_items>\n"
+        + "\n".join(owned_line(item_id, g) for item_id, g in owned)
+        + "\n</owned_items>",
+    ]
+    if extra_lines:
+        parts.append(
+            "<extra_candidates>\n" + "\n".join(extra_lines) + "\n</extra_candidates>"
+        )
+    occ = v.normalize_occasion(occasion) if occasion else None
+    if occ:
+        parts.append(f"Occasion: {occ}")
+    clean = sanitize_untrusted(
+        request_text, filter_prompt.REQUEST_MAX_CHARS, keep_newlines=True
+    )
+    if clean:
+        parts.append(f"<shopper_request>\n{clean}\n</shopper_request>")
+    parts.append(
+        f"Style the shop product with {style_prompt.STYLE_TOOL_NAME}"
+        f" (0 to {style_prompt.MAX_EXTRAS} extras)."
+    )
+    return "\n\n".join(parts)
+
+
+def style_system(brand_name: object, tone_prompt: object, lang: object) -> list:
+    """The two cached system blocks (section 5.6)."""
+    return [
+        {
+            "type": "text",
+            "text": style_prompt.STYLE_SYSTEM_PROMPT,
+            "cache_control": _EPHEMERAL,
+        },
+        {
+            "type": "text",
+            "text": brand_frame(brand_name, tone_prompt, lang),
+            "cache_control": _EPHEMERAL,
+        },
+    ]
+
+
+def _clip_note(text: object, max_chars: int) -> Optional[str]:
+    """Like ``_clip_reason``: None when empty or when contact details had to
+    be removed."""
+    clean, stripped = _clip_public(text, max_chars)
+    return None if stripped or not clean else clean
+
+
+def validate_pairings(
+    raw_pairings: object, item_ids: Sequence[str]
+) -> Tuple[StylePairing, ...]:
+    """Known, unique item ids with a usable note, in the model's order."""
+    if not isinstance(raw_pairings, (list, tuple)):
+        return ()
+    allowed = set(item_ids)
+    out: List[StylePairing] = []
+    seen: set = set()
+    for raw in raw_pairings:
+        if len(out) >= style_prompt.MAX_PAIRINGS:
+            break
+        if not isinstance(raw, Mapping):
+            continue
+        item_id = raw.get("item_id")
+        if not isinstance(item_id, str) or item_id not in allowed or item_id in seen:
+            continue
+        note = _clip_note(raw.get("note"), style_prompt.PAIRING_NOTE_MAX_CHARS)
+        if note is None:
+            continue
+        seen.add(item_id)
+        out.append(StylePairing(item_id=item_id, note=note))
+    return tuple(out)
+
+
+def validate_extras(
+    raw_extras: object, ref_index: Mapping[str, int], candidates: Sequence[Any]
+) -> Tuple[RankedPick, ...]:
+    """Known, unique refs, one per category (accessories and jewellery up to
+    their look caps), at most ``MAX_EXTRAS``."""
+    picks = validate_picks(raw_extras, ref_index, candidates)
+    return picks[: style_prompt.MAX_EXTRAS]
+
+
+async def advise_with_anchor(
+    anchor: Any,
+    owned: Sequence[Tuple[str, Garment]],
+    candidates: Sequence[Any],
+    *,
+    brand_name: str,
+    tone_prompt: Optional[str],
+    lang: Optional[str],
+    request_text: Optional[str] = None,
+    occasion: Optional[str] = None,
+    client: Any = None,
+) -> StyleAdvice:
+    """
+    Advice for wearing ``anchor`` (a duck-typed BrandProduct row) with the
+    shopper's ``owned`` items ((item_id, Garment) pairs), plus 0-3 extras
+    among ``candidates`` (already compatibility-filtered; refs ``p1..pN``,
+    only the first ``B2B_CANDIDATE_LIMIT`` are sent).
+
+    Raises StylingUnavailable on API failure, StylingInsufficient when no
+    tool output or no advice is left after cleaning.
+    """
+    if not owned:
+        raise StylingInsufficient("no_owned_items")
+    settings = get_settings()
+    shown = list(candidates)[: max(0, settings.B2B_CANDIDATE_LIMIT)]
+    ref_index = {f"p{i + 1}": i for i in range(len(shown))}
+    lines = [candidate_line(ref, shown[i]) for ref, i in ref_index.items()]
+
+    try:
+        response = await (client or _get_client()).messages.create(
+            model=settings.b2b_ranking_model,
+            max_tokens=STYLE_MAX_TOKENS,
+            system=style_system(brand_name, tone_prompt, lang),
+            tools=[style_prompt.STYLE_TOOL],
+            tool_choice={"type": "tool", "name": style_prompt.STYLE_TOOL_NAME},
+            messages=[
+                {
+                    "role": "user",
+                    "content": style_user_message(
+                        anchor,
+                        owned,
+                        lines,
+                        occasion=occasion,
+                        request_text=request_text,
+                    ),
+                }
+            ],
+        )
+    except Exception as exc:
+        code = _error_code(exc)
+        logger.warning("b2b_ai styling failed code=%s", code)
+        raise StylingUnavailable(code) from None
+
+    _log_usage("styling", response)
+    data = _tool_input(response, style_prompt.STYLE_TOOL_NAME)
+    if data is None:
+        logger.warning("b2b_ai styling failed code=no_tool_output")
+        raise StylingInsufficient("no_tool_output")
+    advice, _ = _clip_public(data.get("advice"), style_prompt.ADVICE_MAX_CHARS)
+    if not advice:
+        logger.warning("b2b_ai styling failed code=empty_advice")
+        raise StylingInsufficient("empty_advice")
+    return StyleAdvice(
+        advice=advice,
+        pairings=validate_pairings(data.get("pairings"), [i for i, _ in owned]),
+        extras=validate_extras(data.get("extras"), ref_index, shown),
+    )
+
+
 __all__ = [
     "RankResult",
     "RankedPick",
@@ -481,5 +686,13 @@ __all__ = [
     "filters_from_tool_input",
     "rank_candidates",
     "ranking_system",
+    "StyleAdvice",
+    "StylePairing",
+    "StylingError",
+    "StylingInsufficient",
+    "StylingUnavailable",
+    "advise_with_anchor",
+    "validate_extras",
+    "validate_pairings",
     "validate_picks",
 ]

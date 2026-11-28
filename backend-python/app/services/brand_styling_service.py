@@ -34,6 +34,17 @@ the storage fails the match is allowed and a warning is logged. (The plan
 names a raw Redis ``INCR b2b:rt:<jti>``; the limiter storage gives the same
 behaviour without a second Redis client, under a ``b2b:rt`` namespace.)
 
+``style_with_owned`` (Phase 4)
+    "Style it with what you own": the shop product the shopper is looking at
+    (``anchor_sku``, in stock, this brand) + their own items from a
+    recognition token -> AI advice, one note per owned item used, and 0-3
+    extra products. Extras come from the same candidate query as /match,
+    built from the anchor's tags, minus the anchor itself and the categories
+    the shopper already owns. Counts one ``style_owned`` unit and writes one
+    ``style_owned_shown`` event (anchor SKU) plus one ``match_shown`` per
+    extra. No deterministic fallback: an AI failure is 503 ai_unavailable.
+    /recognize is allowed when ``complete_look`` or ``style_owned`` is on.
+
 Never logged: images, prompts, request text, labels, keys or tokens. Logs
 carry brand ids, counts and error class names only.
 """
@@ -42,14 +53,20 @@ import logging
 import math
 import unicodedata
 import uuid
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from typing import Any, Dict, List, Mapping, Optional, Sequence, Tuple
 
 from limits import parse
 from sqlalchemy import and_, func, not_, or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.b2b.look_types import Garment, garment_from_token_item, garment_to_token_item
+from app.b2b.look_types import (
+    LABEL_MAX_LENGTH,
+    MAX_COLOUR_FAMILIES,
+    Garment,
+    garment_from_token_item,
+    garment_to_token_item,
+)
 from app.core.b2b_errors import B2BError
 from app.core.b2b_tokens import (
     TokenExpired,
@@ -69,9 +86,11 @@ from app.schemas.b2b import (
     ColourOut,
     MatchItemRef,
     MatchResponse,
+    Pairing,
     ProductCard,
     RecognizedItem,
     RecognizeResponse,
+    StyleResponse,
 )
 from app.services import (
     b2b_ai_client,
@@ -90,6 +109,8 @@ from app.services.compatibility_service import (
 logger = logging.getLogger(__name__)
 
 FEATURE = "complete_look"
+FEATURE_STYLE_OWNED = "style_owned"
+MAX_STYLE_EXTRAS = 3
 MAX_LOOK_PICKS = 5
 # Candidate rows fetched from SQL, as a multiple of B2B_CANDIDATE_LIMIT.
 SQL_ROW_FACTOR = 4
@@ -103,11 +124,32 @@ _REUSE_NAMESPACE = "b2b:rt"
 # --- Feature flag -------------------------------------------------------------
 
 
+def _features(brand: Brand) -> Dict[str, Any]:
+    return {**DEFAULT_ENABLED_FEATURES, **(brand.enabled_features or {})}
+
+
 def require_complete_look(brand: Brand) -> None:
-    features = {**DEFAULT_ENABLED_FEATURES, **(brand.enabled_features or {})}
-    if not features.get(FEATURE):
+    if not _features(brand).get(FEATURE):
         raise B2BError(
             403, "feature_disabled", "Complete my look is not enabled for this brand"
+        )
+
+
+def require_style_owned(brand: Brand) -> None:
+    if not _features(brand).get(FEATURE_STYLE_OWNED):
+        raise B2BError(
+            403,
+            "feature_disabled",
+            "Style it with what you own is not enabled for this brand",
+        )
+
+
+def require_photo_feature(brand: Brand) -> None:
+    """/recognize serves both photo features: one of them must be on."""
+    features = _features(brand)
+    if not (features.get(FEATURE) or features.get(FEATURE_STYLE_OWNED)):
+        raise B2BError(
+            403, "feature_disabled", "Photo styling is not enabled for this brand"
         )
 
 
@@ -119,16 +161,19 @@ async def check_photo_allowed(
     decode: 403 feature_disabled, 429 quota_exceeded. Nothing is counted
     here; ``recognize_with_garments`` / ``match_for_item`` still consume the
     units atomically. ``with_match`` also checks the ``match`` allowance
-    (image-mode /match recognises and matches in one call)."""
-    require_complete_look(brand)
+    (image-mode /match recognises and matches in one call), which needs
+    complete_look; a plain /recognize needs complete_look or style_owned."""
+    if with_match:
+        require_complete_look(brand)
+    else:
+        require_photo_feature(brand)
     await check_available(db, brand, "styling")
     if with_match:
         await check_available(db, brand, "match")
 
 
 def _tryon_enabled(brand: Brand) -> bool:
-    features = {**DEFAULT_ENABLED_FEATURES, **(brand.enabled_features or {})}
-    return bool(features.get("tryon"))
+    return bool(_features(brand).get("tryon"))
 
 
 # --- Recognition --------------------------------------------------------------
@@ -288,7 +333,7 @@ async def recognize_with_garments(
     client: Any = None,
 ) -> Recognition:
     """``recognize`` that also returns the garments (image-mode /match)."""
-    require_complete_look(brand)
+    require_photo_feature(brand)
     language = pick_language(brand, lang)
     # Verified before the unit is consumed: a bad token costs no allowance.
     excluded = _excluded_garments(brand, session, exclude_token)
@@ -783,6 +828,193 @@ async def match_for_item(
     return MatchResponse(look_id=look_id, look_note=look_note, item=ref, products=cards)
 
 
+# --- Style with what you own (Phase 4) --------------------------------------------
+
+
+def garment_from_product(product: Any) -> Optional[Garment]:
+    """The anchor product as a Garment for ``build_filter``, or None when its
+    tags are too incomplete (no category, colour or pattern yet): then the
+    look gets advice only, no extras."""
+    families = []
+    for family in [*(getattr(product, "colour_families", None) or ())]:
+        if family not in families:
+            families.append(family)
+    seasons = []
+    for season in getattr(product, "seasons", None) or ():
+        if season not in seasons:
+            seasons.append(season)
+    name = (getattr(product, "name", None) or "").strip()
+    try:
+        return Garment(
+            label=shorten_label(name, LABEL_MAX_LENGTH) if name else "product",
+            category=product.category,
+            sub_type=product.sub_type,
+            main_colour=product.main_colour,
+            colour_families=tuple(families[:MAX_COLOUR_FAMILIES]),
+            pattern=product.pattern or "solid",
+            pattern_scale=product.pattern_scale or "none",
+            formality=product.formality,
+            seasons=tuple(seasons),
+            fabric=product.fabric,
+            fit=product.fit,
+            audience=product.audience,
+        )
+    except (TypeError, ValueError):
+        return None
+
+
+async def _anchor_product(db: AsyncSession, brand: Brand, sku: str) -> BrandProduct:
+    product = (
+        await db.execute(
+            select(BrandProduct).where(
+                BrandProduct.brand_id == brand.id,
+                BrandProduct.sku == sku,
+                BrandProduct.in_stock.is_(True),
+            )
+        )
+    ).scalar_one_or_none()
+    if product is None:
+        raise B2BError(404, "sku_not_found", "That product is not available")
+    return product
+
+
+def _owned_items(
+    claims: Any, item_ids: Optional[Sequence[str]]
+) -> List[Tuple[str, Garment]]:
+    """(item_id, Garment) for ``item_ids`` (in that order, duplicates dropped)
+    or for every item in the token. 404 item_not_found for an unknown id."""
+    wanted = list(dict.fromkeys(item_ids)) if item_ids else None
+    available: Dict[str, Garment] = {}
+    for raw in claims.items:
+        garment = garment_from_token_item(raw)
+        item_id = raw.get("id") if isinstance(raw, Mapping) else None
+        if garment is not None and isinstance(item_id, str):
+            available[item_id] = garment
+    if wanted is None:
+        if not available:
+            raise B2BError(404, "item_not_found", "That item is not in this scan")
+        return list(available.items())
+    missing = [i for i in wanted if i not in available]
+    if missing:
+        raise B2BError(404, "item_not_found", "That item is not in this scan")
+    return [(i, available[i]) for i in wanted]
+
+
+async def _extra_candidates(
+    db: AsyncSession,
+    brand: Brand,
+    anchor: BrandProduct,
+    anchor_garment: Optional[Garment],
+    owned: Sequence[Tuple[str, Garment]],
+    shopper: Any,
+) -> Tuple[Optional[CandidateFilter], List[Any]]:
+    """Compatible in-stock products that complement the anchor, outside the
+    categories the shopper already owns and never the anchor itself."""
+    if anchor_garment is None:
+        return None, []
+    f = compatibility_service.merge_filters(
+        compatibility_service.build_filter(anchor_garment), shopper
+    )
+    owned_categories = {g.category for _, g in owned}
+    categories = tuple(c for c in f.categories if c not in owned_categories)
+    if not categories:
+        return None, []
+    f = replace(f, categories=categories)
+    limit = max(1, int(get_settings().B2B_CANDIDATE_LIMIT))
+    rows = await load_candidates(db, brand.id, f, SQL_ROW_FACTOR * limit)
+    rows = [p for p in rows if p.sku != anchor.sku]
+    return f, select_candidates(anchor_garment, f, rows, limit)
+
+
+async def style_with_owned(
+    db: AsyncSession,
+    session: BrandSession,
+    brand: Brand,
+    *,
+    recognition_token: str,
+    anchor_sku: str,
+    item_ids: Optional[Sequence[str]],
+    request_text: Optional[str],
+    lang: Optional[str],
+    client: Any = None,
+) -> StyleResponse:
+    """POST /style. 401 recognition_invalid / recognition_expired, 403
+    recognition_mismatch / feature_disabled, 404 item_not_found /
+    sku_not_found, 429 match_limit / quota_exceeded, 503 ai_unavailable."""
+    require_style_owned(brand)
+    claims = _decode(recognition_token, brand, session)
+    owned = _owned_items(claims, item_ids)
+    anchor = await _anchor_product(db, brand, anchor_sku)
+    _check_reuse(claims.jti)
+    await consume(db, brand, "style_owned")
+    language = pick_language(brand, lang or claims.lang or session.language)
+
+    shopper = await b2b_ai_client.extract_filters(request_text, language, client=client)
+    anchor_garment = garment_from_product(anchor)
+    f, candidates = await _extra_candidates(
+        db, brand, anchor, anchor_garment, owned, shopper
+    )
+    try:
+        styled = await b2b_ai_client.advise_with_anchor(
+            anchor,
+            owned,
+            candidates,
+            brand_name=brand.name,
+            tone_prompt=brand.tone_prompt,
+            lang=language,
+            request_text=request_text,
+            occasion=f.occasion if f is not None else getattr(shopper, "occasion", None),
+            client=client,
+        )
+    except b2b_ai_client.StylingError as exc:
+        logger.warning(
+            "B2B style unavailable brand_id=%s code=%s", brand.id, type(exc).__name__
+        )
+        raise B2BError(
+            503, "ai_unavailable", "Styling is unavailable, try again shortly"
+        ) from None
+
+    extras = [(candidates[pick.index], pick.reason) for pick in styled.extras]
+    kept = one_audience_look([anchor, *(p for p, _ in extras)])
+    extras = [(p, r) for p, r in extras if any(p is k for k in kept)]
+    extras = extras[:MAX_STYLE_EXTRAS]
+    tryon_on = _tryon_enabled(brand)
+    cards = [_card(anchor_garment, p, reason, tryon_on) for p, reason in extras]
+
+    look_id = uuid.uuid4().hex
+    await record_event(
+        db,
+        brand.id,
+        "style_owned_shown",
+        session_id=session.id,
+        look_id=look_id,
+        sku=anchor.sku,
+    )
+    for card in cards:
+        await record_event(
+            db,
+            brand.id,
+            "match_shown",
+            session_id=session.id,
+            look_id=look_id,
+            sku=card.sku,
+        )
+    await db.commit()
+    logger.info(
+        "B2B style brand_id=%s owned=%d candidates=%d extras=%d",
+        brand.id,
+        len(owned),
+        len(candidates),
+        len(cards),
+    )
+    return StyleResponse(
+        look_id=look_id,
+        advice=styled.advice,
+        pairings=[Pairing(item_id=p.item_id, note=p.note) for p in styled.pairings],
+        products=cards,
+    )
+
+
 __all__ = [
     "Recognition",
     "candidate_where",
@@ -795,4 +1027,5 @@ __all__ = [
     "recognize_with_garments",
     "select_candidates",
     "shorten_label",
+    "style_with_owned",
 ]
