@@ -157,7 +157,7 @@ async def stripe_webhook(
         event = stripe.Webhook.construct_event(
             payload, sig_header, settings.STRIPE_WEBHOOK_SECRET or ""
         )
-    except (ValueError, stripe.errors.SignatureVerificationError) as e:
+    except (ValueError, stripe.error.SignatureVerificationError) as e:
         logger.warning("Stripe webhook signature verification failed: %s", e)
         raise HTTPException(status_code=400, detail="Webhook signature invalid.")
 
