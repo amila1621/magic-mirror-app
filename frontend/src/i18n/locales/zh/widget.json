@@ -138,6 +138,7 @@
     "cancel": "取消",
     "photo_title": "添加一张你的照片",
     "photo_hint": "面对镜头，背景尽量简洁单一。全身照或半身照效果最好。",
+    "photo_clothes_tip": "为了效果更贴合，请穿着贴身衣物，并脱下大衣、夹克和厚重外套。",
     "photo_privacy": "你的照片仅用于本次预览，不会被保存。",
     "same_photo": "使用同一张照片",
     "waiting_title": "正在生成预览",

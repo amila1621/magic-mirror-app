@@ -57,6 +57,10 @@ class BrandProduct(Base):
     )
     # tops | bottoms | one-pieces | NULL (not tryable)
     tryon_category: Mapped[Optional[str]] = mapped_column(String(16), nullable=True)
+    # FASHN segmentation_free for this garment: NULL derives it from category
+    # and sub-type (app.b2b.vocabulary.tryon_bulky_for); TRUE for layered or
+    # bulky items such as coats, FALSE for items fitted to the body (migration 018)
+    tryon_bulky: Mapped[Optional[bool]] = mapped_column(Boolean, nullable=True)
     in_stock: Mapped[bool] = mapped_column(
         Boolean, nullable=False, default=True, server_default=sa.text("true")
     )
