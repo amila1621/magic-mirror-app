@@ -167,6 +167,17 @@ a { color: inherit; text-underline-offset: 2px; }
 .mm-board-item .mm-small { margin: 4px 0 0; }
 .mm-crop { width: 100%; max-height: 200px; border-radius: var(--mm-radius); background-repeat: no-repeat; background-color: var(--mm-surface); }
 .mm-look-note { margin: 0; font-style: italic; }
+/* Phase 4: Style it with what you own */
+.mm-anchor { display: grid; grid-template-columns: 72px 1fr; gap: 12px; align-items: center; margin: 0 0 16px; padding: 8px; border: 1px solid var(--mm-line); border-radius: var(--mm-radius); background: var(--mm-surface); }
+.mm-anchor-media { aspect-ratio: 3 / 4; border-radius: calc(var(--mm-radius) / 2); overflow: hidden; background: var(--mm-bg); }
+.mm-anchor-media img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.mm-anchor .mm-small { margin: 0 0 2px; }
+.mm-anchor .mm-card-title { margin: 0; }
+.mm-advice { margin: 0 0 8px; line-height: 1.5; }
+.mm-pairings { list-style: none; padding: 0; margin: 0 0 8px; display: grid; gap: 12px; }
+.mm-pairing { display: grid; grid-template-columns: 72px 1fr; gap: 12px; align-items: center; }
+.mm-pairing .mm-card-title { margin: 0 0 2px; }
+.mm-pairing .mm-reason { margin: 0; }
 .mm-grid { list-style: none; padding: 0; margin: 0; display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
 .mm-card { display: flex; flex-direction: column; border: 1px solid var(--mm-line); border-radius: var(--mm-radius); overflow: hidden; background: var(--mm-bg); }
 .mm-card-media { aspect-ratio: 3 / 4; background: var(--mm-surface); }

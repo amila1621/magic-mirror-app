@@ -1,0 +1,27 @@
+{
+  "look_id": "5c1e9a2b7d4f4e3a9b8c7d6e5f4a3b2c",
+  "advice": "Let the print lead: tuck the shirt loosely into your jeans and roll the sleeves once. Your white trainers keep it relaxed; add the tote for a day out.",
+  "pairings": [
+    {
+      "item_id": "i1",
+      "note": "The stripes pick up the blue of your denim, so the look stays easy."
+    },
+    {
+      "item_id": "i2",
+      "note": "Clean white trainers balance the bold print."
+    }
+  ],
+  "products": [
+    {
+      "sku": "DEMO-005",
+      "name": "Canvas tote bag",
+      "url": "https://shop.example.com/products/demo-005",
+      "image_url": "/demo-products/demo-013.svg",
+      "price": "39.00",
+      "currency": "EUR",
+      "reason": "A natural canvas tote adds texture without competing with the stripes.",
+      "reason_key": null,
+      "tryon_available": false
+    }
+  ]
+}

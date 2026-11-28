@@ -176,6 +176,27 @@ export function createClient({ key, hostOrigin, language, sku }) {
     },
 
     /**
+     * StyleRequest -> StyleResponse {look_id, advice, pairings[{item_id, note}],
+     * products[0..3]} (Phase 4: the shop's product styled with the shopper's
+     * own items). itemIds: some of the scan's items; omitted = all of them.
+     */
+    style({ recognitionToken, anchorSku, itemIds, requestText, lang }) {
+      return authed('/style', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: json(
+          compact({
+            recognition_token: recognitionToken,
+            anchor_sku: anchorSku,
+            item_ids: itemIds && itemIds.length ? itemIds : undefined,
+            request_text: requestText ? requestText.slice(0, 300) : undefined,
+            language: lang,
+          })
+        ),
+      });
+    },
+
+    /**
      * ProductSummary {sku, name, url, image_url, price, currency, tryon_available}
      * for direct try-on from a product page; 404 sku_not_found.
      */

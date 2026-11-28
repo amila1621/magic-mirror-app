@@ -166,5 +166,25 @@
       "photo_title": "別の写真をお試しください",
       "photo_body": "明るくはっきりした、カメラに向いた上半身または全身の写真を使ってください。"
     }
+  },
+  "style": {
+    "title": "手持ちの服と合わせる",
+    "subtitle": "お持ちの服を撮影して、{{product}}との合わせ方をチェックしましょう。",
+    "photo_privacy": "写真はこのコーディネートにのみ使用され、保存されません。",
+    "start": "手持ちの服を追加",
+    "pick_title": "どのアイテムを使いますか？",
+    "pick_hint": "{{product}}と合わせるアイテムを選んでください。",
+    "pick_item_label": "{{label}}を使う",
+    "pick_submit": "次へ",
+    "styling": "コーディネートを作成中…",
+    "result_title": "着こなし方",
+    "from_shop": "{{brand}}より",
+    "your_items_title": "手持ちのアイテムと",
+    "your_item": "あなたの{{label}}",
+    "extras_title": "仕上げのアイテム",
+    "another_request": "別のリクエストを試す",
+    "new_photo": "別の服を使う",
+    "unavailable_title": "この商品はコーディネートできません",
+    "unavailable_body": "売り切れか、このサービスの対象外の可能性があります。閉じて別の商品をお試しください。"
   }
 }

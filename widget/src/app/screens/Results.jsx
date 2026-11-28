@@ -17,7 +17,7 @@ function formatPrice(price, currency, lang) {
 
 const isHttp = (url) => typeof url === 'string' && /^https?:\/\//.test(url);
 
-function ProductCard({ product, cartState, canAddToCart, canTryOn, onView, onAddToCart, onTryOn }) {
+export function ProductCard({ product, cartState, canAddToCart, canTryOn, onView, onAddToCart, onTryOn }) {
   const { t, lang } = useI18n();
   // AI reason when present; otherwise the deterministic fallback reason key.
   const reason = product.reason || (product.reason_key ? t(`reasons.${product.reason_key}`) : null);
