@@ -265,6 +265,8 @@ async def patch_product(
     values = body.model_dump(exclude_unset=True)
     if "in_stock" in values and values["in_stock"] is None:
         raise _validation_error("in_stock cannot be null")
+    if "image_url" in values and values["image_url"] not in product.image_urls:
+        raise _validation_error("image_url must be one of the product's image_urls")
     for name in _PRODUCT_LIST_FIELDS & values.keys():
         values[name] = values[name] or []
     if "category" in values or "sub_type" in values:
@@ -282,6 +284,8 @@ async def patch_product(
             values["tryon_category"] = tryon_category_for(category, sub_type)
     for name, value in values.items():
         setattr(product, name, value)
+    if "image_url" in values:
+        product.tryon_image_locked = True  # keep this pick across re-imports
     product.tag_status = "manual"
     await db.commit()
     await db.refresh(product)

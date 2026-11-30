@@ -29,6 +29,12 @@ class BrandProduct(Base):
     description: Mapped[Optional[str]] = mapped_column(Text, nullable=True)  # truncated to 1000
     url: Mapped[str] = mapped_column(Text, nullable=False)
     image_url: Mapped[str] = mapped_column(Text, nullable=False)
+    # Full product gallery in feed order; image_url is the one chosen from it
+    # for try-on (app.b2b.tryon_image.select_tryon_image). Backfilled to
+    # [image_url] for rows imported before migration 019.
+    image_urls: Mapped[List[str]] = mapped_column(
+        ARRAY(Text), nullable=False, default=list, server_default=sa.text("'{}'::text[]")
+    )
     price: Mapped[Optional[Decimal]] = mapped_column(Numeric(10, 2), nullable=True)
     currency: Mapped[Optional[str]] = mapped_column(CHAR(3), nullable=True)
     category: Mapped[Optional[str]] = mapped_column(String(16), nullable=True)
@@ -61,6 +67,11 @@ class BrandProduct(Base):
     # and sub-type (app.b2b.vocabulary.tryon_bulky_for); TRUE for layered or
     # bulky items such as coats, FALSE for items fitted to the body (migration 018)
     tryon_bulky: Mapped[Optional[bool]] = mapped_column(Boolean, nullable=True)
+    # An admin manually chose image_url from the gallery: a re-import keeps that
+    # pick instead of re-running selection (migration 019).
+    tryon_image_locked: Mapped[bool] = mapped_column(
+        Boolean, nullable=False, default=False, server_default=sa.text("false")
+    )
     in_stock: Mapped[bool] = mapped_column(
         Boolean, nullable=False, default=True, server_default=sa.text("true")
     )
