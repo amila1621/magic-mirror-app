@@ -55,6 +55,10 @@ const RECOGNIZE_FIELDS = ['image', 'language', 'exclude_token'];
 const STYLE_FIELDS = ['recognition_token', 'anchor_sku', 'item_ids', 'request_text', 'language'];
 const SESSION_FIELDS = ['visitor_id', 'host_origin', 'language', 'sku'];
 const TRYON_FIELDS = ['person_image', 'sku'];
+// Demo catalog: demo-001..demo-022; women's clothing has photos (.jpg), the
+// rest SVG artwork (widget/public/demo-products).
+const DEMO_SKU_MAX = 22;
+const DEMO_PHOTO_SKUS = new Set([1, 2, 3, 4, 6, 7, 17, 19, 20, 21, 22]);
 const TRYON_ERRORS = {
   tryon_not_tryable: 'not_tryable',
   tryon_sku_not_found: 'sku_not_found',
@@ -271,7 +275,7 @@ export async function mockFetch(url, init = {}) {
       return fail('recognition_invalid');
     }
     const m = /^demo-0(\d\d)$/i.exec(body.anchor_sku || '');
-    if (!m || Number(m[1]) < 1 || Number(m[1]) > 18) return fail('sku_not_found');
+    if (!m || Number(m[1]) < 1 || Number(m[1]) > DEMO_SKU_MAX) return fail('sku_not_found');
     const known = state.recognition.items.map((i) => i.item_id);
     const ids = body.item_ids === undefined ? known : body.item_ids;
     if (!Array.isArray(ids) || !ids.length || !ids.every((id) => known.includes(id))) return fail('item_not_found');
@@ -293,16 +297,16 @@ export async function mockFetch(url, init = {}) {
     const sku = new URLSearchParams(path.slice('/product?'.length)).get('sku');
     if (!sku) return fail('validation_error');
     const m = /^demo-0(\d\d)$/i.exec(sku);
-    if (!m || Number(m[1]) < 1 || Number(m[1]) > 18) return fail('sku_not_found');
+    if (!m || Number(m[1]) < 1 || Number(m[1]) > DEMO_SKU_MAX) return fail('sku_not_found');
     const n = Number(m[1]);
     const product = {
       sku,
       name: `Demo item ${n}`,
       url: `https://shop.example.com/products/${sku.toLowerCase()}`,
-      image_url: new URL(`/demo-products/${sku.toLowerCase()}.svg`, location.origin).href,
+      image_url: new URL(`/demo-products/${sku.toLowerCase()}.${DEMO_PHOTO_SKUS.has(n) ? 'jpg' : 'svg'}`, location.origin).href,
       price: '49.00',
       currency: 'EUR',
-      tryon_available: currentConfig(sc).features.tryon && (n <= 8 || n === 17 || n === 18),
+      tryon_available: currentConfig(sc).features.tryon && (n <= 8 || n >= 17),
     };
     state.product = product;
     return respond(200, product);

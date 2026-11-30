@@ -70,7 +70,7 @@ const COPY = {
     widgetLabel: 'Complete my look',
     breadcrumbs: 'Breadcrumb',
     shop: 'Shop',
-    imgAlt: (p) => `${p.name}, shown on a ${printName(p)} print background`,
+    imgAlt: (p) => (p.photo ? `${p.name}, worn by a model` : `${p.name}, shown on a ${printName(p)} print background`),
   },
   fi: {
     skip: 'Siirry sisältöön',
@@ -113,13 +113,18 @@ const COPY = {
     widgetLabel: 'Viimeistele asuni',
     breadcrumbs: 'Murupolku',
     shop: 'Kauppa',
-    imgAlt: (p) => `${p.name}, ${printName(p)}-kuosin taustalla`,
+    imgAlt: (p) => (p.photo ? `${p.name}, mallin päällä` : `${p.name}, ${printName(p)}-kuosin taustalla`),
   },
 };
 
 const PRINT_NAMES = { rocks: 'Kallio', waves: 'Laine', dots: 'Pisara', stripes: 'Raita', blocks: 'Luoto' };
 function printName(p) {
   return PRINT_NAMES[p.print] || 'Saaristo';
+}
+
+/** Card/PDP kicker: the collection line for photographed items, else the print. */
+function lineName(p) {
+  return p.photo ? p.line : printName(p);
 }
 
 let lang = (q.get('lang') || localStorage.getItem('saaristo-lang') || 'en') === 'fi' ? 'fi' : 'en';
@@ -277,7 +282,7 @@ function card(p) {
         ${p.sale ? `<span class="tag">${esc(t().sale)} −${Math.round(p.sale * 100)}%</span>` : ''}</div>
       <div class="card-body">
         <h3 class="card-title">${esc(p.name)}</h3>
-        <p class="card-meta">${esc(printName(p))}</p>
+        <p class="card-meta">${esc(lineName(p))}</p>
         <p class="card-price">${priceHtml(p)}</p>
       </div>
     </a>
@@ -288,7 +293,7 @@ function card(p) {
 
 function renderHome() {
   const c = t();
-  const featured = ['demo-003', 'demo-008', 'demo-016', 'demo-007', 'demo-004', 'demo-011', 'demo-009', 'demo-018'].map(
+  const featured = ['demo-017', 'demo-020', 'demo-003', 'demo-007', 'demo-006', 'demo-021', 'demo-004', 'demo-011'].map(
     (s) => BY_SKU[s]
   );
   document.getElementById('main').innerHTML = `
@@ -334,7 +339,8 @@ function renderHome() {
 function renderCategory() {
   const c = t();
   const cat = CATEGORIES[q.get('cat')] ? q.get('cat') : 'women';
-  const list = PRODUCTS.filter(CATEGORIES[cat]);
+  // Photographed clothing first, then the SVG-art items (stable sort).
+  const list = PRODUCTS.filter(CATEGORIES[cat]).sort((a, b) => Number(Boolean(b.photo)) - Number(Boolean(a.photo)));
   document.title = `${c.nav[cat]} | Saaristo`;
   const body = list.length
     ? `<ul class="grid">${list.map(card).join('')}</ul>`
@@ -380,7 +386,7 @@ function renderProduct() {
     <article class="pdp">
       <div class="pdp-media" role="img" aria-label="${esc(c.imgAlt(p))}">${artwork(p, '-p')}</div>
       <div class="pdp-info">
-        <p class="kicker">${esc(printName(p))}</p>
+        <p class="kicker">${esc(lineName(p))}</p>
         <h1>${esc(p.name)}</h1>
         <p class="pdp-price">${priceHtml(p)}</p>
         <fieldset class="sizes">
