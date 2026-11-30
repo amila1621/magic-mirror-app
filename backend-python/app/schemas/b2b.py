@@ -220,6 +220,14 @@ def _dedupe(values: List[Any]) -> List[Any]:
     return list(dict.fromkeys(values))
 
 
+def _split_image_list(value: Any) -> Any:
+    """A product gallery as a JSON list, or a ``|``-separated string (CSV import
+    cells). Each item's own URL pattern is validated by the list element type."""
+    if isinstance(value, str):
+        return [part.strip() for part in value.split("|") if part.strip()]
+    return value
+
+
 def mask_feed_host(feed_url: Optional[str]) -> Optional[str]:
     """Host part of a feed URL; path, query and credentials (the secrets) are dropped."""
     if not feed_url:
@@ -579,11 +587,20 @@ class ProductIn(RequestModel):
     # https only (Phase 2 security review): try-on fetches it server-side,
     # and safe_fetch refuses anything but https on an image_hosts host.
     image_url: HttpsUrlStr
+    # The full product gallery in the shop's order. image_url is the try-on
+    # image chosen from it at import; omitted or empty means the single
+    # image_url is the whole gallery.
+    image_urls: Optional[List[HttpsUrlStr]] = None
     price: Optional[Price] = None
     currency: Optional[str] = Field(None, pattern=r"^[A-Z]{3}$")
     in_stock: bool
     # Stored truncated to 1000 chars; longer feed text is accepted, not rejected.
     description: Optional[str] = Field(None, max_length=10000)
+
+    @field_validator("image_urls", mode="before")
+    @classmethod
+    def _split_image_urls(cls, value: Any) -> Any:
+        return _split_image_list(value)
 
 
 class CatalogProductsUpsertRequest(RequestModel):
@@ -832,10 +849,18 @@ class AdminCatalogImportRow(RequestModel):
     name: str = Field(min_length=1, max_length=300)
     url: HttpsUrlStr  # the shop's product page
     image_url: ImageUrlStr  # loaded by the widget inside an https page
+    # The full gallery, JSON list or a '|'-separated CSV cell. image_url is the
+    # try-on image chosen from it; omitted means image_url is the whole gallery.
+    image_urls: Optional[List[ImageUrlStr]] = None
     price: Optional[Price] = None
     currency: Optional[str] = Field(None, pattern=r"^[A-Z]{3}$")
     in_stock: bool = True
     description: Optional[str] = None  # stored truncated to 1000 chars
+
+    @field_validator("image_urls", mode="before")
+    @classmethod
+    def _split_image_urls(cls, value: Any) -> Any:
+        return _split_image_list(value)
 
     @field_validator("name", mode="before")
     @classmethod
@@ -873,7 +898,8 @@ class AdminProductOut(ResponseModel):
     name: str
     description: Optional[str] = None
     url: str
-    image_url: str
+    image_url: str  # the try-on image, chosen from image_urls
+    image_urls: List[str] = Field(default_factory=list)
     price: Optional[Decimal] = None
     currency: Optional[str] = None
     category: Optional[Category] = None
@@ -894,6 +920,7 @@ class AdminProductOut(ResponseModel):
     tryon_bulky: Optional[bool] = None  # null: derived from category and sub-type
     in_stock: bool
     tag_status: TagStatus
+    tryon_image_locked: bool = False  # an admin fixed image_url; re-imports keep it
     synced_at: Optional[datetime] = None
     updated_at: Optional[datetime] = None
 
@@ -901,6 +928,10 @@ class AdminProductOut(ResponseModel):
 class AdminProductPatch(RequestModel):
     """PATCH /admin/brands/{slug}/products/{sku}; the route sets tag_status=manual."""
 
+    # Manually pick the try-on image. Must be one of the product's image_urls
+    # (checked in patch_product, which also sets tryon_image_locked so the next
+    # import keeps this choice).
+    image_url: Optional[ImageUrlStr] = None
     category: Optional[Category] = None
     sub_type: Optional[str] = Field(None, max_length=48)
     main_colour: Optional[ColourFamily] = None

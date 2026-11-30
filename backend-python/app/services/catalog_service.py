@@ -42,6 +42,7 @@ from pydantic import ValidationError
 from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.b2b.tryon_image import select_tryon_image
 from app.b2b.vocabulary import (
     SUB_TYPE_CATEGORY,
     TRYON_CATEGORIES,
@@ -316,9 +317,13 @@ def _derive_tags(
 # --- Import -------------------------------------------------------------------
 
 
-def content_hash(name: str, description: Optional[str], image_url: str) -> str:
-    """sha256 of name|description|image_url (section 3.3)."""
-    joined = f"{name}|{description or ''}|{image_url}"
+def content_hash(name: str, description: Optional[str], image_urls: List[str]) -> str:
+    """sha256 of name|description|gallery (section 3.3). A one-image gallery
+    hashes the same as the old name|description|image_url, so rows imported
+    before the gallery existed keep their hash and stay 'unchanged'. Including
+    the whole gallery means a reordered or extended gallery is detected even
+    when the previously chosen image_url is unchanged."""
+    joined = f"{name}|{description or ''}|{'|'.join(image_urls)}"
     return hashlib.sha256(joined.encode("utf-8")).hexdigest()
 
 
@@ -395,15 +400,35 @@ def _validated(row: Any) -> Optional[AdminCatalogImportRow]:
         return None
 
 
+def _resolve_gallery(brand: Brand, item: AdminCatalogImportRow) -> List[str]:
+    """The product's try-on gallery: the primary image_url first (kept even if
+    its host is unlisted, like the existing single-image behaviour), then any
+    extra image_urls whose host the brand allows — safe_fetch refuses the rest
+    at try-on. Feed order is preserved and duplicates dropped."""
+    gallery = [item.image_url]
+    for url in item.image_urls or []:
+        if url not in gallery and _image_host_listed(brand, url):
+            gallery.append(url)
+    return gallery
+
+
 def _product_values(
+    brand: Brand,
     item: AdminCatalogImportRow,
     raw: Any,
     tags: Optional[TagResult],
     existing: Optional[BrandProduct],
 ) -> Dict[str, Any]:
     """Column values to write for one row (tags only when supplied)."""
-    values = item.model_dump(exclude={"sku"})
-    values["content_hash"] = content_hash(item.name, item.description, item.image_url)
+    values = item.model_dump(exclude={"sku", "image_urls"})
+    gallery = _resolve_gallery(brand, item)
+    values["image_urls"] = gallery
+    # A manual pick is kept across re-imports; otherwise choose the front image.
+    if existing is not None and existing.tryon_image_locked:
+        values["image_url"] = existing.image_url
+    else:
+        values["image_url"] = select_tryon_image(gallery)[0]
+    values["content_hash"] = content_hash(item.name, item.description, gallery)
     values["raw"] = raw
     if tags is not None and tags.present:
         values.update(_derive_tags(tags.supplied, existing))
@@ -454,7 +479,7 @@ def _apply_row(
     tags: Optional[TagResult],
     existing: Optional[BrandProduct],
 ) -> BrandProduct:
-    values = _product_values(item, raw, tags, existing)
+    values = _product_values(brand, item, raw, tags, existing)
     if existing is not None and _is_unchanged(existing, values):
         run.counts["unchanged"] += 1
         return existing

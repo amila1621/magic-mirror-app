@@ -599,3 +599,143 @@ async def test_rows_with_a_nul_character_are_skipped_not_a_500(
     assert body["counts"]["added"] == 1
     assert "1" in body["error"]
     assert await count_rows(fresh, "brand_products", brand.id) == 1
+
+
+# --- Try-on image gallery (migration 019) -------------------------------------
+
+_GALLERY_PRODUCT = {
+    "sku": "DRESS-1",
+    "name": "Wrap dress",
+    "url": "https://shop.example/p/dress-1",
+    # The feed leads with the back view; selection must move to the front one.
+    "image_url": "https://cdn.shop.example/dress-1_back.jpg",
+    "image_urls": [
+        "https://cdn.shop.example/dress-1_back.jpg",
+        "https://cdn.shop.example/dress-1_front.jpg",
+        "https://cdn.shop.example/dress-1_detail.jpg",
+    ],
+}
+
+
+async def test_import_stores_the_gallery_and_picks_the_front_image(
+    pg, admin, fresh, make_brand
+):
+    brand = await make_brand("acme", image_hosts=["cdn.shop.example"])
+
+    await _import(admin, _json_file([_GALLERY_PRODUCT]))
+
+    product = await _product(fresh, brand, "DRESS-1")
+    assert product.image_urls == _GALLERY_PRODUCT["image_urls"]
+    assert product.image_url == "https://cdn.shop.example/dress-1_front.jpg"
+
+
+async def test_a_single_image_feed_keeps_working(pg, admin, fresh, make_brand):
+    brand = await make_brand("acme", image_hosts=["cdn.shop.example"])
+
+    await _import(admin, _json_file([JSON_PRODUCTS[2]]))  # image_url only, no gallery
+
+    product = await _product(fresh, brand, "JEAN-1")
+    assert product.image_urls == [JSON_PRODUCTS[2]["image_url"]]
+    assert product.image_url == JSON_PRODUCTS[2]["image_url"]
+
+
+async def test_gallery_images_from_unlisted_hosts_are_dropped(
+    pg, admin, fresh, make_brand
+):
+    brand = await make_brand("acme", image_hosts=["cdn.shop.example"])
+    product = {
+        "sku": "DRESS-2",
+        "name": "Shift dress",
+        "url": "https://shop.example/p/dress-2",
+        "image_url": "https://cdn.shop.example/dress-2_front.jpg",
+        "image_urls": [
+            "https://cdn.shop.example/dress-2_front.jpg",
+            "https://elsewhere.example/dress-2_front.jpg",  # unlisted -> dropped
+            "https://cdn.shop.example/dress-2_back.jpg",
+        ],
+    }
+
+    await _import(admin, _json_file([product]))
+
+    stored = await _product(fresh, brand, "DRESS-2")
+    assert stored.image_urls == [
+        "https://cdn.shop.example/dress-2_front.jpg",
+        "https://cdn.shop.example/dress-2_back.jpg",
+    ]
+
+
+async def test_a_locked_image_is_kept_across_reimport(pg, admin, fresh, make_brand):
+    brand = await make_brand("acme", image_hosts=["cdn.shop.example"])
+    await _import(admin, _json_file([_GALLERY_PRODUCT]))
+
+    # An admin pins the back image, as patch_product does.
+    product = await _product(fresh, brand, "DRESS-1")
+    product.image_url = "https://cdn.shop.example/dress-1_back.jpg"
+    product.tryon_image_locked = True
+    await fresh.commit()
+
+    # Re-importing the same feed must not re-run selection over the pinned image.
+    await _import(admin, _json_file([_GALLERY_PRODUCT]))
+
+    product = await _product(fresh, brand, "DRESS-1")
+    assert product.image_url == "https://cdn.shop.example/dress-1_back.jpg"
+    assert product.tryon_image_locked is True
+
+
+async def test_patch_pins_a_gallery_image_and_locks_it(pg, admin, fresh, make_brand):
+    from app.schemas.b2b import AdminProductPatch
+    from app.services import b2b_brand_service
+
+    brand = await make_brand("acme", image_hosts=["cdn.shop.example"])
+    await _import(admin, _json_file([_GALLERY_PRODUCT]))
+
+    product, fields = await b2b_brand_service.patch_product(
+        fresh,
+        brand,
+        "DRESS-1",
+        AdminProductPatch(image_url="https://cdn.shop.example/dress-1_detail.jpg"),
+    )
+
+    assert product.image_url == "https://cdn.shop.example/dress-1_detail.jpg"
+    assert product.tryon_image_locked is True
+    assert "image_url" in fields
+
+
+async def test_patch_rejects_an_image_not_in_the_gallery(pg, admin, fresh, make_brand):
+    from app.core.b2b_errors import B2BError
+    from app.schemas.b2b import AdminProductPatch
+    from app.services import b2b_brand_service
+
+    brand = await make_brand("acme", image_hosts=["cdn.shop.example"])
+    await _import(admin, _json_file([_GALLERY_PRODUCT]))
+
+    with pytest.raises(B2BError) as exc:
+        await b2b_brand_service.patch_product(
+            fresh,
+            brand,
+            "DRESS-1",
+            AdminProductPatch(image_url="https://cdn.shop.example/not-there.jpg"),
+        )
+    assert exc.value.code == "validation_error"
+
+
+async def test_csv_style_pipe_separated_gallery_is_split():
+    from app.schemas.b2b import AdminCatalogImportRow
+
+    row = AdminCatalogImportRow.model_validate(
+        {
+            "sku": "P1",
+            "name": "Tee",
+            "url": "https://shop.example/p1",
+            "image_url": "https://cdn.shop.example/p1_front.jpg",
+            "image_urls": (
+                "https://cdn.shop.example/p1_front.jpg"
+                "|https://cdn.shop.example/p1_back.jpg"
+            ),
+        }
+    )
+
+    assert row.image_urls == [
+        "https://cdn.shop.example/p1_front.jpg",
+        "https://cdn.shop.example/p1_back.jpg",
+    ]
