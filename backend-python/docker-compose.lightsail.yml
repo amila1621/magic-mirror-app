@@ -88,6 +88,11 @@ services:
       - B2B_SESSION_SECRET=${B2B_SESSION_SECRET:-}
       - B2B_RECOGNITION_SECRET=${B2B_RECOGNITION_SECRET:-}
       - WIDGET_BASE_URL=${WIDGET_BASE_URL:-https://widget.magicmirror.live}
+      # B2B brand portal (docs/B2B Implementation Plan.md section 11.7). The
+      # portal origin is allowed in nginx.conf's $cors_origin map, not in
+      # CORS_ORIGINS (both would send two Allow-Origin headers).
+      - B2B_PORTAL_SECRET=${B2B_PORTAL_SECRET:-}
+      - PORTAL_BASE_URL=${PORTAL_BASE_URL:-https://portal.magicmirror.live}
     volumes:
       - ./uploads:/app/uploads
       - ./logs:/app/logs
@@ -118,6 +123,15 @@ services:
       - ADMIN_SECRET_KEY=${ADMIN_SECRET_KEY}
       - ADMIN_ALLOWED_IPS=127.0.0.1
       - ADMIN_AUDIT_LOG=/app/logs/admin_audit.log
+      # Brand portal invites from POST /admin/brands/{slug}/users. Without the
+      # MAIL_* values the invite link is returned in the response instead.
+      - PORTAL_BASE_URL=${PORTAL_BASE_URL:-https://portal.magicmirror.live}
+      - MAIL_USERNAME=${MAIL_USERNAME}
+      - MAIL_PASSWORD=${MAIL_PASSWORD}
+      - MAIL_FROM=${MAIL_FROM:-noreply@magicmirror.live}
+      - MAIL_SERVER=${MAIL_SERVER:-smtp.zoho.com}
+      - MAIL_PORT=${MAIL_PORT:-587}
+      - MAIL_TLS=${MAIL_TLS:-True}
       - DEBUG=false
       - ENVIRONMENT=production
     ports:

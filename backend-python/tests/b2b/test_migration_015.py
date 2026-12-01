@@ -1,9 +1,8 @@
 """
-Migrations 015_b2b_core, 016_b2b_product_tags, 017_b2b_tryon_index and
-018_b2b_tryon_bulky (B2B
-Implementation Plan, sections 3 and 7.2; gate G1-1).
+Migrations 015_b2b_core through 020_b2b_portal_users (B2B Implementation
+Plan, sections 3, 7.2 and 11.2; gate G1-1).
 
-The offline SQL from ``alembic upgrade 014_add_fashn_aimodel:018_b2b_tryon_bulky --sql``
+The offline SQL from ``alembic upgrade 014_add_fashn_aimodel:020_b2b_portal_users --sql``
 must render without a database, and on Postgres it must apply twice without
 error both on an empty database and on one where ``create_all`` already made
 the tables. The brand_* schema it produces must match what ``create_all``
@@ -25,7 +24,7 @@ import pytest
 import pytest_asyncio
 
 BACKEND = Path(__file__).resolve().parents[2]
-SEVEN_TABLES = (
+BRAND_TABLES = (
     "brands",
     "brand_api_keys",
     "brand_products",
@@ -33,6 +32,9 @@ SEVEN_TABLES = (
     "brand_events",
     "brand_usage",
     "brand_catalog_syncs",
+    # 020_b2b_portal_users
+    "brand_users",
+    "brand_user_tokens",
 )
 
 
@@ -51,7 +53,7 @@ def offline_sql() -> str:
             "-m",
             "alembic",
             "upgrade",
-            "014_add_fashn_aimodel:018_b2b_tryon_bulky",
+            "014_add_fashn_aimodel:020_b2b_portal_users",
             "--sql",
         ],
         cwd=BACKEND,
@@ -70,7 +72,7 @@ def offline_sql() -> str:
 def test_offline_sql_renders_every_table_idempotently(offline_sql):
     lowered = offline_sql.lower()
 
-    for table in SEVEN_TABLES:
+    for table in BRAND_TABLES:
         assert f"create table if not exists {table} (" in lowered, table
     assert "create type" not in lowered  # enum-like columns are VARCHAR
     assert "drop " not in lowered
@@ -118,6 +120,8 @@ def test_offline_sql_renders_every_table_idempotently(offline_sql):
         "016_b2b_product_tags",
         "017_b2b_tryon_index",
         "018_b2b_tryon_bulky",
+        "019_product_gallery",
+        "020_b2b_portal_users",
     ],
 )
 def test_revision_id_fits_the_default_alembic_version_width(revision):
@@ -208,11 +212,11 @@ async def _apply_twice(url: str, sql: str) -> None:
         )
         await conn.execute(sql)
         assert await conn.fetchval("SELECT version_num FROM alembic_version") == (
-            "018_b2b_tryon_bulky"
+            "020_b2b_portal_users"
         )
         await conn.execute(sql)  # the second apply must be a no-op, not an error
         assert await conn.fetchval("SELECT version_num FROM alembic_version") == (
-            "018_b2b_tryon_bulky"
+            "020_b2b_portal_users"
         )
     finally:
         await conn.close()
@@ -259,7 +263,7 @@ async def _brand_schema(url: str):
     conn = await asyncpg.connect(_asyncpg_dsn(url))
     try:
         return {
-            name: sorted(tuple(r) for r in await conn.fetch(query, list(SEVEN_TABLES)))
+            name: sorted(tuple(r) for r in await conn.fetch(query, list(BRAND_TABLES)))
             for name, query in _SCHEMA_QUERIES.items()
         }
     finally:
@@ -273,7 +277,7 @@ async def test_offline_sql_applies_twice_on_an_empty_database(offline_sql, scrat
     await _apply_twice(url, offline_sql)
 
     schema = await _brand_schema(url)
-    assert {row[0] for row in schema["columns"]} == set(SEVEN_TABLES)
+    assert {row[0] for row in schema["columns"]} == set(BRAND_TABLES)
 
 
 @pytest.mark.asyncio
@@ -286,7 +290,7 @@ async def test_offline_sql_applies_twice_on_a_create_all_database(
     await _apply_twice(url, offline_sql)
 
     schema = await _brand_schema(url)
-    assert {row[0] for row in schema["columns"]} == set(SEVEN_TABLES)
+    assert {row[0] for row in schema["columns"]} == set(BRAND_TABLES)
 
 
 @pytest.mark.asyncio
@@ -294,7 +298,7 @@ async def test_migration_and_create_all_build_the_same_brand_schema(
     offline_sql, scratch_db
 ):
     """P1-01 acceptance: create_all and the migration agree on columns,
-    defaults, indexes and constraints of the seven brand tables."""
+    defaults, indexes and constraints of every brand table."""
     migrated = await scratch_db()
     modelled = await scratch_db()
     await _apply_twice(migrated, offline_sql)

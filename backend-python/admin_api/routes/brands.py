@@ -12,6 +12,10 @@ DELETE /admin/brands/{slug}/keys/{key_prefix}     — revoke
 GET    /admin/brands/{slug}/products              — list products
 PATCH  /admin/brands/{slug}/products/{sku}        — manual tag edit (tag_status=manual)
 POST   /admin/brands/{slug}/catalog/import        — upsert a JSON/CSV file by SKU
+GET    /admin/brands/{slug}/users                 — list brand portal users
+POST   /admin/brands/{slug}/users                 — invite a portal user (normally the first owner)
+PATCH  /admin/brands/{slug}/users/{user_id}       — change role, status or name
+DELETE /admin/brands/{slug}/users/{user_id}       — remove a portal user
 
 Catalog sync and the cron routes come in later phases. Every route
 requires X-Admin-Key; every mutation writes an audit line. Audit lines carry
@@ -41,8 +45,15 @@ from app.schemas.b2b import (
     AdminSyncOut,
     ErrorResponse,
 )
+from app.schemas.b2b_portal import (
+    PortalInviteResult,
+    PortalUserInvite,
+    PortalUserOut,
+    PortalUserPatch,
+)
 from app.services import b2b_brand_service as brands
-from app.services import catalog_service
+from app.services import b2b_portal_service as portal
+from app.services import catalog_service, email_service
 
 router = APIRouter(prefix="/admin/brands", dependencies=[Depends(require_admin_key)])
 
@@ -256,3 +267,81 @@ async def import_catalog(
         counts=dict(sync.counts or {}),
     )
     return catalog_service.sync_out(sync)
+
+
+# --- Brand portal users (docs/B2B Implementation Plan.md section 11.5) -------
+# Audit lines carry user ids and roles, never an email, a link or a token.
+
+
+@router.get(
+    "/{slug}/users",
+    response_model=List[PortalUserOut],
+    responses=_ERRORS,
+    summary="List a brand's portal users",
+)
+async def list_users(slug: str, db: AsyncSession = Depends(get_db)) -> List[PortalUserOut]:
+    brand = await brands.get_brand_by_slug(db, slug)
+    return [PortalUserOut.model_validate(u) for u in await portal.list_users(db, brand)]
+
+
+@router.post(
+    "/{slug}/users",
+    status_code=status.HTTP_201_CREATED,
+    response_model=PortalInviteResult,
+    responses=_ERRORS,
+    summary="Invite a portal user (the invite link is returned only if no email was sent)",
+)
+async def invite_user(
+    slug: str, body: PortalUserInvite, db: AsyncSession = Depends(get_db)
+) -> PortalInviteResult:
+    brand = await brands.get_brand_by_slug(db, slug)
+    invitation = await portal.invite_user(db, brand, body.email, body.role, body.name)
+    sent = await email_service.send_brand_portal_invite_email(
+        invitation.user.email, brand.name, invitation.url
+    )
+    _audit(
+        "b2b_portal_user_invite",
+        brand.id,
+        brand.slug,
+        user_id=invitation.user.id,
+        role=body.role,
+        email_sent=sent,
+    )
+    return PortalInviteResult(
+        user=PortalUserOut.model_validate(invitation.user),
+        email_sent=sent,
+        invite_url=None if sent else invitation.url,
+    )
+
+
+@router.patch(
+    "/{slug}/users/{user_id}",
+    response_model=PortalUserOut,
+    responses=_ERRORS,
+    summary="Change a portal user's role, status or name",
+)
+async def update_user(
+    slug: str, user_id: int, body: PortalUserPatch, db: AsyncSession = Depends(get_db)
+) -> PortalUserOut:
+    brand = await brands.get_brand_by_slug(db, slug)
+    user, fields = await portal.update_user(
+        db, brand, user_id, role=body.role, status=body.status, name=body.name
+    )
+    _audit("b2b_portal_user_update", brand.id, brand.slug, user_id=user_id, fields=fields)
+    return PortalUserOut.model_validate(user)
+
+
+@router.delete(
+    "/{slug}/users/{user_id}",
+    status_code=status.HTTP_204_NO_CONTENT,
+    response_class=Response,
+    responses=_ERRORS,
+    summary="Remove a portal user",
+)
+async def remove_user(
+    slug: str, user_id: int, db: AsyncSession = Depends(get_db)
+) -> Response:
+    brand = await brands.get_brand_by_slug(db, slug)
+    await portal.remove_user(db, brand, user_id)
+    _audit("b2b_portal_user_remove", brand.id, brand.slug, user_id=user_id)
+    return Response(status_code=status.HTTP_204_NO_CONTENT)

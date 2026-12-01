@@ -188,6 +188,31 @@ class Settings(BaseSettings):
         default="https://widget.magicmirror.live", description="Public widget origin"
     )
 
+    # --- B2B brand portal (docs/B2B Implementation Plan.md section 11) ---
+    # Portal routes answer 503 b2b_disabled while this is missing, weak, or
+    # equal to SECRET_KEY / the session / recognition secret. Widget and server
+    # routes are not affected.
+    B2B_PORTAL_SECRET: Optional[str] = Field(
+        default=None, description="HS256 secret for brand portal tokens (>= 32 chars)"
+    )
+    # The portal web app; links in invite and reset emails point here. Its
+    # origin must also be listed in CORS_ORIGINS.
+    PORTAL_BASE_URL: str = Field(
+        default="https://portal.magicmirror.live", description="Brand portal web app"
+    )
+    B2B_PORTAL_ACCESS_TTL_SECONDS: int = Field(
+        default=900, description="Portal access token lifetime"
+    )
+    B2B_PORTAL_REFRESH_TTL_SECONDS: int = Field(
+        default=1209600, description="Portal refresh token lifetime (14 days)"
+    )
+    B2B_PORTAL_INVITE_TTL_SECONDS: int = Field(
+        default=604800, description="Portal invite link lifetime (7 days)"
+    )
+    B2B_PORTAL_RESET_TTL_SECONDS: int = Field(
+        default=3600, description="Portal password reset link lifetime"
+    )
+
     @property
     def b2b_recognition_model(self) -> str:
         return self.B2B_RECOGNITION_MODEL or self.CLAUDE_MODEL
