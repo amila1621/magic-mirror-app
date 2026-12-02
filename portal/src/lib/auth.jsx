@@ -11,7 +11,7 @@ export function roleAtLeast(role, min) {
 }
 
 export function AuthProvider({ children }) {
-  // loading | signedOut | signedIn
+  // loading | signedOut | signedIn | unreachable
   const [status, setStatus] = useState(hasStoredSession() ? 'loading' : 'signedOut');
   const [me, setMe] = useState(null);
   const [notice, setNotice] = useState(null);
@@ -23,13 +23,22 @@ export function AuthProvider({ children }) {
     return data;
   }, []);
 
-  useEffect(() => {
-    if (status === 'loading') {
-      loadMe().catch(() => {
+  // Start-up: a refused session (401/403) goes to sign-in; anything else
+  // (server restarting, rate limit, offline) keeps the session and offers a retry.
+  const resume = useCallback(() => {
+    setStatus('loading');
+    loadMe().catch((err) => {
+      if (err.status === 401 || err.status === 403) {
         clearSession();
         setStatus('signedOut');
-      });
-    }
+      } else {
+        setStatus('unreachable');
+      }
+    });
+  }, [loadMe]);
+
+  useEffect(() => {
+    if (status === 'loading') resume();
     // Run once on start-up only.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
@@ -81,9 +90,10 @@ export function AuthProvider({ children }) {
       signIn,
       logout,
       refreshMe: loadMe,
+      resume,
       can: (min) => roleAtLeast(me?.user.role, min),
     }),
-    [status, me, notice, login, signIn, logout, loadMe],
+    [status, me, notice, login, signIn, logout, loadMe, resume],
   );
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;

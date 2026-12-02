@@ -1,6 +1,6 @@
 import { Navigate, Route, Routes, useLocation } from 'react-router-dom';
 import Layout from './components/Layout.jsx';
-import { Loading } from './components/ui.jsx';
+import { Button, Loading } from './components/ui.jsx';
 import { useAuth } from './lib/auth.jsx';
 import Account from './pages/Account.jsx';
 import Analytics from './pages/Analytics.jsx';
@@ -12,9 +12,25 @@ import Settings from './pages/Settings.jsx';
 import Staff from './pages/Staff.jsx';
 
 function RequireAuth({ children }) {
-  const { status } = useAuth();
+  const { status, resume, logout } = useAuth();
   const location = useLocation();
   if (status === 'loading') return <Loading label="Opening your portal" />;
+  if (status === 'unreachable') {
+    return (
+      <div className="unreachable" role="alert">
+        <h1>We can't reach the portal right now.</h1>
+        <p>The service may be restarting. You are still signed in.</p>
+        <div className="confirm">
+          <Button type="button" onClick={resume}>
+            Try again
+          </Button>
+          <Button type="button" variant="ghost" onClick={logout}>
+            Sign out
+          </Button>
+        </div>
+      </div>
+    );
+  }
   if (status !== 'signedIn') return <Navigate to="/login" replace state={{ from: location.pathname }} />;
   return children;
 }

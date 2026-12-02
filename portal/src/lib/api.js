@@ -150,12 +150,10 @@ export async function request(path, { method = 'GET', body, form, auth = true, b
   }
   let res = await send(path, build());
   if (auth && res.status === 401) {
-    try {
-      await refreshSession();
-    } catch (err) {
-      clearSession();
-      throw err;
-    }
+    // refreshSession ends the session itself when the refresh is refused
+    // (401/403). Any other failure (a 502 during a deploy, a 429) keeps it, so
+    // a brief outage never signs anyone out.
+    await refreshSession();
     res = await send(path, build());
     if (res.status === 401) {
       clearSession();

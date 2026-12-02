@@ -83,6 +83,27 @@ describe('session handling', () => {
     expect(window.sessionStorage.getItem('mm_portal_refresh')).toBeNull();
   });
 
+  it('keeps the session when the refresh fails for a temporary reason', async () => {
+    setSession(tokens(1));
+    const ended = vi.fn();
+    onSessionEnd(ended);
+    fetchMock
+      .mockResolvedValueOnce(json(401, { error: { code: 'portal_auth_invalid', message: 'x' } }))
+      .mockResolvedValueOnce(new Response('<html>502</html>', { status: 502 }));
+
+    await expect(request('/me')).rejects.toMatchObject({ status: 502 });
+    expect(ended).not.toHaveBeenCalled();
+    expect(window.sessionStorage.getItem('mm_portal_refresh')).toBe('refresh-1');
+  });
+
+  it('keeps the stored session when a reload meets a rate-limited refresh', async () => {
+    window.sessionStorage.setItem('mm_portal_refresh', 'refresh-9');
+    fetchMock.mockResolvedValueOnce(json(429, { error: { code: 'rate_limited', message: 'slow', retry_after: 20 } }));
+
+    await expect(request('/me')).rejects.toMatchObject({ status: 429, retryAfter: 20 });
+    expect(window.sessionStorage.getItem('mm_portal_refresh')).toBe('refresh-9');
+  });
+
   it('restores the access token from the stored refresh token after a reload', async () => {
     window.sessionStorage.setItem('mm_portal_refresh', 'refresh-9');
     fetchMock.mockResolvedValueOnce(json(200, tokens(10))).mockResolvedValueOnce(json(200, { me: true }));

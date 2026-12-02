@@ -1324,6 +1324,25 @@ td select {
   background: var(--danger-wash);
 }
 
+/* --- Service unreachable ------------------------------------------------ */
+
+.unreachable {
+  max-width: 520px;
+  margin: 18vh auto 0;
+  padding: 0 var(--s4);
+}
+
+.unreachable h1 {
+  font-size: 32px;
+  line-height: 1.1;
+  margin-bottom: var(--s3);
+}
+
+.unreachable p {
+  color: var(--ink-2);
+  margin: 0 0 var(--s5);
+}
+
 /* --- Sign-in pages ----------------------------------------------------- */
 
 .auth {
