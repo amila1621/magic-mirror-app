@@ -1,0 +1,27 @@
+{
+  "name": "magicmirror-brand-portal",
+  "private": true,
+  "version": "0.1.0",
+  "description": "Brand portal web app (portal.magicmirror.live): a static React app on the B2B portal API.",
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build",
+    "preview": "vite preview",
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "@fontsource-variable/fraunces": "5.3.0",
+    "@fontsource-variable/instrument-sans": "5.3.0",
+    "@fontsource/ibm-plex-mono": "5.3.0",
+    "react": "18.3.1",
+    "react-dom": "18.3.1",
+    "react-router-dom": "6.30.1"
+  },
+  "devDependencies": {
+    "@vitejs/plugin-react": "4.7.0",
+    "jsdom": "25.0.1",
+    "vite": "5.4.21",
+    "vitest": "2.1.9"
+  }
+}
