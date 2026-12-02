@@ -1,4 +1,10 @@
-import { Navigate, Route, Routes, useLocation } from 'react-router-dom';
+import { Navigate, Outlet, Route, Routes, useLocation } from 'react-router-dom';
+import AdminLayout from './admin/AdminLayout.jsx';
+import { AdminLogin, AdminSetup } from './admin/AdminAuthPages.jsx';
+import Admins from './admin/Admins.jsx';
+import { AdminAuthProvider, useAdminAuth } from './admin/adminAuth.jsx';
+import Shop from './admin/Shop.jsx';
+import Shops from './admin/Shops.jsx';
 import Layout from './components/Layout.jsx';
 import { Button, Loading } from './components/ui.jsx';
 import { useAuth } from './lib/auth.jsx';
@@ -32,6 +38,30 @@ function RequireAuth({ children }) {
     );
   }
   if (status !== 'signedIn') return <Navigate to="/login" replace state={{ from: location.pathname }} />;
+  return children;
+}
+
+function RequireAdmin({ children }) {
+  const { status, resume, logout } = useAdminAuth();
+  const location = useLocation();
+  if (status === 'loading') return <Loading label="Opening the admin area" />;
+  if (status === 'unreachable') {
+    return (
+      <div className="unreachable" role="alert">
+        <h1>We can't reach the admin service right now.</h1>
+        <p>The service may be restarting. You are still signed in.</p>
+        <div className="confirm">
+          <Button type="button" onClick={resume}>
+            Try again
+          </Button>
+          <Button type="button" variant="ghost" onClick={logout}>
+            Sign out
+          </Button>
+        </div>
+      </div>
+    );
+  }
+  if (status !== 'signedIn') return <Navigate to="/admin/login" replace state={{ from: location.pathname }} />;
   return children;
 }
 
@@ -75,6 +105,30 @@ export default function App() {
           }
         />
         <Route path="account" element={<Account />} />
+      </Route>
+      {/* Platform admin area: its own sign-in, never shared with brand sessions */}
+      <Route
+        path="/admin"
+        element={
+          <AdminAuthProvider>
+            <Outlet />
+          </AdminAuthProvider>
+        }
+      >
+        <Route path="login" element={<AdminLogin />} />
+        <Route path="setup" element={<AdminSetup />} />
+        <Route
+          element={
+            <RequireAdmin>
+              <AdminLayout />
+            </RequireAdmin>
+          }
+        >
+          <Route index element={<Shops />} />
+          <Route path="shops/:slug" element={<Shop />} />
+          <Route path="admins" element={<Admins />} />
+        </Route>
+        <Route path="*" element={<Navigate to="/admin" replace />} />
       </Route>
       <Route path="*" element={<Navigate to="/" replace />} />
     </Routes>
