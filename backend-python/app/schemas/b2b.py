@@ -116,6 +116,10 @@ ErrorCode = Literal[
     "email_taken",
     "last_owner",
     "weak_password",
+    # platform admin
+    "invalid_code",
+    "code_required",
+    "last_admin",
     # generic
     "quota_exceeded",
     "rate_limited",

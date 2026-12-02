@@ -208,3 +208,29 @@ def portal_login_retry_after(email: str) -> Optional[int]:
 
 def record_portal_login_failure(email: str) -> None:
     _budget_hit(PORTAL_LOGIN_FAILURE_LIMIT, _PORTAL_LOGIN_NAMESPACE, _email_ident(email))
+
+
+# --- B2B platform admin -------------------------------------------------------
+
+
+def platform_admin_key(request: Request) -> str:
+    """``padmin``: the signed-in platform admin id (set by get_platform_admin)."""
+    admin_id = getattr(request.state, "b2b_platform_admin_id", None)
+    if admin_id:
+        return f"b2b:padmin:{admin_id}"
+    return b2b_ip_key(request)
+
+
+# Same shape as the portal lockout, in its own namespace: 5 failed sign-ins per
+# email per 15 minutes.
+_PLATFORM_LOGIN_NAMESPACE = "b2b:pflogin"
+
+
+def platform_login_retry_after(email: str) -> Optional[int]:
+    return _budget_retry_after(
+        PORTAL_LOGIN_FAILURE_LIMIT, _PLATFORM_LOGIN_NAMESPACE, _email_ident(email)
+    )
+
+
+def record_platform_login_failure(email: str) -> None:
+    _budget_hit(PORTAL_LOGIN_FAILURE_LIMIT, _PLATFORM_LOGIN_NAMESPACE, _email_ident(email))

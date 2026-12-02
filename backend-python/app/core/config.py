@@ -213,6 +213,29 @@ class Settings(BaseSettings):
         default=3600, description="Portal password reset link lifetime"
     )
 
+    # --- B2B platform admin (docs/B2B Implementation Plan.md section 12) ---
+    # Magic Mirror staff who manage every brand from portal.magicmirror.live/admin.
+    # Platform routes answer 503 b2b_disabled while either value is missing or
+    # invalid. The secret must differ from every other signing secret. The TOTP
+    # key is a Fernet key (python -c "from cryptography.fernet import Fernet;
+    # print(Fernet.generate_key().decode())") that encrypts authenticator secrets
+    # at rest; it is separate so rotating a JWT secret never locks admins out.
+    B2B_PLATFORM_SECRET: Optional[str] = Field(
+        default=None, description="HS256 secret for platform admin tokens (>= 32 chars)"
+    )
+    B2B_PLATFORM_TOTP_KEY: Optional[str] = Field(
+        default=None, description="Fernet key encrypting admin authenticator secrets"
+    )
+    B2B_PLATFORM_ACCESS_TTL_SECONDS: int = Field(
+        default=600, description="Platform admin access token lifetime"
+    )
+    B2B_PLATFORM_REFRESH_TTL_SECONDS: int = Field(
+        default=43200, description="Platform admin refresh token lifetime (12 h)"
+    )
+    B2B_PLATFORM_SETUP_TTL_SECONDS: int = Field(
+        default=86400, description="Platform admin setup link lifetime (24 h)"
+    )
+
     @property
     def b2b_recognition_model(self) -> str:
         return self.B2B_RECOGNITION_MODEL or self.CLAUDE_MODEL

@@ -1,8 +1,8 @@
 """
-Migrations 015_b2b_core through 020_b2b_portal_users (B2B Implementation
-Plan, sections 3, 7.2 and 11.2; gate G1-1).
+Migrations 015_b2b_core through 021_b2b_platform_admins (B2B Implementation
+Plan, sections 3, 7.2, 11.2 and 12; gate G1-1).
 
-The offline SQL from ``alembic upgrade 014_add_fashn_aimodel:020_b2b_portal_users --sql``
+The offline SQL from ``alembic upgrade 014_add_fashn_aimodel:021_b2b_platform_admins --sql``
 must render without a database, and on Postgres it must apply twice without
 error both on an empty database and on one where ``create_all`` already made
 the tables. The brand_* schema it produces must match what ``create_all``
@@ -35,6 +35,9 @@ BRAND_TABLES = (
     # 020_b2b_portal_users
     "brand_users",
     "brand_user_tokens",
+    # 021_b2b_platform_admins
+    "platform_admins",
+    "platform_admin_tokens",
 )
 
 
@@ -53,7 +56,7 @@ def offline_sql() -> str:
             "-m",
             "alembic",
             "upgrade",
-            "014_add_fashn_aimodel:020_b2b_portal_users",
+            "014_add_fashn_aimodel:021_b2b_platform_admins",
             "--sql",
         ],
         cwd=BACKEND,
@@ -122,6 +125,7 @@ def test_offline_sql_renders_every_table_idempotently(offline_sql):
         "018_b2b_tryon_bulky",
         "019_product_gallery",
         "020_b2b_portal_users",
+        "021_b2b_platform_admins",
     ],
 )
 def test_revision_id_fits_the_default_alembic_version_width(revision):
@@ -212,11 +216,11 @@ async def _apply_twice(url: str, sql: str) -> None:
         )
         await conn.execute(sql)
         assert await conn.fetchval("SELECT version_num FROM alembic_version") == (
-            "020_b2b_portal_users"
+            "021_b2b_platform_admins"
         )
         await conn.execute(sql)  # the second apply must be a no-op, not an error
         assert await conn.fetchval("SELECT version_num FROM alembic_version") == (
-            "020_b2b_portal_users"
+            "021_b2b_platform_admins"
         )
     finally:
         await conn.close()

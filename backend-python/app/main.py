@@ -18,7 +18,7 @@ from app.core.config import get_settings
 from app.core.database import engine, create_db_and_tables
 from app.core.cache_middleware import cache_lifespan, setup_cache_middleware
 from app.api.routes import auth, users, outfits, wardrobe, health, system, analyze, insights, subscriptions, chat, proxy, contact, fashion_tips
-from app.api.routes import b2b_portal, b2b_server, b2b_widget
+from app.api.routes import b2b_platform, b2b_portal, b2b_server, b2b_widget
 from app.api.dependencies.auth import get_current_user
 from slowapi import _rate_limit_exceeded_handler
 from slowapi.errors import RateLimitExceeded
@@ -77,7 +77,7 @@ app.add_middleware(
     allow_origins=settings.CORS_ORIGINS,
     allow_credentials=True,
     allow_methods=["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"],
-    allow_headers=["Authorization", "Content-Type", "Accept", "X-Requested-With"],
+    allow_headers=["Authorization", "Content-Type", "Accept", "X-Requested-With", "X-Platform-Code"],
 )
 
 # Add security middleware
@@ -201,6 +201,12 @@ app.include_router(
     b2b_portal.router,
     prefix=f"{settings.API_V1_STR}/b2b",
     tags=["B2B Portal"]
+)
+# Platform admin: Magic Mirror staff manage every brand (/b2b/platform/...)
+app.include_router(
+    b2b_platform.router,
+    prefix=f"{settings.API_V1_STR}/b2b",
+    tags=["B2B Platform"]
 )
 
 # Add single user route for compatibility with frontend
