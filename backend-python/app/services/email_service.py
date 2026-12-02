@@ -316,3 +316,46 @@ async def send_data_export_email(email: str, name: str, export_data: dict) -> bo
     except Exception as e:
         logger.error("Failed to send data export email to %s: %s", email, e)
         return False
+
+
+# --- B2B brand portal ---------------------------------------------------------
+# The link carries a single-use token, so neither the link nor the exception
+# message (which could echo the message) is ever logged; only the error type.
+
+
+async def _send_portal_link(
+    template: str, subject: str, email: str, link_name: str, link: str, **context: Any
+) -> bool:
+    if not _configured():
+        logger.warning("Email not configured; portal email not sent (%s)", template)
+        return False
+    try:
+        html = _render(template, subject=subject, **{link_name: link}, **context)
+        await _send(subject, [email], html)
+        return True
+    except Exception as e:
+        logger.error("Failed to send portal email (%s): %s", template, type(e).__name__)
+        return False
+
+
+async def send_brand_portal_invite_email(email: str, brand_name: str, invite_link: str) -> bool:
+    """Invite a brand staff member to the portal (link valid 7 days, single use)."""
+    return await _send_portal_link(
+        "brand_portal_invite.html",
+        f"Magic Mirror — You're invited to the {brand_name} brand portal",
+        email,
+        "invite_link",
+        invite_link,
+        brand_name=brand_name,
+    )
+
+
+async def send_brand_portal_reset_email(email: str, reset_link: str) -> bool:
+    """Brand portal password reset (link valid 1 hour, single use)."""
+    return await _send_portal_link(
+        "brand_portal_reset.html",
+        "Magic Mirror — Reset your brand portal password",
+        email,
+        "reset_link",
+        reset_link,
+    )

@@ -2,6 +2,7 @@
 Shared rate limiter instance — imported by main.py and route modules
 """
 
+import hashlib
 import ipaddress
 import logging
 import math
@@ -172,3 +173,38 @@ def hit_brand_ip_session_budget(
     except Exception as exc:
         logger.warning("B2B per-IP session budget check failed: %s", type(exc).__name__)
         return True
+
+
+# --- B2B brand portal ---------------------------------------------------------
+
+
+def portal_user_key(request: Request) -> str:
+    """``puser``: the signed-in portal user id (set by get_portal_user)."""
+    user_id = getattr(request.state, "b2b_portal_user_id", None)
+    if user_id:
+        return f"b2b:puser:{user_id}"
+    return b2b_ip_key(request)
+
+
+# Per-email login lockout: 5 failed logins per email per 15 minutes, on top of
+# the per-IP auth-failure budget, so password guessing spread across many IPs
+# still stops. The storage key is a hash of the lowercased email, never the
+# address itself. Same storage and fail-open behaviour as the budgets above.
+
+PORTAL_LOGIN_FAILURE_LIMIT: RateLimitItem = parse("5 per 15 minutes")
+_PORTAL_LOGIN_NAMESPACE = "b2b:plogin"
+
+
+def _email_ident(email: str) -> str:
+    return hashlib.sha256(email.strip().lower().encode("utf-8")).hexdigest()
+
+
+def portal_login_retry_after(email: str) -> Optional[int]:
+    """Seconds until this email may try to log in again, or None."""
+    return _budget_retry_after(
+        PORTAL_LOGIN_FAILURE_LIMIT, _PORTAL_LOGIN_NAMESPACE, _email_ident(email)
+    )
+
+
+def record_portal_login_failure(email: str) -> None:
+    _budget_hit(PORTAL_LOGIN_FAILURE_LIMIT, _PORTAL_LOGIN_NAMESPACE, _email_ident(email))

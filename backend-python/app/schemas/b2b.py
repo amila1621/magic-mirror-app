@@ -108,6 +108,14 @@ ErrorCode = Literal[
     "too_many_products",
     # admin
     "slug_taken",
+    # brand portal
+    "invalid_credentials",
+    "portal_auth_invalid",
+    "forbidden_role",
+    "link_invalid",
+    "email_taken",
+    "last_owner",
+    "weak_password",
     # generic
     "quota_exceeded",
     "rate_limited",

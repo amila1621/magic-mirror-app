@@ -23,12 +23,14 @@ from typing import Any, Dict, Iterable, List, Optional, Sequence
 
 TEST_SESSION_SECRET = "test-b2b-session-secret-" + "s" * 32
 TEST_RECOGNITION_SECRET = "test-b2b-recognition-secret-" + "r" * 32
+TEST_PORTAL_SECRET = "test-b2b-portal-secret-" + "p" * 32
 TEST_ADMIN_KEY = "test-admin-key-" + "a" * 40
 
 os.environ.setdefault("DEBUG", "false")
 os.environ.setdefault("B2B_ENABLED", "true")
 os.environ.setdefault("B2B_SESSION_SECRET", TEST_SESSION_SECRET)
 os.environ.setdefault("B2B_RECOGNITION_SECRET", TEST_RECOGNITION_SECRET)
+os.environ.setdefault("B2B_PORTAL_SECRET", TEST_PORTAL_SECRET)
 os.environ.setdefault("ADMIN_SECRET_KEY", TEST_ADMIN_KEY)
 # Forced, not defaulted: tests must never append to a real audit log.
 os.environ["ADMIN_AUDIT_LOG"] = str(
@@ -72,6 +74,7 @@ def b2b_settings(monkeypatch):
     monkeypatch.setattr(settings, "B2B_ENABLED", True)
     monkeypatch.setattr(settings, "B2B_SESSION_SECRET", TEST_SESSION_SECRET)
     monkeypatch.setattr(settings, "B2B_RECOGNITION_SECRET", TEST_RECOGNITION_SECRET)
+    monkeypatch.setattr(settings, "B2B_PORTAL_SECRET", TEST_PORTAL_SECRET)
     return settings
 
 
