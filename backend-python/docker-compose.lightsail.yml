@@ -93,6 +93,10 @@ services:
       # CORS_ORIGINS (both would send two Allow-Origin headers).
       - B2B_PORTAL_SECRET=${B2B_PORTAL_SECRET:-}
       - PORTAL_BASE_URL=${PORTAL_BASE_URL:-https://portal.magicmirror.live}
+      # B2B platform admin (docs/B2B Implementation Plan.md section 12): the
+      # portal's /admin area. Both empty = admin area off (503).
+      - B2B_PLATFORM_SECRET=${B2B_PLATFORM_SECRET:-}
+      - B2B_PLATFORM_TOTP_KEY=${B2B_PLATFORM_TOTP_KEY:-}
     volumes:
       - ./uploads:/app/uploads
       - ./logs:/app/logs

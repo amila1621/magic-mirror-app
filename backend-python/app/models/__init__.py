@@ -22,6 +22,7 @@ from .brand_session import BrandSession
 from .brand_event import BrandEvent
 from .brand_usage import BrandUsage
 from .brand_user import BrandUser, BrandUserToken
+from .platform_admin import PlatformAdmin, PlatformAdminToken
 
 # Import Base for migrations
 from app.core.database import Base
@@ -53,6 +54,8 @@ __all__ = [
     "BrandUsage",
     "BrandUser",
     "BrandUserToken",
+    "PlatformAdmin",
+    "PlatformAdminToken",
     "outfit_tags",
     "combination_items",
 ]

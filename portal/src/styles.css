@@ -1458,6 +1458,163 @@ td select {
   font-size: 14px;
 }
 
+/* --- Platform admin ----------------------------------------------------- */
+/* The admin area swaps the teal rail for ink, so nobody mistakes it for a
+   brand's own portal. */
+
+.rail-admin,
+.auth-admin .auth-mirror {
+  background-color: #1b1a17;
+}
+
+.rail-admin .rail-brand {
+  font-style: normal;
+  letter-spacing: -0.03em;
+}
+
+.crumb {
+  margin: 0 0 var(--s3);
+  font-size: 13px;
+}
+
+.code-input {
+  font-size: 22px !important;
+  letter-spacing: 0.4em;
+  max-width: 220px;
+}
+
+.setup-steps {
+  margin: var(--s5) 0 0;
+  padding: 0;
+  list-style: none;
+  counter-reset: step;
+}
+
+.setup-steps > li {
+  position: relative;
+  padding: 0 0 var(--s6) var(--s7);
+  counter-increment: step;
+}
+
+.setup-steps > li::before {
+  content: counter(step);
+  position: absolute;
+  left: 0;
+  top: -4px;
+  font: 300 34px/1 var(--serif);
+  color: var(--teal);
+}
+
+.setup-steps h2 {
+  font-size: 19px;
+  margin-bottom: var(--s2);
+}
+
+.qr {
+  display: block;
+  margin: var(--s4) 0;
+  padding: var(--s2);
+  background: #fff;
+  border: 1px solid var(--rule);
+  border-radius: 8px;
+}
+
+.setup-steps details summary {
+  cursor: pointer;
+  font-size: 13px;
+  color: var(--teal);
+  margin-bottom: var(--s2);
+}
+
+.admin-ledger {
+  margin-bottom: var(--s6);
+}
+
+.usage-cell {
+  display: inline-flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 110px;
+  font-size: 12.5px;
+  font-variant-numeric: tabular-nums;
+  color: var(--ink-2);
+}
+
+.usage-bar {
+  display: block;
+  height: 4px;
+  background: var(--paper-2);
+  border-radius: 999px;
+  overflow: hidden;
+}
+
+.usage-bar > span {
+  display: block;
+  height: 100%;
+  background: var(--teal);
+}
+
+.usage-cell.is-high .usage-bar > span {
+  background: var(--warn);
+}
+
+.usage-cell.is-full .usage-bar > span {
+  background: var(--danger);
+}
+
+.feature-list {
+  display: grid;
+  gap: var(--s3);
+}
+
+.feature {
+  display: flex;
+  gap: var(--s3);
+  align-items: flex-start;
+  padding: var(--s3) var(--s4);
+  background: var(--card);
+  border: 1px solid var(--rule);
+  border-radius: 8px;
+  cursor: pointer;
+}
+
+.feature input {
+  margin-top: 3px;
+}
+
+.feature span {
+  display: flex;
+  flex-direction: column;
+}
+
+.feature small {
+  color: var(--ink-3);
+  font-size: 13px;
+}
+
+.check-field {
+  align-self: end;
+  padding-bottom: 10px;
+}
+
+.danger {
+  padding: var(--s4);
+  border: 1px solid var(--danger);
+  border-radius: var(--radius);
+  background: var(--danger-wash);
+  max-width: 460px;
+}
+
+.inline-confirm {
+  margin-top: var(--s3);
+  padding: var(--s3);
+  border: 1px solid var(--rule-strong);
+  border-radius: 8px;
+  display: flex;
+  flex-direction: column;
+  gap: var(--s3);
+}
+
 /* --- Small screens ----------------------------------------------------- */
 
 @media (max-width: 1100px) {
