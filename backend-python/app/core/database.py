@@ -61,6 +61,13 @@ async def get_db() -> AsyncGenerator[AsyncSession, None]:
             await session.close()
 
 
+def get_session_factory() -> async_sessionmaker:
+    """Dependency: the session factory, for work that outlives the request's
+    session (the B2B catalog sync runs after its 202 response). Tests
+    override it together with get_db so both use the test database."""
+    return AsyncSessionLocal
+
+
 async def create_db_and_tables():
     """Create database and tables"""
     # Import all models to register them with Base

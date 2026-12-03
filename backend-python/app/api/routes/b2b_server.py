@@ -1,30 +1,56 @@
 """
 B2B server-to-server routes (B2B Implementation Plan, section 4.3), mounted at
-/api/v1/b2b. Auth: a server key in ``X-Brand-Key``. Routes: /usage, /analytics/summary,
-/analytics/export.csv.
+/api/v1/b2b. Auth: a server key in ``X-Brand-Key``. Routes: /catalog/sync,
+/catalog/sync/{sync_id}, /usage, /analytics/summary, /analytics/export.csv.
 """
 
-from datetime import date
+import json
+import logging
+from datetime import date, datetime, timezone
 from typing import Optional
 
-from fastapi import APIRouter, Depends, Query, Request, Response
+from fastapi import APIRouter, BackgroundTasks, Body, Depends, Query, Request, Response
 from pydantic import ValidationError
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.b2b_errors import B2BError, summarize_validation_errors
 from app.core.brand_auth import get_current_brand
-from app.core.database import get_db
+from app.core.database import get_db, get_session_factory
 from app.core.limiter import brand_key_key, limiter
 from app.models.brand import Brand
 from app.schemas.b2b import (
     AnalyticsSummary,
     AnalyticsSummaryQuery,
+    CatalogSyncOut,
+    CatalogSyncRequest,
+    CatalogSyncStarted,
     ErrorResponse,
     UsageResponse,
 )
-from app.services import b2b_analytics_service, b2b_usage_service
+from app.services import b2b_analytics_service, b2b_usage_service, catalog_service
 
 router = APIRouter()
+
+audit_logger = logging.getLogger("b2b_server_audit")
+audit_logger.setLevel(logging.INFO)
+
+
+def _audit(action: str, brand: Brand, **detail) -> None:
+    """One JSON line per server-key mutation: ids and counts only."""
+    audit_logger.info(
+        json.dumps(
+            {
+                "ts": datetime.now(timezone.utc).isoformat(),
+                "actor": "server_key",
+                "action": action,
+                "brand_id": brand.id,
+                "slug": brand.slug,
+                "detail": detail,
+            },
+            default=str,
+        )
+    )
+
 
 PERIOD_PATTERN = r"^\d{4}-(0[1-9]|1[0-2])$"
 
@@ -107,3 +133,44 @@ async def export_analytics_csv(
             "Cache-Control": "no-store",
         },
     )
+
+
+@router.post(
+    "/catalog/sync",
+    status_code=202,
+    response_model=CatalogSyncStarted,
+    responses={**_ERRORS, 409: {"model": ErrorResponse}, 412: {"model": ErrorResponse}},
+    summary="Start a catalog sync from the stored feed URL",
+)
+@limiter.limit("6/hour", key_func=brand_key_key)
+async def start_catalog_sync(
+    request: Request,
+    background: BackgroundTasks,
+    body: CatalogSyncRequest = Body(default_factory=CatalogSyncRequest),
+    brand: Brand = Depends(get_current_brand("server")),
+    db: AsyncSession = Depends(get_db),
+    session_factory=Depends(get_session_factory),
+) -> CatalogSyncStarted:
+    """Downloads the brand's stored feed (no URL override) after the 202.
+    Poll GET /catalog/sync/{sync_id} for the result."""
+    sync = await catalog_service.start_sync(db, brand, "server_api")
+    background.add_task(catalog_service.run_sync, session_factory, brand.id, sync.id)
+    _audit("b2b_server_catalog_sync", brand, sync_id=sync.id)
+    return CatalogSyncStarted(sync_id=sync.id)
+
+
+@router.get(
+    "/catalog/sync/{sync_id}",
+    response_model=CatalogSyncOut,
+    responses={**_ERRORS, 404: {"model": ErrorResponse}},
+    summary="Status and counts of one catalog sync",
+)
+@limiter.limit("30/minute", key_func=brand_key_key)
+async def get_catalog_sync(
+    request: Request,
+    sync_id: int,
+    brand: Brand = Depends(get_current_brand("server")),
+    db: AsyncSession = Depends(get_db),
+) -> CatalogSyncOut:
+    sync = await catalog_service.get_sync(db, brand, sync_id)
+    return CatalogSyncOut.model_validate(catalog_service.sync_out(sync).model_dump())

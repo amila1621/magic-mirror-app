@@ -1,0 +1,47 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<rss version="2.0" xmlns:g="http://base.google.com/ns/1.0">
+  <channel>
+    <title>Shop feed</title>
+    <link>https://shop.example</link>
+    <description>Products</description>
+    <item>
+      <g:id>TEE-1</g:id>
+      <title>Organic tee</title>
+      <link>https://shop.example/p/tee-1</link>
+      <description>Soft cotton tee</description>
+      <g:image_link>https://cdn.shop.example/tee-1.jpg</g:image_link>
+      <g:additional_image_link>https://cdn.shop.example/tee-1-back.jpg</g:additional_image_link>
+      <g:price>29.90 EUR</g:price>
+      <g:availability>in_stock</g:availability>
+    </item>
+    <item>
+      <g:id>JEAN-1-32</g:id>
+      <g:item_group_id>JEAN-1</g:item_group_id>
+      <g:title>Straight jeans</g:title>
+      <g:link>https://shop.example/p/jean-1</g:link>
+      <g:image_link>https://cdn.shop.example/jean-1.jpg</g:image_link>
+      <g:price>79.00 EUR</g:price>
+      <g:availability>out_of_stock</g:availability>
+      <g:size>32</g:size>
+    </item>
+    <item>
+      <g:id>JEAN-1-30</g:id>
+      <g:item_group_id>JEAN-1</g:item_group_id>
+      <g:title>Straight jeans</g:title>
+      <g:link>https://shop.example/p/jean-1</g:link>
+      <g:image_link>https://cdn.shop.example/jean-1.jpg</g:image_link>
+      <g:price>79.00 EUR</g:price>
+      <g:availability>in stock</g:availability>
+      <g:size>30</g:size>
+    </item>
+    <item>
+      <g:id>COAT-1</g:id>
+      <title>Wool coat</title>
+      <link>https://shop.example/p/coat-1</link>
+      <description>Long wool coat</description>
+      <g:image_link>https://cdn.shop.example/coat-1.jpg</g:image_link>
+      <g:price>199.00 EUR</g:price>
+      <g:availability>out_of_stock</g:availability>
+    </item>
+  </channel>
+</rss>

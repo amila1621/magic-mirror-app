@@ -1,6 +1,19 @@
 """
 Manual catalog import (B2B Implementation Plan, task P2-06; sections 3.3, 3.7,
-3.8 and the import row of 4.4). Used by admin_api/routes/brands.py.
+3.8 and the import row of 4.4) and feed sync (Phase 5, P5-01). Used by
+admin_api/routes/brands.py, admin_api/routes/b2b_cron.py and the portal and
+server routes.
+
+Feed sync (``start_sync`` then ``run_sync``) downloads the brand's stored
+``feed_url`` (CSV, JSON or Google Shopping XML) with ``app.core.feed_fetch``,
+parses it in a worker thread, then upserts it under the per-brand advisory
+lock exactly like an import (tags are not read from feeds; the tagger fills
+them). Unlike an import it is a full sync: in-stock products whose SKU is not
+in the feed are marked out of stock. A feed that cannot be downloaded or
+parsed, or has no valid product row, fails the run and changes nothing. A
+changed ``content_hash`` sends a 'tagged' or 'failed' product back to
+'pending'; 'manual' tags are kept. The sync row's ``error`` never holds the
+feed URL: fetch failures store a short fixed reason code.
 
 A JSON or CSV file of products is upserted by (brand_id, sku). Products not
 in the file are left alone: this is not a full sync, so nothing is marked out
@@ -23,8 +36,9 @@ import csv
 import hashlib
 import io
 import json
+import logging
 from dataclasses import dataclass, field
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 from typing import (
     Any,
     Callable,
@@ -38,9 +52,10 @@ from typing import (
 )
 from urllib.parse import urlsplit
 
+import anyio
 from pydantic import ValidationError
-from sqlalchemy import func, select
-from sqlalchemy.ext.asyncio import AsyncSession
+from sqlalchemy import func, select, text, update
+from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
 from app.b2b.tryon_image import select_tryon_image
 from app.b2b.vocabulary import (
@@ -62,14 +77,28 @@ from app.b2b.vocabulary import (
     tryon_category_for,
 )
 from app.core.b2b_errors import B2BError
+from app.core.feed_fetch import FeedFetchFailed, fetch_feed
 from app.models.brand import Brand
 from app.models.brand_catalog_sync import BrandCatalogSync
 from app.models.brand_product import BrandProduct
 from app.schemas.b2b import MAX_IMPORT_FILE_BYTES, AdminCatalogImportRow, AdminSyncOut
+from app.services.feed_parser import parse_google_xml
+
+logger = logging.getLogger(__name__)
 
 ImportSource = Literal["json", "csv"]
+FeedTrigger = Literal["admin", "server_api", "cron"]
 
 MAX_IMPORT_ROWS = 5000
+# A feed is bounded by B2B_FEED_MAX_BYTES (20 MB) and then by this many
+# products (after size variants are collapsed).
+FEED_MAX_ROWS = 20000
+# A running sync older than this is treated as dead (a restart killed it);
+# b2b_retention_service marks it failed with the same threshold.
+STALE_SYNC_AFTER = timedelta(hours=1)
+# Waiting for an import to release the brand lock before the apply phase.
+SYNC_LOCK_TIMEOUT = "60s"
+_SKU_CHUNK = 5000  # keeps "sku IN (...)" far below asyncpg's parameter limit
 LIST_SEPARATOR = "|"
 MAX_STYLE_TAGS = 8
 MAX_STYLE_TAG_LENGTH = 32
@@ -435,6 +464,13 @@ def _product_values(
         values["tag_status"] = "pending" if tags.invalid else "manual"
     elif existing is None:
         values["tag_status"] = "pending"
+    elif (
+        existing.tag_status in ("tagged", "failed")
+        and existing.content_hash != values["content_hash"]
+    ):
+        # The AI tags describe the old name, text or images: tag again.
+        # Manual tags are the brand's own and are kept.
+        values["tag_status"] = "pending"
     return values
 
 
@@ -446,14 +482,16 @@ async def _existing_products(
     db: AsyncSession, brand: Brand, skus: Iterable[str]
 ) -> Dict[str, BrandProduct]:
     wanted = sorted(set(skus))
-    if not wanted:
-        return {}
-    rows = await db.execute(
-        select(BrandProduct).where(
-            BrandProduct.brand_id == brand.id, BrandProduct.sku.in_(wanted)
+    found: Dict[str, BrandProduct] = {}
+    for start in range(0, len(wanted), _SKU_CHUNK):
+        rows = await db.execute(
+            select(BrandProduct).where(
+                BrandProduct.brand_id == brand.id,
+                BrandProduct.sku.in_(wanted[start : start + _SKU_CHUNK]),
+            )
         )
-    )
-    return {p.sku: p for p in rows.scalars()}
+        found.update((p.sku, p) for p in rows.scalars())
+    return found
 
 
 async def _acquire_import_lock(db: AsyncSession, brand: Brand) -> None:
@@ -463,10 +501,26 @@ async def _acquire_import_lock(db: AsyncSession, brand: Brand) -> None:
             select(func.pg_try_advisory_xact_lock(func.hashtext("b2b_sync"), brand.id))
         )
     ).scalar_one()
-    if not locked:
+    if not locked or await _running_sync_id(db, brand) is not None:
         raise B2BError(
             409, "sync_running", "A catalog sync or import is running for this brand"
         )
+
+
+async def _running_sync_id(db: AsyncSession, brand: Brand) -> Optional[int]:
+    """Id of a feed sync of this brand still running (and not stale)."""
+    cutoff = datetime.now(timezone.utc) - STALE_SYNC_AFTER
+    return (
+        await db.execute(
+            select(BrandCatalogSync.id)
+            .where(
+                BrandCatalogSync.brand_id == brand.id,
+                BrandCatalogSync.status == "running",
+                BrandCatalogSync.started_at > cutoff,
+            )
+            .limit(1)
+        )
+    ).scalar_one_or_none()
 
 
 def _apply_row(
@@ -549,11 +603,48 @@ async def import_products(
     await db.flush()
 
     run = _Run()
+    await _apply_prepared(db, brand, sync, run, _prepare(rows, rows), with_tags)
+    _finish(sync, run)
+    await db.commit()
+    await db.refresh(sync)
+    return sync
+
+
+@dataclass
+class _Prepared:
+    """Rows cleaned and validated (in a worker thread for feeds)."""
+
+    cleaned: List[Any]
+    originals: List[Any]
+    items: List[Optional[AdminCatalogImportRow]]
+    # Every SKU named in the source, valid row or not, plus the collapsed
+    # size variants: products with these SKUs are never swept out of stock.
+    named_skus: Set[str] = field(default_factory=set)
+
+
+def _prepare(rows: List[Any], originals: List[Any]) -> _Prepared:
     cleaned = [_clean_row(r) if isinstance(r, Mapping) else r for r in rows]
-    items = [_validated(r) for r in cleaned]
+    named = {
+        str(row["sku"]).strip()
+        for row in cleaned
+        if isinstance(row, Mapping) and row.get("sku") is not None
+    }
+    return _Prepared(cleaned, originals, [_validated(r) for r in cleaned], named)
+
+
+async def _apply_prepared(
+    db: AsyncSession,
+    brand: Brand,
+    sync: BrandCatalogSync,
+    run: _Run,
+    prepared: _Prepared,
+    with_tags: bool,
+) -> None:
+    items = prepared.items
     existing = await _existing_products(db, brand, (i.sku for i in items if i))
     seen: Set[str] = set()
-    for number, (row, original, item) in enumerate(zip(cleaned, rows, items), 1):
+    rows = zip(prepared.cleaned, prepared.originals, items)
+    for number, (row, original, item) in enumerate(rows, 1):
         if item is None:
             run.invalid_rows.append(number)
             continue
@@ -572,14 +663,13 @@ async def import_products(
         )
         _count_status(run, product, tags)
 
+
+def _finish(sync: BrandCatalogSync, run: _Run) -> None:
     run.counts["skipped"] = len(run.invalid_rows) + len(run.duplicate_rows)
     sync.counts = run.counts
     sync.error = _error_text(run)
     sync.status = "succeeded"
     sync.finished_at = datetime.now(timezone.utc)
-    await db.commit()
-    await db.refresh(sync)
-    return sync
 
 
 def sync_out(sync: BrandCatalogSync) -> AdminSyncOut:
@@ -593,3 +683,190 @@ def sync_out(sync: BrandCatalogSync) -> AdminSyncOut:
         counts=sync.counts or {},
         error=sync.error,
     )
+
+
+# --- Feed sync (Phase 5, P5-01) ---------------------------------------------
+
+SessionFactory = async_sessionmaker
+
+
+class SyncFailed(Exception):
+    """A feed sync failed; ``message`` is safe to store and show (no URL)."""
+
+    def __init__(self, message: str) -> None:
+        super().__init__(message)
+        self.message = message
+
+
+def parse_feed(data: bytes, feed_format: str) -> _Prepared:
+    """Decode and validate a downloaded feed (CPU work: run it in a thread).
+    Raises B2BError with a message that never quotes feed content."""
+    if not data:
+        raise B2BError(422, "validation_error", "The feed is empty")
+    if feed_format == "google_xml":
+        parsed = parse_google_xml(data)
+        rows = [row for row, _raw, _skus in parsed]
+        originals = [raw for _row, raw, _skus in parsed]
+        variant_skus = {sku for _row, _raw, skus in parsed for sku in skus}
+    elif feed_format in ("csv", "json"):
+        try:
+            text_value = data.decode("utf-8-sig")
+        except UnicodeDecodeError:
+            raise _validation_error("The feed is not UTF-8 text") from None
+        rows = _parse_json(text_value) if feed_format == "json" else _parse_csv(text_value)
+        originals, variant_skus = rows, set()
+    else:
+        raise _validation_error("The brand's feed format is not csv, json or google_xml")
+    if len(rows) > FEED_MAX_ROWS:
+        raise B2BError(
+            413, "too_many_products", f"The feed has more than {FEED_MAX_ROWS} products"
+        )
+    prepared = _prepare(rows, originals)
+    prepared.named_skus |= variant_skus
+    if not any(prepared.items):
+        raise _validation_error("The feed has no valid product rows; nothing was changed")
+    return prepared
+
+
+async def start_sync(
+    db: AsyncSession, brand: Brand, trigger: FeedTrigger
+) -> BrandCatalogSync:
+    """Record a running sync for ``brand`` and commit it. 412
+    feed_not_configured without a feed; 409 sync_running while an import
+    holds the brand lock or another (non-stale) sync is running. The lock is
+    taken in this transaction, so two callers cannot both start one."""
+    if not brand.feed_url or not brand.feed_format:
+        raise B2BError(
+            412, "feed_not_configured", "Set a feed URL and format before syncing"
+        )
+    await _acquire_import_lock(db, brand)
+    sync = BrandCatalogSync(
+        brand_id=brand.id,
+        trigger=trigger,
+        status="running",
+        started_at=datetime.now(timezone.utc),
+    )
+    db.add(sync)
+    await db.commit()
+    await db.refresh(sync)
+    return sync
+
+
+async def _mark_missing_out_of_stock(
+    db: AsyncSession, brand: Brand, sync: BrandCatalogSync, keep: Set[str]
+) -> int:
+    """In-stock products of the brand whose SKU the feed did not name."""
+    rows = await db.execute(
+        select(BrandProduct.id, BrandProduct.sku).where(
+            BrandProduct.brand_id == brand.id, BrandProduct.in_stock.is_(True)
+        )
+    )
+    missing = [pid for pid, sku in rows.all() if sku not in keep]
+    for start in range(0, len(missing), _SKU_CHUNK):
+        await db.execute(
+            update(BrandProduct)
+            .where(
+                BrandProduct.brand_id == brand.id,
+                BrandProduct.id.in_(missing[start : start + _SKU_CHUNK]),
+            )
+            .values(in_stock=False, synced_at=sync.started_at, last_sync_id=sync.id)
+            .execution_options(synchronize_session=False)
+        )
+    return len(missing)
+
+
+async def _apply_feed(
+    factory: SessionFactory, brand_id: int, sync_id: int, prepared: _Prepared
+) -> None:
+    async with factory() as db:
+        await db.execute(text(f"SET LOCAL lock_timeout = '{SYNC_LOCK_TIMEOUT}'"))
+        await db.execute(
+            select(func.pg_advisory_xact_lock(func.hashtext("b2b_sync"), brand_id))
+        )
+        brand = await db.get(Brand, brand_id)
+        sync = await db.get(BrandCatalogSync, sync_id)
+        if brand is None or sync is None:
+            raise SyncFailed("The brand was deleted during the sync")
+        if sync.status != "running":
+            # The cleanup cron already failed it as stale; do not resurrect it.
+            raise SyncFailed("The sync was stopped before it finished")
+        run = _Run()
+        await _apply_prepared(db, brand, sync, run, prepared, with_tags=False)
+        missing = await _mark_missing_out_of_stock(db, brand, sync, prepared.named_skus)
+        run.counts["missing"] = missing
+        run.counts["out_of_stock"] += missing
+        _finish(sync, run)
+        await db.commit()
+
+
+async def mark_sync_failed(factory: SessionFactory, sync_id: int, message: str) -> None:
+    async with factory() as db:
+        sync = await db.get(BrandCatalogSync, sync_id)
+        if sync is not None and sync.status == "running":
+            sync.status = "failed"
+            sync.error = message
+            sync.finished_at = datetime.now(timezone.utc)
+            await db.commit()
+
+
+def _lock_timed_out(exc: Exception) -> bool:
+    orig = getattr(exc, "orig", None)
+    return "LockNotAvailable" in type(orig).__name__ or "lock timeout" in str(
+        orig or ""
+    ).lower()
+
+
+async def run_sync(
+    factory: SessionFactory,
+    brand_id: int,
+    sync_id: int,
+    *,
+    fetch: Optional[Callable[[str], Any]] = None,
+) -> BrandCatalogSync:
+    """Fetch, parse and apply the feed for a sync started by ``start_sync``.
+    Never raises for a feed problem: the row ends ``succeeded`` or ``failed``
+    and is returned. ``factory`` opens sessions (the background task outlives
+    the request's session); ``fetch`` is injectable for tests."""
+    message: Optional[str] = None
+    try:
+        async with factory() as db:
+            brand = await db.get(Brand, brand_id)
+            feed_url = brand.feed_url if brand else None
+            feed_format = brand.feed_format if brand else None
+        if not feed_url or not feed_format:
+            raise SyncFailed("No catalog feed is configured")
+        data = await (fetch or fetch_feed)(feed_url)
+        prepared = await anyio.to_thread.run_sync(parse_feed, data, feed_format)
+        del data
+        await _apply_feed(factory, brand_id, sync_id, prepared)
+    except FeedFetchFailed as exc:
+        message = f"The feed could not be downloaded ({exc.reason})"
+    except (B2BError, SyncFailed) as exc:
+        message = exc.message
+    except Exception as exc:  # noqa: BLE001 - the row must not stay running
+        if _lock_timed_out(exc):
+            message = "A catalog import was running; try the sync again"
+        else:
+            # Only the class name: exception text may quote the feed URL.
+            logger.error("B2B catalog sync %s failed: %s", sync_id, type(exc).__name__)
+            message = "The sync failed with an internal error"
+    if message is not None:
+        await mark_sync_failed(factory, sync_id, message)
+    async with factory() as db:
+        return await db.get(BrandCatalogSync, sync_id)
+
+
+async def get_sync(
+    db: AsyncSession, brand: Brand, sync_id: int
+) -> BrandCatalogSync:
+    """One sync row of this brand; 404 for an unknown id or another brand's."""
+    sync = (
+        await db.execute(
+            select(BrandCatalogSync).where(
+                BrandCatalogSync.id == sync_id, BrandCatalogSync.brand_id == brand.id
+            )
+        )
+    ).scalar_one_or_none()
+    if sync is None:
+        raise B2BError(404, "not_found", "No such catalog sync")
+    return sync

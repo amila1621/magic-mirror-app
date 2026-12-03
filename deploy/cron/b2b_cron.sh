@@ -1,14 +1,14 @@
 #!/usr/bin/env bash
 # Calls one B2B admin cron route on the local admin_api (127.0.0.1:8001).
-# Usage: b2b_cron.sh cleanup | usage-rollup
+# Usage: b2b_cron.sh cleanup | usage-rollup | nightly-sync
 # The admin key is read from the app's .env and passed to curl through a
 # file descriptor, so it never appears in the process list or the log.
 set -euo pipefail
 
 APP_DIR=/home/fashion-insight-app
 case "${1:-}" in
-  cleanup|usage-rollup) route="$1" ;;
-  *) echo "usage: $0 cleanup|usage-rollup" >&2; exit 2 ;;
+  cleanup|usage-rollup|nightly-sync) route="$1" ;;
+  *) echo "usage: $0 cleanup|usage-rollup|nightly-sync" >&2; exit 2 ;;
 esac
 
 key="$(grep -m1 '^ADMIN_SECRET_KEY=' "$APP_DIR/.env" | cut -d= -f2- | tr -d '"'"'"'')"

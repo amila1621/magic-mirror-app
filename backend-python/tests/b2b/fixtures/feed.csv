@@ -1,0 +1,4 @@
+sku,name,url,image_url,price,currency,in_stock,description
+TEE-1,Organic tee,https://shop.example/p/tee-1,https://cdn.shop.example/tee-1.jpg,29.90,EUR,true,Soft cotton tee
+JEAN-1,Straight jeans,https://shop.example/p/jean-1,https://cdn.shop.example/jean-1.jpg,79.00,EUR,true,
+COAT-1,Wool coat,https://shop.example/p/coat-1,https://cdn.shop.example/coat-1.jpg,199.00,EUR,false,Long wool coat

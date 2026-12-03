@@ -1099,6 +1099,21 @@ class UsageRollupResponse(ResponseModel):
     files: List[str]
 
 
+class NightlySyncBrand(ResponseModel):
+    """One brand of POST /admin/b2b/cron/nightly-sync. status: succeeded,
+    failed, sync_running (an import or sync held the brand) or skipped (the
+    run's time budget was used up; it runs the next night)."""
+
+    slug: str
+    status: str
+    sync_id: Optional[int] = None
+    counts: Optional[SyncCounts] = None
+
+
+class NightlySyncResponse(ResponseModel):
+    brands: List[NightlySyncBrand]
+
+
 class CleanupResponse(ResponseModel):
     sessions_deleted: NonNegInt
     events_deleted: NonNegInt
