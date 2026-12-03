@@ -1,10 +1,10 @@
 /*
- * Saaristo demo shop catalog: the 22 products of the "demo-brand" B2B test
+ * Saaristo demo shop catalog: the 29 products of the "demo-brand" B2B test
  * catalog (backend-python/seed_data/b2b/demo_brand_products.json), with the
  * "Demo " prefix dropped. Dev-only; never part of the widget bundle.
  *
- * Women's clothing (`photo: true`) uses AI-generated model photos from
- * female-clothes-sampels/, cropped to 3:4 in widget/public/demo-products/
+ * Women's clothing (`photo: true`) uses AI-generated model photos (women's and
+ * some men's items), cropped to 3:4 in widget/public/demo-products/
  * <sku>.jpg. Everything else is original inline SVG: a garment silhouette on
  * a bold print panel (big dots, wide stripes, waves, rock shapes, colour
  * blocks).
@@ -15,7 +15,8 @@
 export const TRYON_SKUS = new Set([
   'demo-001', 'demo-002', 'demo-003', 'demo-004', 'demo-005',
   'demo-006', 'demo-007', 'demo-008', 'demo-017', 'demo-018',
-  'demo-019', 'demo-020', 'demo-021', 'demo-022',
+  'demo-019', 'demo-020', 'demo-021', 'demo-022', 'demo-023', 'demo-024',
+  'demo-025', 'demo-026', 'demo-027', 'demo-028', 'demo-029',
 ]);
 
 export const PRODUCTS = [
@@ -23,7 +24,7 @@ export const PRODUCTS = [
   { sku: 'demo-002', name: 'Navy Shirt Dress', price: 95, sub: 'dress', colour: 'navy', pattern: 'solid', audience: 'women', photo: true, line: 'Office', description: 'Knee-length navy shirt dress with a button front and a tie belt.' },
   { sku: 'demo-003', name: 'Floral Chiffon Maxi Dress', price: 139, sub: 'dress', colour: 'cream', pattern: 'floral', audience: 'women', photo: true, line: 'Garden', description: 'Flowing chiffon maxi dress with a small lilac floral print on cream.' },
   { sku: 'demo-004', name: 'Grey Wool Pinafore Dress', price: 119, sub: 'dress', colour: 'grey', pattern: 'solid', audience: 'women', photo: true, line: 'Autumn', description: 'Charcoal wool pinafore dress, made to layer over a turtleneck.' },
-  { sku: 'demo-005', name: 'Straight Jeans', price: 79, sub: 'jeans', colour: 'denim', pattern: 'solid', audience: 'unisex', print: 'stripes', panel: 'sun', sale: 0.3, description: 'Mid-blue straight-leg jeans in rigid denim.' },
+  { sku: 'demo-005', name: 'Dark Indigo Straight Jeans', price: 79, sub: 'jeans', colour: 'navy', pattern: 'solid', audience: 'men', photo: true, line: 'Denim', sale: 0.3, description: 'Dark indigo straight-leg jeans in rigid denim.' },
   { sku: 'demo-006', name: 'Lilac Pleated Slip Dress', price: 109, sub: 'dress', colour: 'lilac', pattern: 'solid', audience: 'women', photo: true, line: 'Party', description: 'Satin slip dress with a cowl neck and a fully pleated midi skirt.' },
   { sku: 'demo-007', name: 'Red Knit Sweater Dress', price: 99, sub: 'dress', colour: 'burgundy', pattern: 'solid', audience: 'women', photo: true, line: 'Winter', description: 'Burgundy rib-knit sweater dress with a roll neck and long sleeves.' },
   { sku: 'demo-008', name: 'Wool Coat', price: 249, sub: 'coat', colour: 'camel', pattern: 'solid', audience: 'unisex', print: 'blocks', panel: 'sky', description: 'Single-breasted camel coat in a wool blend.' },
@@ -36,11 +37,18 @@ export const PRODUCTS = [
   { sku: 'demo-015', name: 'Striped Bikini Bottom', price: 30, sub: 'bikini_bottom', colour: 'navy', pattern: 'stripes', audience: 'women', print: 'dots', panel: 'sun', sale: 0.3, description: 'Navy and white striped bikini bottom with side ties.' },
   { sku: 'demo-016', name: 'Geometric Silk Scarf', price: 49, sub: 'scarf', colour: 'red', pattern: 'triangles', audience: 'women', print: 'stripes', panel: 'green', description: 'Square silk scarf with a red and cream geometric print.' },
   { sku: 'demo-017', name: 'Emerald Satin Wrap Dress', price: 149, sub: 'dress', colour: 'green', pattern: 'solid', audience: 'women', photo: true, line: 'Evening', description: 'Emerald satin wrap dress with flutter sleeves and a tie waist.' },
-  { sku: 'demo-018', name: 'Oxford Shirt', price: 55, sub: 'shirt', colour: 'light_blue', pattern: 'solid', audience: 'men', print: 'blocks', panel: 'sun', sale: 0.3, description: 'Light blue cotton Oxford shirt with a button-down collar.' },
+  { sku: 'demo-018', name: 'Sky-Blue Oxford Shirt', price: 55, sub: 'shirt', colour: 'light_blue', pattern: 'solid', audience: 'men', photo: true, line: 'Essentials', sale: 0.3, description: 'Sky-blue cotton Oxford shirt with a button-down collar.' },
   { sku: 'demo-019', name: 'Little Black Dress', price: 89, sub: 'dress', colour: 'black', pattern: 'solid', audience: 'women', photo: true, line: 'Cocktail', description: 'Black sheath dress with cap sleeves, cut just below the knee.' },
   { sku: 'demo-020', name: 'Champagne Sequin Gown', price: 229, sub: 'dress', colour: 'gold', pattern: 'solid', audience: 'women', photo: true, line: 'Formal', description: 'Floor-length champagne sequin gown with a cowl neck and thin straps.' },
   { sku: 'demo-021', name: 'Dusty Blue Boho Midi Dress', price: 119, sub: 'dress', colour: 'light_blue', pattern: 'solid', audience: 'women', photo: true, line: 'Weekend', description: 'Tiered dusty blue midi dress with an embroidered yoke and a tie waist.' },
   { sku: 'demo-022', name: 'White Linen Summer Dress', price: 89, sub: 'dress', colour: 'white', pattern: 'solid', audience: 'women', photo: true, line: 'Summer', description: 'Square-neck white linen midi dress with patch pockets.' },
+  { sku: 'demo-023', name: 'Breton Stripe Boat-Neck Top', price: 49, sub: 'top', colour: 'navy', pattern: 'stripes', audience: 'women', photo: true, line: 'Coast', description: 'Navy and white striped cotton top with a boat neck and three-quarter sleeves.' },
+  { sku: 'demo-024', name: 'Laine Wave Wrap Blouse', price: 79, sub: 'blouse', colour: 'navy', pattern: 'waves', audience: 'women', photo: true, line: 'Laine', description: 'Satin wrap blouse with a bold navy, cream and sand wave print and a side tie.' },
+  { sku: 'demo-025', name: 'Poppy Coral Midi Dress', price: 115, sub: 'dress', colour: 'cream', pattern: 'floral', audience: 'women', photo: true, line: 'Garden', description: 'Short-sleeve cream midi dress with a large red poppy print and a gathered waist.' },
+  { sku: 'demo-026', name: 'Sky-Blue Linen Shirtdress', price: 99, sub: 'dress', colour: 'light_blue', pattern: 'solid', audience: 'women', photo: true, line: 'Summer', description: 'Sky-blue linen shirt dress with roll-up sleeves and a tie belt.' },
+  { sku: 'demo-027', name: 'Sun-Yellow Pleated Midi Skirt', price: 79, sub: 'skirt', colour: 'gold', pattern: 'solid', audience: 'women', photo: true, line: 'Party', description: 'Satin midi skirt in sun yellow with fine sunray pleats.' },
+  { sku: 'demo-028', name: 'Oatmeal Fisherman Sweater', price: 119, sub: 'jumper', colour: 'cream', pattern: 'solid', audience: 'men', photo: true, line: 'Winter', description: 'Oatmeal cable-knit wool sweater with a crew neck.' },
+  { sku: 'demo-029', name: 'Breton Stripe Crew Tee', price: 35, sub: 'tshirt', colour: 'navy', pattern: 'stripes', audience: 'men', photo: true, line: 'Coast', description: 'Navy and white striped cotton t-shirt with a crew neck.' },
 ];
 
 export const BY_SKU = Object.fromEntries(PRODUCTS.map((p) => [p.sku, p]));

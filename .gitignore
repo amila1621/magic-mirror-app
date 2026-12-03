@@ -214,3 +214,4 @@ backend-python/seed_data/b2b/private/
 
 # Private test photos (real people, third-party images): never commit
 backend-python/seed_data/app_test_imags/
+female-clothes-sampels/

@@ -293,7 +293,7 @@ function card(p) {
 
 function renderHome() {
   const c = t();
-  const featured = ['demo-017', 'demo-020', 'demo-003', 'demo-007', 'demo-006', 'demo-021', 'demo-004', 'demo-011'].map(
+  const featured = ['demo-025', 'demo-024', 'demo-027', 'demo-026', 'demo-017', 'demo-020', 'demo-028', 'demo-023'].map(
     (s) => BY_SKU[s]
   );
   document.getElementById('main').innerHTML = `
