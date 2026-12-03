@@ -14,6 +14,7 @@ Catalog feed sync (B2B Implementation Plan, Phase 5, P5-01 / P5-06; section 8
 
 import gzip
 import logging
+import zlib
 from pathlib import Path
 from typing import Dict, List
 
@@ -45,11 +46,27 @@ def resolver_for(table: Dict[str, List[str]]):
 # --- feed_fetch -----------------------------------------------------------------
 
 
+def _streaming(handler):
+    """Serve the handler's body as a network stream, as a real transport does
+    (a Response built with content= has no raw stream left to read)."""
+
+    def serve(request: httpx.Request) -> httpx.Response:
+        response = handler(request)
+        return httpx.Response(
+            response.status_code,
+            headers=response.headers,
+            # The raw (still encoded) bytes; .content would be decoded.
+            stream=httpx.ByteStream(b"".join(response.stream)),
+        )
+
+    return serve
+
+
 async def _fetch(handler, url=FEED_URL, table=None, **kwargs) -> bytes:
     return await fetch_feed(
         url,
         resolver=resolver_for(table or {}),
-        transport=httpx.MockTransport(handler),
+        transport=httpx.MockTransport(_streaming(handler)),
         **kwargs,
     )
 
@@ -155,6 +172,43 @@ async def test_fetch_caps_decoded_size_so_a_gzip_bomb_fails():
     with pytest.raises(FeedFetchFailed) as caught:
         await _fetch(handler, max_bytes=100_000)
     assert caught.value.reason == "too_large"
+
+
+@pytest.mark.asyncio
+async def test_fetch_decodes_gzip_and_deflate():
+    feed = b"sku,name\n" * 1000
+
+    def gzipped(request):
+        return httpx.Response(
+            200, content=gzip.compress(feed), headers={"content-encoding": "gzip"}
+        )
+
+    def deflated(request):
+        return httpx.Response(
+            200, content=zlib.compress(feed), headers={"content-encoding": "deflate"}
+        )
+
+    assert await _fetch(gzipped) == feed
+    assert await _fetch(deflated) == feed
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize(
+    "encoding,body,reason",
+    [
+        ("gzip, gzip", gzip.compress(gzip.compress(b"x")), "content_encoding"),
+        ("br", b"x", "content_encoding"),
+        ("gzip", gzip.compress(b"sku,name\n" * 100)[:-12], "truncated"),
+        ("gzip", b"not gzip at all", "bad_encoding"),
+    ],
+)
+async def test_fetch_refuses_stacked_unknown_or_broken_encodings(encoding, body, reason):
+    def handler(request):
+        return httpx.Response(200, content=body, headers={"content-encoding": encoding})
+
+    with pytest.raises(FeedFetchFailed) as caught:
+        await _fetch(handler)
+    assert caught.value.reason == reason
 
 
 @pytest.mark.asyncio
@@ -628,6 +682,51 @@ async def test_nightly_sync_runs_every_active_brand_and_survives_a_failure(
     assert by_slug["good"]["status"] == "succeeded"
     assert by_slug["good"]["counts"]["added"] == 3
     assert by_slug["broken"]["status"] == "failed"  # CSV body for a JSON feed
+
+
+@pytest.mark.asyncio
+async def test_nightly_sync_reports_a_busy_brand_and_syncs_the_rest(
+    admin, pg, feed_brand, monkeypatch
+):
+    from datetime import datetime, timedelta, timezone
+
+    from app.models.brand_catalog_sync import BrandCatalogSync
+
+    await feed_brand("first")
+    busy = await feed_brand("busy")
+    await feed_brand("last")
+    pg.add(
+        BrandCatalogSync(
+            brand_id=busy.id,
+            trigger="server_api",
+            status="running",
+            started_at=datetime.now(timezone.utc) - timedelta(minutes=1),
+        )
+    )
+    await pg.commit()
+
+    async def fetch(url):
+        return fixture_bytes("feed.csv")
+
+    monkeypatch.setattr(catalog_service, "fetch_feed", fetch)
+    response = await admin.post("/admin/b2b/cron/nightly-sync")
+    assert response.status_code == 200, response.text
+    statuses = [(b["slug"], b["status"]) for b in response.json()["brands"]]
+    assert statuses == [("first", "succeeded"), ("busy", "sync_running"), ("last", "succeeded")]
+
+
+@pytest.mark.asyncio
+async def test_nightly_sync_skips_brands_when_the_budget_is_used(
+    admin, feed_brand, monkeypatch
+):
+    from admin_api.routes import b2b_cron
+
+    await feed_brand("only")
+    monkeypatch.setattr(b2b_cron, "NIGHTLY_SYNC_BUDGET", 10.0)  # below the minimum slot
+    response = await admin.post("/admin/b2b/cron/nightly-sync")
+    assert response.json()["brands"] == [
+        {"slug": "only", "status": "skipped", "sync_id": None, "counts": None}
+    ]
 
 
 @pytest.mark.asyncio

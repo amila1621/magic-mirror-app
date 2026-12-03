@@ -38,7 +38,7 @@ import io
 import json
 import logging
 from dataclasses import dataclass, field
-from datetime import datetime, timedelta, timezone
+from datetime import datetime, timezone
 from typing import (
     Any,
     Callable,
@@ -83,6 +83,7 @@ from app.models.brand_catalog_sync import BrandCatalogSync
 from app.models.brand_product import BrandProduct
 from app.schemas.b2b import MAX_IMPORT_FILE_BYTES, AdminCatalogImportRow, AdminSyncOut
 from app.services.feed_parser import parse_google_xml
+from app.services.b2b_retention_service import STALE_SYNC_AFTER
 
 logger = logging.getLogger(__name__)
 
@@ -93,9 +94,8 @@ MAX_IMPORT_ROWS = 5000
 # A feed is bounded by B2B_FEED_MAX_BYTES (20 MB) and then by this many
 # products (after size variants are collapsed).
 FEED_MAX_ROWS = 20000
-# A running sync older than this is treated as dead (a restart killed it);
-# b2b_retention_service marks it failed with the same threshold.
-STALE_SYNC_AFTER = timedelta(hours=1)
+# A running sync older than STALE_SYNC_AFTER is treated as dead (a restart
+# killed it); b2b_retention_service marks it failed with the same threshold.
 # Waiting for an import to release the brand lock before the apply phase.
 SYNC_LOCK_TIMEOUT = "60s"
 _SKU_CHUNK = 5000  # keeps "sku IN (...)" far below asyncpg's parameter limit

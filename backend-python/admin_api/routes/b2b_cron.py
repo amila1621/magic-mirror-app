@@ -16,10 +16,11 @@ syncs still running after 1 hour; run it daily
 (15 3 * * *).
 
 nightly-sync (30 2 * * *) syncs every active brand that has a feed, one at a
-time. Each brand gets at most NIGHTLY_SYNC_BRAND_TIMEOUT seconds and the run
-stops starting new brands after NIGHTLY_SYNC_BUDGET, so the whole call ends
-inside the cron script's 900 s curl limit; brands not reached are reported as
-"skipped" and run the next night. One brand's failure never stops the rest.
+time. Each brand gets at most NIGHTLY_SYNC_BRAND_TIMEOUT seconds, cut to what
+is left of NIGHTLY_SYNC_BUDGET, so the whole call ends inside the cron
+script's 900 s curl limit; brands not reached (less than
+NIGHTLY_SYNC_MIN_SLOT left) are reported as "skipped" and run the next
+night. One brand's failure never stops the rest.
 The tagging-poll cron route is not built yet.
 """
 
@@ -37,6 +38,7 @@ from admin_api.auth import require_admin_key
 from app.core.config import get_settings
 from app.core.b2b_errors import B2BError
 from app.core.database import get_db, get_session_factory
+from app.models.brand import Brand
 from app.schemas.b2b import (
     CleanupResponse,
     ErrorResponse,
@@ -51,7 +53,8 @@ router = APIRouter(prefix="/admin/b2b/cron", dependencies=[Depends(require_admin
 
 PERIOD_PATTERN = r"^\d{4}-(0[1-9]|1[0-2])$"
 NIGHTLY_SYNC_BRAND_TIMEOUT = 300.0
-NIGHTLY_SYNC_BUDGET = 780.0
+NIGHTLY_SYNC_BUDGET = 840.0  # curl in b2b_cron.sh gives up at 900 s
+NIGHTLY_SYNC_MIN_SLOT = 45.0  # a brand is not started with less time left
 
 
 @router.post(
@@ -99,32 +102,40 @@ async def nightly_sync(
     db: AsyncSession = Depends(get_db),
     session_factory=Depends(get_session_factory),
 ) -> NightlySyncResponse:
+    # Ids and slugs only: each brand is started in its own session, so a
+    # refused start (rollback) cannot expire the rows of the other brands.
+    targets = [(b.id, b.slug) for b in await brands_with_feed(db)]
+    await db.rollback()
     started = time.monotonic()
     results = []
-    for brand in await brands_with_feed(db):
-        if time.monotonic() - started > NIGHTLY_SYNC_BUDGET:
-            results.append(NightlySyncBrand(slug=brand.slug, status="skipped"))
+    for brand_id, slug in targets:
+        remaining = NIGHTLY_SYNC_BUDGET - (time.monotonic() - started)
+        if remaining < NIGHTLY_SYNC_MIN_SLOT:
+            results.append(NightlySyncBrand(slug=slug, status="skipped"))
             continue
-        try:
-            sync = await catalog_service.start_sync(db, brand, "cron")
-        except B2BError as exc:  # sync_running: an import or sync holds the brand
-            await db.rollback()
-            results.append(NightlySyncBrand(slug=brand.slug, status=exc.code))
-            continue
+        async with session_factory() as session:
+            brand = await session.get(Brand, brand_id)
+            if brand is None:  # deleted since the list was read
+                continue
+            try:
+                sync = await catalog_service.start_sync(session, brand, "cron")
+            except B2BError as exc:  # sync_running: an import or sync holds it
+                results.append(NightlySyncBrand(slug=slug, status=exc.code))
+                continue
         try:
             sync = await asyncio.wait_for(
-                catalog_service.run_sync(session_factory, brand.id, sync.id),
-                NIGHTLY_SYNC_BRAND_TIMEOUT,
+                catalog_service.run_sync(session_factory, brand_id, sync.id),
+                min(NIGHTLY_SYNC_BRAND_TIMEOUT, remaining),
             )
         except asyncio.TimeoutError:
             await catalog_service.mark_sync_failed(
                 session_factory, sync.id, "The sync took too long and was stopped"
             )
-            results.append(NightlySyncBrand(slug=brand.slug, status="failed", sync_id=sync.id))
+            results.append(NightlySyncBrand(slug=slug, status="failed", sync_id=sync.id))
             continue
         results.append(
             NightlySyncBrand(
-                slug=brand.slug,
+                slug=slug,
                 status=sync.status,
                 sync_id=sync.id,
                 counts=sync.counts or {},

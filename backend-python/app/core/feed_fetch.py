@@ -11,8 +11,11 @@ policy and pinned-IP download, with these differences:
 - Up to ``MAX_REDIRECTS`` redirects are followed by hand. Every hop is parsed
   and vetted again (https, port 443, no userinfo, public addresses) and the
   connection is re-pinned; httpx's ``follow_redirects`` is never used.
-- gzip and deflate are accepted. The cap (``B2B_FEED_MAX_BYTES``) counts the
-  decoded bytes, so a compressed body cannot expand past it.
+- One gzip or deflate Content-Encoding is accepted (anything else, including
+  stacked encodings, is refused). The raw stream is inflated here with
+  ``zlib`` and ``max_length``, so no step produces more than what is left of
+  the cap (``B2B_FEED_MAX_BYTES``, counted on the decoded bytes): a
+  compressed body cannot expand past it, even inside one network chunk.
 - Any content type: the parser decides whether the body is a feed.
 
 The feed URL often carries a secret (a token in the query string), so the URL,
@@ -21,6 +24,7 @@ message. ``FeedFetchFailed.reason`` is one of a fixed set of short codes.
 """
 
 import logging
+import zlib
 from dataclasses import dataclass
 from typing import Optional
 from urllib.parse import urljoin, urlsplit
@@ -94,13 +98,45 @@ def _check_declared_length(response: httpx.Response, cap: int) -> None:
         raise FetchRefused("too_large")
 
 
+def _decoder(content_encoding: str):
+    """A zlib decompressor for one gzip/deflate encoding, None for identity."""
+    encoding = content_encoding.strip().lower()
+    if encoding in ("", "identity"):
+        return None
+    if encoding in ("gzip", "x-gzip"):
+        return zlib.decompressobj(16 + zlib.MAX_WBITS)
+    if encoding == "deflate":
+        return zlib.decompressobj()
+    raise FetchRefused("content_encoding")
+
+
 async def _read_capped(response: httpx.Response, cap: int) -> bytes:
-    """``aiter_bytes`` yields decoded bytes, so the cap bounds the expanded body."""
+    """The decoded body, never holding more than ``cap + 1`` decoded bytes.
+    httpx's own decoding is bypassed (``aiter_raw``): it inflates a whole
+    network chunk at once, before any cap could be checked."""
+    decoder = _decoder(response.headers.get("content-encoding", ""))
     body = bytearray()
-    async for chunk in response.aiter_bytes(CHUNK_BYTES):
-        body.extend(chunk)
-        if len(body) > cap:
-            raise FetchRefused("too_large")
+    try:
+        async for chunk in response.aiter_raw(CHUNK_BYTES):
+            if decoder is None:
+                body.extend(chunk)
+                if len(body) > cap:
+                    raise FetchRefused("too_large")
+                continue
+            data = chunk
+            while data:
+                body.extend(decoder.decompress(data, cap - len(body) + 1))
+                if len(body) > cap:
+                    raise FetchRefused("too_large")
+                data = decoder.unconsumed_tail
+        if decoder is not None:
+            if not decoder.eof:
+                raise FetchRefused("truncated")
+            body.extend(decoder.flush())
+            if len(body) > cap:
+                raise FetchRefused("too_large")
+    except zlib.error:
+        raise FetchRefused("bad_encoding") from None
     return bytes(body)
 
 
