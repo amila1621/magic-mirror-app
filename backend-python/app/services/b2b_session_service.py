@@ -40,6 +40,7 @@ from app.core.limiter import hit_brand_ip_session_budget
 from app.models.brand import DEFAULT_ENABLED_FEATURES, Brand
 from app.models.brand_event import BrandEvent
 from app.models.brand_session import BrandSession
+from app.services.b2b_insights_service import INSIGHTS_CONSENT_VERSION
 from app.schemas.b2b import (
     BrandConfig,
     Branding,
@@ -168,6 +169,7 @@ def build_brand_config(brand: Brand) -> BrandConfig:
         default_language=brand_default_language(brand),
         privacy_url=brand.privacy_url,
         consent_version=brand.consent_version,
+        insights_consent_version=INSIGHTS_CONSENT_VERSION,
         min_age=brand.min_age,
     )
 

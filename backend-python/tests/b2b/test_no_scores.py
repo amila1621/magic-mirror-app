@@ -104,6 +104,7 @@ SHOPPER_MODELS = (
     "MatchResponse",
     "StyleResponse",
     "TryonConsentResponse",
+    "InsightsConsentResponse",
     "TryonResponse",
     "ProductSummary",
 )

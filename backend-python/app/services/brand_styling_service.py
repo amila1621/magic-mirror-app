@@ -95,6 +95,7 @@ from app.schemas.b2b import (
 )
 from app.services import (
     b2b_ai_client,
+    b2b_insights_service,
     compatibility_service,
     garment_recognition_service,
 )
@@ -359,6 +360,8 @@ async def recognize_with_garments(
     # One row per garment, for scan counts only: no garment attributes.
     for _ in garments:
         await record_event(db, brand.id, "item_scanned", session_id=session.id)
+    # Anonymous monthly counts, only with the shopper's insights opt-in.
+    await b2b_insights_service.record_scan(db, session, brand, garments)
     await db.commit()
     response = RecognizeResponse(
         recognition_token=token,

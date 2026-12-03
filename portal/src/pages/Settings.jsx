@@ -158,6 +158,7 @@ function ReadOnlyFacts({ brand }) {
             ['complete_look', 'Complete the look'],
             ['style_owned', 'Style with what they own'],
             ['tryon', 'Virtual try-on'],
+            ['wardrobe_insights', 'Wardrobe insights'],
           ]
             .filter(([k]) => f[k])
             .map(([, label]) => label)

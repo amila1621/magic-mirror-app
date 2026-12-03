@@ -21,6 +21,11 @@ const FEATURES = [
   ['complete_look', 'Complete the look', 'Shopper photo → matching products from the catalog.'],
   ['style_owned', 'Style with what they own', 'Product page → how to wear it with the shopper’s own clothes.'],
   ['tryon', 'Virtual try-on', 'Uses paid try-on credits; set a hard monthly limit.'],
+  [
+    'wardrobe_insights',
+    'Wardrobe insights',
+    'Opt-in checkbox for shoppers; anonymous monthly counts of what they wear. Only turn on once legal has approved the consent text.',
+  ],
 ];
 const ROLES = [
   ['owner', 'Owner'],

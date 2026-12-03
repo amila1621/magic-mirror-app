@@ -374,10 +374,20 @@ _BRAND_LEVEL = {
 def test_every_service_query_function_requires_the_brand():
     """Every public async function in the B2B services that touches a brand_*
     table takes ``brand`` or ``brand_id`` as a required parameter."""
-    from app.services import b2b_brand_service, b2b_session_service, b2b_usage_service
+    from app.services import (
+        b2b_brand_service,
+        b2b_insights_service,
+        b2b_session_service,
+        b2b_usage_service,
+    )
 
     checked = []
-    for module in (b2b_brand_service, b2b_session_service, b2b_usage_service):
+    for module in (
+        b2b_brand_service,
+        b2b_insights_service,
+        b2b_session_service,
+        b2b_usage_service,
+    ):
         for name, fn in inspect.getmembers(module, inspect.iscoroutinefunction):
             if fn.__module__ != module.__name__ or name.startswith("_"):
                 continue

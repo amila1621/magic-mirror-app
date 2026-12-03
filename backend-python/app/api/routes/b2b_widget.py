@@ -4,6 +4,7 @@ B2B widget routes (B2B Implementation Plan, section 4.2), mounted at
 DELETE /session. Phase 2: /recognize and /match ("complete my look").
 Phase 3: /tryon-consent and /tryon (try-on via catalog).
 Phase 4: /style ("style it with what you own", product-first).
+Wardrobe Insights: POST / DELETE /insights-consent (the shopper's opt-in).
 
 Auth: /frame-policy (``?key=`` or X-Brand-Key) and POST /session
 (X-Brand-Key only) take the public widget key; the rest take the session token
@@ -82,9 +83,12 @@ from app.schemas.b2b import (
     TryonConsentRequest,
     TryonConsentResponse,
     TryonResponse,
+    InsightsConsentRequest,
+    InsightsConsentResponse,
 )
 from app.services import (
     b2b_image,
+    b2b_insights_service,
     b2b_session_service,
     brand_styling_service,
     brand_tryon_service,
@@ -839,6 +843,49 @@ async def tryon_consent(
     return await brand_tryon_service.consent(
         db, widget.session, widget.brand, body.consent_version
     )
+
+
+@router.post(
+    "/insights-consent",
+    response_model=InsightsConsentResponse,
+    responses={**_AUTH_ERRORS, 403: {"model": ErrorResponse}, 409: {"model": ErrorResponse}},
+    summary="Record the shopper's opt-in to anonymous wardrobe insights",
+)
+@limiter.limit("30/minute", key_func=b2b_ip_key)
+@limiter.limit("10/minute", key_func=b2b_session_key)
+async def insights_consent(
+    request: Request,
+    body: InsightsConsentRequest,
+    widget: WidgetSession = Depends(get_widget_session),
+    db: AsyncSession = Depends(get_db),
+) -> InsightsConsentResponse:
+    """``{consent_version}`` must be /config's ``insights_consent_version``,
+    else 409 consent_version_mismatch; 403 feature_disabled when the brand
+    has ``wardrobe_insights`` off. Stored on the session; the session's first
+    /recognize after it adds 1 to the brand's anonymous monthly counts."""
+    return await b2b_insights_service.consent(
+        db, widget.session, widget.brand, body.consent_version
+    )
+
+
+@router.delete(
+    "/insights-consent",
+    status_code=status.HTTP_204_NO_CONTENT,
+    response_class=Response,
+    responses=_AUTH_ERRORS,
+    summary="Withdraw the shopper's wardrobe insights opt-in",
+)
+@limiter.limit("30/minute", key_func=b2b_ip_key)
+@limiter.limit("10/minute", key_func=b2b_session_key)
+async def withdraw_insights_consent(
+    request: Request,
+    widget: WidgetSession = Depends(get_widget_session),
+    db: AsyncSession = Depends(get_db),
+) -> Response:
+    """Always allowed (also with the feature off) and idempotent. Counts
+    already added are anonymous and are not changed."""
+    await b2b_insights_service.withdraw(db, widget.session, widget.brand)
+    return Response(status_code=status.HTTP_204_NO_CONTENT)
 
 
 async def _prepare_tryon_request(
