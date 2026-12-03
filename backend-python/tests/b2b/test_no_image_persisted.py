@@ -326,12 +326,11 @@ async def test_event_payloads_hold_whitelisted_keys_only(pg, photo_flows):
     types = {t for t, _ in events}
     assert {"item_scanned", "match_shown"} <= types
     for kind, payload in events:
-        if kind == "item_scanned":
-            assert set(payload) == {"category", "main_colour"}
-        elif kind == "match_shown":
+        if kind in ("item_scanned", "match_shown"):
+            # No garment attributes without the analytics consent.
             assert not payload
         else:
-            assert not payload or set(payload) <= {"category", "main_colour", "value"}
+            assert not payload or set(payload) <= {"value"}
 
 
 async def test_sessions_hold_no_photo_or_request_data(pg, photo_flows):

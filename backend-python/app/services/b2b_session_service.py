@@ -56,7 +56,9 @@ SESSION_ROW_TTL = timedelta(days=30)  # section 3.4: created_at + 30 days
 
 # Section 3.5: payload keys allowed per event type; anything else is dropped.
 EVENT_PAYLOAD_KEYS: Dict[str, frozenset] = {
-    "item_scanned": frozenset({"category", "main_colour"}),
+    # No payload: what a shopper wears is kept only with a separate analytics
+    # consent (Shopper Wardrobe Insights), never on a plain scan.
+    "item_scanned": frozenset(),
     "feedback": frozenset({"value"}),
     # Server-written only (brand_tryon_service): the day's client hash for the
     # per-client cap, and "invalid_image" once a start stops counting.
