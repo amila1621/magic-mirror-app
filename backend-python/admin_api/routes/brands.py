@@ -13,6 +13,7 @@ GET    /admin/brands/{slug}/products              — list products
 PATCH  /admin/brands/{slug}/products/{sku}        — manual tag edit (tag_status=manual)
 POST   /admin/brands/{slug}/catalog/import        — upsert a JSON/CSV file by SKU
 POST   /admin/brands/{slug}/catalog/sync          — sync from the stored feed (synchronous)
+POST   /admin/brands/{slug}/catalog/tag           — AI-tag pending products now (or submit a batch)
 GET    /admin/brands/{slug}/users                 — list brand portal users
 POST   /admin/brands/{slug}/users                 — invite a portal user (normally the first owner)
 PATCH  /admin/brands/{slug}/users/{user_id}       — change role, status or name
@@ -44,6 +45,7 @@ from app.schemas.b2b import (
     AdminProductOut,
     AdminProductPatch,
     AdminSyncOut,
+    TaggingRunOut,
     ErrorResponse,
 )
 from app.schemas.b2b_portal import (
@@ -54,7 +56,7 @@ from app.schemas.b2b_portal import (
 )
 from app.services import b2b_brand_service as brands
 from app.services import b2b_portal_service as portal
-from app.services import catalog_service, email_service
+from app.services import b2b_tagging_service, catalog_service, email_service
 
 router = APIRouter(prefix="/admin/brands", dependencies=[Depends(require_admin_key)])
 
@@ -376,3 +378,31 @@ async def sync_catalog(
         counts=dict(sync.counts or {}),
     )
     return catalog_service.sync_out(sync)
+
+
+@router.post(
+    "/{slug}/catalog/tag",
+    response_model=TaggingRunOut,
+    responses=_ERRORS,
+    summary="AI-tag the brand's pending in-stock products",
+)
+async def tag_catalog(
+    slug: str,
+    db: AsyncSession = Depends(get_db),
+    session_factory=Depends(get_session_factory),
+) -> TaggingRunOut:
+    """Fewer than 200 pending: tagged now and counted. More: submitted as one
+    Message Batch (status batch_submitted), collected by the tagging-poll
+    cron. status running / batch_open: another run or batch holds the brand;
+    unavailable: no Claude API key or the batch could not be submitted."""
+    brand = await brands.get_brand_by_slug(db, slug)
+    summary = await b2b_tagging_service.run_tagging(session_factory, brand.id)
+    out = TaggingRunOut(
+        slug=brand.slug,
+        status=summary.status,
+        tagged=summary.tagged,
+        failed=summary.failed,
+        pending=summary.pending,
+    )
+    _audit("b2b_catalog_tag", brand.id, brand.slug, **out.model_dump(exclude={"slug"}))
+    return out

@@ -1075,20 +1075,6 @@ class AdminBrandDeleteQuery(RequestModel):
     confirm: Slug
 
 
-class NightlySyncBrandResult(ResponseModel):
-    slug: str
-    status: Literal["succeeded", "failed", "skipped"]
-    counts: Optional[SyncCounts] = None
-
-
-class NightlySyncResponse(ResponseModel):
-    brands: List[NightlySyncBrandResult]
-
-
-class TaggingPollResponse(ResponseModel):
-    collected: NonNegInt
-
-
 class UsageRollupQuery(RequestModel):
     """POST /admin/b2b/cron/usage-rollup?period=YYYY-MM (default: previous month)."""
 
@@ -1112,6 +1098,23 @@ class NightlySyncBrand(ResponseModel):
 
 class NightlySyncResponse(ResponseModel):
     brands: List[NightlySyncBrand]
+
+
+class TaggingRunOut(ResponseModel):
+    """One brand's AI tagging run (admin tag route and tagging-poll cron).
+    status: done, batch_submitted, batch_open, running, unavailable or
+    skipped (the cron's time budget was used up)."""
+
+    slug: str
+    status: str
+    tagged: NonNegInt = 0
+    failed: NonNegInt = 0
+    pending: NonNegInt = 0
+
+
+class TaggingPollResponse(ResponseModel):
+    collected: NonNegInt
+    brands: List[TaggingRunOut]
 
 
 class CleanupResponse(ResponseModel):

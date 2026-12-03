@@ -713,6 +713,8 @@ _NUMERIC_ALLOWED = {
     "tag_pending",
     "tagged",
     "tag_failed",
+    "failed",  # TaggingRunOut: products counted, not a score
+    "pending",
     "sessions",
     "widget_opens",
     "looks",

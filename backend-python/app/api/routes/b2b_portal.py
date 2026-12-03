@@ -71,7 +71,12 @@ from app.schemas.b2b_portal import (
     PortalUserOut,
     PortalUserPatch,
 )
-from app.services import b2b_analytics_service, b2b_usage_service, catalog_service
+from app.services import (
+    b2b_analytics_service,
+    b2b_tagging_service,
+    b2b_usage_service,
+    catalog_service,
+)
 from app.services import b2b_brand_service as brands
 from app.services import b2b_portal_service as portal
 from app.services import email_service
@@ -583,7 +588,9 @@ async def start_catalog_sync(
     """Same as the server-key sync: runs after the 202; poll
     GET /catalog/sync/{sync_id}."""
     sync = await catalog_service.start_sync(db, me.brand, "admin")
-    background.add_task(catalog_service.run_sync, session_factory, me.brand.id, sync.id)
+    background.add_task(
+        b2b_tagging_service.sync_then_tag, session_factory, me.brand.id, sync.id
+    )
     portal_audit("portal_catalog_sync", me.brand, me.user, sync_id=sync.id)
     return CatalogSyncStarted(sync_id=sync.id)
 

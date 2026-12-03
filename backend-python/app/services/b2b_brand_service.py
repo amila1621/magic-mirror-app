@@ -317,3 +317,22 @@ async def brands_with_feed(db: AsyncSession) -> List[Brand]:
         .order_by(Brand.id)
     )
     return list(rows.scalars())
+
+
+async def brands_with_pending_tags(db: AsyncSession) -> List[Brand]:
+    """Active brands with in-stock products waiting for AI tags, by id."""
+    from app.models.brand_product import BrandProduct
+
+    pending = (
+        select(BrandProduct.id)
+        .where(
+            BrandProduct.brand_id == Brand.id,
+            BrandProduct.tag_status == "pending",
+            BrandProduct.in_stock.is_(True),
+        )
+        .exists()
+    )
+    rows = await db.execute(
+        select(Brand).where(Brand.status == "active", pending).order_by(Brand.id)
+    )
+    return list(rows.scalars())
