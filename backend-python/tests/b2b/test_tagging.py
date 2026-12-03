@@ -354,6 +354,40 @@ async def test_no_api_key_means_unavailable(session_factory, shop, monkeypatch):
     assert summary.status == "unavailable"
 
 
+def test_shop_tags_win_over_the_model():
+    ai = tagging.validate_tags(VALID)  # top / blouse, women, cotton
+    merged = tagging.with_shop_tags(
+        ai, tagging.shop_tags({"audience": "men", "material": "linen", "colour": "plaid-ish"})
+    )
+    assert (merged["audience"], merged["fabric"]) == ("men", "linen")
+    assert merged["main_colour"] == "navy"  # the shop's colour was invalid
+
+    dress = tagging.with_shop_tags(ai, tagging.shop_tags({"category": "dress"}))
+    assert (dress["category"], dress["sub_type"]) == ("dress", None)
+    assert dress["tryon_category"] == "one-pieces"
+    assert tagging.shop_tags(None) == {} and tagging.shop_tags("x") == {}
+
+
+@pytest.mark.asyncio
+async def test_run_keeps_valid_feed_tags_on_a_pending_product(
+    session_factory, fresh, make_brand, make_product
+):
+    brand = await make_brand(image_hosts=["cdn.shop.example"])
+    await make_product(
+        brand,
+        "G",
+        name="Shirt",
+        image_url="https://cdn.shop.example/g.jpg",
+        audience="men",  # stored by the import: valid
+        raw={"sku": "G", "name": "Shirt", "audience": "men", "colour": "plaid-ish"},
+    )
+    client = FakeClient({"Shirt": VALID})  # the model says women
+    await tagging.run_tagging(session_factory, brand.id, client=client)
+
+    shirt = (await statuses(fresh, brand))["Shirt"]
+    assert (shirt.tag_status, shirt.audience) == ("tagged", "men")
+
+
 # --- Batches -----------------------------------------------------------------------
 
 
@@ -435,6 +469,56 @@ async def test_batch_result_for_a_changed_product_is_dropped(
     result = await statuses(fresh, brand)
     assert result["Blouse"].tag_status == "pending"  # changed: tag it again
     assert result["Mystery"].tag_status == "tagged"
+
+
+@pytest.mark.asyncio
+async def test_a_mostly_errored_batch_moves_the_brand_to_the_byte_fallback(
+    pg, fresh, session_factory, shop, monkeypatch
+):
+    brand, products = await shop()
+    await _import_sync_row(pg, brand)
+    monkeypatch.setattr(tagging, "SYNC_LIMIT", 2)
+    client = FakeClient({"Blouse": [400, VALID], "Mystery": [400, VALID], "Busy": VALID})
+    await tagging.run_tagging(session_factory, brand.id, client=client)
+    batches = client.messages.batches
+    for request in batches.submitted:  # the CDN refused Anthropic's fetcher
+        batches.result_types[request["custom_id"]] = "errored"
+    batches.status = "ended"
+    assert await tagging.collect_batches(session_factory, client=client) == 1
+    sync = await sync_row(fresh, brand)
+    assert sync.counts["tag_batch_errored"] == 3
+
+    async def fetch(url, hosts):
+        return b"\xff\xd8jpeg"
+
+    summary = await tagging.run_tagging(
+        session_factory, brand.id, client=client, fetch_image=fetch
+    )
+    # Tagged now (SYNC_LIMIT - 1 per run), not another batch.
+    assert (summary.status, summary.tagged) == ("done", 1)
+    assert len(batches.submitted) == 3  # unchanged: no new batch
+    result = await statuses(fresh, brand)
+    assert result["Blouse"].tag_status == "tagged"  # via image bytes
+
+
+@pytest.mark.asyncio
+async def test_batch_create_uses_a_long_timeout_and_no_retry(
+    pg, session_factory, shop, monkeypatch
+):
+    brand, _ = await shop()
+    await _import_sync_row(pg, brand)
+    monkeypatch.setattr(tagging, "SYNC_LIMIT", 2)
+    client = FakeClient({"Blouse": VALID, "Mystery": VALID, "Busy": VALID})
+    seen = {}
+
+    def with_options(**options):
+        seen.update(options)
+        return client
+
+    client.with_options = with_options
+    summary = await tagging.run_tagging(session_factory, brand.id, client=client)
+    assert summary.status == "batch_submitted"
+    assert seen == {"timeout": tagging.BATCH_CREATE_TIMEOUT, "max_retries": 0}
 
 
 # --- Routes ------------------------------------------------------------------------

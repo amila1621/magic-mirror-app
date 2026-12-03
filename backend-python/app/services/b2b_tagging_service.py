@@ -22,7 +22,8 @@ sub-type, never taken from the model. Any failure marks the product
 ``failed`` and stores no tag; a person can fix it in the portal (``manual``).
 
 Outcomes per product:
-- valid tool answer -> ``tagged`` with the tags;
+- valid tool answer -> ``tagged`` with the tags; a tag the shop supplied
+  itself (valid, in ``BrandProduct.raw``) wins over the model's;
 - invalid answer, refusal, no tool call, or an image that neither Claude nor
   our SSRF-safe fetch could load -> ``failed``;
 - API trouble (rate limit, 5xx, timeout) or a batch request that errored or
@@ -63,7 +64,15 @@ logger = logging.getLogger(__name__)
 
 SYNC_LIMIT = 200
 CONCURRENCY = 4
-BATCH_MAX = 10000  # products per batch (the API allows 100,000)
+# Products per batch. Each request repeats the system text and tool
+# (~10 KB), so 2000 is ~20 MB: well under the API's 256 MB, and quick to
+# upload. More pending products go in the next batch.
+BATCH_MAX = 2000
+BATCH_CREATE_TIMEOUT = 300.0
+# When at least this share of a brand's last batch errored (typically a CDN
+# that refuses Anthropic's image fetcher), its products are tagged now, with
+# the image-bytes fallback, SYNC_LIMIT - 1 per run, instead of in batches.
+BATCH_ERRORED_SHARE = 0.5
 MAX_TOKENS = 1024
 MAX_OCCASIONS = 3
 _BAD_REQUEST = 400
@@ -135,6 +144,35 @@ def validate_tags(raw: Any) -> Optional[Dict[str, Any]]:
     return values
 
 
+def shop_tags(raw: Any) -> Dict[str, Any]:
+    """The valid tags the shop itself supplied in the product's import or
+    feed row (``BrandProduct.raw``). A row with some invalid tags stays
+    pending with its valid ones stored; tagging must not overwrite them."""
+    if not isinstance(raw, Mapping):
+        return {}
+    return catalog_service.normalise_tags(dict(raw)).supplied
+
+
+def with_shop_tags(values: Dict[str, Any], shop: Mapping[str, Any]) -> Dict[str, Any]:
+    """AI column values with every shop-supplied tag taking precedence."""
+    if not shop:
+        return values
+    merged = dict(values)
+    merged.update({k: v for k, v in shop.items() if k in merged})
+    if "category" in shop and "sub_type" not in shop:
+        if SUB_TYPE_CATEGORY.get(merged["sub_type"]) != merged["category"]:
+            merged["sub_type"] = None  # the AI sub-type belongs elsewhere
+    elif "sub_type" in shop and "category" not in shop:
+        merged["category"] = SUB_TYPE_CATEGORY[shop["sub_type"]]
+    if "tryon_category" not in shop:
+        merged["tryon_category"] = tryon_category_for(merged["category"], merged["sub_type"])
+    if merged["main_colour"] not in merged["colour_families"]:
+        merged["colour_families"] = [merged["main_colour"], *merged["colour_families"]][
+            : prompt.MAX_COLOURS
+        ]
+    return merged
+
+
 def _tool_input(message: Any) -> Optional[Any]:
     if getattr(message, "stop_reason", None) == "refusal":
         return None
@@ -154,6 +192,7 @@ class _Product:
     description: Optional[str]
     image_url: str
     content_hash: Optional[str]
+    raw: Any = None
 
 
 class _Retry(Exception):
@@ -220,7 +259,9 @@ async def _tag_one(
     except _Retry:
         return "pending", None
     tags = validate_tags(_tool_input(response))
-    return ("tagged", tags) if tags is not None else ("failed", None)
+    if tags is None:
+        return "failed", None
+    return "tagged", with_shop_tags(tags, shop_tags(product.raw))
 
 
 # --- Storing results ------------------------------------------------------------
@@ -288,6 +329,7 @@ async def _pending_products(db: AsyncSession, brand_id: int) -> List[_Product]:
             BrandProduct.description,
             BrandProduct.image_url,
             BrandProduct.content_hash,
+            BrandProduct.raw,
         )
         .where(
             BrandProduct.brand_id == brand_id,
@@ -315,6 +357,22 @@ async def _has_open_batch(db: AsyncSession, brand_id: int) -> bool:
         .limit(1)
     )
     return found.scalar_one_or_none() is not None
+
+
+async def _last_batch_mostly_errored(db: AsyncSession, brand_id: int) -> bool:
+    counts = (
+        await db.execute(
+            select(BrandCatalogSync.counts)
+            .where(
+                BrandCatalogSync.brand_id == brand_id,
+                BrandCatalogSync.tag_batch_id.is_not(None),
+            )
+            .order_by(BrandCatalogSync.id.desc())
+            .limit(1)
+        )
+    ).scalar_one_or_none() or {}
+    size = counts.get("tag_batch_size") or 0
+    return size > 0 and counts.get("tag_batch_errored", 0) >= size * BATCH_ERRORED_SHARE
 
 
 async def run_tagging(
@@ -345,7 +403,9 @@ async def run_tagging(
             return TaggingSummary(status="batch_open")
         products = await _pending_products(lock_db, brand_id)
         if len(products) >= SYNC_LIMIT:
-            return await _submit_batch(lock_db, client, brand, products)
+            if not await _last_batch_mostly_errored(lock_db, brand_id):
+                return await _submit_batch(lock_db, client, brand, products)
+            products = products[: SYNC_LIMIT - 1]
         summary = await _tag_now(factory, client, brand, products, fetch_image)
         await lock_db.commit()  # releases the lock
         return summary
@@ -406,8 +466,15 @@ async def _submit_batch(
         }
         for p in products
     ]
+    # Long upload; no SDK retry: a retry after a client-side timeout could
+    # create a second, untracked (paid) batch.
+    batch_client = (
+        client.with_options(timeout=BATCH_CREATE_TIMEOUT, max_retries=0)
+        if hasattr(client, "with_options")
+        else client
+    )
     try:
-        batch = await client.messages.batches.create(requests=requests)
+        batch = await batch_client.messages.batches.create(requests=requests)
     except Exception as exc:  # SDK errors
         logger.warning("b2b tagging batch submit failed: %s", type(exc).__name__)
         return TaggingSummary(status="unavailable", pending=len(products))
@@ -438,8 +505,9 @@ async def _submit_batch(
 async def collect_batches(factory: SessionFactory, *, client: Any = None) -> int:
     """Store the results of every open tagging batch that has ended. Returns
     how many batches were collected. Errored, canceled and expired requests
-    leave their products pending (the next run sends them again, with image
-    bytes when the URL was the problem)."""
+    leave their products pending. When most of a batch errored, the next
+    runs tag the brand now (with the image-bytes fallback) instead of
+    submitting another batch that would fail the same way."""
     client = client if client is not None else _default_client()
     if client is None:
         return 0
@@ -461,7 +529,9 @@ async def collect_batches(factory: SessionFactory, *, client: Any = None) -> int
             batch = await client.messages.batches.retrieve(batch_id)
             if batch.processing_status != "ended":
                 continue
-            tagged, failed = await _store_batch_results(factory, client, brand_id, batch_id)
+            tagged, failed, errored = await _store_batch_results(
+                factory, client, brand_id, batch_id
+            )
         except Exception as exc:  # SDK errors: try again next poll
             logger.warning("b2b tagging batch collect failed: %s", type(exc).__name__)
             continue
@@ -472,6 +542,7 @@ async def collect_batches(factory: SessionFactory, *, client: Any = None) -> int
                 counts["tag_batch_open"] = 0
                 counts["tagged"] = counts.get("tagged", 0) + tagged
                 counts["tag_failed"] = counts.get("tag_failed", 0) + failed
+                counts["tag_batch_errored"] = errored
                 sync.counts = counts
                 await db.commit()
         collected += 1
@@ -486,40 +557,47 @@ async def collect_batches(factory: SessionFactory, *, client: Any = None) -> int
 
 async def _store_batch_results(
     factory: SessionFactory, client: Any, brand_id: int, batch_id: str
-) -> Tuple[int, int]:
+) -> Tuple[int, int, int]:
     tagged = failed = 0
-    hashes: Dict[int, Optional[str]] = {}
+    errored = 0
     results: List[Tuple[int, Optional[str], str, Optional[Dict[str, Any]]]] = []
     async for item in await client.messages.batches.results(batch_id):
         parsed = _parse_custom_id(item.custom_id)
-        if parsed is None or item.result.type != "succeeded":
-            continue  # errored, canceled, expired: stays pending
+        if parsed is None:
+            continue
+        if item.result.type != "succeeded":
+            # errored, canceled, expired: stays pending. Errors are counted:
+            # mostly errors moves the brand to the byte-fallback path.
+            errored += item.result.type == "errored"
+            continue
         product_id, hash_prefix = parsed
         tags = validate_tags(_tool_input(item.result.message))
         results.append((product_id, hash_prefix, "tagged" if tags else "failed", tags))
     if not results:
-        return 0, 0
+        return 0, 0, errored
     async with factory() as db:
         rows = await db.execute(
-            select(BrandProduct.id, BrandProduct.content_hash).where(
+            select(BrandProduct.id, BrandProduct.content_hash, BrandProduct.raw).where(
                 BrandProduct.brand_id == brand_id,
                 BrandProduct.id.in_([r[0] for r in results]),
             )
         )
-        hashes = dict(rows.all())
+        found = {pid: (h, raw) for pid, h, raw in rows.all()}
         for product_id, hash_prefix, outcome, tags in results:
-            current = hashes.get(product_id)
-            if product_id not in hashes or (current or "none")[:_CUSTOM_ID_HASH_CHARS] != (
-                hash_prefix or "none"
-            ):
-                continue  # deleted or changed since submission
+            if product_id not in found:
+                continue  # deleted since submission
+            current, raw = found[product_id]
+            if (current or "none")[:_CUSTOM_ID_HASH_CHARS] != (hash_prefix or "none"):
+                continue  # changed since submission: tagged again later
+            if tags is not None:
+                tags = with_shop_tags(tags, shop_tags(raw))
             if await _store(db, brand_id, product_id, current, outcome, tags):
                 if outcome == "tagged":
                     tagged += 1
                 else:
                     failed += 1
         await db.commit()
-    return tagged, failed
+    return tagged, failed, errored
 
 
 async def sync_then_tag(factory: SessionFactory, brand_id: int, sync_id: int) -> None:
@@ -539,6 +617,7 @@ __all__ = [
     "TaggingSummary",
     "collect_batches",
     "run_tagging",
+    "shop_tags",
     "sync_then_tag",
     "validate_tags",
 ]
