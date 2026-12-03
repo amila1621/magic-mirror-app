@@ -61,10 +61,10 @@ const RECOGNIZE_FIELDS = ['image', 'language', 'exclude_token'];
 const STYLE_FIELDS = ['recognition_token', 'anchor_sku', 'item_ids', 'request_text', 'language'];
 const SESSION_FIELDS = ['visitor_id', 'host_origin', 'language', 'sku'];
 const TRYON_FIELDS = ['person_image', 'sku'];
-// Demo catalog: demo-001..demo-022; women's clothing has photos (.jpg), the
+// Demo catalog: demo-001..demo-029; clothing with model photos (.jpg), the
 // rest SVG artwork (widget/public/demo-products).
-const DEMO_SKU_MAX = 22;
-const DEMO_PHOTO_SKUS = new Set([1, 2, 3, 4, 6, 7, 17, 19, 20, 21, 22]);
+const DEMO_SKU_MAX = 29;
+const DEMO_PHOTO_SKUS = new Set([1, 2, 3, 4, 5, 6, 7, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29]);
 const TRYON_ERRORS = {
   tryon_not_tryable: 'not_tryable',
   tryon_sku_not_found: 'sku_not_found',
