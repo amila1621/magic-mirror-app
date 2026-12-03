@@ -6,7 +6,8 @@
     Shopper photo -> garments (``garment_recognition_service``, at most
     ``MAX_RECOGNIZED_ITEMS``, main first) -> a signed recognition token plus
     the ``/recognize`` 200 body. Counts one ``styling`` unit and writes one
-    ``item_scanned`` event per item ({category, main_colour} only). "Find
+    ``item_scanned`` event per item (no payload: garment attributes are not
+    stored). "Find
     other items": with ``exclude_token`` (the previous scan's token of the
     same photo, verified like a /match token) the garments it holds are
     passed to recognition as ``exclude``; the answer is a normal scan with a
@@ -355,14 +356,9 @@ async def recognize_with_garments(
         raise B2BError(422, "no_garment", "No garment was found in the photo")
 
     token, garments = _encode_fitting(brand, session, language, garments)
-    for g in garments:
-        await record_event(
-            db,
-            brand.id,
-            "item_scanned",
-            session_id=session.id,
-            payload={"category": g.category, "main_colour": g.main_colour},
-        )
+    # One row per garment, for scan counts only: no garment attributes.
+    for _ in garments:
+        await record_event(db, brand.id, "item_scanned", session_id=session.id)
     await db.commit()
     response = RecognizeResponse(
         recognition_token=token,

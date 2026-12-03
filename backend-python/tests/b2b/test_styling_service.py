@@ -221,9 +221,9 @@ async def test_recognize_items_token_usage_and_events(pg, fresh, ctx, fake_recog
 
     assert await usage_count(fresh, brand, "styling") == 1
     events = await rows(fresh, BrandEvent, brand_id=brand.id, type="item_scanned")
-    assert sorted(e.payload["category"] for e in events) == ["bottom", "top"]
+    assert len(events) == 2
     for e in events:
-        assert set(e.payload) == {"category", "main_colour"}
+        assert e.payload is None  # what the shopper wears is not stored
         assert e.session_id == session.id
 
 
