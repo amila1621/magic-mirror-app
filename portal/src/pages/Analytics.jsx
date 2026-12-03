@@ -1,8 +1,8 @@
 import { useState } from 'react';
-import { Alert, Button, Field, Figure, Loading, PageHeader, Section } from '../components/ui.jsx';
+import { Alert, Badge, Button, Field, Figure, Loading, PageHeader, Section } from '../components/ui.jsx';
 import { api } from '../lib/api.js';
 import { useAuth } from '../lib/auth.jsx';
-import { daysBetween, downloadBlob, formatNumber, formatPercent, isoDay, lastPeriods } from '../lib/format.js';
+import { daysBetween, downloadBlob, formatNumber, formatPercent, garmentLabel, isoDay, lastPeriods } from '../lib/format.js';
 import { useLoad } from '../lib/useLoad.js';
 
 const MAX_DAYS = 92; // server limit for /analytics/summary
@@ -10,6 +10,109 @@ const MAX_DAYS = 92; // server limit for /analytics/summary
 function defaultRange() {
   const to = new Date();
   return { from: isoDay(new Date(to.getTime() - 29 * 86400000)), to: isoDay(to) };
+}
+
+const plural = (n, word) => `${formatNumber(n)} ${word}${n === 1 ? '' : 's'}`;
+
+// Closed months only: the API never shows the current month, because watching
+// it change would reveal what one shopper wore.
+function Wardrobe({ periods }) {
+  const [period, setPeriod] = useState(periods[0]);
+  const report = useLoad(() => api.wardrobe(period), [period]);
+  const w = report.data;
+  // Brands without Wardrobe Insights and with no counts never see the section.
+  if (w && !w.enabled && w.scans === 0) return null;
+
+  return (
+    <Section id="an-wardrobe" title="What shoppers wear" aside="Only shoppers who opted in, counted once per visit. Months are UTC.">
+      <div className="toolbar">
+        <Field label="Month">
+          {(id) => (
+            <select id={id} value={period} onChange={(e) => setPeriod(e.target.value)}>
+              {periods.map((p) => (
+                <option key={p} value={p}>
+                  {p}
+                </option>
+              ))}
+            </select>
+          )}
+        </Field>
+      </div>
+      {report.loading && <Loading />}
+      <Alert error={report.error} />
+      {w && w.scans < w.min_scans && (
+        <p className="empty">
+          {formatNumber(w.scans)} shoppers opted in this month. Results appear once at least {w.min_scans} have, so no one can be picked out.
+        </p>
+      )}
+      {w && w.scans >= w.min_scans && (
+        <>
+          <div className="ledger ledger-tight">
+            <Figure label="Shoppers who opted in" value={formatNumber(w.scans)} />
+            {w.categories.slice(0, 3).map((c) => (
+              <Figure key={c.name} label={`${c.name.replaceAll('_', ' ')} items seen`} value={formatNumber(c.scans)} note={`${formatPercent(c.share)} of opted-in shoppers`} />
+            ))}
+          </div>
+          {w.items.length === 0 && <p className="empty">No item was worn by {w.min_scans} or more of them yet.</p>}
+          {w.items.length > 0 && (
+            <div className="table-wrap">
+              <table>
+                <thead>
+                  <tr>
+                    <th scope="col">Item</th>
+                    <th scope="col" className="num">Shoppers</th>
+                    <th scope="col" className="num">Share</th>
+                    <th scope="col">In your catalogue</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {w.items.map((i) => (
+                    <tr key={`${i.category}|${i.sub_type || ''}|${i.main_colour}`}>
+                      <td>
+                        <span className="cell-title">{garmentLabel(i)}</span>
+                        <span className="cell-sub">{i.category.replaceAll('_', ' ')}</span>
+                      </td>
+                      <td className="num">{formatNumber(i.scans)}</td>
+                      <td className="num">{formatPercent(i.share)}</td>
+                      <td>{i.in_catalog ? 'Yes' : <Badge tone="warn">Not in stock</Badge>}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          )}
+          {w.pairs.length > 0 && (
+            <div className="table-wrap">
+              <table>
+                <thead>
+                  <tr>
+                    <th scope="col">Worn together</th>
+                    <th scope="col" className="num">Shoppers</th>
+                    <th scope="col" className="num">Share</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {w.pairs.map((p) => (
+                    <tr key={`${garmentLabel(p.first)}+${garmentLabel(p.second)}`}>
+                      <td>
+                        {garmentLabel(p.first)} + {garmentLabel(p.second)}
+                      </td>
+                      <td className="num">{formatNumber(p.scans)}</td>
+                      <td className="num">{formatPercent(p.share)}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          )}
+          <p className="hint">
+            Items and pairs worn by fewer than {w.min_scans} shoppers are not shown ({plural(w.hidden_items, 'item')}, {plural(w.hidden_pairs, 'pair')}). “Not in stock” means
+            you have no in-stock product of that category and colour.
+          </p>
+        </>
+      )}
+    </Section>
+  );
 }
 
 export default function Analytics() {
@@ -134,6 +237,8 @@ export default function Analytics() {
           </div>
         )}
       </Section>
+
+      <Wardrobe periods={lastPeriods(13).slice(1)} />
 
       <Section id="an-export" title="Export" aside="Daily event counts by type and product, one month per file.">
         <div className="toolbar">

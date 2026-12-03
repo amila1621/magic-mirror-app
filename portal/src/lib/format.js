@@ -90,3 +90,9 @@ export function downloadBlob(blob, filename) {
   a.remove();
   setTimeout(() => URL.revokeObjectURL(url), 1000);
 }
+
+/** "white shirt" from a Wardrobe Insights item (vocabulary words, _ → space). */
+export function garmentLabel(item) {
+  const words = (v) => (v || '').replaceAll('_', ' ');
+  return `${words(item.main_colour)} ${words(item.sub_type || item.category)}`.trim();
+}
