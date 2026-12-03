@@ -35,6 +35,11 @@
  *   tryon_unavailable     /tryon 503 tryon_unavailable
  *   tryon_invalid_image   /tryon 400 invalid_image (FASHN could not use the photo: pose, moderation)
  *
+ * Wardrobe Insights: features.wardrobe_insights is on (the capture screen shows
+ * the opt-in); POST /insights-consent needs the current insights_consent_version
+ * and is recorded on window.__mmMock.insights; DELETE withdraws it.
+ *   insights_off          features.wardrobe_insights is false (no opt-in shown)
+ *
  * Every request and event is recorded on window.__mmMock for tests, and every
  * recognition_token handed out on window.__mmMock.tokens.
  */
@@ -117,6 +122,7 @@ function currentConfig(sc) {
   if (sc === 'tryon_mismatch') cfg.consent_version = '2026-11';
   // Phase 4 is on in the mock unless a scenario switches it off.
   cfg.features.style_owned = sc !== 'style_off';
+  cfg.features.wardrobe_insights = sc !== 'insights_off';
   return cfg;
 }
 
@@ -205,6 +211,8 @@ export async function mockFetch(url, init = {}) {
     const res = clone(session);
     if (sc === 'tryon_off') res.config.features.tryon = false;
     res.config.features.style_owned = currentConfig(sc).features.style_owned;
+    res.config.features.wardrobe_insights = currentConfig(sc).features.wardrobe_insights;
+    log.insights = null; // the opt-in belongs to the session
     res.session_token = `mock.session.${randomHex(12)}`;
     state.sessionToken = res.session_token;
     state.consentVersion = null; // consent belongs to the session
@@ -319,6 +327,22 @@ export async function mockFetch(url, init = {}) {
     if (body.consent_version !== currentConfig(sc).consent_version) return fail('consent_version_mismatch');
     state.consentVersion = body.consent_version;
     return respond(200, clone(tryonConsent));
+  }
+
+  if (method === 'POST' && path === '/insights-consent') {
+    if (!body || !hasOnly(body, ['consent_version']) || typeof body.consent_version !== 'string') {
+      return fail('validation_error');
+    }
+    const cfg = currentConfig(sc);
+    if (!cfg.features.wardrobe_insights) return fail('feature_disabled');
+    if (body.consent_version !== cfg.insights_consent_version) return fail('consent_version_mismatch');
+    log.insights = body.consent_version;
+    return respond(200, { consented_at: new Date().toISOString() });
+  }
+
+  if (method === 'DELETE' && path === '/insights-consent') {
+    log.insights = null;
+    return respond(204);
   }
 
   if (method === 'POST' && path === '/tryon') {

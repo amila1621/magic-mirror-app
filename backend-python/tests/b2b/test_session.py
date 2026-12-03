@@ -254,6 +254,7 @@ async def test_config_returns_the_brand_config_for_a_valid_session(
         "complete_look": True,
         "style_owned": False,
         "tryon": False,
+        "wardrobe_insights": False,
     }
     assert config == started["config"]
 

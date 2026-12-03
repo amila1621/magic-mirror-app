@@ -9,7 +9,7 @@ from datetime import datetime
 from typing import Optional
 
 import sqlalchemy as sa
-from sqlalchemy import CHAR, DateTime, ForeignKey, String
+from sqlalchemy import CHAR, Boolean, DateTime, ForeignKey, String
 from sqlalchemy.orm import Mapped, mapped_column
 
 from app.core.database import Base
@@ -28,6 +28,13 @@ class BrandSession(Base):
     language: Mapped[str] = mapped_column(String(8), nullable=False)
     consent_tryon_at: Mapped[Optional[datetime]] = mapped_column(DateTime(timezone=True), nullable=True)
     consent_version: Mapped[Optional[str]] = mapped_column(String(16), nullable=True)
+    # Wardrobe Insights opt-in (separate from try-on). insights_recorded is a
+    # flag, not a time, so the anonymous counts cannot be timed back to it.
+    consent_insights_at: Mapped[Optional[datetime]] = mapped_column(DateTime(timezone=True), nullable=True)
+    consent_insights_version: Mapped[Optional[str]] = mapped_column(String(16), nullable=True)
+    insights_recorded: Mapped[bool] = mapped_column(
+        Boolean, nullable=False, default=False, server_default=sa.text("false")
+    )
     expires_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
 
     __table_args__ = (

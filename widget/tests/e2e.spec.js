@@ -967,3 +967,82 @@ test.describe('style with what you own', () => {
     await expect(frame.getByRole('heading', { name: 'Style it with what you own' })).toHaveCount(0);
   });
 });
+
+test.describe('wardrobe insights opt-in', () => {
+  const OPT_IN = /learn what shoppers wear/;
+  const calls = (page) =>
+    page.evaluate(() =>
+      window.__mmMock.requests
+        .filter((r) => r.path === '/insights-consent' || r.path === '/recognize')
+        .map((r) => ({ call: `${r.method} ${r.path}`, body: r.body }))
+    );
+
+  test('unticked by default: a scan sends no consent', async ({ page }) => {
+    const errors = await track(page);
+    await page.goto(frameUrl('default'));
+    await page.getByRole('button', { name: 'Start' }).click();
+    const box = page.getByRole('checkbox', { name: OPT_IN });
+    await expect(box).toBeVisible();
+    await expect(box).not.toBeChecked();
+    await expect(page.getByText('Your photo is not stored, and nothing is linked to you.', { exact: false })).toBeVisible();
+
+    await page.locator('input[type=file]').nth(1).setInputFiles(PHOTO);
+    await expect(page.getByRole('heading', { name: 'Which item should we style?' })).toBeVisible();
+
+    expect((await calls(page)).map((c) => c.call)).toEqual(['POST /recognize']);
+    expect(errors).toEqual([]);
+  });
+
+  test('ticked: the consent is stored before the photo is sent, once per session', async ({ page }) => {
+    await page.goto(frameUrl('default'));
+    await page.getByRole('button', { name: 'Start' }).click();
+    await page.getByRole('checkbox', { name: OPT_IN }).check();
+    await page.locator('input[type=file]').nth(1).setInputFiles(PHOTO);
+    await expect(page.getByRole('heading', { name: 'Which item should we style?' })).toBeVisible();
+
+    const seen = await calls(page);
+    expect(seen.map((c) => c.call)).toEqual(['POST /insights-consent', 'POST /recognize']);
+    expect(seen[0].body).toEqual({ consent_version: '2026-12' });
+    expect(await page.evaluate(() => window.__mmMock.insights)).toBe('2026-12');
+
+    // "Find other items" does not ask again.
+    await page.getByRole('button', { name: 'Find other items' }).click();
+    await expect(page.getByRole('heading', { name: 'Which item should we style?' })).toBeVisible();
+    expect((await calls(page)).filter((c) => c.call === 'POST /insights-consent')).toHaveLength(1);
+  });
+
+  test('unticking after consenting withdraws it at once', async ({ page }) => {
+    await page.goto(frameUrl('no_garment'));
+    await page.getByRole('button', { name: 'Start' }).click();
+    await page.getByRole('checkbox', { name: OPT_IN }).check();
+    await page.locator('input[type=file]').nth(1).setInputFiles(PHOTO);
+    await page.getByRole('button', { name: 'Try another photo' }).click();
+
+    const box = page.getByRole('checkbox', { name: OPT_IN });
+    await expect(box).toBeChecked(); // the choice is kept for the session
+    await box.uncheck();
+    await expect.poll(() => page.evaluate(() => window.__mmMock.insights)).toBeNull();
+    expect((await calls(page)).map((c) => c.call)).toEqual([
+      'POST /insights-consent',
+      'POST /recognize',
+      'DELETE /insights-consent',
+    ]);
+  });
+
+  test('not shown when the brand has insights off', async ({ page }) => {
+    await page.goto(frameUrl('insights_off'));
+    await page.getByRole('button', { name: 'Start' }).click();
+    await expect(page.getByRole('heading', { name: 'Add a photo' })).toBeVisible();
+    await expect(page.getByRole('checkbox', { name: OPT_IN })).toHaveCount(0);
+  });
+
+  test('style with what you own: the same opt-in before its scan', async ({ page }) => {
+    await page.goto(`${frameUrl('default')}&mode=style_owned&sku=demo-001`);
+    await page.getByRole('button', { name: 'Add my clothes' }).click();
+    await page.getByRole('checkbox', { name: OPT_IN }).check();
+    await page.locator('input[type=file]').nth(1).setInputFiles(PHOTO);
+    await expect(page.getByRole('heading', { name: 'Which pieces should we use?' })).toBeVisible();
+
+    expect((await calls(page)).map((c) => c.call)).toEqual(['POST /insights-consent', 'POST /recognize']);
+  });
+});

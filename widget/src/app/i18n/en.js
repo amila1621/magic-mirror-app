@@ -35,6 +35,13 @@ const en = {
     camera_denied: 'Camera access is off. Choose a photo instead.',
     processing: 'Preparing your photo…',
   },
+  // Wardrobe Insights opt-in. PLACEHOLDER TEXT pending legal review: changing
+  // it means bumping INSIGHTS_CONSENT_VERSION in b2b_insights_service.py.
+  insights: {
+    optin: 'Help {{brand}} learn what shoppers wear (optional)',
+    optin_detail:
+      'We add the type and colour of the clothes in your photo to anonymous monthly totals. Your photo is not stored, and nothing is linked to you. You must be {{age}} or older. Untick to withdraw.',
+  },
   select: {
     title: 'Which item should we style?',
     hint: 'Tap an item in your photo or pick it from the list.',

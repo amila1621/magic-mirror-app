@@ -177,7 +177,7 @@ const BACK = { intro: null, capture: 'intro', pick: 'capture', result: 'request'
  * to this flow's Back handler, which the shared Header calls).
  */
 export default function StyleOwned(props) {
-  const { sku, config, client, cart, canAddToCart, onLook, onClose, backRef } = props;
+  const { sku, config, client, cart, canAddToCart, onLook, onClose, backRef, insights, beforeScan } = props;
   const { t, lang } = useI18n();
   const [step, setStep] = useState('loading');
   const [product, setProduct] = useState(null);
@@ -226,6 +226,7 @@ export default function StyleOwned(props) {
       setLook(null);
       onLook(null);
       try {
+        if (beforeScan) await beforeScan();
         const rec = await client.recognize(p.blob, lang);
         setRecognition(rec);
         setPicked(rec.items.map((i) => i.item_id));
@@ -234,7 +235,7 @@ export default function StyleOwned(props) {
         fail(err, 'scan');
       }
     },
-    [client, lang, fail, onLook]
+    [client, lang, fail, onLook, beforeScan]
   );
 
   const onFile = useCallback(
@@ -342,6 +343,7 @@ export default function StyleOwned(props) {
             scan(p);
           }}
           onError={(e) => fail(e, 'scan')}
+          insights={insights}
         />
       );
     case 'scanning':

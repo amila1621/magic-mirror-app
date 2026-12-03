@@ -13,11 +13,12 @@
       "logo_url": null,
       "radius": 12
     },
-    "features": { "complete_look": true, "style_owned": false, "tryon": true },
+    "features": { "complete_look": true, "style_owned": false, "tryon": true, "wardrobe_insights": false },
     "languages": ["en", "fi"],
     "default_language": "en",
     "privacy_url": "https://example.com/privacy",
     "consent_version": "2026-10",
+    "insights_consent_version": "2026-12",
     "min_age": 16,
     "ai_disclosure": true
   }

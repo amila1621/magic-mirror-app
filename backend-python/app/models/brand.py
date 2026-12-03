@@ -19,6 +19,9 @@ DEFAULT_ENABLED_FEATURES: Dict[str, bool] = {
     "complete_look": True,
     "style_owned": False,
     "tryon": False,
+    # Shopper Wardrobe Insights: counts what consenting shoppers wear. Off
+    # until legal has approved the consent text for the brand.
+    "wardrobe_insights": False,
 }
 DEFAULT_ALLOWANCES: Dict[str, Dict[str, Any]] = {
     "styling": {"limit": 10000, "hard": False},

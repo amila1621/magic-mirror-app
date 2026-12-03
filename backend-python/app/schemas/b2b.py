@@ -310,12 +310,14 @@ class FeatureFlagsIn(RequestModel):
     complete_look: bool = True
     style_owned: bool = False
     tryon: bool = False
+    wardrobe_insights: bool = False
 
 
 class FeatureFlags(ResponseModel):
     complete_look: bool
     style_owned: bool
     tryon: bool
+    wardrobe_insights: bool = False
 
 
 class AllowanceIn(RequestModel):
@@ -346,6 +348,9 @@ class BrandConfig(ResponseModel):
     default_language: Language
     privacy_url: Optional[str] = None
     consent_version: str
+    # The Wardrobe Insights opt-in text's version (platform-wide); the widget
+    # sends it back to POST /insights-consent.
+    insights_consent_version: str
     min_age: int
     ai_disclosure: Literal[True] = True
 
@@ -523,6 +528,16 @@ class TryonConsentRequest(RequestModel):
 
 
 class TryonConsentResponse(ResponseModel):
+    consented_at: datetime
+
+
+class InsightsConsentRequest(RequestModel):
+    """POST /insights-consent (Wardrobe Insights)."""
+
+    consent_version: str = Field(min_length=1, max_length=16)
+
+
+class InsightsConsentResponse(ResponseModel):
     consented_at: datetime
 
 

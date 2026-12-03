@@ -67,6 +67,7 @@ async def test_create_brand_returns_201_with_defaults_and_writes_audit_line(
         "complete_look": True,
         "style_owned": False,
         "tryon": False,
+        "wardrobe_insights": False,
     }
     assert set(body["allowances"]) == {"styling", "tryon"}
     assert body["feed_configured"] is False

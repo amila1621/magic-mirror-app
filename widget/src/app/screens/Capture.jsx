@@ -55,8 +55,30 @@ function LiveCamera({ onCaptured, onCancel, onError }) {
   );
 }
 
+/**
+ * Wardrobe Insights opt-in: unticked by default, never required to scan.
+ * insights = {brand, age, checked, onChange}; absent when the brand has it off.
+ */
+function InsightsOptIn({ insights, disabled }) {
+  const { t } = useI18n();
+  return (
+    <label className="mm-optin">
+      <input
+        type="checkbox"
+        checked={insights.checked}
+        onChange={(e) => insights.onChange(e.target.checked)}
+        disabled={disabled}
+      />
+      <span>
+        <span className="mm-optin-title">{t('insights.optin', { brand: insights.brand })}</span>
+        <span className="mm-small mm-optin-detail">{t('insights.optin_detail', { age: insights.age })}</span>
+      </span>
+    </label>
+  );
+}
+
 /** Screen 2: camera file input, gallery input, optional live camera. */
-export default function Capture({ onFile, onCaptured, onError }) {
+export default function Capture({ onFile, onCaptured, onError, insights }) {
   const { t } = useI18n();
   const [live, setLive] = useState(false);
   const [denied, setDenied] = useState(false);
@@ -106,6 +128,7 @@ export default function Capture({ onFile, onCaptured, onError }) {
           </button>
         )}
       </div>
+      {insights && <InsightsOptIn insights={insights} disabled={busy} />}
       {denied && (
         <p className="mm-small mm-notice" role="status">
           {t('capture.camera_denied')}

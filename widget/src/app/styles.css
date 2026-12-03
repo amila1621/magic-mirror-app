@@ -230,3 +230,9 @@ a { color: inherit; text-underline-offset: 2px; }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation: none !important; transition: none !important; }
 }
+
+/* Wardrobe Insights opt-in on the capture screen */
+.mm-optin { display: flex; gap: 10px; align-items: flex-start; margin: 16px 0 0; cursor: pointer; text-align: left; }
+.mm-optin input { margin-top: 3px; flex: none; width: 18px; height: 18px; }
+.mm-optin-title { display: block; color: var(--mm-text); }
+.mm-optin-detail { display: block; margin: 2px 0 0; }

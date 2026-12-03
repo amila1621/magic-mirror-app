@@ -204,6 +204,23 @@ export function createClient({ key, hostOrigin, language, sku }) {
       return authed(`/product?sku=${encodeURIComponent(sku)}`);
     },
 
+    /**
+     * Wardrobe Insights opt-in: InsightsConsentRequest -> {consented_at};
+     * 403 feature_disabled, 409 consent_version_mismatch.
+     */
+    insightsConsent(consentVersion) {
+      return authed('/insights-consent', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: json({ consent_version: consentVersion }),
+      });
+    },
+
+    /** Withdraws the Wardrobe Insights opt-in; 204, always allowed. */
+    withdrawInsightsConsent() {
+      return authed('/insights-consent', { method: 'DELETE' });
+    },
+
     /** TryonConsentRequest -> {consented_at}; 409 consent_version_mismatch. */
     tryonConsent(consentVersion) {
       return authed('/tryon-consent', {

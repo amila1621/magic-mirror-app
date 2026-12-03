@@ -72,6 +72,10 @@ export default function App() {
   const tryonRef = useRef(null);
   tryonRef.current = tryon;
   const tryonReturn = useRef(null); // {el, scrollY} to restore on close
+  // Wardrobe Insights: the shopper's opt-in checkbox (unticked by default) and
+  // the consent version stored for this session, if any.
+  const [insightsChecked, setInsightsChecked] = useState(false);
+  const insightsSent = useRef(null);
 
   const t = useMemo(() => makeT(lang), [lang, i18nVersion]);
   const i18n = useMemo(() => ({ lang, t }), [lang, t]);
@@ -175,18 +179,60 @@ export default function App() {
     };
   }, [boot, client, switchLanguage]);
 
+  // --- Wardrobe Insights opt-in -------------------------------------------------
+  // The opt-in is stored just before a scan, so it covers that scan; unticking
+  // withdraws it at once. Neither ever blocks or fails the scan: without a
+  // stored opt-in nothing is counted.
+  const withdrawInsights = useCallback(async () => {
+    if (!insightsSent.current) return;
+    try {
+      await client.withdrawInsightsConsent();
+      insightsSent.current = null;
+    } catch {
+      // Tried again before the next scan.
+    }
+  }, [client]);
+
+  const syncInsights = useCallback(async () => {
+    const cfg = configRef.current;
+    if (!cfg || !cfg.features.wardrobe_insights) return;
+    if (!insightsChecked) return withdrawInsights();
+    const version = cfg.insights_consent_version;
+    if (insightsSent.current === version) return;
+    try {
+      await client.insightsConsent(version);
+      insightsSent.current = version;
+    } catch {
+      // Not stored: this scan is simply not counted.
+    }
+  }, [client, insightsChecked, withdrawInsights]);
+
+  const onInsightsChange = useCallback(
+    (checked) => {
+      setInsightsChecked(checked);
+      if (!checked) withdrawInsights();
+    },
+    [withdrawInsights]
+  );
+
+  const insights =
+    config && config.features.wardrobe_insights
+      ? { brand: config.brand_name, age: config.min_age, checked: insightsChecked, onChange: onInsightsChange }
+      : null;
+
   // --- Steps ------------------------------------------------------------------
   const scan = useCallback(
     async (photo) => {
       dispatch({ type: 'scanning' });
       try {
+        await syncInsights();
         const recognition = await client.recognize(photo.blob, lang);
         dispatch({ type: 'recognized', recognition });
       } catch (err) {
         reportError(toError(err, 'scan'));
       }
     },
-    [client, lang, reportError]
+    [client, lang, reportError, syncInsights]
   );
 
   // "Find other items": the same prepared photo again, excluding what the
@@ -416,7 +462,14 @@ export default function App() {
       screen = <Intro config={config} onStart={() => dispatch({ type: 'go', phase: 'capture' })} />;
       break;
     case 'capture':
-      screen = <Capture onFile={onPhoto} onCaptured={onCaptured} onError={(e) => reportError(toError(e, 'scan'))} />;
+      screen = (
+        <Capture
+          onFile={onPhoto}
+          onCaptured={onCaptured}
+          onError={(e) => reportError(toError(e, 'scan'))}
+          insights={insights}
+        />
+      );
       break;
     case 'scanning':
       screen = <Loading kind={state.retryFrom ? 'finding_other' : 'scanning'} photo={state.photo} />;
@@ -496,6 +549,8 @@ export default function App() {
       onView={onStyleView}
       onAddToCart={onAddToCart}
       onLook={setStyleLookId}
+      insights={insights}
+      beforeScan={syncInsights}
       onClose={closeStyle}
       backRef={styleBack}
     />
