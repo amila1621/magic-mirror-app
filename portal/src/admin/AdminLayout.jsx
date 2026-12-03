@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { NavLink, Outlet, useLocation } from 'react-router-dom';
-import { Mark } from '../components/Layout.jsx';
+import { Logo } from '../components/Layout.jsx';
 import { useAdminAuth } from './adminAuth.jsx';
 
 const NAV = [
@@ -18,7 +18,7 @@ export default function AdminLayout() {
       <aside className={`rail rail-admin${open ? ' rail-open' : ''}`}>
         <div className="rail-top">
           <div className="rail-mark">
-            <Mark />
+            <Logo />
             <span>Magic Mirror</span>
           </div>
           <button type="button" className="rail-toggle" aria-expanded={open} aria-controls="admin-nav" onClick={() => setOpen((v) => !v)}>
