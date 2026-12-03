@@ -40,7 +40,7 @@ const en = {
   insights: {
     optin: 'Help {{brand}} learn what shoppers wear (optional)',
     optin_detail:
-      'We add the type and colour of the clothes in your photo to anonymous monthly totals. Your photo is not stored, and nothing is linked to you. You must be {{age}} or older. Untick to withdraw.',
+      'We add the type and colour of the clothes in your photo to anonymous monthly totals. Your photo is not stored, and nothing is linked to you. You must be {{age}} or older. Untick to withdraw; totals already added are anonymous and cannot be removed.',
   },
   select: {
     title: 'Which item should we style?',

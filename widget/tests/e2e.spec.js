@@ -1029,6 +1029,25 @@ test.describe('wardrobe insights opt-in', () => {
     ]);
   });
 
+  test('a withdrawal that fails stops the next scan instead of letting it be counted', async ({ page }) => {
+    await page.goto(frameUrl('insights_withdraw_fails'));
+    await page.getByRole('button', { name: 'Start' }).click();
+    await page.getByRole('checkbox', { name: OPT_IN }).check();
+    await page.locator('input[type=file]').nth(1).setInputFiles(PHOTO);
+    await expect(page.getByRole('heading', { name: 'Which item should we style?' })).toBeVisible();
+
+    await page.getByRole('button', { name: 'Back' }).click();
+    await page.getByRole('checkbox', { name: OPT_IN }).uncheck();
+    await page.locator('input[type=file]').nth(1).setInputFiles(PHOTO);
+    const deletes = async () => (await calls(page)).filter((c) => c.call === 'DELETE /insights-consent').length;
+    await expect.poll(deletes).toBeGreaterThanOrEqual(2); // retried before the scan
+    await expect(page.getByRole('button', { name: /try again/i }).first()).toBeVisible();
+
+    const seen = (await calls(page)).map((c) => c.call);
+    expect(seen.filter((c) => c === 'POST /recognize')).toHaveLength(1); // only the first scan
+    expect(await page.evaluate(() => window.__mmMock.insights)).toBe('2026-12');
+  });
+
   test('not shown when the brand has insights off', async ({ page }) => {
     await page.goto(frameUrl('insights_off'));
     await page.getByRole('button', { name: 'Start' }).click();

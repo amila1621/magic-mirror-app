@@ -39,6 +39,7 @@
  * the opt-in); POST /insights-consent needs the current insights_consent_version
  * and is recorded on window.__mmMock.insights; DELETE withdraws it.
  *   insights_off          features.wardrobe_insights is false (no opt-in shown)
+ *   insights_withdraw_fails  DELETE /insights-consent is 503 ai_unavailable
  *
  * Every request and event is recorded on window.__mmMock for tests, and every
  * recognition_token handed out on window.__mmMock.tokens.
@@ -341,6 +342,7 @@ export async function mockFetch(url, init = {}) {
   }
 
   if (method === 'DELETE' && path === '/insights-consent') {
+    if (sc === 'insights_withdraw_fails') return fail('ai_unavailable');
     log.insights = null;
     return respond(204);
   }

@@ -181,22 +181,19 @@ export default function App() {
 
   // --- Wardrobe Insights opt-in -------------------------------------------------
   // The opt-in is stored just before a scan, so it covers that scan; unticking
-  // withdraws it at once. Neither ever blocks or fails the scan: without a
-  // stored opt-in nothing is counted.
+  // withdraws it at once. A failed opt-in never blocks the scan (without it
+  // nothing is counted), but a withdrawal that has not reached the server
+  // does: the scan stops with its usual error rather than be counted.
   const withdrawInsights = useCallback(async () => {
     if (!insightsSent.current) return;
-    try {
-      await client.withdrawInsightsConsent();
-      insightsSent.current = null;
-    } catch {
-      // Tried again before the next scan.
-    }
+    await client.withdrawInsightsConsent();
+    insightsSent.current = null;
   }, [client]);
 
   const syncInsights = useCallback(async () => {
     const cfg = configRef.current;
     if (!cfg || !cfg.features.wardrobe_insights) return;
-    if (!insightsChecked) return withdrawInsights();
+    if (!insightsChecked) return withdrawInsights(); // throws: the scan fails, retryable
     const version = cfg.insights_consent_version;
     if (insightsSent.current === version) return;
     try {
@@ -210,7 +207,8 @@ export default function App() {
   const onInsightsChange = useCallback(
     (checked) => {
       setInsightsChecked(checked);
-      if (!checked) withdrawInsights();
+      // A failure here is retried, and must succeed, before the next scan.
+      if (!checked) withdrawInsights().catch(() => {});
     },
     [withdrawInsights]
   );
