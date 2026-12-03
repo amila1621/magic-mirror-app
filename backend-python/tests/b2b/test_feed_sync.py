@@ -200,14 +200,18 @@ async def test_fetch_decodes_gzip_and_deflate():
         ("br", b"x", "content_encoding"),
         ("gzip", gzip.compress(b"sku,name\n" * 100)[:-12], "truncated"),
         ("gzip", b"not gzip at all", "bad_encoding"),
+        ("gzip", gzip.compress(b"a") + b"\0" * 100_000, "trailing_data"),
+        ("gzip", gzip.compress(b"a") + gzip.compress(b"b"), "trailing_data"),
+        ("identity", b"a" * 200_001, "too_large"),
     ],
+    ids=["stacked", "brotli", "truncated", "not-gzip", "junk-after-end", "two-members", "raw-cap"],
 )
 async def test_fetch_refuses_stacked_unknown_or_broken_encodings(encoding, body, reason):
     def handler(request):
         return httpx.Response(200, content=body, headers={"content-encoding": encoding})
 
     with pytest.raises(FeedFetchFailed) as caught:
-        await _fetch(handler)
+        await _fetch(handler, max_bytes=200_000)
     assert caught.value.reason == reason
 
 

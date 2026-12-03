@@ -116,8 +116,17 @@ async def _read_capped(response: httpx.Response, cap: int) -> bytes:
     network chunk at once, before any cap could be checked."""
     decoder = _decoder(response.headers.get("content-encoding", ""))
     body = bytearray()
+    raw_total = 0
     try:
         async for chunk in response.aiter_raw(CHUNK_BYTES):
+            # The encoded bytes are capped too, whatever the encoding.
+            raw_total += len(chunk)
+            if raw_total > cap:
+                raise FetchRefused("too_large")
+            if decoder is not None and decoder.eof:
+                # Bytes after the end of the compressed stream (a second gzip
+                # member or junk) would pile up in unused_data: refuse them.
+                raise FetchRefused("trailing_data")
             if decoder is None:
                 body.extend(chunk)
                 if len(body) > cap:
@@ -129,6 +138,8 @@ async def _read_capped(response: httpx.Response, cap: int) -> bytes:
                 if len(body) > cap:
                     raise FetchRefused("too_large")
                 data = decoder.unconsumed_tail
+            if decoder.unused_data:
+                raise FetchRefused("trailing_data")
         if decoder is not None:
             if not decoder.eof:
                 raise FetchRefused("truncated")
