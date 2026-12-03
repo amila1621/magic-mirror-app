@@ -728,6 +728,13 @@ _NUMERIC_ALLOWED = {
     "sessions_deleted",
     "events_deleted",
     "syncs_failed",
+    # Wardrobe Insights: consented-scan counts and their share of the month.
+    "wardrobe_cells_deleted",
+    "scans",
+    "share",
+    "min_scans",
+    "hidden_items",
+    "hidden_pairs",
 }
 
 

@@ -51,6 +51,7 @@ from app.schemas.b2b import (
     AnalyticsSummaryQuery,
     ErrorResponse,
     UsageResponse,
+    WardrobeReport,
 )
 from app.schemas.b2b_portal import (
     PortalAcceptInvite,
@@ -422,6 +423,22 @@ async def get_analytics_summary(
 ) -> AnalyticsSummary:
     return await b2b_analytics_service.get_summary(
         db, me.brand, query.from_date, query.to_date
+    )
+
+
+@router.get("/analytics/wardrobe", response_model=WardrobeReport, responses=_ERRORS)
+@limiter.limit(READ_LIMIT, key_func=portal_user_key)
+async def get_analytics_wardrobe(
+    request: Request,
+    period: Optional[str] = Query(None, pattern=PERIOD_PATTERN),
+    me: PortalPrincipal = Depends(viewer),
+    db: AsyncSession = Depends(get_db),
+) -> WardrobeReport:
+    """Wardrobe Insights for one closed UTC month (default: last month): anonymous
+    counts of what consenting shoppers wore, cells under the threshold left
+    out. Any role; the brand comes from the token only."""
+    return await b2b_analytics_service.get_wardrobe(
+        db, me.brand, period or b2b_analytics_service.previous_period()
     )
 
 

@@ -88,7 +88,12 @@ async def test_cleanup_applies_each_retention_rule(pg, fresh, admin, seed, audit
 
     response = await admin.post("/admin/b2b/cron/cleanup")
     assert response.status_code == 200, response.text
-    counts = {"sessions_deleted": 1, "events_deleted": 2, "syncs_failed": 1}
+    counts = {
+        "sessions_deleted": 1,
+        "events_deleted": 2,
+        "syncs_failed": 1,
+        "wardrobe_cells_deleted": 0,
+    }
     assert response.json() == counts
 
     assert [s.id for s in await rows(fresh, BrandSession)] == [live_id]
@@ -117,6 +122,7 @@ async def test_cleanup_twice_deletes_nothing_more(pg, admin, seed):
         "sessions_deleted": 0,
         "events_deleted": 0,
         "syncs_failed": 0,
+        "wardrobe_cells_deleted": 0,
     }
 
 
@@ -126,3 +132,40 @@ async def test_cleanup_requires_the_admin_key(pg, admin):
         "/admin/b2b/cron/cleanup", headers={"X-Admin-Key": "wrong"}
     )
     assert response.status_code in (401, 403)
+
+
+@pytest.mark.asyncio
+async def test_cleanup_deletes_wardrobe_counts_older_than_24_months(
+    pg, fresh, admin, make_brand
+):
+    from datetime import date
+
+    from app.models.brand_wardrobe_count import BrandWardrobeCount
+    from app.services.b2b_retention_service import wardrobe_cutoff
+
+    brand = await make_brand("brand-w")
+    cutoff = wardrobe_cutoff(NOW)
+    before = date(cutoff.year - (cutoff.month == 1), (cutoff.month - 2) % 12 + 1, 1)
+    for month in (before, cutoff):
+        pg.add(BrandWardrobeCount(brand_id=brand.id, month=month, kind="scan", scans=5))
+    await pg.commit()
+
+    response = await admin.post("/admin/b2b/cron/cleanup")
+
+    assert response.status_code == 200, response.text
+    assert response.json()["wardrobe_cells_deleted"] == 1
+    kept = await rows(fresh, BrandWardrobeCount, brand_id=brand.id)
+    assert [r.month for r in kept] == [cutoff]
+
+
+def test_wardrobe_cutoff_keeps_the_current_month_and_24_before_it():
+    from datetime import date
+
+    from app.services.b2b_retention_service import wardrobe_cutoff
+
+    assert wardrobe_cutoff(datetime(2026, 12, 3, tzinfo=timezone.utc)) == date(
+        2024, 12, 1
+    )
+    assert wardrobe_cutoff(datetime(2027, 1, 31, tzinfo=timezone.utc)) == date(
+        2025, 1, 1
+    )

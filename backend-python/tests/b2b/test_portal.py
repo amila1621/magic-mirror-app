@@ -458,6 +458,7 @@ ROLE_MATRIX = [
     ("GET", "/usage", None, "viewer"),
     ("GET", "/analytics/summary?from=2026-11-01&to=2026-11-30", None, "viewer"),
     ("GET", "/analytics/export.csv?period=2026-11", None, "viewer"),
+    ("GET", "/analytics/wardrobe?period=2026-11", None, "viewer"),
     ("PATCH", "/brand", {"name": "Renamed"}, "admin"),
     ("GET", "/keys", None, "admin"),
     ("POST", "/keys", {"kind": "widget"}, "admin"),

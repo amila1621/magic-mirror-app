@@ -82,7 +82,18 @@ ALLOWED_NUMERIC: Dict[str, Set[str]] = {
     # admin-only, never shown to shoppers).
     "AdminProductOut": {"price", "formality"},
     "TaggingPollResponse": {"collected"},
-    "CleanupResponse": {"sessions_deleted", "events_deleted", "syncs_failed"},
+    "CleanupResponse": {
+        "sessions_deleted",
+        "events_deleted",
+        "syncs_failed",
+        "wardrobe_cells_deleted",
+    },
+    # Wardrobe Insights: counts of consented scans and their share of the
+    # month's consented scans (a ratio of counts, not a score).
+    "WardrobeItem": {"scans", "share"},
+    "WardrobeTotal": {"scans", "share"},
+    "WardrobePair": {"scans", "share"},
+    "WardrobeReport": {"min_scans", "scans", "hidden_items", "hidden_pairs"},
 }
 # Numeric JSON keys a shopper-facing body may hold.
 SHOPPER_NUMERIC_KEYS = {

@@ -38,11 +38,27 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.models.brand import Brand
 from app.models.brand_event import BrandEvent
 from app.models.brand_product import BrandProduct
-from app.schemas.b2b import ANALYTICS_EXPORT_COLUMNS, AnalyticsSummary, TopSku, UsageResponse
-from app.services import b2b_usage_service
+from app.models.brand_wardrobe_count import BrandWardrobeCount
+from app.schemas.b2b import (
+    ANALYTICS_EXPORT_COLUMNS,
+    AnalyticsSummary,
+    TopSku,
+    UsageResponse,
+    WardrobeItem,
+    WardrobePair,
+    WardrobeReport,
+    WardrobeTotal,
+)
+from app.services import b2b_insights_service, b2b_usage_service
 
 TOP_SKU_LIMIT = 10
 RATE_DECIMALS = 4
+
+# Wardrobe Insights: a cell (item, pair, category or colour) is shown only with
+# at least this many consented scans, so no single shopper can be picked out.
+WARDROBE_MIN_SCANS = 20
+WARDROBE_TOP_ITEMS = 20
+WARDROBE_TOP_PAIRS = 10
 
 _COUNTED_TYPES = (
     "session_started",
@@ -56,6 +72,129 @@ _SKU_TYPES = ("match_shown", "match_clicked", "add_to_cart")
 
 # Leading characters that make spreadsheet apps treat a cell as a formula.
 _FORMULA_PREFIXES = ("=", "+", "-", "@", "\t", "\r")
+
+
+# --- Wardrobe Insights ----------------------------------------------------------
+
+
+def _split_key(key: str) -> Tuple[str, Optional[str], str]:
+    category, sub_type, colour = key.split("|")
+    return category, sub_type or None, colour
+
+
+async def get_wardrobe(
+    db: AsyncSession, brand: Brand, period: str, now: Optional[datetime] = None
+) -> WardrobeReport:
+    """What consenting shoppers of ``brand`` wore in ``period`` (YYYY-MM),
+    from the anonymous monthly counters. Cells under ``WARDROBE_MIN_SCANS``
+    are dropped (counted in hidden_*); with fewer consented scans than that
+    in total, every list is empty. Shares are of that month's consented
+    scans. Category and colour totals sum only the shown item cells, so a
+    hidden cell can't be worked out by subtraction (a scan with two tops
+    counts twice in "top"). The current month is never reported: watching it
+    change would show what one shopper wore."""
+    first, _ = period_bounds(period)
+    k = WARDROBE_MIN_SCANS
+    enabled = b2b_insights_service.insights_enabled(brand)
+    if period >= b2b_usage_service.current_period(now):
+        return WardrobeReport(
+            period=period, enabled=enabled, month_closed=False, min_scans=k, scans=0
+        )
+    cells = (
+        await db.execute(
+            select(
+                BrandWardrobeCount.kind,
+                BrandWardrobeCount.item_a,
+                BrandWardrobeCount.item_b,
+                BrandWardrobeCount.scans,
+            ).where(
+                BrandWardrobeCount.brand_id == brand.id,
+                BrandWardrobeCount.month == first,
+            )
+        )
+    ).all()
+    total = sum(c.scans for c in cells if c.kind == "scan")
+    base = dict(
+        period=period,
+        enabled=enabled,
+        month_closed=True,
+        min_scans=k,
+        scans=total,
+    )
+    if total < k:
+        return WardrobeReport(**base)
+
+    stocked = {
+        (row.category, row.main_colour)
+        for row in (
+            await db.execute(
+                select(BrandProduct.category, BrandProduct.main_colour)
+                .where(
+                    BrandProduct.brand_id == brand.id, BrandProduct.in_stock.is_(True)
+                )
+                .distinct()
+            )
+        ).all()
+    }
+
+    def share(n: int) -> float:
+        return round(min(1.0, n / total), RATE_DECIMALS)
+
+    def item(key: str, n: int) -> WardrobeItem:
+        category, sub_type, colour = _split_key(key)
+        return WardrobeItem(
+            category=category,
+            sub_type=sub_type,
+            main_colour=colour,
+            scans=n,
+            share=share(n),
+            in_catalog=(category, colour) in stocked,
+        )
+
+    def totals(counts: Dict[str, int]) -> List[WardrobeTotal]:
+        kept = sorted(
+            ((n, name) for name, n in counts.items() if n >= k),
+            key=lambda t: (-t[0], t[1]),
+        )
+        return [WardrobeTotal(name=name, scans=n, share=share(n)) for n, name in kept]
+
+    items = [(c.item_a, c.scans) for c in cells if c.kind == "item"]
+    item_scans = dict(items)
+    pairs = [(c.item_a, c.item_b, c.scans) for c in cells if c.kind == "pair"]
+    by_category: Dict[str, int] = {}
+    by_colour: Dict[str, int] = {}
+    for key, n in items:
+        if n < k:
+            continue  # a hidden cell must not be recoverable from a total
+        category, _, colour = _split_key(key)
+        by_category[category] = by_category.get(category, 0) + n
+        by_colour[colour] = by_colour.get(colour, 0) + n
+
+    shown_items = sorted(
+        ((n, key) for key, n in items if n >= k), key=lambda t: (-t[0], t[1])
+    )
+    shown_pairs = sorted(
+        ((n, a, b) for a, b, n in pairs if n >= k), key=lambda t: (-t[0], t[1], t[2])
+    )
+    # A garment of a shown pair was in at least as many scans as the pair, so
+    # its own count is over the threshold too.
+    return WardrobeReport(
+        **base,
+        categories=totals(by_category),
+        colours=totals(by_colour),
+        items=[item(key, n) for n, key in shown_items[:WARDROBE_TOP_ITEMS]],
+        pairs=[
+            WardrobePair(
+                first=item(a, item_scans.get(a, n)),
+                second=item(b, item_scans.get(b, n)),
+                scans=n,
+                share=share(n),
+            )
+            for n, a, b in shown_pairs[:WARDROBE_TOP_PAIRS]
+        ],
+        hidden_items=sum(1 for _, n in items if n < k),
+        hidden_pairs=sum(1 for _, _, n in pairs if n < k),
+    )
 
 
 # --- Periods and day ranges ---------------------------------------------------
@@ -259,6 +398,7 @@ class MonthlyReport:
     feedback: Dict[str, int]
     usage: UsageResponse
     events: List[Tuple[str, str, str, int]] = field(default_factory=list)
+    wardrobe: Optional[WardrobeReport] = None
 
     @property
     def looks_per_session(self) -> float:
@@ -277,6 +417,7 @@ async def build_monthly_report(
         feedback=await get_feedback_counts(db, brand, first, last),
         usage=await b2b_usage_service.get_usage(db, brand, period),
         events=await export_rows(db, brand, period),
+        wardrobe=await get_wardrobe(db, brand, period),
     )
 
 
@@ -310,6 +451,64 @@ def summary_csv(report: MonthlyReport) -> str:
 
 def _pct(rate: float) -> str:
     return f"{rate * 100:.1f}%"
+
+
+def _words(value: Optional[str]) -> str:
+    return (value or "").replace("_", " ")
+
+
+def _plural(n: int, word: str) -> str:
+    return f"{n:,} {word}{'' if n == 1 else 's'}"
+
+
+def _garment(item: WardrobeItem) -> str:
+    return f"{_words(item.main_colour)} {_words(item.sub_type or item.category)}"
+
+
+def _wardrobe_html(w: Optional[WardrobeReport]) -> str:
+    """The "What shoppers wore" section; empty when the brand has Wardrobe
+    Insights off and no counts."""
+    if w is None or (not w.enabled and w.scans == 0):
+        return ""
+    e = html.escape
+    head = "<h2>What shoppers wore</h2>"
+    if w.scans < w.min_scans:
+        return (
+            f"{head}<p class='empty'>Fewer than {w.min_scans} shoppers opted in this "
+            "month, so nothing is shown.</p>"
+        )
+    if w.items:
+        item_rows = "".join(
+            f"<tr><td>{e(_garment(i))}</td><td>{e(_words(i.category))}</td>"
+            f"<td class='num'>{i.scans:,}</td><td class='num'>{_pct(i.share)}</td>"
+            f"<td>{'yes' if i.in_catalog else 'no'}</td></tr>"
+            for i in w.items
+        )
+    else:
+        item_rows = (
+            "<tr><td colspan='5' class='empty'>No item reached the threshold</td></tr>"
+        )
+    pairs = ""
+    if w.pairs:
+        pair_rows = "".join(
+            f"<tr><td>{e(_garment(p.first))} + {e(_garment(p.second))}</td>"
+            f"<td class='num'>{p.scans:,}</td><td class='num'>{_pct(p.share)}</td></tr>"
+            for p in w.pairs
+        )
+        pairs = (
+            "<h3>Worn together</h3><div class='scroll'><table><thead><tr><th>Pair</th>"
+            "<th class='num'>Scans</th><th class='num'>Share</th></tr></thead>"
+            f"<tbody>{pair_rows}</tbody></table></div>"
+        )
+    return (
+        f"{head}<p class='note'>{w.scans:,} shoppers opted in. Items worn by fewer than "
+        f"{w.min_scans} of them are not shown ({_plural(w.hidden_items, 'item')}, "
+        f"{_plural(w.hidden_pairs, 'pair')}). \"In your catalogue: no\" means you have no "
+        "in-stock product of that category and colour.</p>"
+        "<div class='scroll'><table><thead><tr><th>Item</th><th>Category</th>"
+        "<th class='num'>Scans</th><th class='num'>Share</th><th>In your catalogue</th>"
+        f"</tr></thead><tbody>{item_rows}</tbody></table></div>{pairs}"
+    )
 
 
 def report_html(report: MonthlyReport) -> str:
@@ -372,6 +571,7 @@ def report_html(report: MonthlyReport) -> str:
   main {{ max-width:900px; margin:0 auto; padding:32px 16px 48px; }}
   h1 {{ font-size:26px; margin:0 0 4px; }}
   h2 {{ font-size:18px; margin:36px 0 12px; }}
+  h3 {{ font-size:15px; margin:20px 0 8px; }}
   .sub {{ color:var(--muted); margin:0; }}
   .tiles {{ display:grid; grid-template-columns:repeat(auto-fill, minmax(160px, 1fr)); gap:12px; margin-top:24px; }}
   .tile {{ background:var(--tile); border-radius:12px; padding:14px 16px; }}
@@ -408,6 +608,8 @@ def report_html(report: MonthlyReport) -> str:
     <thead><tr><th>Feature</th><th class="num">Used</th><th class="num">Allowance</th></tr></thead>
     <tbody>{usage_rows}</tbody>
   </table></div>
+
+  {_wardrobe_html(report.wardrobe)}
 
   <h2>Measures that need your data</h2>
   <ul>

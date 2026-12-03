@@ -704,6 +704,57 @@ class TopSku(ResponseModel):
     added: NonNegInt
 
 
+class WardrobeItem(ResponseModel):
+    """One garment cell: how many consented scans included it, and the share
+    of all consented scans that month. ``in_catalog`` is False when the brand
+    has no in-stock product of this category and colour (an assortment gap)."""
+
+    category: str
+    sub_type: Optional[str] = None
+    main_colour: str
+    scans: NonNegInt
+    share: float = Field(ge=0, le=1)
+    in_catalog: bool
+
+
+class WardrobeTotal(ResponseModel):
+    """A category or a colour summed over its items."""
+
+    name: str
+    scans: NonNegInt
+    share: float = Field(ge=0, le=1)
+
+
+class WardrobePair(ResponseModel):
+    """Two garments worn together in the same consented scan."""
+
+    first: WardrobeItem
+    second: WardrobeItem
+    scans: NonNegInt
+    share: float = Field(ge=0, le=1)
+
+
+class WardrobeReport(ResponseModel):
+    """GET /portal/analytics/wardrobe: anonymous monthly counts of what
+    consenting shoppers wore. Every cell under ``min_scans`` is left out and
+    only counted in ``hidden_items`` / ``hidden_pairs``; below ``min_scans``
+    consented scans in total, every list is empty. Only closed months are
+    reported: for the current month (or later) ``month_closed`` is False and
+    every count is 0, so live changes can never be tied to one shopper."""
+
+    period: str
+    enabled: bool
+    month_closed: bool
+    min_scans: NonNegInt
+    scans: NonNegInt
+    categories: List[WardrobeTotal] = Field(default_factory=list)
+    colours: List[WardrobeTotal] = Field(default_factory=list)
+    items: List[WardrobeItem] = Field(default_factory=list, max_length=20)
+    pairs: List[WardrobePair] = Field(default_factory=list, max_length=10)
+    hidden_items: NonNegInt = 0
+    hidden_pairs: NonNegInt = 0
+
+
 class AnalyticsSummary(ResponseModel):
     """Counts plus ratios of counts; the rates are not quality scores."""
 
@@ -1052,3 +1103,4 @@ class CleanupResponse(ResponseModel):
     sessions_deleted: NonNegInt
     events_deleted: NonNegInt
     syncs_failed: NonNegInt
+    wardrobe_cells_deleted: NonNegInt = 0

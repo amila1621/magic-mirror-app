@@ -61,6 +61,7 @@ export const api = {
 
   usage: (period) => request(`/usage${period ? `?period=${period}` : ''}`),
   analytics: (from, to) => request(`/analytics/summary?from=${from}&to=${to}`),
+  wardrobe: (period) => request(`/analytics/wardrobe?period=${period}`),
   exportCsv: (period) =>
     request(`/analytics/export.csv?period=${period}`, { blob: true }),
 

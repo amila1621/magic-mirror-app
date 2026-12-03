@@ -9,8 +9,9 @@ that is not offboarded, ``<period>/<slug>_events.csv``, ``_summary.csv`` and
 ``_report.html`` under ``B2B_REPORTS_DIR`` and returns their relative paths.
 Re-running a period overwrites its files.
 
-The cleanup route deletes expired widget sessions and events older than 400
-days, and fails catalog syncs still running after 1 hour; run it daily
+The cleanup route deletes expired widget sessions, events older than 400
+days and Wardrobe Insights counters older than 24 months, and fails catalog
+syncs still running after 1 hour; run it daily
 (15 3 * * *). The nightly-sync and tagging-poll cron routes are not built yet.
 """
 
@@ -62,6 +63,7 @@ async def cleanup(db: AsyncSession = Depends(get_db)) -> CleanupResponse:
         sessions_deleted=counts.sessions_deleted,
         events_deleted=counts.events_deleted,
         syncs_failed=counts.syncs_failed,
+        wardrobe_cells_deleted=counts.wardrobe_cells_deleted,
     )
     log_action("b2b_cron_cleanup", detail=result.model_dump())
     return result
