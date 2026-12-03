@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { Link, Navigate, useLocation, useNavigate } from 'react-router-dom';
-import { Mark } from '../components/Layout.jsx';
+import { Logo } from '../components/Layout.jsx';
 import { Alert, Button, Field } from '../components/ui.jsx';
 import { api } from '../lib/api.js';
 import { useAuth } from '../lib/auth.jsx';
@@ -10,7 +10,7 @@ function AuthFrame({ title, lede, children }) {
   return (
     <div className="auth">
       <div className="auth-mirror" aria-hidden="true">
-        <Mark className="auth-mark" />
+        <Logo className="auth-logo" />
         <p className="auth-wordmark">
           Magic <em>Mirror</em>
         </p>

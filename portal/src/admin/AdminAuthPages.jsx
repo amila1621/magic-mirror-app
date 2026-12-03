@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { Navigate, useLocation, useNavigate } from 'react-router-dom';
-import { Mark } from '../components/Layout.jsx';
+import { Logo } from '../components/Layout.jsx';
 import { Alert, Button, CopyBox, Field, Loading } from '../components/ui.jsx';
 import { passwordProblem, takeHashToken } from '../lib/format.js';
 import { platformApi } from '../lib/platform.js';
@@ -10,7 +10,7 @@ function AdminFrame({ title, lede, children }) {
   return (
     <div className="auth auth-admin">
       <div className="auth-mirror" aria-hidden="true">
-        <Mark className="auth-mark" />
+        <Logo className="auth-logo" />
         <p className="auth-wordmark">
           Magic <em>Mirror</em>
         </p>

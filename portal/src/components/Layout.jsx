@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { NavLink, Outlet, useLocation } from 'react-router-dom';
 import { useAuth } from '../lib/auth.jsx';
+import logoUrl from '../assets/logo.png';
 import { Badge } from './ui.jsx';
 
 const NAV = [
@@ -12,13 +13,8 @@ const NAV = [
   { to: '/staff', label: 'Staff', min: 'owner' },
 ];
 
-export function Mark({ className = '' }) {
-  return (
-    <svg className={`mark ${className}`} viewBox="0 0 32 32" aria-hidden="true">
-      <ellipse cx="16" cy="16" rx="7.5" ry="10.5" fill="none" stroke="currentColor" strokeWidth="2" />
-      <path d="M12.5 11.5c1-1.4 2.2-2 3.5-2" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" />
-    </svg>
-  );
+export function Logo({ className = '' }) {
+  return <img className={`logo ${className}`} src={logoUrl} alt="" width="30" height="30" />;
 }
 
 export default function Layout() {
@@ -31,7 +27,7 @@ export default function Layout() {
       <aside className={`rail${open ? ' rail-open' : ''}`}>
         <div className="rail-top">
           <div className="rail-mark">
-            <Mark />
+            <Logo />
             <span>Magic Mirror</span>
           </div>
           <button
