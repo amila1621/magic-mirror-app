@@ -124,7 +124,7 @@ export function createClient(baseUrl, storageKey) {
   }
 
   /**
-   * request('/me') -> parsed JSON (null for 202/204).
+   * request('/me') -> parsed JSON (null for 204, and for a 202 with no body).
    * options: method, body (JSON), form (FormData), headers, auth (default
    * true), blob (return {blob}).
    */
@@ -151,7 +151,12 @@ export function createClient(baseUrl, storageKey) {
     }
     if (!res.ok) throw await toError(res);
     if (blob) return { blob: await res.blob() };
-    if (res.status === 204 || res.status === 202) return null;
+    if (res.status === 204) return null;
+    if (res.status === 202) {
+      // Some 202s carry a body (POST /catalog/sync returns {sync_id}).
+      const text = await res.text();
+      return text ? JSON.parse(text) : null;
+    }
     return res.json();
   }
 

@@ -335,7 +335,7 @@ export default function Settings() {
             </Field>
           </Section>
 
-          <Section id="st-feed" title="Product feed" aside="Automatic syncing from your feed is coming; for now, upload files in Catalog.">
+          <Section id="st-feed" title="Product feed" aside="CSV, JSON or Google Shopping XML. Synced every night at 02:30 UTC, or with Sync now in Catalog.">
             <p className="hint">
               {brand.feed_configured ? (
                 <>

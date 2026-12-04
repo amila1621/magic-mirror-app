@@ -166,4 +166,16 @@ describe('requests', () => {
     await expect(api.revokeKey('ab/c')).resolves.toBeNull();
     expect(fetchMock.mock.calls[0][0]).toBe('/api/v1/b2b/portal/keys/ab%2Fc');
   });
+
+  it('returns the body of a 202 (catalog sync) and null for an empty 202', async () => {
+    setSession(tokens(1));
+    fetchMock.mockResolvedValueOnce(json(202, { sync_id: 7 }));
+    await expect(api.startSync()).resolves.toEqual({ sync_id: 7 });
+    const init = fetchMock.mock.calls[0][1];
+    expect(fetchMock.mock.calls[0][0]).toBe('/api/v1/b2b/portal/catalog/sync');
+    expect(init.method).toBe('POST');
+
+    fetchMock.mockResolvedValueOnce(new Response(null, { status: 202 }));
+    await expect(request('/auth/forgot-password', { method: 'POST', body: {}, auth: false })).resolves.toBeNull();
+  });
 });
