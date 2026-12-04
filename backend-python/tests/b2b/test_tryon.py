@@ -16,6 +16,7 @@ import re
 import tempfile
 from io import BytesIO
 from typing import Any, Dict, List, Optional
+from urllib.parse import urlsplit
 
 import httpx
 import pytest
@@ -1058,7 +1059,7 @@ async def test_demo_catalog_session_recognize_match_consent_tryon_over_http(
     assert fashn.calls == len(tryable)
     assert {r.headers["host"] for r in catalog.requests} == {DEMO_HOST}
     assert sorted(r.url.path for r in catalog.requests) == sorted(
-        f"/demo/{s}.svg" for s in tryable
+        urlsplit(products[s].image_url).path for s in tryable
     )
     assert await tryon_units(fresh, brand) == len(tryable)
     events = [
@@ -1081,7 +1082,11 @@ async def test_demo_catalog_with_try_on_off_shows_no_tryable_card_and_tryon_is_4
 
     assert config.json()["features"]["tryon"] is False
     assert cards and not any(c["tryon_available"] for c in cards.values())
-    top = next(s for s, c in cards.items() if c["name"] == "Demo Linen Shirt")
+    from app.models.brand_product import BrandProduct
+
+    products = {p.sku: p for p in await rows(fresh, BrandProduct, brand_id=brand.id)}
+    # A card that would be tryable if the brand had try-on on.
+    top = next(s for s in cards if products[s].tryon_category is not None)
     response = await api.post(f"{B2B}/tryon", headers=auth, **form(sku=top))
     assert_envelope(response, 403, "feature_disabled")
     assert fashn.calls == 0 and await tryon_units(fresh, brand) == 0

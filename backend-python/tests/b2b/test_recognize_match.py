@@ -32,12 +32,29 @@ SEED_SCRIPT = BACKEND / "scripts" / "b2b" / "seed_demo_brand.py"
 IMAGE_BASE = "https://cdn.test/demo/"
 
 # Demo catalog names used below (seed_data/b2b/demo_brand_products.json).
-LINEN_SHIRT = "Demo Linen Shirt"
-FLORAL_BLOUSE = "Demo Small Floral Blouse"
-FLORAL_DRESS = "Demo Large Floral Midi Dress"
-TROUSERS = "Demo Wide-Leg Tailored Trousers"
-MIDI_SKIRT = "Demo Pleated Midi Skirt"
-CARDIGAN = "Demo Merino Cardigan"
+WOMENS_TOPS = {
+    "Demo Fitted Crew-Neck T-Shirt",
+    "Demo Breton Stripe Boat-Neck Top",
+    "Demo Laine Wave Wrap Blouse",
+}
+DRESSES = {
+    "Demo Navy Shirt Dress",
+    "Demo Floral Chiffon Maxi Dress",
+    "Demo Grey Wool Pinafore Dress",
+    "Demo Lilac Pleated Slip Dress",
+    "Demo Red Knit Sweater Dress",
+    "Demo Emerald Satin Wrap Dress",
+    "Demo Little Black Dress",
+    "Demo Champagne Sequin Gown",
+    "Demo Dusty Blue Boho Midi Dress",
+    "Demo White Linen Summer Dress",
+    "Demo Poppy Coral Midi Dress",
+    "Demo Sky-Blue Linen Shirtdress",
+}
+KNIT_DRESS = "Demo Red Knit Sweater Dress"
+MIDI_SKIRT = "Demo Sun-Yellow Pleated Midi Skirt"  # occasions: party, work
+TROUSERS = "Demo Wide-Leg Tailored Trousers"  # added by _add_party_bottoms
+PARTY_TROUSERS = "Demo Navy Satin Party Trousers"  # added by _add_party_bottoms
 COAT = "Demo Wool Coat"
 ANKLE_BOOTS = "Demo Leather Ankle Boots"
 TRAINERS = "Demo White Trainers"
@@ -45,7 +62,7 @@ CLUTCH = "Demo Gold Evening Clutch"
 TOTE = "Demo Canvas Tote"
 EARRINGS = "Demo Silver Hoop Earrings"
 BIKINI_BOTTOM = "Demo Striped Bikini Bottom"
-MENS_SHIRT = "Demo Oxford Shirt (Men)"
+MENS_SHIRT = "Demo Sky-Blue Oxford Shirt (Men)"
 
 
 # --- Fixtures -----------------------------------------------------------------
@@ -65,6 +82,10 @@ def photo() -> Dict[str, Any]:
     return {"image": ("look.jpg", buffer.getvalue(), "image/jpeg")}
 
 
+# seed_data/b2b/demo_brand_products.json (22 -> 29 in PR #60).
+DEMO_PRODUCTS = 29
+
+
 @pytest.fixture
 def claude(monkeypatch) -> ScriptedClaude:
     return ScriptedClaude().install(monkeypatch)
@@ -81,7 +102,7 @@ def demo_shop(pg, make_brand, make_session):
             pg, brand, _demo_rows(image_base), "json", with_tags=True
         )
         assert sync.status == "succeeded"
-        assert sync.counts["added"] == 18 and sync.counts["skipped"] == 0
+        assert sync.counts["added"] == DEMO_PRODUCTS and sync.counts["skipped"] == 0
         created = await make_session(brand)
         return brand, bearer(created.response.session_token)
 
@@ -136,13 +157,12 @@ async def test_demo_catalog_imports_with_the_test_image_base(pg, fresh, demo_sho
     brand, _ = await demo_shop()
 
     products = await rows(fresh, BrandProduct, brand_id=brand.id)
-    assert len(products) == 18
+    assert len(products) == DEMO_PRODUCTS
     assert all(p.image_url.startswith(IMAGE_BASE) for p in products)
     assert all(p.in_stock and p.tag_status == "manual" for p in products)
-    cardigan = next(p for p in products if p.name == CARDIGAN)
-    # The import derives weather seasons from the AW25 collection.
-    assert cardigan.collection == "AW25"
-    assert sorted(cardigan.seasons) == ["autumn", "winter"]
+    knit_dress = next(p for p in products if p.name == KNIT_DRESS)
+    assert sorted(knit_dress.seasons) == ["autumn", "winter"]
+    assert {p.name for p in products if p.category == "dress"} == DRESSES
 
 
 # --- Audience -------------------------------------------------------------------
@@ -166,8 +186,9 @@ async def test_womens_skirt_brings_womens_tops_and_never_the_mens_shirt(
     body = await look(api, auth, claude, skirt)
 
     assert MENS_SHIRT not in claude.candidate_names()
+    assert not [n for n in claude.candidate_names() if n.endswith("(Men)")]
     assert MENS_SHIRT not in names(body)
-    assert {LINEN_SHIRT, FLORAL_BLOUSE} & set(claude.candidate_names())
+    assert WOMENS_TOPS & set(claude.candidate_names())
     assert 3 <= len(body["products"]) <= 5
 
 
@@ -289,14 +310,14 @@ async def test_gold_clutch_scan_brings_a_dress(pg, api, demo_shop, claude):
 
     body = await look(api, auth, claude, clutch)
 
-    assert FLORAL_DRESS in names(body)
+    assert DRESSES & set(names(body))
     assert all(c["category"] != "bag" for c in claude.candidates)
 
 
 # --- Seasons and collections ----------------------------------------------------
 
 
-async def test_aw25_cardigan_is_excluded_for_a_summer_request(
+async def test_autumn_winter_boots_are_excluded_for_a_summer_request(
     pg, api, demo_shop, claude
 ):
     _, auth = await demo_shop()
@@ -310,16 +331,16 @@ async def test_aw25_cardigan_is_excluded_for_a_summer_request(
     summer = await look(
         api, auth, claude, dress, "something for summer", {"seasons": ["summer"]}
     )
-    assert CARDIGAN not in claude.candidate_names()
-    assert CARDIGAN not in names(summer)
+    assert ANKLE_BOOTS not in claude.candidate_names()  # autumn, winter
+    assert ANKLE_BOOTS not in names(summer)
     assert COAT not in claude.candidate_names()
 
     any_season = await look(api, auth, claude, dress)
-    assert CARDIGAN in claude.candidate_names()
+    assert ANKLE_BOOTS in claude.candidate_names()
     assert any_season["products"]
 
 
-async def test_a_summer_scan_excludes_the_aw25_cardigan_without_any_request(
+async def test_a_summer_scan_excludes_autumn_winter_boots_without_any_request(
     pg, api, demo_shop, claude
 ):
     _, auth = await demo_shop()
@@ -333,35 +354,42 @@ async def test_a_summer_scan_excludes_the_aw25_cardigan_without_any_request(
 
     await look(api, auth, claude, dress)
 
-    assert CARDIGAN not in claude.candidate_names()
+    assert ANKLE_BOOTS not in claude.candidate_names()
 
 
 # --- Occasion ---------------------------------------------------------------------
 
 
-async def _add_party_bottom(pg, brand) -> None:
-    """A second women's bottom, imported after the demo ones (so later in id
-    order), that only differs from the trousers by its 'party' occasion."""
-    row = {
-        "sku": "demo-x01",
-        "name": "Demo Navy Satin Party Trousers",
-        "url": "https://demo.example/products/demo-x01",
-        "image_url": f"{IMAGE_BASE}demo-x01.svg",
-        "price": 95.0,
-        "currency": "EUR",
-        "category": "bottom",
-        "sub_type": "trousers",
-        "main_colour": "navy",
-        "colour_families": ["navy"],
-        "pattern": "solid",
-        "pattern_scale": "none",
-        "formality": 4,
-        "seasons": ["all"],
-        "fabric": "satin",
-        "audience": "women",
-        "occasions": ["party"],
-    }
-    await catalog_service.import_products(pg, brand, [row], "json", with_tags=True)
+async def _add_party_bottoms(pg, brand) -> None:
+    """Two women's trousers, imported after the demo catalog, that differ only
+    in occasion: plain ones first (lower id), then party ones."""
+
+    def trousers(sku: str, name: str, occasions: List[str]) -> Dict[str, Any]:
+        return {
+            "sku": sku,
+            "name": name,
+            "url": f"https://demo.example/products/{sku}",
+            "image_url": f"{IMAGE_BASE}{sku}.svg",
+            "price": 95.0,
+            "currency": "EUR",
+            "category": "bottom",
+            "sub_type": "trousers",
+            "main_colour": "navy",
+            "colour_families": ["navy"],
+            "pattern": "solid",
+            "pattern_scale": "none",
+            "formality": 4,
+            "seasons": ["all"],
+            "fabric": "satin",
+            "audience": "women",
+            "occasions": occasions,
+        }
+
+    rows = [
+        trousers("demo-x00", TROUSERS, ["work"]),
+        trousers("demo-x01", PARTY_TROUSERS, ["party"]),
+    ]
+    await catalog_service.import_products(pg, brand, rows, "json", with_tags=True)
 
 
 BLACK_TOP = dict(
@@ -381,9 +409,10 @@ async def test_party_occasion_puts_party_products_first(
     pg, api, demo_shop, claude, ranking
 ):
     """The occasion boosts (ranker order and the deterministic fallback); it
-    does not filter: the non-party trousers stay a candidate."""
+    does not filter: the non-party trousers stay a candidate. The demo midi
+    skirt also lists 'party', so it is boosted with the party trousers."""
     brand, auth = await demo_shop()
-    await _add_party_bottom(pg, brand)
+    await _add_party_bottoms(pg, brand)
     claude.ranking = ranking
 
     plain = await look(api, auth, claude, garment_item(**BLACK_TOP))
@@ -398,11 +427,15 @@ async def test_party_occasion_puts_party_products_first(
     )
     party_bottoms = [c["name"] for c in claude.candidates if c["category"] == "bottom"]
 
-    assert plain_bottoms[0] == TROUSERS
-    assert party_bottoms[0] == "Demo Navy Satin Party Trousers"
+    party_items = {PARTY_TROUSERS, MIDI_SKIRT}
+    # Without an occasion the twins keep id order; with one they swap.
+    assert plain_bottoms.index(TROUSERS) < plain_bottoms.index(PARTY_TROUSERS)
+    assert party_bottoms.index(PARTY_TROUSERS) < party_bottoms.index(TROUSERS)
+    # Every party bottom comes before every other one, which stay candidates.
+    assert set(party_bottoms[: len(party_items)]) == party_items
     assert TROUSERS in party_bottoms
     bottoms_shown = [p["name"] for p in party["products"] if p["name"] in party_bottoms]
-    assert bottoms_shown == ["Demo Navy Satin Party Trousers"]
+    assert bottoms_shown and set(bottoms_shown) <= party_items
     assert plain["products"] and party["products"]
     if ranking == "all":
         rank_prompt = claude.calls[-1]["messages"][0]["content"]
