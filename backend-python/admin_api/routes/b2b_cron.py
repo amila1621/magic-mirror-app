@@ -4,6 +4,7 @@ Admin B2B cron routes (B2B Implementation Plan, sections 4.4 and 7.3).
 POST /admin/b2b/cron/usage-rollup?period=YYYY-MM   — default: previous month
 POST /admin/b2b/cron/cleanup                        — retention (b2b_retention_service)
 POST /admin/b2b/cron/nightly-sync                   — feed sync of every active brand
+POST /admin/b2b/cron/tagging-poll                   — collect tagging batches, tag pending
 
 Called by deploy/cron/b2b_cron.sh on the host (0 4 1 * *). Writes, per brand
 that is not offboarded, ``<period>/<slug>_events.csv``, ``_summary.csv`` and
@@ -21,7 +22,11 @@ is left of NIGHTLY_SYNC_BUDGET, so the whole call ends inside the cron
 script's 900 s curl limit; brands not reached (less than
 NIGHTLY_SYNC_MIN_SLOT left) are reported as "skipped" and run the next
 night. One brand's failure never stops the rest.
-The tagging-poll cron route is not built yet.
+
+tagging-poll (*/15 * * * *) first stores the results of every ended tagging
+Message Batch, then runs AI tagging for each active brand with pending
+in-stock products (fewer than 200: tagged now; more: one batch), under the
+same per-brand timeout and time budget as nightly-sync.
 """
 
 import asyncio
@@ -44,10 +49,17 @@ from app.schemas.b2b import (
     ErrorResponse,
     NightlySyncBrand,
     NightlySyncResponse,
+    TaggingPollResponse,
+    TaggingRunOut,
     UsageRollupResponse,
 )
-from app.services import b2b_analytics_service, b2b_retention_service, catalog_service
-from app.services.b2b_brand_service import brands_with_feed
+from app.services import (
+    b2b_analytics_service,
+    b2b_retention_service,
+    b2b_tagging_service,
+    catalog_service,
+)
+from app.services.b2b_brand_service import brands_with_feed, brands_with_pending_tags
 
 router = APIRouter(prefix="/admin/b2b/cron", dependencies=[Depends(require_admin_key)])
 
@@ -146,3 +158,50 @@ async def nightly_sync(
         detail={"brands": [{"slug": r.slug, "status": r.status} for r in results]},
     )
     return NightlySyncResponse(brands=results)
+
+
+@router.post(
+    "/tagging-poll",
+    response_model=TaggingPollResponse,
+    summary="Collect finished tagging batches and AI-tag pending products",
+)
+async def tagging_poll(
+    db: AsyncSession = Depends(get_db),
+    session_factory=Depends(get_session_factory),
+) -> TaggingPollResponse:
+    started = time.monotonic()
+    collected = await b2b_tagging_service.collect_batches(session_factory)
+    targets = [(b.id, b.slug) for b in await brands_with_pending_tags(db)]
+    await db.rollback()
+    results = []
+    for brand_id, slug in targets:
+        remaining = NIGHTLY_SYNC_BUDGET - (time.monotonic() - started)
+        if remaining < NIGHTLY_SYNC_MIN_SLOT:
+            results.append(TaggingRunOut(slug=slug, status="skipped"))
+            continue
+        try:
+            summary = await asyncio.wait_for(
+                b2b_tagging_service.run_tagging(session_factory, brand_id),
+                min(NIGHTLY_SYNC_BRAND_TIMEOUT, remaining),
+            )
+        except asyncio.TimeoutError:
+            # Results already stored stay; the rest is tagged next poll.
+            results.append(TaggingRunOut(slug=slug, status="timeout"))
+            continue
+        results.append(
+            TaggingRunOut(
+                slug=slug,
+                status=summary.status,
+                tagged=summary.tagged,
+                failed=summary.failed,
+                pending=summary.pending,
+            )
+        )
+    log_action(
+        "b2b_cron_tagging_poll",
+        detail={
+            "collected": collected,
+            "brands": [r.model_dump() for r in results],
+        },
+    )
+    return TaggingPollResponse(collected=collected, brands=results)

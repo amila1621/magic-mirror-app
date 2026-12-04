@@ -27,7 +27,12 @@ from app.schemas.b2b import (
     ErrorResponse,
     UsageResponse,
 )
-from app.services import b2b_analytics_service, b2b_usage_service, catalog_service
+from app.services import (
+    b2b_analytics_service,
+    b2b_tagging_service,
+    b2b_usage_service,
+    catalog_service,
+)
 
 router = APIRouter()
 
@@ -151,10 +156,11 @@ async def start_catalog_sync(
     db: AsyncSession = Depends(get_db),
     session_factory=Depends(get_session_factory),
 ) -> CatalogSyncStarted:
-    """Downloads the brand's stored feed (no URL override) after the 202.
-    Poll GET /catalog/sync/{sync_id} for the result."""
+    """Downloads the brand's stored feed (no URL override) after the 202,
+    then AI-tags new and changed products. Poll GET /catalog/sync/{sync_id}
+    for the sync result."""
     sync = await catalog_service.start_sync(db, brand, "server_api")
-    background.add_task(catalog_service.run_sync, session_factory, brand.id, sync.id)
+    background.add_task(b2b_tagging_service.sync_then_tag, session_factory, brand.id, sync.id)
     _audit("b2b_server_catalog_sync", brand, sync_id=sync.id)
     return CatalogSyncStarted(sync_id=sync.id)
 

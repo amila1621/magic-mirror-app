@@ -54,6 +54,8 @@ ALLOWED_NUMERIC: Dict[str, Set[str]] = {
     "CatalogSyncOut": {"sync_id"},
     "AdminSyncOut": {"sync_id"},
     "NightlySyncBrand": {"sync_id"},
+    # Product counts of one tagging run, not scores.
+    "TaggingRunOut": {"tagged", "failed", "pending"},
     "SyncCounts": {
         "added",
         "updated",

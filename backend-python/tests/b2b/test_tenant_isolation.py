@@ -364,6 +364,7 @@ _BRAND_LEVEL = {
     "get_brand_by_slug",
     "list_brands",
     "brands_with_feed",
+    "brands_with_pending_tags",
     "create_brand",
     "update_brand",
     "delete_brand",

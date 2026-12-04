@@ -1,6 +1,7 @@
-# /etc/cron.d/fashion-insight-b2b — B2B feed sync, cleanup and monthly rollup (B2B plan section 7.3)
+# /etc/cron.d/fashion-insight-b2b — B2B feed sync, AI tagging, cleanup and monthly rollup (B2B plan section 7.3)
 SHELL=/bin/bash
 PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin
 30 2 * * * root /home/fashion-insight-app/deploy/cron/b2b_cron.sh nightly-sync >> /var/log/b2b-cron.log 2>&1
+*/15 * * * * root /home/fashion-insight-app/deploy/cron/b2b_cron.sh tagging-poll >> /var/log/b2b-cron.log 2>&1
 15 3 * * * root /home/fashion-insight-app/deploy/cron/b2b_cron.sh cleanup >> /var/log/b2b-cron.log 2>&1
 0 4 1 * * root /home/fashion-insight-app/deploy/cron/b2b_cron.sh usage-rollup >> /var/log/b2b-cron.log 2>&1
