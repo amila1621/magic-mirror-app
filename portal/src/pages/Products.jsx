@@ -1,4 +1,5 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
+import { Link } from 'react-router-dom';
 import { Alert, Badge, Button, Field, Loading, PageHeader, Section } from '../components/ui.jsx';
 import { api } from '../lib/api.js';
 import { useAuth } from '../lib/auth.jsx';
@@ -14,6 +15,107 @@ const COUNT_LABELS = [
   ['out_of_stock', 'marked out of stock'],
   ['tag_pending', 'waiting for tags'],
 ];
+const SYNC_POLL_MS = 3000;
+// The server stops a sync after 5 minutes (nightly) and fails one still
+// running after an hour; the page stops polling well before that.
+const SYNC_POLL_LIMIT_MS = 10 * 60 * 1000;
+
+function countsText(counts) {
+  return (
+    COUNT_LABELS.filter(([k]) => counts[k])
+      .map(([k, label]) => `${formatNumber(counts[k])} ${label}`)
+      .join(' · ') || 'Nothing changed.'
+  );
+}
+
+function SyncPanel({ onDone }) {
+  const brand = useLoad(() => api.brand(), []);
+  const [sync, setSync] = useState(null);
+  const [error, setError] = useState(null);
+  const [starting, setStarting] = useState(false);
+  const timer = useRef(null);
+  const running = sync?.status === 'running';
+
+  useEffect(() => () => clearTimeout(timer.current), []);
+
+  function poll(id, deadline) {
+    timer.current = setTimeout(async () => {
+      try {
+        const next = await api.sync(id);
+        setSync(next);
+        if (next.status !== 'running') {
+          onDone();
+          return;
+        }
+      } catch (err) {
+        setError(err);
+        return;
+      }
+      if (Date.now() < deadline) poll(id, deadline);
+    }, SYNC_POLL_MS);
+  }
+
+  async function start() {
+    clearTimeout(timer.current);
+    setStarting(true);
+    setError(null);
+    setSync(null);
+    try {
+      const { sync_id: id } = await api.startSync();
+      setSync({ sync_id: id, status: 'running', counts: {} });
+      poll(id, Date.now() + SYNC_POLL_LIMIT_MS);
+    } catch (err) {
+      setError(err);
+    } finally {
+      setStarting(false);
+    }
+  }
+
+  if (!brand.data) return null;
+  const { feed_configured: configured, feed_host: host } = brand.data;
+
+  return (
+    <Section
+      id="p-sync"
+      title="Sync from your feed"
+      aside="Runs every night at 02:30 UTC. Products missing from the feed are marked out of stock; new and changed ones are tagged automatically."
+    >
+      {configured ? (
+        <div className="toolbar">
+          <p className="hint">
+            Feed on <span className="mono">{host}</span>.
+          </p>
+          <Button type="button" busy={starting || running} disabled={starting || running} onClick={start}>
+            {running ? 'Syncing…' : 'Sync now'}
+          </Button>
+        </div>
+      ) : (
+        <p className="hint">
+          No feed set up yet. Add your feed URL in <Link to="/settings">Settings</Link>.
+        </p>
+      )}
+      <Alert error={error} />
+      {sync && (
+        <div className={`import-result${sync.status === 'failed' ? ' is-failed' : ''}`} role="status">
+          {running ? (
+            <p>Downloading and reading your feed. This can take a few minutes; you can leave this page.</p>
+          ) : (
+            <>
+              <p>
+                <strong>{sync.status === 'failed' ? 'Sync failed. Nothing was changed.' : 'Sync finished.'}</strong>{' '}
+                {sync.status !== 'failed' && countsText(sync.counts || {})}
+              </p>
+              {sync.error && <p className="hint hint-error">{sync.error}</p>}
+              {sync.status !== 'failed' && sync.counts?.tag_pending > 0 && (
+                <p className="hint">New and changed products are being tagged; they appear in looks once tagged.</p>
+              )}
+            </>
+          )}
+        </div>
+      )}
+    </Section>
+  );
+}
 
 function ImportPanel({ onDone }) {
   const [file, setFile] = useState(null);
@@ -78,9 +180,7 @@ function ImportPanel({ onDone }) {
         <div className={`import-result${result.status === 'failed' ? ' is-failed' : ''}`} role="status">
           <p>
             <strong>{result.status === 'failed' ? 'Import failed.' : 'Import finished.'}</strong>{' '}
-            {COUNT_LABELS.filter(([k]) => result.counts[k])
-              .map(([k, label]) => `${formatNumber(result.counts[k])} ${label}`)
-              .join(' · ') || 'Nothing changed.'}
+            {countsText(result.counts)}
           </p>
           {result.error && <p className="hint hint-error">{result.error}</p>}
         </div>
@@ -225,6 +325,7 @@ export default function Products() {
           : 'Your products as the mirror sees them.'}
       </PageHeader>
 
+      {editable && <SyncPanel onDone={products.reload} />}
       {editable && <ImportPanel onDone={products.reload} />}
 
       <Section id="p-list" title="Products">

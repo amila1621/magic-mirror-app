@@ -58,6 +58,8 @@ export const api = {
     form.append('with_tags', withTags ? 'true' : 'false');
     return request('/catalog/import', { method: 'POST', form });
   },
+  startSync: () => request('/catalog/sync', { method: 'POST', body: {} }),
+  sync: (id) => request(`/catalog/sync/${encodeURIComponent(id)}`),
 
   usage: (period) => request(`/usage${period ? `?period=${period}` : ''}`),
   analytics: (from, to) => request(`/analytics/summary?from=${from}&to=${to}`),
