@@ -363,6 +363,7 @@ async def test_admin_cannot_revoke_brand_b_key_through_brand_a(
 _BRAND_LEVEL = {
     "get_brand_by_slug",
     "list_brands",
+    "brands_with_feed",
     "create_brand",
     "update_brand",
     "delete_brand",

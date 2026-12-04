@@ -136,12 +136,16 @@ async def api(session_factory):
     from app.core.database import get_db
     from app.main import app
 
+    from app.core.database import get_session_factory
+
     app.dependency_overrides[get_db] = _db_override(session_factory)
+    app.dependency_overrides[get_session_factory] = lambda: session_factory
     try:
         async with _client(app) as client:
             yield client
     finally:
         app.dependency_overrides.pop(get_db, None)
+        app.dependency_overrides.pop(get_session_factory, None)
 
 
 @pytest_asyncio.fixture
@@ -161,12 +165,16 @@ async def admin(session_factory):
     from admin_api.main import app as admin_app
     from app.core.database import get_db
 
+    from app.core.database import get_session_factory
+
     admin_app.dependency_overrides[get_db] = _db_override(session_factory)
+    admin_app.dependency_overrides[get_session_factory] = lambda: session_factory
     try:
         async with _client(admin_app, headers={"X-Admin-Key": ADMIN_SECRET_KEY}) as c:
             yield c
     finally:
         admin_app.dependency_overrides.pop(get_db, None)
+        admin_app.dependency_overrides.pop(get_session_factory, None)
 
 
 # --- Factories ----------------------------------------------------------------

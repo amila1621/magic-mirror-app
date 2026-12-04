@@ -303,3 +303,17 @@ async def get_product(db: AsyncSession, brand: Brand, sku: str) -> BrandProduct:
     if product is None:
         raise B2BError(404, "sku_not_found", "Product not found")
     return product
+
+
+async def brands_with_feed(db: AsyncSession) -> List[Brand]:
+    """Active brands with a feed URL and format, by id (for the nightly sync)."""
+    rows = await db.execute(
+        select(Brand)
+        .where(
+            Brand.status == "active",
+            Brand.feed_url.is_not(None),
+            Brand.feed_format.is_not(None),
+        )
+        .order_by(Brand.id)
+    )
+    return list(rows.scalars())

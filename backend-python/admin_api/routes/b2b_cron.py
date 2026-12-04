@@ -3,6 +3,7 @@ Admin B2B cron routes (B2B Implementation Plan, sections 4.4 and 7.3).
 
 POST /admin/b2b/cron/usage-rollup?period=YYYY-MM   — default: previous month
 POST /admin/b2b/cron/cleanup                        — retention (b2b_retention_service)
+POST /admin/b2b/cron/nightly-sync                   — feed sync of every active brand
 
 Called by deploy/cron/b2b_cron.sh on the host (0 4 1 * *). Writes, per brand
 that is not offboarded, ``<period>/<slug>_events.csv``, ``_summary.csv`` and
@@ -12,8 +13,19 @@ Re-running a period overwrites its files.
 The cleanup route deletes expired widget sessions, events older than 400
 days and Wardrobe Insights counters older than 24 months, and fails catalog
 syncs still running after 1 hour; run it daily
-(15 3 * * *). The nightly-sync and tagging-poll cron routes are not built yet.
+(15 3 * * *).
+
+nightly-sync (30 2 * * *) syncs every active brand that has a feed, one at a
+time. Each brand gets at most NIGHTLY_SYNC_BRAND_TIMEOUT seconds, cut to what
+is left of NIGHTLY_SYNC_BUDGET, so the whole call ends inside the cron
+script's 900 s curl limit; brands not reached (less than
+NIGHTLY_SYNC_MIN_SLOT left) are reported as "skipped" and run the next
+night. One brand's failure never stops the rest.
+The tagging-poll cron route is not built yet.
 """
+
+import asyncio
+import time
 
 from pathlib import Path
 from typing import Optional
@@ -24,13 +36,25 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from admin_api.audit import log_action
 from admin_api.auth import require_admin_key
 from app.core.config import get_settings
-from app.core.database import get_db
-from app.schemas.b2b import CleanupResponse, ErrorResponse, UsageRollupResponse
-from app.services import b2b_analytics_service, b2b_retention_service
+from app.core.b2b_errors import B2BError
+from app.core.database import get_db, get_session_factory
+from app.models.brand import Brand
+from app.schemas.b2b import (
+    CleanupResponse,
+    ErrorResponse,
+    NightlySyncBrand,
+    NightlySyncResponse,
+    UsageRollupResponse,
+)
+from app.services import b2b_analytics_service, b2b_retention_service, catalog_service
+from app.services.b2b_brand_service import brands_with_feed
 
 router = APIRouter(prefix="/admin/b2b/cron", dependencies=[Depends(require_admin_key)])
 
 PERIOD_PATTERN = r"^\d{4}-(0[1-9]|1[0-2])$"
+NIGHTLY_SYNC_BRAND_TIMEOUT = 300.0
+NIGHTLY_SYNC_BUDGET = 840.0  # curl in b2b_cron.sh gives up at 900 s
+NIGHTLY_SYNC_MIN_SLOT = 45.0  # a brand is not started with less time left
 
 
 @router.post(
@@ -67,3 +91,58 @@ async def cleanup(db: AsyncSession = Depends(get_db)) -> CleanupResponse:
     )
     log_action("b2b_cron_cleanup", detail=result.model_dump())
     return result
+
+
+@router.post(
+    "/nightly-sync",
+    response_model=NightlySyncResponse,
+    summary="Sync the catalog feed of every active brand, one at a time",
+)
+async def nightly_sync(
+    db: AsyncSession = Depends(get_db),
+    session_factory=Depends(get_session_factory),
+) -> NightlySyncResponse:
+    # Ids and slugs only: each brand is started in its own session, so a
+    # refused start (rollback) cannot expire the rows of the other brands.
+    targets = [(b.id, b.slug) for b in await brands_with_feed(db)]
+    await db.rollback()
+    started = time.monotonic()
+    results = []
+    for brand_id, slug in targets:
+        remaining = NIGHTLY_SYNC_BUDGET - (time.monotonic() - started)
+        if remaining < NIGHTLY_SYNC_MIN_SLOT:
+            results.append(NightlySyncBrand(slug=slug, status="skipped"))
+            continue
+        async with session_factory() as session:
+            brand = await session.get(Brand, brand_id)
+            if brand is None:  # deleted since the list was read
+                continue
+            try:
+                sync = await catalog_service.start_sync(session, brand, "cron")
+            except B2BError as exc:  # sync_running: an import or sync holds it
+                results.append(NightlySyncBrand(slug=slug, status=exc.code))
+                continue
+        try:
+            sync = await asyncio.wait_for(
+                catalog_service.run_sync(session_factory, brand_id, sync.id),
+                min(NIGHTLY_SYNC_BRAND_TIMEOUT, remaining),
+            )
+        except asyncio.TimeoutError:
+            await catalog_service.mark_sync_failed(
+                session_factory, sync.id, "The sync took too long and was stopped"
+            )
+            results.append(NightlySyncBrand(slug=slug, status="failed", sync_id=sync.id))
+            continue
+        results.append(
+            NightlySyncBrand(
+                slug=slug,
+                status=sync.status,
+                sync_id=sync.id,
+                counts=sync.counts or {},
+            )
+        )
+    log_action(
+        "b2b_cron_nightly_sync",
+        detail={"brands": [{"slug": r.slug, "status": r.status} for r in results]},
+    )
+    return NightlySyncResponse(brands=results)

@@ -28,7 +28,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.api.routes.b2b_server import PERIOD_PATTERN, _summary_range
 from app.b2b.vocabulary import TagStatus
 from app.core.b2b_errors import B2BError
-from app.core.database import get_db
+from app.core.database import get_db, get_session_factory
 from app.core.limiter import limiter, portal_user_key
 from app.core.portal_audit import portal_audit
 from app.core.portal_auth import (
@@ -49,6 +49,7 @@ from app.schemas.b2b import (
     AdminSyncOut,
     AnalyticsSummary,
     AnalyticsSummaryQuery,
+    CatalogSyncStarted,
     ErrorResponse,
     UsageResponse,
     WardrobeReport,
@@ -562,3 +563,42 @@ async def remove_user(
     await portal.remove_user(db, me.brand, user_id)
     portal_audit("portal_user_remove", me.brand, me.user, target_user_id=user_id)
     return Response(status_code=status.HTTP_204_NO_CONTENT)
+
+
+@router.post(
+    "/catalog/sync",
+    status_code=202,
+    response_model=CatalogSyncStarted,
+    responses={**_ERRORS, 409: {"model": ErrorResponse}, 412: {"model": ErrorResponse}},
+    summary="Start a catalog sync from the stored feed URL",
+)
+@limiter.limit("6/hour", key_func=portal_user_key)
+async def start_catalog_sync(
+    request: Request,
+    background: BackgroundTasks,
+    me: PortalPrincipal = Depends(admin),
+    db: AsyncSession = Depends(get_db),
+    session_factory=Depends(get_session_factory),
+) -> CatalogSyncStarted:
+    """Same as the server-key sync: runs after the 202; poll
+    GET /catalog/sync/{sync_id}."""
+    sync = await catalog_service.start_sync(db, me.brand, "admin")
+    background.add_task(catalog_service.run_sync, session_factory, me.brand.id, sync.id)
+    portal_audit("portal_catalog_sync", me.brand, me.user, sync_id=sync.id)
+    return CatalogSyncStarted(sync_id=sync.id)
+
+
+@router.get(
+    "/catalog/sync/{sync_id}",
+    response_model=AdminSyncOut,
+    responses={**_ERRORS, 404: {"model": ErrorResponse}},
+    summary="Status and counts of one catalog sync or import",
+)
+@limiter.limit("60/minute", key_func=portal_user_key)
+async def get_catalog_sync(
+    request: Request,
+    sync_id: int,
+    me: PortalPrincipal = Depends(viewer),
+    db: AsyncSession = Depends(get_db),
+) -> AdminSyncOut:
+    return catalog_service.sync_out(await catalog_service.get_sync(db, me.brand, sync_id))

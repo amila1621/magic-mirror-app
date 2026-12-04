@@ -12,6 +12,7 @@ DELETE /admin/brands/{slug}/keys/{key_prefix}     — revoke
 GET    /admin/brands/{slug}/products              — list products
 PATCH  /admin/brands/{slug}/products/{sku}        — manual tag edit (tag_status=manual)
 POST   /admin/brands/{slug}/catalog/import        — upsert a JSON/CSV file by SKU
+POST   /admin/brands/{slug}/catalog/sync          — sync from the stored feed (synchronous)
 GET    /admin/brands/{slug}/users                 — list brand portal users
 POST   /admin/brands/{slug}/users                 — invite a portal user (normally the first owner)
 PATCH  /admin/brands/{slug}/users/{user_id}       — change role, status or name
@@ -31,7 +32,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from admin_api.audit import log_action
 from admin_api.auth import require_admin_key
 from app.b2b.vocabulary import TagStatus
-from app.core.database import get_db
+from app.core.database import get_db, get_session_factory
 from app.schemas.b2b import (
     MAX_IMPORT_FILE_BYTES,
     AdminBrandCreate,
@@ -345,3 +346,33 @@ async def remove_user(
     await portal.remove_user(db, brand, user_id)
     _audit("b2b_portal_user_remove", brand.id, brand.slug, user_id=user_id)
     return Response(status_code=status.HTTP_204_NO_CONTENT)
+
+
+@router.post(
+    "/{slug}/catalog/sync",
+    response_model=AdminSyncOut,
+    responses={**_ERRORS, 412: {"model": ErrorResponse}},
+    summary="Sync the catalog from the stored feed URL (waits for the result)",
+)
+async def sync_catalog(
+    slug: str,
+    db: AsyncSession = Depends(get_db),
+    session_factory=Depends(get_session_factory),
+) -> AdminSyncOut:
+    """Downloads the brand's feed (CSV, JSON or Google Shopping XML), upserts
+    it by SKU and marks in-stock products missing from it out of stock. A
+    feed that cannot be downloaded or parsed fails the run and changes
+    nothing; the reason is in ``error``. 409 while an import or another sync
+    runs, 412 without a feed."""
+    brand = await brands.get_brand_by_slug(db, slug)
+    sync = await catalog_service.start_sync(db, brand, "admin")
+    sync = await catalog_service.run_sync(session_factory, brand.id, sync.id)
+    _audit(
+        "b2b_catalog_sync",
+        brand.id,
+        brand.slug,
+        sync_id=sync.id,
+        status=sync.status,
+        counts=dict(sync.counts or {}),
+    )
+    return catalog_service.sync_out(sync)

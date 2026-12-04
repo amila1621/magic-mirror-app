@@ -37,6 +37,7 @@ flower==2.0.1
 
 # HTTP Client
 httpx==0.26.0
+defusedxml==0.7.1  # B2B catalog feeds (Google Shopping XML)
 aiofiles==23.2.0
 
 # Development & Testing

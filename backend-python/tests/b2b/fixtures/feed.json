@@ -1,0 +1,10 @@
+{"products": [
+  {"sku": "TEE-1", "name": "Organic tee", "url": "https://shop.example/p/tee-1",
+   "image_url": "https://cdn.shop.example/tee-1.jpg", "price": 29.9, "currency": "EUR",
+   "description": "Soft cotton tee"},
+  {"sku": "JEAN-1", "name": "Straight jeans", "url": "https://shop.example/p/jean-1",
+   "image_url": "https://cdn.shop.example/jean-1.jpg", "price": 79, "currency": "EUR"},
+  {"sku": "COAT-1", "name": "Wool coat", "url": "https://shop.example/p/coat-1",
+   "image_url": "https://cdn.shop.example/coat-1.jpg", "price": 199, "currency": "EUR",
+   "in_stock": false, "description": "Long wool coat"}
+]}

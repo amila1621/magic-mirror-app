@@ -53,6 +53,7 @@ ALLOWED_NUMERIC: Dict[str, Set[str]] = {
     "CatalogSyncStarted": {"sync_id"},
     "CatalogSyncOut": {"sync_id"},
     "AdminSyncOut": {"sync_id"},
+    "NightlySyncBrand": {"sync_id"},
     "SyncCounts": {
         "added",
         "updated",
