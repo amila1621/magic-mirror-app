@@ -52,7 +52,7 @@ from app.services import catalog_service  # noqa: E402
 
 SLUG = "demo-brand"
 BRAND_NAME = "Demo Brand"
-ALLOWED_ORIGIN = "http://localhost:5173"
+ALLOWED_ORIGIN = os.environ.get("SEED_ALLOWED_ORIGIN", "http://localhost:5173")
 ADMIN_KEY_ENV = "ADMIN_SECRET_KEY"
 IMAGE_BASE_TOKEN = "{IMAGE_BASE}"
 KEY_KINDS = ("widget", "server")
