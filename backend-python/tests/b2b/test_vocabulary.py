@@ -713,6 +713,7 @@ _NUMERIC_ALLOWED = {
     "tag_pending",
     "tagged",
     "tag_failed",
+    "skipped",  # CatalogProductsUpsertResponse: products not imported
     "failed",  # TaggingRunOut: products counted, not a score
     "pending",
     "sessions",
