@@ -18,7 +18,8 @@ feed URL: fetch failures store a short fixed reason code.
 A JSON or CSV file of products is upserted by (brand_id, sku). Products not
 in the file are left alone: this is not a full sync, so nothing is marked out
 of stock or deleted. Each run writes one brand_catalog_syncs row with
-trigger='manual_import' and its counts.
+trigger='manual_import' and its counts. The server push (POST
+/catalog/products) is the same upsert, recorded with trigger='server_api'.
 
 Tags (with ``with_tags``) go through the vocabulary normalisers, so shop
 wording ("Sneakers", "Ladies", "FW25", "polyester") is accepted. An
@@ -26,6 +27,14 @@ unrecognised tag value drops only that field and leaves the row
 tag_status='pending' for the tagger; a row whose supplied tags are all valid
 becomes 'manual'. Error text names row numbers only, never values, because
 the file is brand data and the text is stored and returned.
+
+``tryon_bulky`` (FASHN ``segmentation_free`` for a garment, section 3.3) is
+read from every source, imports, feeds and the server push alike, whether or
+not tags are read: ``true``/``false`` (also yes/no, 1/0) set it, ``auto``
+clears it so try-on derives it from the category again. A row without the
+column leaves the stored value (for example an admin PATCH) alone. It is not a
+tag: it never changes ``tag_status``. An unrecognised value leaves the stored
+value unchanged and the row number is reported in ``error``.
 
 Every query on brand_products filters by brand_id. The import holds the same
 per-brand advisory lock as the catalog sync (section 3.7) for its
@@ -61,6 +70,7 @@ from app.b2b.tryon_image import select_tryon_image
 from app.b2b.vocabulary import (
     SUB_TYPE_CATEGORY,
     TRYON_CATEGORIES,
+    SyncTrigger,
     colour_family,
     normalize_audience,
     normalize_category,
@@ -278,6 +288,31 @@ def _normalise_tryon(value: Any) -> Optional[str]:
     return key + "s" if key + "s" in TRYON_CATEGORIES else None
 
 
+_BULKY_TRUE = {"true", "yes", "y", "1"}
+_BULKY_FALSE = {"false", "no", "n", "0"}
+_BULKY_AUTO = {"auto", "default", "derived", "derive"}
+# Returned by parse_tryon_bulky for a value it does not recognise.
+BULKY_INVALID = object()
+
+
+def parse_tryon_bulky(value: Any) -> Any:
+    """A row's tryon_bulky cell: True or False, None for "auto" (derive it
+    from the category again), or BULKY_INVALID."""
+    if isinstance(value, bool):
+        return value
+    if isinstance(value, int) and value in (0, 1):
+        return bool(value)
+    if isinstance(value, str):
+        key = value.strip().lower()
+        if key in _BULKY_TRUE:
+            return True
+        if key in _BULKY_FALSE:
+            return False
+        if key in _BULKY_AUTO:
+            return None
+    return BULKY_INVALID
+
+
 def normalise_tags(row: Mapping[str, Any]) -> TagResult:
     """Run every tag column of a cleaned row through its normaliser."""
     raw = dict(row)
@@ -379,6 +414,7 @@ class _Run:
     invalid_rows: List[int] = field(default_factory=list)
     duplicate_rows: List[int] = field(default_factory=list)
     tag_rows: List[int] = field(default_factory=list)
+    bulky_rows: List[int] = field(default_factory=list)
 
 
 def _row_list(numbers: List[int]) -> str:
@@ -403,6 +439,11 @@ def _error_text(run: _Run) -> Optional[str]:
         parts.append(
             "Rows with an unrecognised tag value, left pending: "
             f"{_row_list(run.tag_rows)}"
+        )
+    if run.bulky_rows:
+        parts.append(
+            "Rows with an unrecognised tryon_bulky value (use true, false or "
+            f"auto), left unchanged: {_row_list(run.bulky_rows)}"
         )
     return ". ".join(parts) or None
 
@@ -447,9 +488,12 @@ def _product_values(
     raw: Any,
     tags: Optional[TagResult],
     existing: Optional[BrandProduct],
+    extra: Optional[Mapping[str, Any]] = None,
 ) -> Dict[str, Any]:
-    """Column values to write for one row (tags only when supplied)."""
+    """Column values to write for one row (tags only when supplied). ``extra``
+    holds non-tag columns the row set, such as tryon_bulky."""
     values = item.model_dump(exclude={"sku", "image_urls"})
+    values.update(extra or {})
     gallery = _resolve_gallery(brand, item)
     values["image_urls"] = gallery
     # A manual pick is kept across re-imports; otherwise choose the front image.
@@ -532,8 +576,9 @@ def _apply_row(
     raw: Any,
     tags: Optional[TagResult],
     existing: Optional[BrandProduct],
+    extra: Optional[Mapping[str, Any]] = None,
 ) -> BrandProduct:
-    values = _product_values(brand, item, raw, tags, existing)
+    values = _product_values(brand, item, raw, tags, existing, extra)
     if existing is not None and _is_unchanged(existing, values):
         run.counts["unchanged"] += 1
         return existing
@@ -575,8 +620,11 @@ async def import_products(
     rows: List[Any],
     source: ImportSource,
     with_tags: bool,
+    trigger: SyncTrigger = "manual_import",
 ) -> BrandCatalogSync:
-    """Upsert ``rows`` into the brand's catalog and record the run.
+    """Upsert ``rows`` into the brand's catalog and record the run under
+    ``trigger`` ('manual_import' for file imports, 'server_api' for the
+    POST /catalog/products push).
 
     Counts: added, updated, unchanged, out_of_stock (rows imported as out of
     stock), tag_pending (imported rows left pending), tagged (rows whose
@@ -595,7 +643,7 @@ async def import_products(
     await _acquire_import_lock(db, brand)
     sync = BrandCatalogSync(
         brand_id=brand.id,
-        trigger="manual_import",
+        trigger=trigger,
         status="running",
         started_at=datetime.now(timezone.utc),
     )
@@ -658,8 +706,15 @@ async def _apply_prepared(
         tags = normalise_tags(row) if with_tags else None
         if tags is not None and tags.invalid:
             run.tag_rows.append(number)
+        extra: Dict[str, Any] = {}
+        if isinstance(row, Mapping) and "tryon_bulky" in row:
+            bulky = parse_tryon_bulky(row["tryon_bulky"])
+            if bulky is BULKY_INVALID:
+                run.bulky_rows.append(number)
+            else:
+                extra["tryon_bulky"] = bulky
         product = _apply_row(
-            db, brand, sync, run, item, original, tags, existing.get(item.sku)
+            db, brand, sync, run, item, original, tags, existing.get(item.sku), extra
         )
         _count_status(run, product, tags)
 
