@@ -11,6 +11,8 @@ Mapping: sku -> g:id, name without the "Demo " prefix -> title (as the
 storefront shows it), description, price -> g:price "29.00 EUR",
 in_stock -> g:availability (default in stock). Product links point at the
 storefront product page and images at the widget host's /demo-products/.
+Products whose image is an SVG (illustrations, not photos) are left out:
+the AI tagger cannot read SVG, so they would only end up 'failed'.
 A second photo, widget/public/demo-products/<sku>-2.jpg, becomes
 g:additional_image_link when the file exists.
 
@@ -103,7 +105,11 @@ def main() -> None:
     parser.add_argument("--image-base", default=DEFAULT_IMAGE_BASE)
     args = parser.parse_args()
 
-    products = json.loads(args.products.read_text(encoding="utf-8"))["products"]
+    products = [
+        p
+        for p in json.loads(args.products.read_text(encoding="utf-8"))["products"]
+        if not str(p["image_url"]).lower().endswith(".svg")
+    ]
     data = build_feed(products, _base(args.shop_base), _base(args.image_base))
     args.out.parent.mkdir(parents=True, exist_ok=True)
     args.out.write_bytes(data)
