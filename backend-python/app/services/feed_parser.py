@@ -43,6 +43,7 @@ from defusedxml import DefusedXmlException
 from defusedxml.ElementTree import ParseError, fromstring
 
 from app.core.b2b_errors import B2BError
+from app.schemas.b2b import MAX_GALLERY_IMAGES
 
 GOOGLE_NS = "http://base.google.com/ns/1.0"
 _ITEM_TAGS = ("item", "entry")
@@ -81,8 +82,9 @@ def _item_fields(item) -> Dict[str, Any]:
             continue
         if name == "additional_image_link":
             value = _text(child)
-            if value:
+            if value and len(extra_images) < MAX_GALLERY_IMAGES:
                 extra_images.extend(v.strip() for v in value.split(",") if v.strip())
+                del extra_images[MAX_GALLERY_IMAGES:]
             continue
         value = _text(child)
         if name == "link" and value is None:
@@ -138,6 +140,7 @@ def _to_row(fields: Dict[str, Any]) -> Dict[str, Any]:
     gallery = ([image] if image else []) + [
         u for u in fields.get("additional_image_link", []) if u != image
     ]
+    gallery = list(dict.fromkeys(gallery))[:MAX_GALLERY_IMAGES]
     if len(gallery) > 1:
         row["image_urls"] = gallery
     return {k: v for k, v in row.items() if v is not None}
@@ -168,9 +171,13 @@ def collapse_size_variants(
             if all(isinstance(s, bool) for s in stock):
                 row["in_stock"] = any(stock)
             gallery = list(row.get("image_urls") or [row.get("image_url")])
+            seen = set(gallery)
             for member in members:
                 for url in member.get("additional_image_link", []):
-                    if url and url not in gallery:
+                    if len(gallery) >= MAX_GALLERY_IMAGES:
+                        break
+                    if url and url not in seen:
+                        seen.add(url)
                         gallery.append(url)
             gallery = [u for u in gallery if u]
             if len(gallery) > 1:

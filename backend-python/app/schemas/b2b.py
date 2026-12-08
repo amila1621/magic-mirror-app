@@ -69,6 +69,9 @@ ALLOWED_IMAGE_CONTENT_TYPES = ("image/jpeg", "image/png", "image/webp")
 MAX_ITEMS_PER_RECOGNITION = 6
 MAX_RECOGNIZED_ITEMS = 4
 MAX_PRODUCTS_PER_UPSERT = 500  # over this, the route answers 413 too_many_products
+# Images per product gallery (image_urls). Google Shopping allows 1 + 10;
+# feeds are trimmed to this, uploads and pushes over it fail the row (P6-01 M1).
+MAX_GALLERY_IMAGES = 20
 MAX_IMPORT_FILE_BYTES = 5 * 1024 * 1024
 MAX_ANALYTICS_RANGE_DAYS = 92
 ANALYTICS_EXPORT_COLUMNS = ("day", "type", "sku", "count")
@@ -622,7 +625,7 @@ class ProductIn(RequestModel):
     # The full product gallery in the shop's order. image_url is the try-on
     # image chosen from it at import; omitted or empty means the single
     # image_url is the whole gallery.
-    image_urls: Optional[List[HttpsUrlStr]] = None
+    image_urls: Optional[List[HttpsUrlStr]] = Field(None, max_length=MAX_GALLERY_IMAGES)
     price: Optional[Price] = None
     currency: Optional[str] = Field(None, pattern=r"^[A-Z]{3}$")
     in_stock: bool
@@ -943,7 +946,7 @@ class AdminCatalogImportRow(RequestModel):
     image_url: ImageUrlStr  # loaded by the widget inside an https page
     # The full gallery, JSON list or a '|'-separated CSV cell. image_url is the
     # try-on image chosen from it; omitted means image_url is the whole gallery.
-    image_urls: Optional[List[ImageUrlStr]] = None
+    image_urls: Optional[List[ImageUrlStr]] = Field(None, max_length=MAX_GALLERY_IMAGES)
     price: Optional[Price] = None
     currency: Optional[str] = Field(None, pattern=r"^[A-Z]{3}$")
     in_stock: bool = True

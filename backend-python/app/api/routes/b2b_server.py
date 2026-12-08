@@ -6,7 +6,6 @@ B2B server-to-server routes (B2B Implementation Plan, section 4.3), mounted at
 """
 
 import json
-import logging
 from datetime import date, datetime, timezone
 from typing import Any, Dict, List, Optional
 
@@ -14,6 +13,7 @@ from fastapi import APIRouter, BackgroundTasks, Body, Depends, Query, Request, R
 from pydantic import ValidationError
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.core.audit_log import audit_logger as make_audit_logger
 from app.core.b2b_errors import B2BError, summarize_validation_errors
 from app.core.brand_auth import get_current_brand
 from app.core.database import get_db, get_session_factory
@@ -40,8 +40,7 @@ from app.services import (
 
 router = APIRouter()
 
-audit_logger = logging.getLogger("b2b_server_audit")
-audit_logger.setLevel(logging.INFO)
+audit_logger = make_audit_logger("b2b_server_audit")
 
 
 def _audit(action: str, brand: Brand, **detail) -> None:
