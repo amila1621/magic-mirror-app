@@ -608,9 +608,14 @@ class CatalogSyncOut(ResponseModel):
 
 
 class ProductIn(RequestModel):
+    """One product of POST /catalog/products. Tags are not taken here: new
+    and changed products are AI-tagged after the push."""
+
     sku: Sku
     name: str = Field(min_length=1, max_length=300)
-    url: HttpUrlStr
+    # https, like the catalog import (AdminCatalogImportRow.url): the widget
+    # opens it from an https page.
+    url: HttpsUrlStr
     # https only (Phase 2 security review): try-on fetches it server-side,
     # and safe_fetch refuses anything but https on an image_hosts host.
     image_url: HttpsUrlStr
@@ -623,6 +628,9 @@ class ProductIn(RequestModel):
     in_stock: bool
     # Stored truncated to 1000 chars; longer feed text is accepted, not rejected.
     description: Optional[str] = Field(None, max_length=10000)
+    # FASHN segmentation_free for this garment. Omitted: the stored value is
+    # kept. null: cleared, so try-on derives it from the category again.
+    tryon_bulky: Optional[bool] = None
 
     @field_validator("image_urls", mode="before")
     @classmethod
@@ -637,10 +645,16 @@ class CatalogProductsUpsertRequest(RequestModel):
 
 
 class CatalogProductsUpsertResponse(ResponseModel):
+    """Counts of one push. ``sync_id`` is its brand_catalog_syncs row (GET
+    /catalog/sync/{sync_id} shows it); ``skipped`` products failed the import
+    row checks and are named by position in that row's ``error``."""
+
+    sync_id: int
     added: NonNegInt
     updated: NonNegInt
     unchanged: NonNegInt
     tag_pending: NonNegInt
+    skipped: NonNegInt = 0
 
 
 class UsageQuery(RequestModel):

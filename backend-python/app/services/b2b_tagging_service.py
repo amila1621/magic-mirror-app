@@ -611,6 +611,15 @@ async def sync_then_tag(factory: SessionFactory, brand_id: int, sync_id: int) ->
             logger.error("b2b tagging after sync failed: %s", type(exc).__name__)
 
 
+async def tag_in_background(factory: SessionFactory, brand_id: int) -> None:
+    """Background task of POST /catalog/products: tag what the push left
+    pending. A failure is logged; the tagging-poll cron picks it up."""
+    try:
+        await run_tagging(factory, brand_id)
+    except Exception as exc:  # noqa: BLE001 - the cron tags it later
+        logger.error("b2b tagging after product push failed: %s", type(exc).__name__)
+
+
 __all__ = [
     "CONCURRENCY",
     "SYNC_LIMIT",
@@ -619,5 +628,6 @@ __all__ = [
     "run_tagging",
     "shop_tags",
     "sync_then_tag",
+    "tag_in_background",
     "validate_tags",
 ]

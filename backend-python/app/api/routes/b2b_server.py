@@ -1,13 +1,14 @@
 """
 B2B server-to-server routes (B2B Implementation Plan, section 4.3), mounted at
 /api/v1/b2b. Auth: a server key in ``X-Brand-Key``. Routes: /catalog/sync,
-/catalog/sync/{sync_id}, /usage, /analytics/summary, /analytics/export.csv.
+/catalog/sync/{sync_id}, /catalog/products, /usage, /analytics/summary,
+/analytics/export.csv.
 """
 
 import json
 import logging
 from datetime import date, datetime, timezone
-from typing import Optional
+from typing import Any, Dict, List, Optional
 
 from fastapi import APIRouter, BackgroundTasks, Body, Depends, Query, Request, Response
 from pydantic import ValidationError
@@ -19,8 +20,11 @@ from app.core.database import get_db, get_session_factory
 from app.core.limiter import brand_key_key, limiter
 from app.models.brand import Brand
 from app.schemas.b2b import (
+    MAX_PRODUCTS_PER_UPSERT,
     AnalyticsSummary,
     AnalyticsSummaryQuery,
+    CatalogProductsUpsertRequest,
+    CatalogProductsUpsertResponse,
     CatalogSyncOut,
     CatalogSyncRequest,
     CatalogSyncStarted,
@@ -180,3 +184,111 @@ async def get_catalog_sync(
 ) -> CatalogSyncOut:
     sync = await catalog_service.get_sync(db, brand, sync_id)
     return CatalogSyncOut.model_validate(catalog_service.sync_out(sync).model_dump())
+
+
+def _inline_schema(model) -> Dict[str, Any]:
+    """The model's JSON schema with its $defs inlined, for openapi_extra (the
+    route reads the raw body, so FastAPI does not register the model)."""
+    schema = model.model_json_schema()
+    defs = schema.pop("$defs", {})
+
+    def resolve(node: Any) -> Any:
+        if isinstance(node, dict):
+            ref = node.get("$ref", "")
+            if ref.startswith("#/$defs/"):
+                return resolve(defs[ref.rsplit("/", 1)[1]])
+            return {k: resolve(v) for k, v in node.items()}
+        if isinstance(node, list):
+            return [resolve(v) for v in node]
+        return node
+
+    return resolve(schema)
+
+
+def _push_rows(body: CatalogProductsUpsertRequest) -> List[Dict[str, Any]]:
+    """Import rows for the pushed products. An explicit "tryon_bulky": null
+    becomes "auto" (clear the override); an omitted one stays absent (keep
+    the stored value)."""
+    rows = []
+    for product in body.products:
+        row = product.model_dump(mode="json", exclude_unset=True)
+        if "tryon_bulky" in row and row["tryon_bulky"] is None:
+            row["tryon_bulky"] = "auto"
+        rows.append(row)
+    return rows
+
+
+@router.post(
+    "/catalog/products",
+    response_model=CatalogProductsUpsertResponse,
+    responses={
+        **_ERRORS,
+        409: {"model": ErrorResponse},
+        413: {"model": ErrorResponse},
+    },
+    summary="Add or update products (upsert by SKU, at most 500 per call)",
+    openapi_extra={
+        "requestBody": {
+            "required": True,
+            "content": {
+                "application/json": {
+                    "schema": _inline_schema(CatalogProductsUpsertRequest)
+                }
+            },
+        }
+    },
+)
+@limiter.limit("10/hour", key_func=brand_key_key)
+async def upsert_catalog_products(
+    request: Request,
+    background: BackgroundTasks,
+    payload: Any = Body(..., include_in_schema=False),
+    brand: Brand = Depends(get_current_brand("server")),
+    db: AsyncSession = Depends(get_db),
+    session_factory=Depends(get_session_factory),
+) -> CatalogProductsUpsertResponse:
+    """Upserts the pushed products by SKU, like a catalog import: products
+    not in the call are left alone (nothing is marked out of stock; send
+    ``in_stock: false`` for that). New and changed products are AI-tagged
+    after the response. The body is validated only after the key is checked,
+    and its size before each product is, so an oversized call is a 413."""
+    products = payload.get("products") if isinstance(payload, dict) else None
+    if isinstance(products, list) and len(products) > MAX_PRODUCTS_PER_UPSERT:
+        raise B2BError(
+            413,
+            "too_many_products",
+            f"Send at most {MAX_PRODUCTS_PER_UPSERT} products per call",
+        )
+    try:
+        body = CatalogProductsUpsertRequest.model_validate(payload)
+    except ValidationError as exc:
+        raise B2BError(
+            422, "validation_error", summarize_validation_errors(exc.errors())
+        ) from None
+    skus = [p.sku for p in body.products]
+    if len(set(skus)) != len(skus):
+        raise B2BError(422, "validation_error", "Each sku may appear only once per call")
+
+    sync = await catalog_service.import_products(
+        db, brand, _push_rows(body), "json", with_tags=False, trigger="server_api"
+    )
+    counts = dict(sync.counts or {})
+    if counts.get("tag_pending"):
+        background.add_task(
+            b2b_tagging_service.tag_in_background, session_factory, brand.id
+        )
+    _audit(
+        "b2b_server_catalog_products",
+        brand,
+        sync_id=sync.id,
+        products=len(skus),
+        counts=counts,
+    )
+    return CatalogProductsUpsertResponse(
+        sync_id=sync.id,
+        added=counts.get("added", 0),
+        updated=counts.get("updated", 0),
+        unchanged=counts.get("unchanged", 0),
+        tag_pending=counts.get("tag_pending", 0),
+        skipped=counts.get("skipped", 0),
+    )

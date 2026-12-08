@@ -20,6 +20,9 @@ Mapping to the import row (``AdminCatalogImportRow``):
     g:price "29.90 EUR"       -> price 29.90, currency EUR
     g:availability            -> in_stock (in_stock, preorder, backorder -> true;
                                  out_of_stock -> false; spaces are accepted)
+    tryon_bulky               -> tryon_bulky (not a Google attribute; a shop
+                                 may add <tryon_bulky>true|false|auto</tryon_bulky>,
+                                 with or without the g: prefix)
 
 Size variants (user decision, 2026-12-03): items that share ``g:item_group_id``
 AND the same ``g:image_link`` are one garment in several sizes, so they become
@@ -130,6 +133,7 @@ def _to_row(fields: Dict[str, Any]) -> Dict[str, Any]:
         "currency": currency,
         "in_stock": _in_stock(fields.get("availability")),
         "description": fields.get("description"),
+        "tryon_bulky": fields.get("tryon_bulky"),
     }
     gallery = ([image] if image else []) + [
         u for u in fields.get("additional_image_link", []) if u != image
