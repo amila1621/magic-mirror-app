@@ -11,6 +11,8 @@ Mapping: sku -> g:id, name without the "Demo " prefix -> title (as the
 storefront shows it), description, price -> g:price "29.00 EUR",
 in_stock -> g:availability (default in stock). Product links point at the
 storefront product page and images at the widget host's /demo-products/.
+A second photo, widget/public/demo-products/<sku>-2.jpg, becomes
+g:additional_image_link when the file exists.
 
 Usage (from backend-python/):
     python scripts/b2b/build_demo_feed.py
@@ -30,6 +32,7 @@ from xml.etree import ElementTree as ET
 
 ROOT = Path(__file__).resolve().parents[2]
 DEFAULT_PRODUCTS = ROOT / "seed_data" / "b2b" / "demo_brand_products.json"
+DEMO_IMAGES = ROOT.parent / "widget" / "public" / "demo-products"
 DEFAULT_OUT = ROOT.parent / "widget" / "dev" / "demo-shop" / "feed.xml"
 DEFAULT_SHOP_BASE = "https://shop.magicmirror.live/"
 DEFAULT_IMAGE_BASE = "https://widget.magicmirror.live/demo-products/"
@@ -44,7 +47,9 @@ def _base(url: str) -> str:
     return url if url.endswith("/") else url + "/"
 
 
-def _item(product: Dict[str, Any], shop_base: str, image_base: str) -> ET.Element:
+def _item(
+    product: Dict[str, Any], shop_base: str, image_base: str, images_dir: Path
+) -> ET.Element:
     g = lambda tag: f"{{{GOOGLE_NS}}}{tag}"  # noqa: E731
     sku = str(product["sku"])
     name = str(product["name"])
@@ -59,6 +64,9 @@ def _item(product: Dict[str, Any], shop_base: str, image_base: str) -> ET.Elemen
     ET.SubElement(item, g("image_link")).text = str(product["image_url"]).replace(
         IMAGE_BASE_TOKEN, image_base
     )
+    second = f"{sku}-2.jpg"
+    if (images_dir / second).is_file():
+        ET.SubElement(item, g("additional_image_link")).text = f"{image_base}{quote(second)}"
     if product.get("price") is not None:
         currency = str(product.get("currency") or "EUR").upper()
         ET.SubElement(item, g("price")).text = f"{float(product['price']):.2f} {currency}"
@@ -69,7 +77,12 @@ def _item(product: Dict[str, Any], shop_base: str, image_base: str) -> ET.Elemen
     return item
 
 
-def build_feed(products: List[Dict[str, Any]], shop_base: str, image_base: str) -> bytes:
+def build_feed(
+    products: List[Dict[str, Any]],
+    shop_base: str,
+    image_base: str,
+    images_dir: Path = DEMO_IMAGES,
+) -> bytes:
     ET.register_namespace("g", GOOGLE_NS)
     rss = ET.Element("rss", {"version": "2.0"})
     channel = ET.SubElement(rss, "channel")
@@ -77,7 +90,7 @@ def build_feed(products: List[Dict[str, Any]], shop_base: str, image_base: str) 
     ET.SubElement(channel, "link").text = shop_base
     ET.SubElement(channel, "description").text = "Saaristo demo shop product feed"
     for product in products:
-        channel.append(_item(product, shop_base, image_base))
+        channel.append(_item(product, shop_base, image_base, images_dir))
     ET.indent(rss)
     return ET.tostring(rss, encoding="utf-8", xml_declaration=True) + b"\n"
 
