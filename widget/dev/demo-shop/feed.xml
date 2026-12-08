@@ -1,0 +1,234 @@
+<?xml version='1.0' encoding='utf-8'?>
+<rss xmlns:g="http://base.google.com/ns/1.0" version="2.0">
+  <channel>
+    <title>Saaristo</title>
+    <link>https://shop.magicmirror.live/</link>
+    <description>Saaristo demo shop product feed</description>
+    <item>
+      <g:id>demo-001</g:id>
+      <title>Fitted Crew-Neck T-Shirt</title>
+      <description>Plain white cotton t-shirt with a fitted cut and a crew neck.</description>
+      <link>https://shop.magicmirror.live/product.html?sku=demo-001</link>
+      <g:image_link>https://widget.magicmirror.live/demo-products/demo-001.jpg</g:image_link>
+      <g:price>29.00 EUR</g:price>
+      <g:availability>in_stock</g:availability>
+      <g:condition>new</g:condition>
+      <g:brand>Saaristo</g:brand>
+    </item>
+    <item>
+      <g:id>demo-002</g:id>
+      <title>Navy Shirt Dress</title>
+      <description>Knee-length navy shirt dress with a button front and a tie belt.</description>
+      <link>https://shop.magicmirror.live/product.html?sku=demo-002</link>
+      <g:image_link>https://widget.magicmirror.live/demo-products/demo-002.jpg</g:image_link>
+      <g:price>95.00 EUR</g:price>
+      <g:availability>in_stock</g:availability>
+      <g:condition>new</g:condition>
+      <g:brand>Saaristo</g:brand>
+    </item>
+    <item>
+      <g:id>demo-003</g:id>
+      <title>Floral Chiffon Maxi Dress</title>
+      <description>Flowing chiffon maxi dress with a small lilac floral print on cream.</description>
+      <link>https://shop.magicmirror.live/product.html?sku=demo-003</link>
+      <g:image_link>https://widget.magicmirror.live/demo-products/demo-003.jpg</g:image_link>
+      <g:price>139.00 EUR</g:price>
+      <g:availability>in_stock</g:availability>
+      <g:condition>new</g:condition>
+      <g:brand>Saaristo</g:brand>
+    </item>
+    <item>
+      <g:id>demo-004</g:id>
+      <title>Grey Wool Pinafore Dress</title>
+      <description>Charcoal wool pinafore dress, made to layer over a turtleneck.</description>
+      <link>https://shop.magicmirror.live/product.html?sku=demo-004</link>
+      <g:image_link>https://widget.magicmirror.live/demo-products/demo-004.jpg</g:image_link>
+      <g:price>119.00 EUR</g:price>
+      <g:availability>in_stock</g:availability>
+      <g:condition>new</g:condition>
+      <g:brand>Saaristo</g:brand>
+    </item>
+    <item>
+      <g:id>demo-005</g:id>
+      <title>Dark Indigo Straight Jeans</title>
+      <description>Dark indigo straight-leg jeans in rigid denim.</description>
+      <link>https://shop.magicmirror.live/product.html?sku=demo-005</link>
+      <g:image_link>https://widget.magicmirror.live/demo-products/demo-005.jpg</g:image_link>
+      <g:price>79.00 EUR</g:price>
+      <g:availability>in_stock</g:availability>
+      <g:condition>new</g:condition>
+      <g:brand>Saaristo</g:brand>
+    </item>
+    <item>
+      <g:id>demo-006</g:id>
+      <title>Lilac Pleated Slip Dress</title>
+      <description>Satin slip dress with a cowl neck and a fully pleated midi skirt.</description>
+      <link>https://shop.magicmirror.live/product.html?sku=demo-006</link>
+      <g:image_link>https://widget.magicmirror.live/demo-products/demo-006.jpg</g:image_link>
+      <g:price>109.00 EUR</g:price>
+      <g:availability>in_stock</g:availability>
+      <g:condition>new</g:condition>
+      <g:brand>Saaristo</g:brand>
+    </item>
+    <item>
+      <g:id>demo-007</g:id>
+      <title>Red Knit Sweater Dress</title>
+      <description>Burgundy rib-knit sweater dress with a roll neck and long sleeves.</description>
+      <link>https://shop.magicmirror.live/product.html?sku=demo-007</link>
+      <g:image_link>https://widget.magicmirror.live/demo-products/demo-007.jpg</g:image_link>
+      <g:price>99.00 EUR</g:price>
+      <g:availability>in_stock</g:availability>
+      <g:condition>new</g:condition>
+      <g:brand>Saaristo</g:brand>
+    </item>
+    <item>
+      <g:id>demo-017</g:id>
+      <title>Emerald Satin Wrap Dress</title>
+      <description>Emerald satin wrap dress with flutter sleeves and a tie waist.</description>
+      <link>https://shop.magicmirror.live/product.html?sku=demo-017</link>
+      <g:image_link>https://widget.magicmirror.live/demo-products/demo-017.jpg</g:image_link>
+      <g:price>149.00 EUR</g:price>
+      <g:availability>in_stock</g:availability>
+      <g:condition>new</g:condition>
+      <g:brand>Saaristo</g:brand>
+    </item>
+    <item>
+      <g:id>demo-018</g:id>
+      <title>Sky-Blue Oxford Shirt (Men)</title>
+      <description>Sky-blue cotton Oxford shirt with a button-down collar.</description>
+      <link>https://shop.magicmirror.live/product.html?sku=demo-018</link>
+      <g:image_link>https://widget.magicmirror.live/demo-products/demo-018.jpg</g:image_link>
+      <g:additional_image_link>https://widget.magicmirror.live/demo-products/demo-018-2.jpg</g:additional_image_link>
+      <g:price>55.00 EUR</g:price>
+      <g:availability>in_stock</g:availability>
+      <g:condition>new</g:condition>
+      <g:brand>Saaristo</g:brand>
+    </item>
+    <item>
+      <g:id>demo-019</g:id>
+      <title>Little Black Dress</title>
+      <description>Black sheath dress with cap sleeves, cut just below the knee.</description>
+      <link>https://shop.magicmirror.live/product.html?sku=demo-019</link>
+      <g:image_link>https://widget.magicmirror.live/demo-products/demo-019.jpg</g:image_link>
+      <g:price>89.00 EUR</g:price>
+      <g:availability>in_stock</g:availability>
+      <g:condition>new</g:condition>
+      <g:brand>Saaristo</g:brand>
+    </item>
+    <item>
+      <g:id>demo-020</g:id>
+      <title>Champagne Sequin Gown</title>
+      <description>Floor-length champagne sequin gown with a cowl neck and thin straps.</description>
+      <link>https://shop.magicmirror.live/product.html?sku=demo-020</link>
+      <g:image_link>https://widget.magicmirror.live/demo-products/demo-020.jpg</g:image_link>
+      <g:price>229.00 EUR</g:price>
+      <g:availability>in_stock</g:availability>
+      <g:condition>new</g:condition>
+      <g:brand>Saaristo</g:brand>
+    </item>
+    <item>
+      <g:id>demo-021</g:id>
+      <title>Dusty Blue Boho Midi Dress</title>
+      <description>Tiered dusty blue midi dress with an embroidered yoke and a tie waist.</description>
+      <link>https://shop.magicmirror.live/product.html?sku=demo-021</link>
+      <g:image_link>https://widget.magicmirror.live/demo-products/demo-021.jpg</g:image_link>
+      <g:price>119.00 EUR</g:price>
+      <g:availability>in_stock</g:availability>
+      <g:condition>new</g:condition>
+      <g:brand>Saaristo</g:brand>
+    </item>
+    <item>
+      <g:id>demo-022</g:id>
+      <title>White Linen Summer Dress</title>
+      <description>Square-neck white linen midi dress with patch pockets.</description>
+      <link>https://shop.magicmirror.live/product.html?sku=demo-022</link>
+      <g:image_link>https://widget.magicmirror.live/demo-products/demo-022.jpg</g:image_link>
+      <g:price>89.00 EUR</g:price>
+      <g:availability>in_stock</g:availability>
+      <g:condition>new</g:condition>
+      <g:brand>Saaristo</g:brand>
+    </item>
+    <item>
+      <g:id>demo-023</g:id>
+      <title>Breton Stripe Boat-Neck Top</title>
+      <description>Navy and white striped cotton top with a boat neck and three-quarter sleeves.</description>
+      <link>https://shop.magicmirror.live/product.html?sku=demo-023</link>
+      <g:image_link>https://widget.magicmirror.live/demo-products/demo-023.jpg</g:image_link>
+      <g:additional_image_link>https://widget.magicmirror.live/demo-products/demo-023-2.jpg</g:additional_image_link>
+      <g:price>49.00 EUR</g:price>
+      <g:availability>in_stock</g:availability>
+      <g:condition>new</g:condition>
+      <g:brand>Saaristo</g:brand>
+    </item>
+    <item>
+      <g:id>demo-024</g:id>
+      <title>Laine Wave Wrap Blouse</title>
+      <description>Satin wrap blouse with a bold navy, cream and sand wave print and a side tie.</description>
+      <link>https://shop.magicmirror.live/product.html?sku=demo-024</link>
+      <g:image_link>https://widget.magicmirror.live/demo-products/demo-024.jpg</g:image_link>
+      <g:additional_image_link>https://widget.magicmirror.live/demo-products/demo-024-2.jpg</g:additional_image_link>
+      <g:price>79.00 EUR</g:price>
+      <g:availability>in_stock</g:availability>
+      <g:condition>new</g:condition>
+      <g:brand>Saaristo</g:brand>
+    </item>
+    <item>
+      <g:id>demo-025</g:id>
+      <title>Poppy Coral Midi Dress</title>
+      <description>Short-sleeve cream midi dress with a large red poppy print and a gathered waist.</description>
+      <link>https://shop.magicmirror.live/product.html?sku=demo-025</link>
+      <g:image_link>https://widget.magicmirror.live/demo-products/demo-025.jpg</g:image_link>
+      <g:additional_image_link>https://widget.magicmirror.live/demo-products/demo-025-2.jpg</g:additional_image_link>
+      <g:price>115.00 EUR</g:price>
+      <g:availability>in_stock</g:availability>
+      <g:condition>new</g:condition>
+      <g:brand>Saaristo</g:brand>
+    </item>
+    <item>
+      <g:id>demo-026</g:id>
+      <title>Sky-Blue Linen Shirtdress</title>
+      <description>Sky-blue linen shirt dress with roll-up sleeves and a tie belt.</description>
+      <link>https://shop.magicmirror.live/product.html?sku=demo-026</link>
+      <g:image_link>https://widget.magicmirror.live/demo-products/demo-026.jpg</g:image_link>
+      <g:additional_image_link>https://widget.magicmirror.live/demo-products/demo-026-2.jpg</g:additional_image_link>
+      <g:price>99.00 EUR</g:price>
+      <g:availability>in_stock</g:availability>
+      <g:condition>new</g:condition>
+      <g:brand>Saaristo</g:brand>
+    </item>
+    <item>
+      <g:id>demo-027</g:id>
+      <title>Sun-Yellow Pleated Midi Skirt</title>
+      <description>Satin midi skirt in sun yellow with fine sunray pleats.</description>
+      <link>https://shop.magicmirror.live/product.html?sku=demo-027</link>
+      <g:image_link>https://widget.magicmirror.live/demo-products/demo-027.jpg</g:image_link>
+      <g:price>79.00 EUR</g:price>
+      <g:availability>in_stock</g:availability>
+      <g:condition>new</g:condition>
+      <g:brand>Saaristo</g:brand>
+    </item>
+    <item>
+      <g:id>demo-028</g:id>
+      <title>Oatmeal Fisherman Sweater (Men)</title>
+      <description>Oatmeal cable-knit wool sweater with a crew neck.</description>
+      <link>https://shop.magicmirror.live/product.html?sku=demo-028</link>
+      <g:image_link>https://widget.magicmirror.live/demo-products/demo-028.jpg</g:image_link>
+      <g:price>119.00 EUR</g:price>
+      <g:availability>in_stock</g:availability>
+      <g:condition>new</g:condition>
+      <g:brand>Saaristo</g:brand>
+    </item>
+    <item>
+      <g:id>demo-029</g:id>
+      <title>Breton Stripe Crew Tee (Men)</title>
+      <description>Navy and white striped cotton t-shirt with a crew neck.</description>
+      <link>https://shop.magicmirror.live/product.html?sku=demo-029</link>
+      <g:image_link>https://widget.magicmirror.live/demo-products/demo-029.jpg</g:image_link>
+      <g:additional_image_link>https://widget.magicmirror.live/demo-products/demo-029-2.jpg</g:additional_image_link>
+      <g:price>35.00 EUR</g:price>
+      <g:availability>in_stock</g:availability>
+      <g:condition>new</g:condition>
+      <g:brand>Saaristo</g:brand>
+    </item>
+  </channel>
+</rss>
