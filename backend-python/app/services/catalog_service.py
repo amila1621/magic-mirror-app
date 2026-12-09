@@ -476,8 +476,10 @@ def _resolve_gallery(brand: Brand, item: AdminCatalogImportRow) -> List[str]:
     extra image_urls whose host the brand allows — safe_fetch refuses the rest
     at try-on. Feed order is preserved and duplicates dropped."""
     gallery = [item.image_url]
+    seen = {item.image_url}
     for url in item.image_urls or []:
-        if url not in gallery and _image_host_listed(brand, url):
+        if url not in seen and _image_host_listed(brand, url):
+            seen.add(url)
             gallery.append(url)
     return gallery
 

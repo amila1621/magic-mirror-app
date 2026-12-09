@@ -210,6 +210,22 @@ def record_portal_login_failure(email: str) -> None:
     _budget_hit(PORTAL_LOGIN_FAILURE_LIMIT, _PORTAL_LOGIN_NAMESPACE, _email_ident(email))
 
 
+# Password-reset emails: 3 per address per hour (P6-01 L7), on top of the
+# per-IP route limit, so nobody can flood one mailbox from many IPs. The
+# route answers 202 either way, so the cap is silent.
+PORTAL_RESET_EMAIL_LIMIT: RateLimitItem = parse("3 per hour")
+_PORTAL_RESET_NAMESPACE = "b2b:preset"
+
+
+def take_portal_reset_email(email: str) -> bool:
+    """Count one reset request for this address; False once over the cap."""
+    ident = _email_ident(email)
+    if _budget_retry_after(PORTAL_RESET_EMAIL_LIMIT, _PORTAL_RESET_NAMESPACE, ident) is not None:
+        return False
+    _budget_hit(PORTAL_RESET_EMAIL_LIMIT, _PORTAL_RESET_NAMESPACE, ident)
+    return True
+
+
 # --- B2B platform admin -------------------------------------------------------
 
 

@@ -317,6 +317,57 @@ async def test_change_password_needs_the_current_one_and_signs_out_other_devices
 
 
 @pytest.mark.asyncio
+async def test_wrong_current_password_counts_toward_lockout(api, make_brand, make_user):
+    """P6-01 L6: a stolen session cannot guess the current password."""
+    from app.core.limiter import limiter
+
+    brand = await make_brand("acme")
+    user = await make_user(brand, "viewer")
+    tokens = await signed_in(api, user)
+    limiter.enabled = True
+    limiter.reset()
+    try:
+        for _ in range(5):
+            wrong = await api.post(
+                f"{PORTAL}/me/password",
+                headers=auth(tokens),
+                json={"current_password": "not my password", "new_password": "a new long password"},
+            )
+            assert wrong.status_code == 401
+        locked = await api.post(
+            f"{PORTAL}/me/password",
+            headers=auth(tokens),
+            json={"current_password": PASSWORD, "new_password": "a new long password"},
+        )
+        assert locked.status_code == 429 and error_code(locked) == "rate_limited"
+        assert (await login(api, user.email)).status_code == 429
+    finally:
+        limiter.reset()
+        limiter.enabled = False
+
+
+@pytest.mark.asyncio
+async def test_reset_emails_are_capped_per_address(api, make_brand, make_user, sent_emails):
+    """P6-01 L7: at most 3 reset emails per address per hour, still 202."""
+    from app.core.limiter import limiter
+
+    brand = await make_brand("acme")
+    user = await make_user(brand, "viewer")
+    limiter.enabled = True
+    limiter.reset()
+    try:
+        answers = [
+            await api.post(f"{PORTAL}/auth/forgot-password", json={"email": user.email.upper()})
+            for _ in range(5)
+        ]
+        assert {r.status_code for r in answers} == {202}
+        assert len(sent_emails) == 3
+    finally:
+        limiter.reset()
+        limiter.enabled = False
+
+
+@pytest.mark.asyncio
 async def test_forgot_password_answers_202_for_any_email(api, make_brand, make_user, sent_emails):
     brand = await make_brand("acme")
     user = await make_user(brand, "viewer")

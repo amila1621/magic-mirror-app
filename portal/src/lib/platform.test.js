@@ -39,3 +39,19 @@ it('sends the fresh authenticator code in a header, never in the URL', async () 
   expect(init.method).toBe('DELETE');
   expect(init.headers['X-Platform-Code']).toBe('123456');
 });
+
+it('sends a fresh code when adding an admin or changing their status', async () => {
+  setPlatformSession({ access_token: 'admin-access', refresh_token: 'r' });
+  fetchMock.mockImplementation(async () => json(200, {}));
+
+  await platformApi.inviteAdmin('new@magicmirror.example', undefined, '111111');
+  await platformApi.updateAdmin(7, 'disabled', '222222');
+
+  const [inviteUrl, invite] = fetchMock.mock.calls[0];
+  expect(inviteUrl).toBe('/api/v1/b2b/platform/admins');
+  expect(invite.headers['X-Platform-Code']).toBe('111111');
+  const [updateUrl, update] = fetchMock.mock.calls[1];
+  expect(updateUrl).toBe('/api/v1/b2b/platform/admins/7');
+  expect(update.method).toBe('PATCH');
+  expect(update.headers['X-Platform-Code']).toBe('222222');
+});

@@ -12,15 +12,14 @@ the feed URL.
 """
 
 import json
-import logging
 from datetime import datetime, timezone
 from typing import Any
 
+from app.core.audit_log import audit_logger as make_audit_logger
 from app.models.brand import Brand
 from app.models.brand_user import BrandUser
 
-audit_logger = logging.getLogger("b2b_portal_audit")
-audit_logger.setLevel(logging.INFO)
+audit_logger = make_audit_logger("b2b_portal_audit")
 
 
 def portal_audit(action: str, brand: Brand, actor: BrandUser, **detail: Any) -> None:

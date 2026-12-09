@@ -30,7 +30,11 @@ from starlette.concurrency import run_in_threadpool
 from app.core.b2b_errors import B2BError
 from app.core.b2b_tokens import TokenInvalid
 from app.core.config import get_settings
-from app.core.limiter import portal_login_retry_after, record_portal_login_failure
+from app.core.limiter import (
+    portal_login_retry_after,
+    record_portal_login_failure,
+    take_portal_reset_email,
+)
 from app.core.portal_tokens import (
     LINK_TOKEN_LENGTH,
     IssuedTokens,
@@ -290,7 +294,10 @@ class ResetLink:
 
 async def start_password_reset(db: AsyncSession, email: str) -> Optional[ResetLink]:
     """A reset link for an active user of an active brand, else None. The
-    route answers 202 either way and sends the email in the background."""
+    route answers 202 either way and sends the email in the background.
+    At most 3 links per address per hour (P6-01 L7)."""
+    if not take_portal_reset_email(normalize_email(email)):
+        return None
     user = (
         await db.execute(
             select(BrandUser).where(BrandUser.email == normalize_email(email))
@@ -320,8 +327,16 @@ async def reset_password(db: AsyncSession, token: str, password: str) -> BrandUs
 async def change_password(
     db: AsyncSession, user: BrandUser, current: str, new: str
 ) -> IssuedTokens:
-    """Other devices are signed out; this one gets a fresh pair."""
+    """Other devices are signed out; this one gets a fresh pair. A wrong
+    current password counts toward the sign-in lockout (P6-01 L6), so a
+    stolen session cannot guess it."""
+    retry_after = portal_login_retry_after(user.email)
+    if retry_after is not None:
+        raise B2BError(
+            429, "rate_limited", "Too many failed sign-in attempts", retry_after=retry_after
+        )
     if not await _verify_password(current, user.password_hash):
+        record_portal_login_failure(user.email)
         raise _invalid_credentials()
     await _set_password(user, new)
     await db.commit()

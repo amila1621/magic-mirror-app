@@ -399,9 +399,11 @@ async def list_admins(
 async def invite_admin(
     request: Request,
     body: PlatformAdminInvite,
+    code: Optional[str] = Header(None, alias="X-Platform-Code"),
     admin: PlatformAdmin = Depends(get_platform_admin),
     db: AsyncSession = Depends(get_db),
 ) -> PlatformSetupLink:
+    await platform.check_fresh_code(db, admin, code)
     link = await platform.create_admin(db, body.email, body.name)
     platform_audit("platform_admin_invite", admin.id, target_admin_id=link.admin.id)
     return PlatformSetupLink(admin=PlatformAdminOut.model_validate(link.admin), setup_url=link.url)
@@ -436,9 +438,11 @@ async def update_admin(
     request: Request,
     admin_id: int,
     body: PlatformAdminPatch,
+    code: Optional[str] = Header(None, alias="X-Platform-Code"),
     admin: PlatformAdmin = Depends(get_platform_admin),
     db: AsyncSession = Depends(get_db),
 ) -> PlatformAdminOut:
+    await platform.check_fresh_code(db, admin, code)
     target = await platform.set_admin_status(db, admin, admin_id, body.status)
     platform_audit("platform_admin_update", admin.id, target_admin_id=admin_id, status=body.status)
     return PlatformAdminOut.model_validate(target)

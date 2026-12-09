@@ -138,9 +138,16 @@ async def end_all_sessions(db: AsyncSession, admin: PlatformAdmin) -> None:
 
 
 async def check_fresh_code(db: AsyncSession, admin: PlatformAdmin, code: Optional[str]) -> None:
-    """Step-up for destructive actions: a current authenticator code, used once."""
+    """Step-up for destructive actions: a current authenticator code, used once.
+    A wrong code counts toward the admin's sign-in lockout (5 per 15 minutes,
+    P6-01 L1), so a stolen token cannot guess codes indefinitely."""
     if not code:
         raise B2BError(403, "code_required", "Enter a current authenticator code")
+    retry_after = platform_login_retry_after(admin.email)
+    if retry_after is not None:
+        raise B2BError(
+            429, "rate_limited", "Too many wrong codes", retry_after=retry_after
+        )
     locked = (
         await db.execute(
             select(PlatformAdmin).where(PlatformAdmin.id == admin.id).with_for_update()
@@ -148,6 +155,7 @@ async def check_fresh_code(db: AsyncSession, admin: PlatformAdmin, code: Optiona
     ).scalar_one()
     step = _check_code(locked, code)
     if step is None:
+        record_platform_login_failure(admin.email)
         raise B2BError(403, "invalid_code", "That code is not valid")
     locked.last_totp_step = step
     await db.flush()

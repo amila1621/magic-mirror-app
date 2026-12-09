@@ -8,12 +8,12 @@ an email or the feed URL.
 """
 
 import json
-import logging
 from datetime import datetime, timezone
 from typing import Any, Optional
 
-audit_logger = logging.getLogger("b2b_platform_audit")
-audit_logger.setLevel(logging.INFO)
+from app.core.audit_log import audit_logger as make_audit_logger
+
+audit_logger = make_audit_logger("b2b_platform_audit")
 
 
 def platform_audit(action: str, admin_id: Optional[int], **detail: Any) -> None:
