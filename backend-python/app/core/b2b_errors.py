@@ -138,7 +138,23 @@ def _route_path(scope: Scope) -> str:
     """The route template (``/admin/brands/{slug}``) when known, else the path.
     Never the query string."""
     route = scope.get("route")
-    return getattr(route, "path", None) or scope.get("path", "")
+    path = scope.get("path", "")
+    template = getattr(route, "path", None)
+    regex = getattr(route, "path_regex", None)
+    if not template:
+        return path
+    if regex is None or regex.match(path):
+        return template
+    # FastAPI >= 0.164 puts the route of an included router in the scope with
+    # its own path, without the include prefix (/config, not
+    # /api/v1/b2b/config). Recover the prefix: the part of the real path in
+    # front of the part the route matches.
+    start = path.find("/", 1)
+    while start != -1:
+        if regex.match(path[start:]):
+            return path[:start] + template
+        start = path.find("/", start + 1)
+    return template
 
 
 def install_b2b_error_handlers(app: FastAPI, path_prefix: Optional[str]) -> None:

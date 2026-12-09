@@ -245,6 +245,17 @@ expect 200 https://api.magicmirror.live/api/v1/health/
 expect 401 https://api.magicmirror.live/api/v1/b2b/platform/me
 expect 200 https://portal.magicmirror.live/
 expect 200 https://shop.magicmirror.live/
+# CORS_ORIGINS comes from the server .env. A settings parser change can read it
+# differently without any error, and the portal then cannot call the API.
+hdrs="$(curl -s -o /dev/null -D - --max-time 15 -X OPTIONS \
+  -H "Origin: https://portal.magicmirror.live" \
+  -H "Access-Control-Request-Method: GET" \
+  -H "Access-Control-Request-Headers: authorization" \
+  https://api.magicmirror.live/api/v1/b2b/portal/me | tr -d '\r' | tr '[:upper:]' '[:lower:]' || true)"
+case "$hdrs" in
+  *"access-control-allow-origin: https://portal.magicmirror.live"*) say "  ok   API allows the portal origin (CORS)" ;;
+  *) say "  FAIL API does not allow the portal origin (CORS)"; false ;;
+esac
 if [ -d "$REL/portal" ]; then
   bundle="$(grep -oE 'assets/index-[A-Za-z0-9_-]+\.js' "$REL/portal/index.html" | head -1)"
   # Download first, then search: `curl | grep -q` fails under pipefail
@@ -272,4 +283,8 @@ for f in "${CHANGED[@]}" "${ADDED[@]}"; do
 done
 echo "$SHA" > "$STATE/deployed.sha"
 printf '%s %s ok\n' "$(date -u +%FT%TZ)" "$SHA" >> "$STATE/history.log"
-say "Deployed $SHORT. Backup: $BK. Old images kept as :pre-$SHORT."
+if [ "$REBUILD" = yes ]; then
+  say "Deployed $SHORT. Backup: $BK. Old images kept as :pre-$SHORT."
+else
+  say "Deployed $SHORT. Backup: $BK. No images rebuilt."
+fi

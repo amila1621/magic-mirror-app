@@ -24,7 +24,7 @@ from app.core.platform_auth import (
     get_platform_admin,
     guard_platform_attempt,
 )
-from app.core.platform_tokens import IssuedPlatformTokens
+from app.core.platform_tokens import IssuedPlatformTokens, decode_access_token
 from app.models.brand_product import BrandProduct
 from app.models.brand_user import BrandUser
 from app.models.platform_admin import PlatformAdmin
@@ -143,7 +143,8 @@ async def setup_complete(
     issued = await _unauthenticated(
         request, lambda: platform.setup_complete(db, body.token, body.password, body.code)
     )
-    platform_audit("platform_setup_complete", None)
+    # The admin is not signed in yet: take the id from the tokens just issued.
+    platform_audit("platform_setup_complete", decode_access_token(issued.access_token).admin_id)
     return _tokens(issued)
 
 

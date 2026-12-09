@@ -388,7 +388,7 @@ def test_apple_route_uses_only_signed_verified_email(monkeypatch, payload, expec
         yield FakeDB(None)
 
     app.dependency_overrides[get_db] = _no_db
-    path = next(r.path for r in app.routes if r.path.endswith("/oauth/apple"))
+    path = next(r.path for r in auth_routes.router.routes if r.path.endswith("/oauth/apple"))
     body = {"id_token": "x", "email": "victim@example.com"}  # client-supplied email is ignored
     assert TestClient(app).post(path, json=body).status_code == 200
     assert seen["email"] == expected_email
@@ -418,8 +418,16 @@ TEST_EVENT = {"event": {"type": "TEST"}}
 GRANT_EVENT = {"event": {"type": "INITIAL_PURCHASE", "app_user_id": "7"}}
 
 
+def subscriptions_router():
+    from app.api.routes import subscriptions
+
+    return subscriptions.router
+
+
 def _webhook_path(client) -> str:
-    return next(r.path for r in client.app.routes if r.path.endswith("/webhook/revenuecat"))
+    # The router's own routes, not client.app.routes: FastAPI >= 0.164 lists an
+    # included router there as one wrapper object without a path.
+    return next(r.path for r in subscriptions_router().routes if r.path.endswith("/webhook/revenuecat"))
 
 
 def test_revenuecat_webhook_refuses_everything_when_secret_unset(monkeypatch):
