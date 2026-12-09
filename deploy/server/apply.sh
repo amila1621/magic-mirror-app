@@ -247,13 +247,19 @@ expect 200 https://portal.magicmirror.live/
 expect 200 https://shop.magicmirror.live/
 if [ -d "$REL/portal" ]; then
   bundle="$(grep -oE 'assets/index-[A-Za-z0-9_-]+\.js' "$REL/portal/index.html" | head -1)"
-  curl -s --max-time 15 https://portal.magicmirror.live/ | grep -q "$bundle" \
-    && say "  ok   portal serves $bundle" \
-    || { say "  FAIL portal does not serve $bundle"; false; }
+  # Download first, then search: `curl | grep -q` fails under pipefail
+  # because grep exits at the first match and curl gets a write error (23).
+  page="$(curl -s --max-time 15 https://portal.magicmirror.live/ || true)"
+  case "$page" in
+    *"$bundle"*) say "  ok   portal serves $bundle" ;;
+    *) say "  FAIL portal does not serve $bundle"; false ;;
+  esac
   # A page that loads is not enough: the bundle must call the production API.
-  curl -s --max-time 15 "https://portal.magicmirror.live/$bundle" | grep -q "https://api.magicmirror.live/api/v1/b2b/portal" \
-    && say "  ok   portal bundle calls api.magicmirror.live" \
-    || { say "  FAIL portal bundle does not call the production API"; false; }
+  js="$(curl -s --max-time 15 "https://portal.magicmirror.live/$bundle" || true)"
+  case "$js" in
+    *"https://api.magicmirror.live/api/v1/b2b/portal"*) say "  ok   portal bundle calls api.magicmirror.live" ;;
+    *) say "  FAIL portal bundle does not call the production API"; false ;;
+  esac
 fi
 
 trap - ERR
