@@ -5,6 +5,7 @@ Real Postgres via ``pg``. bcrypt uses 4 rounds here. Time is controlled through
 ``platform_tokens.current_step``, so codes and their reuse are deterministic.
 """
 
+import json
 import logging
 from datetime import datetime, timedelta, timezone
 
@@ -466,3 +467,5 @@ async def test_no_password_code_secret_or_token_in_logs(api, pg, clock, caplog, 
     audit = [r.getMessage() for r in caplog.records if r.name == "b2b_platform_audit"]
     assert any('"platform_brand_create"' in line for line in audit)
     assert not any("@" in line for line in audit)
+    setup = [json.loads(line) for line in audit if '"platform_setup_complete"' in line]
+    assert len(setup) == 1 and setup[0]["admin_id"] == link.admin.id

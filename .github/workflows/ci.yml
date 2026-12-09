@@ -97,12 +97,11 @@ jobs:
       - run: npm run e2e
 
   audit:
-    name: Dependency audit (report only)
+    name: Dependency audit
     runs-on: ubuntu-latest
     timeout-minutes: 10
-    # Known findings are open (security review L5). Report them without
-    # failing the build; make this blocking once they are fixed.
-    continue-on-error: true
+    # Blocking since the security review L5 upgrades: a known vulnerability in
+    # a backend, portal or widget dependency fails the build.
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5

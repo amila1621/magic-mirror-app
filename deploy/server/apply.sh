@@ -272,4 +272,8 @@ for f in "${CHANGED[@]}" "${ADDED[@]}"; do
 done
 echo "$SHA" > "$STATE/deployed.sha"
 printf '%s %s ok\n' "$(date -u +%FT%TZ)" "$SHA" >> "$STATE/history.log"
-say "Deployed $SHORT. Backup: $BK. Old images kept as :pre-$SHORT."
+if [ "$REBUILD" = yes ]; then
+  say "Deployed $SHORT. Backup: $BK. Old images kept as :pre-$SHORT."
+else
+  say "Deployed $SHORT. Backup: $BK. No images rebuilt."
+fi
