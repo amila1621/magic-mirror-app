@@ -227,6 +227,57 @@ async def test_login_locks_an_email_after_five_failures(api, clock, make_admin):
         limiter.enabled = False
 
 
+def _client_at(ip: str):
+    """A client on app.main:app that connects from ``ip`` (no DB override:
+    use it inside a test that already holds the ``api`` fixture)."""
+    import httpx
+    from app.main import app
+
+    return httpx.AsyncClient(
+        transport=httpx.ASGITransport(app=app, client=(ip, 40000)), base_url="http://localhost"
+    )
+
+
+@pytest.mark.asyncio
+async def test_lockout_from_one_address_does_not_lock_out_the_admin(api, clock, make_admin):
+    """P6-01 L2: a stranger's failed sign-ins lock only their own address."""
+    from app.core.limiter import limiter
+
+    _, email, secret = await make_admin()
+    limiter.enabled = True
+    limiter.reset()
+    try:
+        async with _client_at("203.0.113.7") as stranger:
+            for _ in range(5):
+                assert (await login(stranger, clock, email, secret, password="wrong password!!")).status_code == 401
+            locked = await login(stranger, clock, email, secret)
+            assert locked.status_code == 429 and error_code(locked) == "rate_limited"
+        async with _client_at("198.51.100.20") as admin:
+            assert (await login(admin, clock, email, secret)).status_code == 200
+    finally:
+        limiter.reset()
+        limiter.enabled = False
+
+
+@pytest.mark.asyncio
+async def test_lockout_backstop_stops_guessing_from_many_addresses(api, clock, make_admin):
+    from app.core.limiter import limiter
+
+    _, email, secret = await make_admin()
+    limiter.enabled = True
+    limiter.reset()
+    try:
+        for i in range(30):  # 2 failures from each of 15 addresses: no single address locks
+            async with _client_at(f"203.0.113.{i // 2 + 1}") as guesser:
+                assert (await login(guesser, clock, email, secret, password="wrong password!!")).status_code == 401
+        async with _client_at("198.51.100.20") as admin:
+            locked = await login(admin, clock, email, secret)
+        assert locked.status_code == 429 and error_code(locked) == "rate_limited"
+    finally:
+        limiter.reset()
+        limiter.enabled = False
+
+
 @pytest.mark.asyncio
 async def test_refresh_and_logout(api, clock, make_admin):
     _, email, secret = await make_admin()

@@ -17,7 +17,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.b2b_errors import B2BError
 from app.core.database import get_db
-from app.core.limiter import limiter, platform_admin_key
+from app.core.limiter import client_address, limiter, platform_admin_key
 from app.core.platform_audit import platform_audit
 from app.core.platform_auth import (
     count_platform_failure,
@@ -97,7 +97,10 @@ async def login(
     request: Request, body: PlatformLogin, db: AsyncSession = Depends(get_db)
 ) -> PlatformTokens:
     issued = await _unauthenticated(
-        request, lambda: platform.login(db, body.email, body.password, body.code)
+        request,
+        lambda: platform.login(
+            db, body.email, body.password, body.code, client=client_address(request)
+        ),
     )
     return _tokens(issued)
 
