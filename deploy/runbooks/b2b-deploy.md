@@ -32,7 +32,8 @@ Server: `root@46.62.155.24`, app folder `/home/fashion-insight-app` (not a git c
       - health 200
       - platform `/me` 401
       - portal and shop 200
-      - the portal serves the new bundle
+      - the API accepts a CORS preflight from `https://portal.magicmirror.live` (catches a `CORS_ORIGINS` misread from `.env`)
+      - with `--portal`: the portal serves the new bundle, and the bundle calls `https://api.magicmirror.live/api/v1/b2b/portal`
    7. Record the new manifest.
    
    If any step fails, it restores the files and images and reloads nginx.
