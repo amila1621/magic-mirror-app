@@ -318,8 +318,11 @@ test('messages from a foreign origin are ignored by the frame and by the loader'
   // The frame stayed in English and did not record a second add_to_cart.
   expect(await frameOf(page).evaluate(() => document.documentElement.lang)).toBe('en');
   await expect(frame.getByRole('heading', { name: 'Your look' })).toBeVisible();
-  const events = await frameOf(page).evaluate(() => window.__mmMock.events);
-  expect(events.filter((e) => e.type === 'add_to_cart')).toHaveLength(1);
+  // The add_to_cart event is a fire-and-forget POST sent when the host's
+  // cart_result arrives; on a slow runner it can still be in flight here.
+  await expect
+    .poll(() => frameOf(page).evaluate(() => window.__mmMock.events.filter((e) => e.type === 'add_to_cart').length))
+    .toBe(1);
 });
 
 test('a same-window message with a forged origin is ignored by the frame', async ({ page }) => {
@@ -479,8 +482,12 @@ test.describe('error scenarios', () => {
     const paths = await page.evaluate(() => window.__mmMock.requests.map((r) => r.method + ' ' + r.path));
     // The 401 is followed by a new session; the photo upload then succeeds.
     // Concurrent callers share one refresh: boot's session plus exactly one more.
-    expect(paths.filter((p) => p === 'POST /session').length).toBe(2);
-    expect(paths.indexOf('POST /session', 1)).toBeLessThan(paths.indexOf('POST /recognize'));
+    // The mock fails the first authed call, which may be /events or
+    // /recognize depending on timing, so compare with the last /recognize
+    // (the one that succeeded).
+    const sessions = paths.flatMap((p, i) => (p === 'POST /session' ? [i] : []));
+    expect(sessions).toHaveLength(2);
+    expect(sessions[1]).toBeLessThan(paths.lastIndexOf('POST /recognize'));
   });
 
   test('an invalid widget key shows "not available here"', async ({ page }) => {
