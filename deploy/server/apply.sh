@@ -239,6 +239,13 @@ if [ "$REBUILD" = yes ]; then
 fi
 # nginx resolves the api address only at start or reload (HANDOFF section 5).
 reload_nginx
+# `nginx -s reload` returns before the new workers run; until then the old
+# workers still use the old api address and answer 502. Release e02223a
+# rolled back on exactly that. Wait up to 30 s for health through nginx.
+for _ in $(seq 15); do
+  [ "$(curl -s -o /dev/null -w '%{http_code}' --max-time 5 https://api.magicmirror.live/api/v1/health/ || true)" = 200 ] && break
+  sleep 2
+done
 
 say "Smoke test"
 expect 200 https://api.magicmirror.live/api/v1/health/
