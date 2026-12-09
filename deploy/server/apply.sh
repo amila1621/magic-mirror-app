@@ -250,6 +250,10 @@ if [ -d "$REL/portal" ]; then
   curl -s --max-time 15 https://portal.magicmirror.live/ | grep -q "$bundle" \
     && say "  ok   portal serves $bundle" \
     || { say "  FAIL portal does not serve $bundle"; false; }
+  # A page that loads is not enough: the bundle must call the production API.
+  curl -s --max-time 15 "https://portal.magicmirror.live/$bundle" | grep -q "https://api.magicmirror.live/api/v1/b2b/portal" \
+    && say "  ok   portal bundle calls api.magicmirror.live" \
+    || { say "  FAIL portal bundle does not call the production API"; false; }
 fi
 
 trap - ERR

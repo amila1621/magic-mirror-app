@@ -13,6 +13,7 @@ designs/
 
 # Environment files
 .env*
+!portal/.env.production
 .env
 .env.local
 .env.development.local
