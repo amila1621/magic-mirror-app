@@ -237,16 +237,44 @@ def platform_admin_key(request: Request) -> str:
     return b2b_ip_key(request)
 
 
-# Same shape as the portal lockout, in its own namespace: 5 failed sign-ins per
-# email per 15 minutes.
+# Platform admin lockout. Sign-in failures count per (email, client address):
+# 5 per 15 minutes, so a stranger guessing from their own address can no longer
+# lock out the real admin (P6-01 L2). A per-email backstop of 30 per 15 minutes
+# still stops guessing spread over many addresses; the authenticator code makes
+# that hopeless anyway. Step-up code failures (check_fresh_code) count per email
+# only: they need a signed-in session, so a stranger cannot add to them. Sign-in
+# checks that count too, so wrong step-up codes still lock sign-in (L1).
 _PLATFORM_LOGIN_NAMESPACE = "b2b:pflogin"
+_PLATFORM_LOGIN_CLIENT_NAMESPACE = "b2b:pfloginip"
+PLATFORM_LOGIN_EMAIL_BACKSTOP: RateLimitItem = parse("30 per 15 minutes")
+_PLATFORM_LOGIN_BACKSTOP_NAMESPACE = "b2b:pfloginall"
 
 
-def platform_login_retry_after(email: str) -> Optional[int]:
-    return _budget_retry_after(
-        PORTAL_LOGIN_FAILURE_LIMIT, _PLATFORM_LOGIN_NAMESPACE, _email_ident(email)
-    )
+def platform_login_retry_after(email: str, client: Optional[str] = None) -> Optional[int]:
+    """Seconds until this email may try again, or None. With ``client`` (sign-in)
+    the (email, client) lockout, the per-email backstop and the step-up count
+    apply; without it (step-up codes) only the step-up count applies."""
+    ident = _email_ident(email)
+    step_up = _budget_retry_after(PORTAL_LOGIN_FAILURE_LIMIT, _PLATFORM_LOGIN_NAMESPACE, ident)
+    if client is None:
+        return step_up
+    waits = [
+        step_up,
+        _budget_retry_after(
+            PORTAL_LOGIN_FAILURE_LIMIT, _PLATFORM_LOGIN_CLIENT_NAMESPACE, f"{ident}:{client}"
+        ),
+        _budget_retry_after(
+            PLATFORM_LOGIN_EMAIL_BACKSTOP, _PLATFORM_LOGIN_BACKSTOP_NAMESPACE, ident
+        ),
+    ]
+    waits = [w for w in waits if w is not None]
+    return max(waits) if waits else None
 
 
-def record_platform_login_failure(email: str) -> None:
-    _budget_hit(PORTAL_LOGIN_FAILURE_LIMIT, _PLATFORM_LOGIN_NAMESPACE, _email_ident(email))
+def record_platform_login_failure(email: str, client: Optional[str] = None) -> None:
+    ident = _email_ident(email)
+    if client is None:
+        _budget_hit(PORTAL_LOGIN_FAILURE_LIMIT, _PLATFORM_LOGIN_NAMESPACE, ident)
+        return
+    _budget_hit(PORTAL_LOGIN_FAILURE_LIMIT, _PLATFORM_LOGIN_CLIENT_NAMESPACE, f"{ident}:{client}")
+    _budget_hit(PLATFORM_LOGIN_EMAIL_BACKSTOP, _PLATFORM_LOGIN_BACKSTOP_NAMESPACE, ident)

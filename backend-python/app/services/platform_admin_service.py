@@ -89,9 +89,13 @@ def _check_code(admin: Optional[PlatformAdmin], code: str) -> Optional[int]:
     return verify_code(secret, code, admin.last_totp_step)
 
 
-async def login(db: AsyncSession, email: str, password: str, code: str) -> IssuedPlatformTokens:
+async def login(
+    db: AsyncSession, email: str, password: str, code: str, client: Optional[str] = None
+) -> IssuedPlatformTokens:
+    """``client`` is the caller's rate-limit address (limiter.client_address):
+    failures lock that (email, client) pair, plus a per-email backstop."""
     email = normalize_email(email)
-    retry_after = platform_login_retry_after(email)
+    retry_after = platform_login_retry_after(email, client)
     if retry_after is not None:
         raise B2BError(
             429, "rate_limited", "Too many failed sign-in attempts", retry_after=retry_after
@@ -107,7 +111,7 @@ async def login(db: AsyncSession, email: str, password: str, code: str) -> Issue
     )
     step = _check_code(admin, code)
     if not password_ok or step is None or admin is None or admin.status != "active":
-        record_platform_login_failure(email)
+        record_platform_login_failure(email, client)
         raise _invalid_credentials()
     admin.last_totp_step = step
     admin.last_login_at = _now()
