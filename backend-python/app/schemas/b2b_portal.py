@@ -15,6 +15,7 @@ from pydantic import ConfigDict, EmailStr, Field, field_validator, model_validat
 from app.schemas.b2b import (
     AdminBrandOut,
     BrandingIn,
+    BrandName,
     FeedFormat,
     Hostname,
     HttpsUrlStr,
@@ -138,7 +139,7 @@ class PortalBrandPatch(_BrandLanguages):
     this model (status, plan, allowances, enabled_features, consent_version,
     min_age, slug) are admin-only and refused with 422."""
 
-    name: Optional[str] = Field(None, min_length=1, max_length=200)
+    name: Optional[BrandName] = None
     tone_prompt: Optional[str] = Field(None, max_length=4000)
     branding: Optional[BrandingIn] = None
     default_language: Optional[Language] = None

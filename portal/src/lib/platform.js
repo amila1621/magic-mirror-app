@@ -48,7 +48,8 @@ export const platformApi = {
   removeUser: (slug, id) => r(`/brands/${encodeURIComponent(slug)}/users/${id}`, { method: 'DELETE' }),
 
   admins: () => r('/admins'),
-  inviteAdmin: (email, name) => r('/admins', { method: 'POST', body: name ? { email, name } : { email } }),
-  updateAdmin: (id, status) => r(`/admins/${id}`, { method: 'PATCH', body: { status } }),
+  inviteAdmin: (email, name, otp) =>
+    r('/admins', { method: 'POST', body: name ? { email, name } : { email }, headers: code(otp) }),
+  updateAdmin: (id, status, otp) => r(`/admins/${id}`, { method: 'PATCH', body: { status }, headers: code(otp) }),
   resetAdmin: (id, otp) => r(`/admins/${id}/reset`, { method: 'POST', headers: code(otp) }),
 };

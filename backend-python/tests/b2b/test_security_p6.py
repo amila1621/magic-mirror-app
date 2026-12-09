@@ -141,3 +141,39 @@ def test_audit_logger_does_not_duplicate_handlers():
 
 def test_slowapi_warnings_with_ip_keys_are_off():
     assert not logging.getLogger("slowapi").isEnabledFor(logging.WARNING)
+
+
+# --- L8 ---------------------------------------------------------------------
+
+
+def test_brand_name_loses_line_breaks_and_control_characters():
+    from app.schemas.b2b import AdminBrandCreate, AdminBrandPatch
+    from app.schemas.b2b_portal import PortalBrandPatch
+
+    dirty = "Acme\r\nBcc: x@evil.example‮\x00"
+    assert "\n" not in AdminBrandPatch(name=dirty).name
+    assert "\r" not in PortalBrandPatch(name=dirty).name
+    created = AdminBrandCreate(slug="acme", name=dirty)
+    assert created.name == "Acme Bcc: x@evil.example"
+
+
+def test_invisible_only_brand_name_is_rejected():
+    from app.schemas.b2b_portal import PortalBrandPatch
+
+    with pytest.raises(ValidationError):
+        PortalBrandPatch(name="​\x00")
+
+
+@pytest.mark.asyncio
+async def test_invite_subject_is_one_line(monkeypatch):
+    from app.services import email_service
+
+    seen = {}
+
+    async def fake_send(template, subject, *args, **kwargs):
+        seen["subject"] = subject
+        return True
+
+    monkeypatch.setattr(email_service, "_send_portal_link", fake_send)
+    await email_service.send_brand_portal_invite_email("a@b.example", "Acme\r\nBcc: x@evil.example", "https://l")
+    assert "\r" not in seen["subject"] and "\n" not in seen["subject"]

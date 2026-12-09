@@ -104,6 +104,12 @@ async def signed_in(api, clock, email, secret):
     return bearer(response.json()["access_token"])
 
 
+def with_code(h, clock, secret):
+    """Headers plus a fresh step-up code (codes are single use)."""
+    clock.step += 1
+    return {**h, "X-Platform-Code": clock.code(secret)}
+
+
 # --- Setup --------------------------------------------------------------------
 
 
@@ -368,23 +374,60 @@ async def test_admin_accounts(api, clock, make_admin):
     me_id, email, secret = await make_admin()
     h = await signed_in(api, clock, email, secret)
 
-    invited = await api.post(f"{PLATFORM}/admins", headers=h, json={"email": "new@magicmirror.example"})
+    # Adding an admin or changing one's status needs a fresh code (P6-01 L1).
+    no_code_invite = await api.post(f"{PLATFORM}/admins", headers=h, json={"email": "new@magicmirror.example"})
+    assert no_code_invite.status_code == 403 and error_code(no_code_invite) == "code_required"
+    invited = await api.post(
+        f"{PLATFORM}/admins", headers=with_code(h, clock, secret), json={"email": "new@magicmirror.example"}
+    )
     assert invited.status_code == 201 and "#token=" in invited.json()["setup_url"]
 
     other_id, other, other_secret = await make_admin("second@magicmirror.example")
     other_h = await signed_in(api, clock, other, other_secret)
 
-    self_disable = await api.patch(f"{PLATFORM}/admins/{me_id}", headers=h, json={"status": "disabled"})
+    self_disable = await api.patch(
+        f"{PLATFORM}/admins/{me_id}", headers=with_code(h, clock, secret), json={"status": "disabled"}
+    )
     assert self_disable.status_code == 409 and error_code(self_disable) == "last_admin"
 
-    disabled = await api.patch(f"{PLATFORM}/admins/{other_id}", headers=h, json={"status": "disabled"})
+    no_code_disable = await api.patch(f"{PLATFORM}/admins/{other_id}", headers=h, json={"status": "disabled"})
+    assert no_code_disable.status_code == 403 and error_code(no_code_disable) == "code_required"
+    disabled = await api.patch(
+        f"{PLATFORM}/admins/{other_id}", headers=with_code(h, clock, secret), json={"status": "disabled"}
+    )
     assert disabled.status_code == 200
     assert (await api.get(f"{PLATFORM}/me", headers=other_h)).status_code == 401
 
     no_code = await api.post(f"{PLATFORM}/admins/{other_id}/reset", headers=h)
     assert no_code.status_code == 403
-    reset_self = await api.post(f"{PLATFORM}/admins/{me_id}/reset", headers={**h, "X-Platform-Code": clock.code(secret)})
+    reset_self = await api.post(f"{PLATFORM}/admins/{me_id}/reset", headers=with_code(h, clock, secret))
     assert reset_self.status_code == 409
+
+
+@pytest.mark.asyncio
+async def test_wrong_step_up_codes_lock_the_admin(api, clock, make_admin):
+    """P6-01 L1: wrong step-up codes count toward the sign-in lockout."""
+    from app.core.limiter import limiter
+
+    _, email, secret = await make_admin()
+    h = await signed_in(api, clock, email, secret)
+    limiter.enabled = True
+    limiter.reset()
+    try:
+        for _ in range(5):
+            bad = await api.post(
+                f"{PLATFORM}/admins", headers={**h, "X-Platform-Code": "000000"}, json={"email": "x@magicmirror.example"}
+            )
+            assert bad.status_code == 403 and error_code(bad) == "invalid_code"
+        locked = await api.post(
+            f"{PLATFORM}/admins", headers=with_code(h, clock, secret), json={"email": "x@magicmirror.example"}
+        )
+        assert locked.status_code == 429 and error_code(locked) == "rate_limited"
+        # The same budget guards sign-in.
+        assert (await login(api, clock, email, secret)).status_code == 429
+    finally:
+        limiter.reset()
+        limiter.enabled = False
 
 
 # --- CLI and logs -------------------------------------------------------------

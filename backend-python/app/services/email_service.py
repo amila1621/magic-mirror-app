@@ -342,7 +342,9 @@ async def send_brand_portal_invite_email(email: str, brand_name: str, invite_lin
     """Invite a brand staff member to the portal (link valid 7 days, single use)."""
     return await _send_portal_link(
         "brand_portal_invite.html",
-        f"Magic Mirror — You're invited to the {brand_name} brand portal",
+        # One line, whatever is stored: names saved before input cleaning
+        # could hold line breaks, and the subject is a mail header.
+        f"Magic Mirror — You're invited to the {' '.join(str(brand_name).split())} brand portal",
         email,
         "invite_link",
         invite_link,

@@ -22,7 +22,7 @@ from decimal import Decimal
 from typing import Annotated, Any, Dict, List, Literal, Mapping, Optional
 from urllib.parse import urlsplit
 
-from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
+from pydantic import BaseModel, BeforeValidator, ConfigDict, Field, field_validator, model_validator
 
 from app.b2b.vocabulary import (
     SUB_TYPE_CATEGORY,
@@ -224,6 +224,17 @@ def strip_invisible(value: Any, *, keep_newlines: bool) -> Any:
         elif unicodedata.category(ch) not in ("Cc", "Cf"):
             out.append(ch)
     return "".join(out)
+
+
+def _clean_brand_name(value: Any) -> Any:
+    return strip_invisible(value, keep_newlines=False)
+
+
+# A shop's display name. It reaches email subjects (portal invites), so line
+# breaks and other control characters are removed first (P6-01 L8).
+BrandName = Annotated[
+    str, BeforeValidator(_clean_brand_name), Field(min_length=1, max_length=200)
+]
 
 
 def _lower_origin(value: Any) -> Any:
@@ -818,7 +829,7 @@ class _BrandLanguages(RequestModel):
 
 class AdminBrandCreate(_BrandLanguages):
     slug: Slug
-    name: str = Field(min_length=1, max_length=200)
+    name: BrandName
     plan: BrandPlan = "pilot"
     default_language: Language = "en"
     languages: List[Language] = Field(default_factory=lambda: ["en"], min_length=1)
@@ -836,7 +847,7 @@ class AdminBrandCreate(_BrandLanguages):
 class AdminBrandPatch(_BrandLanguages):
     """PATCH: only fields that are present are applied (model_dump(exclude_unset=True))."""
 
-    name: Optional[str] = Field(None, min_length=1, max_length=200)
+    name: Optional[BrandName] = None
     status: Optional[BrandStatus] = None
     plan: Optional[BrandPlan] = None
     tone_prompt: Optional[str] = Field(None, max_length=4000)

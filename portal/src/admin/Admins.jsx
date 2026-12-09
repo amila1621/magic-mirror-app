@@ -27,10 +27,12 @@ export default function Admins() {
   const admins = useLoad(() => platformApi.admins(), []);
   const [email, setEmail] = useState('');
   const [name, setName] = useState('');
+  const [inviteCode, setInviteCode] = useState('');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState(null);
   const [link, setLink] = useState(null);
-  const [resetting, setResetting] = useState(null);
+  // Row action waiting for the admin's own code: { id, kind: 'reset' | 'status' }.
+  const [confirming, setConfirming] = useState(null);
   const [code, setCode] = useState('');
   const [rowError, setRowError] = useState(null);
 
@@ -39,9 +41,10 @@ export default function Admins() {
     setBusy(true);
     setError(null);
     try {
-      setLink(await platformApi.inviteAdmin(email.trim(), name.trim() || undefined));
+      setLink(await platformApi.inviteAdmin(email.trim(), name.trim() || undefined, inviteCode));
       setEmail('');
       setName('');
+      setInviteCode('');
       admins.reload();
     } catch (err) {
       setError(err);
@@ -55,7 +58,7 @@ export default function Admins() {
     try {
       const out = await fn();
       if (out?.setup_url) setLink(out);
-      setResetting(null);
+      setConfirming(null);
       setCode('');
       admins.reload();
     } catch (err) {
@@ -79,7 +82,8 @@ export default function Admins() {
           <Field label="Name" hint="Optional.">
             {(id) => <input id={id} value={name} onChange={(e) => setName(e.target.value)} maxLength={200} />}
           </Field>
-          <Button type="submit" busy={busy}>
+          <CodeField value={inviteCode} onChange={setInviteCode} label="Your code" />
+          <Button type="submit" busy={busy} disabled={inviteCode.length !== 6}>
             Create setup link
           </Button>
         </form>
@@ -114,23 +118,35 @@ export default function Admins() {
                         </span>
                         {a.name && <span className="cell-sub">{a.email}</span>}
                         {rowError?.id === a.id && <Alert error={rowError.err} />}
-                        {resetting === a.id && (
+                        {confirming?.id === a.id && (
                           <form
                             className="inline-confirm"
                             onSubmit={(e) => {
                               e.preventDefault();
-                              act(a.id, () => platformApi.resetAdmin(a.id, code));
+                              act(a.id, () =>
+                                confirming.kind === 'reset'
+                                  ? platformApi.resetAdmin(a.id, code)
+                                  : platformApi.updateAdmin(a.id, a.status === 'active' ? 'disabled' : 'active', code),
+                              );
                             }}
                           >
                             <p className="hint">
-                              Clears their password and authenticator and signs them out. Confirm with your own code.
+                              {confirming.kind === 'reset'
+                                ? 'Clears their password and authenticator and signs them out. Confirm with your own code.'
+                                : a.status === 'active'
+                                  ? 'Signs them out and blocks sign-in. Confirm with your own code.'
+                                  : 'Lets them sign in again. Confirm with your own code.'}
                             </p>
                             <CodeField value={code} onChange={setCode} label="Your code" />
                             <span className="confirm">
-                              <Button type="submit" variant="danger" disabled={code.length !== 6}>
-                                Reset account
+                              <Button
+                                type="submit"
+                                variant={confirming.kind === 'reset' || a.status === 'active' ? 'danger' : undefined}
+                                disabled={code.length !== 6}
+                              >
+                                {confirming.kind === 'reset' ? 'Reset account' : a.status === 'active' ? 'Disable' : 'Enable'}
                               </Button>
-                              <button type="button" className="btn btn-ghost" onClick={() => { setResetting(null); setCode(''); }}>
+                              <button type="button" className="btn btn-ghost" onClick={() => { setConfirming(null); setCode(''); }}>
                                 Cancel
                               </button>
                             </span>
@@ -146,13 +162,13 @@ export default function Admins() {
                           <button
                             type="button"
                             className="btn btn-ghost"
-                            onClick={() => act(a.id, () => platformApi.updateAdmin(a.id, a.status === 'active' ? 'disabled' : 'active'))}
+                            onClick={() => { setCode(''); setConfirming({ id: a.id, kind: 'status' }); }}
                           >
                             {a.status === 'active' ? 'Disable' : 'Enable'}
                           </button>
                         )}
                         {!self && (
-                          <button type="button" className="btn btn-ghost btn-danger-text" onClick={() => setResetting(a.id)}>
+                          <button type="button" className="btn btn-ghost btn-danger-text" onClick={() => { setCode(''); setConfirming({ id: a.id, kind: 'reset' }); }}>
                             {a.status === 'invited' ? 'New setup link' : 'Reset'}
                           </button>
                         )}
