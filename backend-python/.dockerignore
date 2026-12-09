@@ -76,3 +76,26 @@ tests/
 
 # Alembic
 alembic.ini
+# Secrets, database dumps and server-side backups: never in an image (P6-02).
+# The server keeps .env backups, a DB dump and old copies in this folder,
+# which is the build context.
+.env*
+*.sql
+*.sql.gz
+*.dump
+*.bak*
+*.new
+app_backup_*/
+
+# Served by nginx from host mounts, not by the app
+static/
+website/
+uploads/
+
+# Old one-off scripts and test leftovers in the server folder
+frontend_integration/
+build-and-push-amd64.sh
+simple_test.py
+test_*.py
+test_*.json
+test_*.png
