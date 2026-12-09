@@ -73,6 +73,10 @@ fi
 if [ "$PORTAL" = yes ]; then
   echo "Building the portal at $SHORT"
   (cd "$WORK/wt/portal" && npm ci --no-audit --no-fund --silent && npm run build --silent)
+  # The portal must call the production API (portal/.env.production);
+  # a build without it calls /api/... on its own host and the CSP blocks it.
+  grep -qr "https://api.magicmirror.live/api/v1/b2b/portal" "$WORK/wt/portal/dist/assets" \
+    || { echo "STOP: the portal build does not use the production API base (portal/.env.production)." >&2; exit 1; }
   cp -a "$WORK/wt/portal/dist" "$OUT/portal"
 fi
 if [ "$WIDGET" = yes ]; then
