@@ -91,6 +91,16 @@ class BrandProduct(Base):
         ),
         nullable=True,
     )
+    # The product's own size chart (migration 024). NULL, or not approved:
+    # the brand's default chart for the category and audience is used.
+    size_chart_id: Mapped[Optional[int]] = mapped_column(
+        ForeignKey(
+            "brand_size_charts.id",
+            ondelete="SET NULL",
+            name="fk_brand_products_size_chart_id",
+        ),
+        nullable=True,
+    )
     # One row per size (migration 023). lazy="raise": load it explicitly with
     # selectinload; the catalog import is the only writer.
     sizes: Mapped[List["BrandProductSize"]] = relationship(
@@ -111,6 +121,7 @@ class BrandProduct(Base):
         sa.Index("ix_bp_occasions", "occasions", postgresql_using="gin"),
         sa.Index("ix_bp_brand_tag", "brand_id", "tag_status"),
         sa.Index("ix_bp_last_sync", "last_sync_id"),
+        sa.Index("ix_bp_size_chart", "size_chart_id"),
     )
 
     def __repr__(self) -> str:

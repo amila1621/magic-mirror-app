@@ -109,6 +109,7 @@ ErrorCode = Literal[
     "sync_running",
     "feed_not_configured",
     "too_many_products",
+    "chart_too_large",
     # admin
     "slug_taken",
     # brand portal

@@ -19,6 +19,7 @@ from .brand_api_key import BrandApiKey
 from .brand_catalog_sync import BrandCatalogSync
 from .brand_product import BrandProduct
 from .brand_product_size import BrandProductSize
+from .brand_size_chart import BrandSizeChart, BrandSizeChartRow
 from .brand_session import BrandSession
 from .brand_event import BrandEvent
 from .brand_usage import BrandUsage
@@ -58,6 +59,8 @@ __all__ = [
     "BrandUserToken",
     "BrandWardrobeCount",
     "BrandProductSize",
+    "BrandSizeChart",
+    "BrandSizeChartRow",
     "PlatformAdmin",
     "PlatformAdminToken",
     "outfit_tags",
