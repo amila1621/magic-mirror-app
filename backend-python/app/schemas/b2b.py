@@ -621,6 +621,41 @@ class CatalogSyncOut(ResponseModel):
     error: Optional[str] = None
 
 
+MAX_PRODUCT_SIZES = 50
+
+
+class ProductSizeRow(RequestModel):
+    """One size of an import row (size advice plan, S1-01). The import builds
+    these from size variants (Google ``g:size``; CSV/JSON ``size`` with
+    ``item_group_id``), or a JSON row lists them in ``sizes``. Validated apart
+    from AdminCatalogImportRow: bad size data leaves the product's stored
+    sizes unchanged instead of skipping the product."""
+
+    variant_sku: Sku
+    size_label: str = Field(min_length=1, max_length=32)
+    # Google size_system code (US, UK, EU, ...); an unknown value is dropped.
+    size_system: Optional[str] = None
+    in_stock: bool = True
+
+    @field_validator("size_label", mode="before")
+    @classmethod
+    def _clean_label(cls, value: Any) -> Any:
+        return strip_invisible(value, keep_newlines=False)
+
+    @field_validator("size_system", mode="before")
+    @classmethod
+    def _size_system(cls, value: Any) -> Any:
+        if not isinstance(value, str):
+            return None
+        code = value.strip().upper()
+        return code if 2 <= len(code) <= 3 and code.isascii() and code.isalpha() else None
+
+    @field_validator("in_stock", mode="before")
+    @classmethod
+    def _default_in_stock(cls, value: Any) -> Any:
+        return True if value is None else value
+
+
 class ProductIn(RequestModel):
     """One product of POST /catalog/products. Tags are not taken here: new
     and changed products are AI-tagged after the push."""
@@ -645,6 +680,9 @@ class ProductIn(RequestModel):
     # FASHN segmentation_free for this garment. Omitted: the stored value is
     # kept. null: cleared, so try-on derives it from the category again.
     tryon_bulky: Optional[bool] = None
+    # Every size of the product with its variant SKU (the id the shop's cart
+    # knows). Omitted: the stored sizes are kept. A list replaces them.
+    sizes: Optional[List[ProductSizeRow]] = Field(None, min_length=1, max_length=MAX_PRODUCT_SIZES)
 
     @field_validator("image_urls", mode="before")
     @classmethod

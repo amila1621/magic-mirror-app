@@ -7,14 +7,17 @@ holding the fixed values from app/b2b/vocabulary.py.
 
 from datetime import datetime
 from decimal import Decimal
-from typing import Any, Dict, List, Optional
+from typing import TYPE_CHECKING, Any, Dict, List, Optional
 
 import sqlalchemy as sa
 from sqlalchemy import CHAR, Boolean, DateTime, ForeignKey, Numeric, SmallInteger, String, Text
 from sqlalchemy.dialects.postgresql import ARRAY, JSONB
-from sqlalchemy.orm import Mapped, mapped_column
+from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.core.database import Base
+
+if TYPE_CHECKING:
+    from app.models.brand_product_size import BrandProductSize
 
 
 class BrandProduct(Base):
@@ -87,6 +90,14 @@ class BrandProduct(Base):
             "brand_catalog_syncs.id", ondelete="SET NULL", name="fk_brand_products_last_sync_id"
         ),
         nullable=True,
+    )
+    # One row per size (migration 023). lazy="raise": load it explicitly with
+    # selectinload; the catalog import is the only writer.
+    sizes: Mapped[List["BrandProductSize"]] = relationship(
+        order_by="BrandProductSize.sort_order",
+        cascade="all, delete-orphan",
+        passive_deletes=True,
+        lazy="raise",
     )
 
     __table_args__ = (
