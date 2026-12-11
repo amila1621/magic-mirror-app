@@ -50,6 +50,10 @@ ALLOWED_NUMERIC: Dict[str, Set[str]] = {
     "MultipleItemsResponse": {"expires_in"},
     "ProductCard": {"price"},
     "ProductSummary": {"price"},
+    # Size chart cells are centimetres from the brand's chart, not scores.
+    "SizeChartSize": {"measurements"},
+    "SizeChartOut": {"id"},
+    "SizeChartUploadOut": {"id", "dropped_cells"},
     "CatalogSyncStarted": {"sync_id"},
     "CatalogSyncOut": {"sync_id"},
     "AdminSyncOut": {"sync_id"},

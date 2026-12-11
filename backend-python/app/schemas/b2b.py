@@ -109,6 +109,8 @@ ErrorCode = Literal[
     "sync_running",
     "feed_not_configured",
     "too_many_products",
+    "chart_too_large",
+    "chart_name_taken",
     # admin
     "slug_taken",
     # brand portal
@@ -621,6 +623,41 @@ class CatalogSyncOut(ResponseModel):
     error: Optional[str] = None
 
 
+MAX_PRODUCT_SIZES = 50
+
+
+class ProductSizeRow(RequestModel):
+    """One size of an import row (size advice plan, S1-01). The import builds
+    these from size variants (Google ``g:size``; CSV/JSON ``size`` with
+    ``item_group_id``), or a JSON row lists them in ``sizes``. Validated apart
+    from AdminCatalogImportRow: bad size data leaves the product's stored
+    sizes unchanged instead of skipping the product."""
+
+    variant_sku: Sku
+    size_label: str = Field(min_length=1, max_length=32)
+    # Google size_system code (US, UK, EU, ...); an unknown value is dropped.
+    size_system: Optional[str] = None
+    in_stock: bool = True
+
+    @field_validator("size_label", mode="before")
+    @classmethod
+    def _clean_label(cls, value: Any) -> Any:
+        return strip_invisible(value, keep_newlines=False)
+
+    @field_validator("size_system", mode="before")
+    @classmethod
+    def _size_system(cls, value: Any) -> Any:
+        if not isinstance(value, str):
+            return None
+        code = value.strip().upper()
+        return code if 2 <= len(code) <= 3 and code.isascii() and code.isalpha() else None
+
+    @field_validator("in_stock", mode="before")
+    @classmethod
+    def _default_in_stock(cls, value: Any) -> Any:
+        return True if value is None else value
+
+
 class ProductIn(RequestModel):
     """One product of POST /catalog/products. Tags are not taken here: new
     and changed products are AI-tagged after the push."""
@@ -645,6 +682,9 @@ class ProductIn(RequestModel):
     # FASHN segmentation_free for this garment. Omitted: the stored value is
     # kept. null: cleared, so try-on derives it from the category again.
     tryon_bulky: Optional[bool] = None
+    # Every size of the product with its variant SKU (the id the shop's cart
+    # knows). Omitted: the stored sizes are kept. A list replaces them.
+    sizes: Optional[List[ProductSizeRow]] = Field(None, min_length=1, max_length=MAX_PRODUCT_SIZES)
 
     @field_validator("image_urls", mode="before")
     @classmethod
@@ -992,6 +1032,59 @@ class AdminCatalogImportRow(RequestModel):
     @classmethod
     def _truncate_description(cls, value: Optional[str]) -> Optional[str]:
         return value[:1000] if value else None
+
+
+# --- Size charts (size advice plan, S1-02 / S1-03) ------------------------------
+
+SizeChartCategory = Literal["top", "knitwear", "bottom", "dress", "jumpsuit", "outerwear"]
+SizeChartAudience = Literal["women", "men", "unisex", "kids", "all"]
+
+
+class SizeChartSize(ResponseModel):
+    """One size: measurement -> [min_cm, max_cm]."""
+
+    size_label: str
+    measurements: Dict[str, List[float]]
+
+
+class SizeChartOut(ResponseModel):
+    id: int
+    name: str
+    category: SizeChartCategory
+    audience: SizeChartAudience
+    size_system: Optional[str] = None
+    kind: Literal["body", "garment"]
+    source: Literal["upload", "extracted", "manual"]
+    status: Literal["pending", "approved"]
+    is_default: bool
+    updated_at: Optional[datetime] = None
+    sizes: List[SizeChartSize] = Field(default_factory=list)
+
+
+class SizeChartUploadOut(SizeChartOut):
+    """An upload's result. ``changed`` false: the same chart was already
+    stored. ``dropped_cells``: extracted values that could not be read and
+    were left out; check the table before approving."""
+
+    changed: bool
+    dropped_cells: int = 0
+
+
+class SizeChartRowIn(RequestModel):
+    size_label: str = Field(max_length=64)
+    # measurement -> "88-92", "90" or "" (no value)
+    values: Dict[str, str] = Field(default_factory=dict, max_length=12)
+
+
+class SizeChartIn(RequestModel):
+    """PUT /portal/size-charts/{id}: the whole chart as edited in the portal."""
+
+    name: str = Field(min_length=1, max_length=100)
+    category: str = Field(max_length=32)
+    audience: Optional[str] = Field(None, max_length=32)
+    size_system: Optional[str] = Field(None, max_length=8)
+    kind: Literal["body", "garment"] = "body"
+    sizes: List[SizeChartRowIn] = Field(min_length=1, max_length=60)
 
 
 class AdminProductListQuery(RequestModel):

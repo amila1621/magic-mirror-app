@@ -716,6 +716,8 @@ _NUMERIC_ALLOWED = {
     "skipped",  # CatalogProductsUpsertResponse: products not imported
     "failed",  # TaggingRunOut: products counted, not a score
     "pending",
+    "measurements",  # size chart cells in cm, from the brand's chart
+    "dropped_cells",  # size chart upload: values left out, a count
     "sessions",
     "widget_opens",
     "looks",

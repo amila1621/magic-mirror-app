@@ -7,14 +7,17 @@ holding the fixed values from app/b2b/vocabulary.py.
 
 from datetime import datetime
 from decimal import Decimal
-from typing import Any, Dict, List, Optional
+from typing import TYPE_CHECKING, Any, Dict, List, Optional
 
 import sqlalchemy as sa
 from sqlalchemy import CHAR, Boolean, DateTime, ForeignKey, Numeric, SmallInteger, String, Text
 from sqlalchemy.dialects.postgresql import ARRAY, JSONB
-from sqlalchemy.orm import Mapped, mapped_column
+from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.core.database import Base
+
+if TYPE_CHECKING:
+    from app.models.brand_product_size import BrandProductSize
 
 
 class BrandProduct(Base):
@@ -88,6 +91,24 @@ class BrandProduct(Base):
         ),
         nullable=True,
     )
+    # The product's own size chart (migration 024). NULL, or not approved:
+    # the brand's default chart for the category and audience is used.
+    size_chart_id: Mapped[Optional[int]] = mapped_column(
+        ForeignKey(
+            "brand_size_charts.id",
+            ondelete="SET NULL",
+            name="fk_brand_products_size_chart_id",
+        ),
+        nullable=True,
+    )
+    # One row per size (migration 023). lazy="raise": load it explicitly with
+    # selectinload; the catalog import is the only writer.
+    sizes: Mapped[List["BrandProductSize"]] = relationship(
+        order_by="BrandProductSize.sort_order",
+        cascade="all, delete-orphan",
+        passive_deletes=True,
+        lazy="raise",
+    )
 
     __table_args__ = (
         sa.UniqueConstraint("brand_id", "sku", name="uq_brand_products_brand_sku"),
@@ -100,6 +121,7 @@ class BrandProduct(Base):
         sa.Index("ix_bp_occasions", "occasions", postgresql_using="gin"),
         sa.Index("ix_bp_brand_tag", "brand_id", "tag_status"),
         sa.Index("ix_bp_last_sync", "last_sync_id"),
+        sa.Index("ix_bp_size_chart", "size_chart_id"),
     )
 
     def __repr__(self) -> str:

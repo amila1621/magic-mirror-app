@@ -226,6 +226,25 @@ def take_portal_reset_email(email: str) -> bool:
     return True
 
 
+# --- Size chart reading (size advice plan, S1-03) -------------------------------
+
+# AI reads of chart images and PDFs, per brand across the portal and the
+# server key. CSV uploads do not count. Each read is one paid model call.
+SIZE_CHART_READ_LIMIT: RateLimitItem = parse("20 per hour")
+_SIZE_CHART_READ_NAMESPACE = "b2b:chartread"
+
+
+def take_size_chart_read(brand_id: int) -> Optional[int]:
+    """Count one chart read for the brand: None if allowed, else the seconds
+    until the next one is."""
+    ident = str(brand_id)
+    wait = _budget_retry_after(SIZE_CHART_READ_LIMIT, _SIZE_CHART_READ_NAMESPACE, ident)
+    if wait is not None:
+        return wait
+    _budget_hit(SIZE_CHART_READ_LIMIT, _SIZE_CHART_READ_NAMESPACE, ident)
+    return None
+
+
 # --- B2B platform admin -------------------------------------------------------
 
 

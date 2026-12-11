@@ -1,15 +1,26 @@
 """
 B2B server-to-server routes (B2B Implementation Plan, section 4.3), mounted at
 /api/v1/b2b. Auth: a server key in ``X-Brand-Key``. Routes: /catalog/sync,
-/catalog/sync/{sync_id}, /catalog/products, /usage, /analytics/summary,
-/analytics/export.csv.
+/catalog/sync/{sync_id}, /catalog/products, /catalog/size-charts, /usage,
+/analytics/summary, /analytics/export.csv.
 """
 
 import json
 from datetime import date, datetime, timezone
 from typing import Any, Dict, List, Optional
 
-from fastapi import APIRouter, BackgroundTasks, Body, Depends, Query, Request, Response
+from fastapi import (
+    APIRouter,
+    BackgroundTasks,
+    Body,
+    Depends,
+    File,
+    Form,
+    Query,
+    Request,
+    Response,
+    UploadFile,
+)
 from pydantic import ValidationError
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -29,6 +40,8 @@ from app.schemas.b2b import (
     CatalogSyncRequest,
     CatalogSyncStarted,
     ErrorResponse,
+    SizeChartOut,
+    SizeChartUploadOut,
     UsageResponse,
 )
 from app.services import (
@@ -37,6 +50,7 @@ from app.services import (
     b2b_usage_service,
     catalog_service,
 )
+from app.services import size_chart_service as charts
 
 router = APIRouter()
 
@@ -90,7 +104,9 @@ async def get_usage(
 
 
 def _summary_range(
-    from_date: date = Query(..., alias="from", description="YYYY-MM-DD (UTC), inclusive"),
+    from_date: date = Query(
+        ..., alias="from", description="YYYY-MM-DD (UTC), inclusive"
+    ),
     to_date: date = Query(..., alias="to", description="YYYY-MM-DD (UTC), inclusive"),
 ) -> AnalyticsSummaryQuery:
     try:
@@ -163,7 +179,9 @@ async def start_catalog_sync(
     then AI-tags new and changed products. Poll GET /catalog/sync/{sync_id}
     for the sync result."""
     sync = await catalog_service.start_sync(db, brand, "server_api")
-    background.add_task(b2b_tagging_service.sync_then_tag, session_factory, brand.id, sync.id)
+    background.add_task(
+        b2b_tagging_service.sync_then_tag, session_factory, brand.id, sync.id
+    )
     _audit("b2b_server_catalog_sync", brand, sync_id=sync.id)
     return CatalogSyncStarted(sync_id=sync.id)
 
@@ -266,7 +284,9 @@ async def upsert_catalog_products(
         ) from None
     skus = [p.sku for p in body.products]
     if len(set(skus)) != len(skus):
-        raise B2BError(422, "validation_error", "Each sku may appear only once per call")
+        raise B2BError(
+            422, "validation_error", "Each sku may appear only once per call"
+        )
 
     sync = await catalog_service.import_products(
         db, brand, _push_rows(body), "json", with_tags=False, trigger="server_api"
@@ -290,4 +310,80 @@ async def upsert_catalog_products(
         unchanged=counts.get("unchanged", 0),
         tag_pending=counts.get("tag_pending", 0),
         skipped=counts.get("skipped", 0),
+    )
+
+
+# --- Size charts (size advice plan, S1-03) ------------------------------------
+
+
+@router.get(
+    "/catalog/size-charts",
+    response_model=List[SizeChartOut],
+    responses=_ERRORS,
+    summary="The brand's size charts with their tables",
+)
+@limiter.limit("60/minute", key_func=brand_key_key)
+async def list_size_charts(
+    request: Request,
+    brand: Brand = Depends(get_current_brand("server")),
+    db: AsyncSession = Depends(get_db),
+) -> List[SizeChartOut]:
+    return [
+        SizeChartOut.model_validate(charts.chart_out(c))
+        for c in await charts.list_charts(db, brand)
+    ]
+
+
+@router.post(
+    "/catalog/size-charts",
+    status_code=201,
+    response_model=SizeChartUploadOut,
+    responses={
+        **_ERRORS,
+        409: {"model": ErrorResponse},
+        413: {"model": ErrorResponse},
+        415: {"model": ErrorResponse},
+    },
+    summary="Upload a size chart: CSV in the template, or an image or PDF to read",
+)
+@limiter.limit("60/hour", key_func=brand_key_key)
+async def upload_size_chart(
+    request: Request,
+    file: UploadFile = File(
+        ..., description="CSV (256 KB), or JPEG, PNG, WebP or PDF (5 MB)"
+    ),
+    name: str = Form(..., max_length=100),
+    category: str = Form(..., max_length=32),
+    audience: Optional[str] = Form(None, max_length=32),
+    size_system: Optional[str] = Form(None, max_length=8),
+    kind: str = Form("body", max_length=8),
+    replace: bool = Form(False),
+    brand: Brand = Depends(get_current_brand("server")),
+    db: AsyncSession = Depends(get_db),
+) -> SizeChartUploadOut:
+    """Saved ``pending``: a person approves it in the portal before size
+    advice uses it. The format is read from the file, not its name. An
+    existing name is a 409 unless ``replace`` is true."""
+    meta = charts.chart_meta(
+        name=name,
+        category=category,
+        audience=audience,
+        size_system=size_system,
+        kind=kind,
+    )
+    data = await file.read(charts.MAX_CHART_UPLOAD_BYTES + 1)
+    await file.close()
+    chart, changed, dropped, fmt = await charts.upload_chart(
+        db, brand, data, meta, replace=replace
+    )
+    _audit(
+        "b2b_server_size_chart_upload",
+        brand,
+        chart_id=chart.id,
+        format=fmt,
+        changed=changed,
+        dropped_cells=dropped,
+    )
+    return SizeChartUploadOut.model_validate(
+        charts.chart_out(chart, changed=changed, dropped_cells=dropped)
     )
