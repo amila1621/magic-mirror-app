@@ -59,6 +59,23 @@ export const api = {
     return request('/catalog/import', { method: 'POST', form });
   },
   startSync: () => request('/catalog/sync', { method: 'POST', body: {} }),
+
+  sizeCharts: () => request('/size-charts'),
+  sizeChartTemplate: () => request('/size-charts/template.csv', { blob: true }),
+  uploadSizeChart: (file, fields) => {
+    const form = new FormData();
+    form.append('file', file);
+    form.append('name', fields.name);
+    form.append('category', fields.category);
+    if (fields.audience) form.append('audience', fields.audience);
+    if (fields.size_system) form.append('size_system', fields.size_system);
+    form.append('replace', fields.replace ? 'true' : 'false');
+    return request('/size-charts', { method: 'POST', form });
+  },
+  updateSizeChart: (id, chart) => request(`/size-charts/${id}`, { method: 'PUT', body: chart }),
+  approveSizeChart: (id) => request(`/size-charts/${id}/approve`, { method: 'POST' }),
+  defaultSizeChart: (id) => request(`/size-charts/${id}/default`, { method: 'POST' }),
+  deleteSizeChart: (id) => request(`/size-charts/${id}`, { method: 'DELETE' }),
   sync: (id) => request(`/catalog/sync/${encodeURIComponent(id)}`),
 
   usage: (period) => request(`/usage${period ? `?period=${period}` : ''}`),

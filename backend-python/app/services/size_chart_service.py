@@ -12,9 +12,18 @@ category, audience, size system and kind are not in the file: the caller
 passes them.
 
 A chart is identified by (brand, name). Importing the same file again
-changes nothing. A changed chart goes back to ``pending``: only approved
+changes nothing; with ``replace=False`` (the routes' default) an upload under
+a name in use is a 409 chart_name_taken instead of replacing that chart. A changed chart goes back to ``pending``: only approved
 charts are used, and a wrong chart gives wrong sizes. Any bad cell rejects
 the whole file (422 with row numbers only, never values).
+
+Extraction (S1-03, ``extract_chart``): an image (JPEG, PNG, WebP; decoded
+and re-encoded by b2b_image) or a PDF goes to Claude
+(``Settings.b2b_size_chart_model``) with the ``record_size_chart`` tool. Cells
+come back as printed and are parsed here with ``parse_cell``; inches are
+converted to centimetres. Cells that do not parse are dropped (the brand
+reviews the table anyway); no usable cell is a 422. The file is never stored
+or logged.
 
 ``chart_for_product``: the product's own chart if approved, else the brand's
 approved default chart for the product's category and audience, else the
@@ -23,12 +32,14 @@ approved default for that category and audience ``all``, else None.
 Every query filters by brand_id.
 """
 
+import base64
 import csv
 import io
+import logging
 import re
 from dataclasses import dataclass
 from decimal import Decimal, InvalidOperation
-from typing import Dict, List, Optional, Sequence, Tuple
+from typing import Any, Dict, List, Mapping, Optional, Sequence, Tuple
 
 from sqlalchemy import select, update
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -36,6 +47,8 @@ from sqlalchemy.orm import selectinload
 
 from app.b2b.vocabulary import normalize_audience, normalize_category
 from app.core.b2b_errors import B2BError
+from app.core.config import get_settings
+from app.core.limiter import take_size_chart_read
 from app.models.brand import Brand
 from app.models.brand_product import BrandProduct
 from app.models.brand_size_chart import (
@@ -46,9 +59,19 @@ from app.models.brand_size_chart import (
     BrandSizeChart,
     BrandSizeChartRow,
 )
+from app.prompts.b2b import size_chart_extract as extract_prompt
 from app.schemas.b2b import strip_invisible
+from app.services import b2b_image
 
-MAX_CHART_FILE_BYTES = 256 * 1024
+logger = logging.getLogger(__name__)
+
+MAX_CHART_FILE_BYTES = 256 * 1024  # CSV
+MAX_CHART_UPLOAD_BYTES = 5 * 1024 * 1024  # image or PDF
+MAX_CHART_IMAGE_PIXELS = 25_000_000
+CHART_IMAGE_SIDE = 1568  # long side sent to Claude: small print stays legible
+EXTRACT_MAX_TOKENS = 4000
+EXTRACT_TIMEOUT_SECONDS = 90.0  # under nginx's 120 s for upload routes
+INCH = Decimal("2.54")
 MAX_CHART_SIZES = 60
 MAX_CHART_NAME = 100
 MAX_SIZE_LABEL = 32
@@ -292,16 +315,20 @@ async def save_chart(
     cells: Sequence[ChartCell],
     *,
     source: str,
+    replace: bool = True,
 ) -> Tuple[BrandSizeChart, bool]:
     """Create or replace the brand's chart named ``meta.name``. Returns
     (chart, changed). Unchanged: nothing is written. Changed: the chart is
     ``pending`` again, and loses its default flag if its category or
-    audience moved. Commits."""
+    audience moved. ``replace=False``: a chart with that name is a 409.
+    Commits."""
     if source not in CHART_SOURCES:
         raise ValueError("unknown chart source")
     if not cells:
         raise _invalid("A size chart needs at least one measurement")
     chart = await _chart_by_name(db, brand, meta.name)
+    if chart is not None and not replace:
+        raise _name_taken()
     if chart is not None and _same(chart, meta, source, cells):
         return chart, False
     if chart is None:
@@ -309,6 +336,16 @@ async def save_chart(
         db.add(chart)
     elif (chart.category, chart.audience) != (meta.category, meta.audience):
         chart.is_default = False
+    _apply(chart, meta, source, cells)
+    await db.commit()
+    return await get_chart(db, brand, chart.id), True
+
+
+def _name_taken() -> B2BError:
+    return B2BError(409, "chart_name_taken", "A size chart with this name already exists")
+
+
+def _apply(chart: BrandSizeChart, meta: ChartMeta, source: str, cells: Sequence[ChartCell]) -> None:
     chart.category = meta.category
     chart.audience = meta.audience
     chart.size_system = meta.size_system
@@ -316,15 +353,275 @@ async def save_chart(
     chart.source = source
     chart.status = "pending"
     _set_rows(chart, cells)
-    await db.commit()
-    return await get_chart(db, brand, chart.id), True
 
 
 async def import_chart_csv(
-    db: AsyncSession, brand: Brand, data: bytes, meta: ChartMeta
+    db: AsyncSession, brand: Brand, data: bytes, meta: ChartMeta, *, replace: bool = True
 ) -> Tuple[BrandSizeChart, bool]:
     """Parse a CSV in the template and save it as an ``upload`` chart."""
-    return await save_chart(db, brand, meta, parse_chart_csv(data), source="upload")
+    return await save_chart(
+        db, brand, meta, parse_chart_csv(data), source="upload", replace=replace
+    )
+
+
+async def list_charts(db: AsyncSession, brand: Brand) -> List[BrandSizeChart]:
+    """Every chart of the brand with its rows, by category, audience, name."""
+    result = await db.execute(
+        select(BrandSizeChart)
+        .options(selectinload(BrandSizeChart.rows))
+        .where(BrandSizeChart.brand_id == brand.id)
+        .order_by(BrandSizeChart.category, BrandSizeChart.audience, BrandSizeChart.name)
+    )
+    return list(result.scalars())
+
+
+async def update_chart(
+    db: AsyncSession,
+    brand: Brand,
+    chart_id: int,
+    meta: ChartMeta,
+    cells: Sequence[ChartCell],
+) -> BrandSizeChart:
+    """Edit a chart by id (portal review). A new name used by another chart
+    is a 409. Any change sends the chart back to ``pending``; ``source``
+    stays as it was (an edited extraction is still an extraction)."""
+    if not cells:
+        raise _invalid("A size chart needs at least one measurement")
+    chart = await get_chart(db, brand, chart_id)
+    if meta.name != chart.name:
+        other = await _chart_by_name(db, brand, meta.name)
+        if other is not None:
+            raise _name_taken()
+    if meta.name == chart.name and _same(chart, meta, chart.source, cells):
+        return chart
+    if (chart.category, chart.audience) != (meta.category, meta.audience):
+        chart.is_default = False
+    chart.name = meta.name
+    _apply(chart, meta, chart.source, cells)
+    await db.commit()
+    return await get_chart(db, brand, chart_id)
+
+
+async def delete_chart(db: AsyncSession, brand: Brand, chart_id: int) -> None:
+    """Delete a chart and its rows; products that used it fall back to the
+    default chart (brand_products.size_chart_id is set NULL)."""
+    chart = await get_chart(db, brand, chart_id)
+    await db.delete(chart)
+    await db.commit()
+
+
+def cells_from_grid(sizes: Sequence[Tuple[str, Dict[str, str]]]) -> List[ChartCell]:
+    """[(size label, {measurement: "88-92"})] from the portal editor into
+    cells, with the CSV rules (422 with row numbers on any bad value)."""
+    if len(sizes) > MAX_CHART_SIZES:
+        raise B2BError(
+            413, "chart_too_large", f"The size chart has more than {MAX_CHART_SIZES} sizes"
+        )
+    cells: List[ChartCell] = []
+    bad: List[int] = []
+    seen: set = set()
+    for number, (label, values) in enumerate(sizes, 1):
+        label = strip_invisible(label or "", keep_newlines=False).strip()
+        row: List[ChartCell] = []
+        ok = bool(label) and len(label) <= MAX_SIZE_LABEL and label.casefold() not in seen
+        seen.add(label.casefold())
+        for measurement, raw in (values or {}).items():
+            if not ok:
+                break
+            raw = (raw or "").strip()
+            if not raw:
+                continue
+            parsed = parse_cell(raw) if measurement in MEASUREMENTS else None
+            if parsed is None:
+                ok = False
+                break
+            row.append(ChartCell(label, measurement, parsed[0], parsed[1], number - 1))
+        if ok and row:
+            cells.extend(row)
+        else:
+            bad.append(number)
+    if bad:
+        raise _invalid(
+            "Sizes with a missing or repeated name, no measurement, or a value that "
+            f"is not centimetres (like 90 or 88-92): {_row_list(bad)}"
+        )
+    return cells
+
+
+# --- Extraction (S1-03) -------------------------------------------------------
+
+
+def upload_kind(data: bytes) -> str:
+    """'pdf', 'image' or 'csv' from the bytes themselves (never the declared
+    type): PDF magic, then the image formats b2b_image accepts, then text.
+    Anything else (HEIC, XLSX, GIF...) is a 415."""
+    if data[:5] == b"%PDF-":
+        return "pdf"
+    if b2b_image.sniff_format(data) is not None:
+        return "image"
+    if b"\x00" not in data:
+        try:
+            data.decode("utf-8")
+            return "csv"
+        except UnicodeDecodeError:
+            pass
+    raise _unsupported()
+
+
+def _unsupported() -> B2BError:
+    return B2BError(415, "unsupported_media_type", "Upload a CSV, an image or a PDF")
+
+
+def _extract_unavailable() -> B2BError:
+    return B2BError(503, "ai_unavailable", "Reading the size chart failed; try again later")
+
+
+def _unreadable() -> B2BError:
+    return _invalid(
+        "No size chart could be read from this file. Try a sharper image or the CSV template."
+    )
+
+
+def cells_from_tool(data: Any) -> Tuple[List[ChartCell], str, int]:
+    """(cells, kind, dropped cell count) from the tool input. Values are
+    parsed with ``parse_cell``; inches are converted to cm (0.1 cm)."""
+    if not isinstance(data, Mapping) or data.get("readable") is not True:
+        raise _unreadable()
+    inches = data.get("unit") == "in"
+    kind = data.get("kind") if data.get("kind") in CHART_KINDS else "body"
+    sizes = data.get("sizes")
+    if not isinstance(sizes, list):
+        raise _unreadable()
+    cells: List[ChartCell] = []
+    dropped = 0
+    seen: set = set()
+    order = 0
+    for entry in sizes[:MAX_CHART_SIZES]:
+        if not isinstance(entry, Mapping):
+            continue
+        label = strip_invisible(entry.get("size_label") or "", keep_newlines=False)
+        label = label.strip() if isinstance(label, str) else ""
+        values = entry.get("measurements")
+        if not label or len(label) > MAX_SIZE_LABEL or label.casefold() in seen:
+            dropped += len(values) if isinstance(values, list) else 0
+            continue
+        seen.add(label.casefold())
+        row: List[ChartCell] = []
+        taken: set = set()
+        for item in values if isinstance(values, list) else []:
+            measurement = item.get("measurement") if isinstance(item, Mapping) else None
+            raw = item.get("value") if isinstance(item, Mapping) else None
+            parsed = parse_cell(raw) if isinstance(raw, str) else None
+            if measurement not in MEASUREMENTS or measurement in taken or parsed is None:
+                dropped += 1
+                continue
+            low, high = parsed
+            if inches:
+                low = (low * INCH).quantize(Decimal("0.1"))
+                high = (high * INCH).quantize(Decimal("0.1"))
+                if high >= 300:
+                    dropped += 1
+                    continue
+            taken.add(measurement)
+            row.append(ChartCell(label, measurement, low, high, order))
+        if row:
+            cells.extend(row)
+            order += 1
+    if not cells:
+        raise _unreadable()
+    return cells, kind, dropped
+
+
+async def _file_block(data: bytes) -> Dict[str, Any]:
+    kind = upload_kind(data)
+    if kind == "pdf":
+        return extract_prompt.pdf_block(base64.b64encode(data).decode("ascii"))
+    if kind == "image":
+        jpeg = await b2b_image.decode_upload(
+            data, MAX_CHART_IMAGE_PIXELS, max_side=CHART_IMAGE_SIDE
+        )
+        return extract_prompt.image_block(base64.b64encode(jpeg).decode("ascii"))
+    raise _unsupported()
+
+
+async def extract_chart(
+    db: AsyncSession,
+    brand: Brand,
+    data: bytes,
+    meta: ChartMeta,
+    *,
+    replace: bool = False,
+    client: Any = None,
+) -> Tuple[BrandSizeChart, bool, int]:
+    """Read a chart from an image or PDF with Claude and save it as a
+    ``pending`` ``extracted`` chart. Returns (chart, changed, dropped cells).
+    The chart's ``kind`` (body or garment) is the one the model read from the
+    file. Nothing about the file is logged."""
+    if len(data) > MAX_CHART_UPLOAD_BYTES:
+        raise B2BError(413, "chart_too_large", "The size chart file is larger than 5 MB")
+    if not replace and await _chart_by_name(db, brand, meta.name) is not None:
+        raise _name_taken()
+    await db.commit()  # no transaction held open during the model call
+    cells, kind, dropped = await read_chart(data, meta, client=client)
+    meta = ChartMeta(meta.name, meta.category, meta.audience, meta.size_system, kind)
+    chart, changed = await save_chart(db, brand, meta, cells, source="extracted", replace=replace)
+    return chart, changed, dropped
+
+
+async def read_chart(
+    data: bytes, meta: ChartMeta, *, client: Any = None
+) -> Tuple[List[ChartCell], str, int]:
+    """Read an image or PDF chart with Claude, without saving: (cells, kind,
+    dropped cell count). One call, no retry, bounded by
+    EXTRACT_TIMEOUT_SECONDS: an API failure is 503 ai_unavailable, an
+    unreadable chart 422. Also used by scripts/b2b/extract_size_chart.py."""
+    from app.services.b2b_ai_client import _get_client, _log_usage, _tool_input
+    from app.services.garment_recognition_service import STRICT_TOOLS
+
+    if len(data) > MAX_CHART_UPLOAD_BYTES:
+        raise B2BError(413, "chart_too_large", "The size chart file is larger than 5 MB")
+    block = await _file_block(data)
+    params = {
+        "model": get_settings().b2b_size_chart_model,
+        "max_tokens": EXTRACT_MAX_TOKENS,
+        "system": extract_prompt.system_blocks(),
+        "tools": [extract_prompt.record_size_chart_tool(strict=STRICT_TOOLS)],
+        # auto, not forced: newer models refuse a forced tool_choice, and the
+        # override (B2B_SIZE_CHART_MODEL) may name one. No tool call is 422.
+        "tool_choice": dict(extract_prompt.TOOL_CHOICE),
+        "messages": [
+            {
+                "role": "user",
+                "content": [
+                    block,
+                    {
+                        "type": "text",
+                        "text": extract_prompt.request_text(
+                            meta.category, meta.audience, meta.size_system
+                        ),
+                    },
+                ],
+            }
+        ],
+    }
+    api = (client or _get_client()).with_options(timeout=EXTRACT_TIMEOUT_SECONDS, max_retries=0)
+    try:
+        response = await api.messages.create(**params)
+    except Exception as exc:  # SDK errors; never log the body
+        status = getattr(exc, "status_code", None)
+        if status == 400:
+            # A bad file, or a request the model refuses (config error):
+            # keep the API's own message (it never echoes the file).
+            logger.warning(
+                "b2b size chart extraction rejected: %s status=400 %s",
+                type(exc).__name__,
+                str(getattr(exc, "message", ""))[:300],
+            )
+            raise _unreadable() from None
+        logger.warning("b2b size chart extraction failed: %s status=%s", type(exc).__name__, status)
+        raise _extract_unavailable() from None
+    _log_usage("size_chart", response)
+    return cells_from_tool(_tool_input(response, extract_prompt.TOOL_NAME))
 
 
 async def get_chart(db: AsyncSession, brand: Brand, chart_id: int) -> BrandSizeChart:
@@ -407,3 +704,49 @@ async def chart_for_product(
         ).scalars()
     }
     return next((defaults[a] for a in audiences if a in defaults), None)
+
+
+# --- Route helpers ------------------------------------------------------------
+
+
+async def upload_chart(
+    db: AsyncSession, brand: Brand, data: bytes, meta: ChartMeta, *, replace: bool
+) -> Tuple[BrandSizeChart, bool, int, str]:
+    """One upload route for every format: (chart, changed, dropped cells,
+    'csv' | 'image' | 'pdf'). The format comes from the bytes."""
+    kind = upload_kind(data)
+    if kind == "csv":
+        chart, changed = await import_chart_csv(db, brand, data, meta, replace=replace)
+        return chart, changed, 0, kind
+    if not replace and await _chart_by_name(db, brand, meta.name) is not None:
+        raise _name_taken()  # before the read budget is spent
+    wait = take_size_chart_read(brand.id)
+    if wait is not None:
+        raise B2BError(429, "rate_limited", "Too many size charts read this hour", retry_after=wait)
+    chart, changed, dropped = await extract_chart(db, brand, data, meta, replace=replace)
+    return chart, changed, dropped, kind
+
+
+def chart_out(chart: BrandSizeChart, **extra: Any) -> Dict[str, Any]:
+    """A chart as the API shows it: sizes in order, each with its
+    measurements as [min_cm, max_cm]."""
+    sizes: Dict[str, Dict[str, List[float]]] = {}
+    for row in sorted(chart.rows, key=lambda r: (r.sort_order, r.measurement)):
+        sizes.setdefault(row.size_label, {})[row.measurement] = [
+            float(row.min_cm),
+            float(row.max_cm),
+        ]
+    return {
+        "id": chart.id,
+        "name": chart.name,
+        "category": chart.category,
+        "audience": chart.audience,
+        "size_system": chart.size_system,
+        "kind": chart.kind,
+        "source": chart.source,
+        "status": chart.status,
+        "is_default": chart.is_default,
+        "updated_at": chart.updated_at,
+        "sizes": [{"size_label": k, "measurements": v} for k, v in sizes.items()],
+        **extra,
+    }

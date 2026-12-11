@@ -168,11 +168,12 @@ class Settings(BaseSettings):
     B2B_TRYON_BRAND_DAILY_SHARE: float = Field(
         default=0.5, ge=0, le=1, description="Max share of the global daily try-on cap per brand"
     )
-    # Empty means fallback: recognition/ranking -> CLAUDE_MODEL, filter/tagging -> CLAUDE_FAST_MODEL
+    # Empty means fallback: recognition/ranking -> CLAUDE_MODEL, filter/tagging/size charts -> CLAUDE_FAST_MODEL
     B2B_RECOGNITION_MODEL: str = Field(default="", description="Override for recognition")
     B2B_RANKING_MODEL: str = Field(default="", description="Override for ranking")
     B2B_FILTER_MODEL: str = Field(default="", description="Override for filter extraction")
     B2B_TAGGING_MODEL: str = Field(default="", description="Override for catalog tagging")
+    B2B_SIZE_CHART_MODEL: str = Field(default="", description="Override for size chart extraction (tool_choice auto, any current model)")
     B2B_FEED_MAX_BYTES: int = Field(default=20971520, description="Max catalog feed size")
     B2B_REPORTS_DIR: str = Field(
         default="/app/logs/b2b",
@@ -251,6 +252,10 @@ class Settings(BaseSettings):
     @property
     def b2b_tagging_model(self) -> str:
         return self.B2B_TAGGING_MODEL or self.CLAUDE_FAST_MODEL
+
+    @property
+    def b2b_size_chart_model(self) -> str:
+        return self.B2B_SIZE_CHART_MODEL or self.CLAUDE_FAST_MODEL
 
     class Config:
         env_file = ".env"

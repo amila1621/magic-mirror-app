@@ -51,6 +51,9 @@ from app.schemas.b2b import (
     AnalyticsSummaryQuery,
     CatalogSyncStarted,
     ErrorResponse,
+    SizeChartIn,
+    SizeChartOut,
+    SizeChartUploadOut,
     UsageResponse,
     WardrobeReport,
 )
@@ -78,6 +81,7 @@ from app.services import (
     catalog_service,
 )
 from app.services import b2b_brand_service as brands
+from app.services import size_chart_service as charts
 from app.services import b2b_portal_service as portal
 from app.services import email_service
 
@@ -403,6 +407,160 @@ async def import_catalog(
         counts=dict(sync.counts or {}),
     )
     return catalog_service.sync_out(sync)
+
+
+# --- Size charts (size advice plan, S1-03) ------------------------------------
+
+
+@router.get("/size-charts", response_model=List[SizeChartOut], responses=_ERRORS)
+@limiter.limit(READ_LIMIT, key_func=portal_user_key)
+async def list_size_charts(
+    request: Request,
+    me: PortalPrincipal = Depends(viewer),
+    db: AsyncSession = Depends(get_db),
+) -> List[SizeChartOut]:
+    return [
+        SizeChartOut.model_validate(charts.chart_out(c))
+        for c in await charts.list_charts(db, me.brand)
+    ]
+
+
+@router.get("/size-charts/template.csv", responses=_ERRORS)
+@limiter.limit(READ_LIMIT, key_func=portal_user_key)
+async def size_chart_template(
+    request: Request, me: PortalPrincipal = Depends(viewer)
+) -> Response:
+    return Response(
+        content=charts.CHART_CSV_TEMPLATE,
+        media_type="text/csv; charset=utf-8",
+        headers={"Content-Disposition": 'attachment; filename="size-chart-template.csv"'},
+    )
+
+
+@router.get("/size-charts/{chart_id}", response_model=SizeChartOut, responses=_ERRORS)
+@limiter.limit(READ_LIMIT, key_func=portal_user_key)
+async def get_size_chart(
+    request: Request,
+    chart_id: int,
+    me: PortalPrincipal = Depends(viewer),
+    db: AsyncSession = Depends(get_db),
+) -> SizeChartOut:
+    return SizeChartOut.model_validate(
+        charts.chart_out(await charts.get_chart(db, me.brand, chart_id))
+    )
+
+
+@router.post(
+    "/size-charts",
+    status_code=201,
+    response_model=SizeChartUploadOut,
+    responses={**_ERRORS, 413: {"model": ErrorResponse}, 415: {"model": ErrorResponse}},
+    summary="Upload a size chart: CSV in the template, or an image or PDF to read",
+)
+@limiter.limit("60/hour", key_func=portal_user_key)
+async def upload_size_chart(
+    request: Request,
+    file: UploadFile = File(..., description="CSV (256 KB), or JPEG, PNG, WebP or PDF (5 MB)"),
+    name: str = Form(..., max_length=100),
+    category: str = Form(..., max_length=32),
+    audience: Optional[str] = Form(None, max_length=32),
+    size_system: Optional[str] = Form(None, max_length=8),
+    kind: str = Form("body", max_length=8),
+    replace: bool = Form(False),
+    me: PortalPrincipal = Depends(admin),
+    db: AsyncSession = Depends(get_db),
+) -> SizeChartUploadOut:
+    """The chart is saved ``pending``: check it, then approve it. An image
+    or PDF is read by AI, which can misread: check every value."""
+    meta = charts.chart_meta(
+        name=name, category=category, audience=audience, size_system=size_system, kind=kind
+    )
+    data = await file.read(charts.MAX_CHART_UPLOAD_BYTES + 1)
+    await file.close()
+    chart, changed, dropped, fmt = await charts.upload_chart(
+        db, me.brand, data, meta, replace=replace
+    )
+    portal_audit(
+        "portal_size_chart_upload",
+        me.brand,
+        me.user,
+        chart_id=chart.id,
+        format=fmt,
+        changed=changed,
+        dropped_cells=dropped,
+    )
+    return SizeChartUploadOut.model_validate(
+        charts.chart_out(chart, changed=changed, dropped_cells=dropped)
+    )
+
+
+@router.put("/size-charts/{chart_id}", response_model=SizeChartOut, responses=_ERRORS)
+@limiter.limit(WRITE_LIMIT, key_func=portal_user_key)
+async def update_size_chart(
+    request: Request,
+    chart_id: int,
+    body: SizeChartIn,
+    me: PortalPrincipal = Depends(admin),
+    db: AsyncSession = Depends(get_db),
+) -> SizeChartOut:
+    """Replace the chart's fields and table. Any change makes it
+    ``pending`` again."""
+    meta = charts.chart_meta(
+        name=body.name,
+        category=body.category,
+        audience=body.audience,
+        size_system=body.size_system,
+        kind=body.kind,
+    )
+    cells = charts.cells_from_grid([(row.size_label, row.values) for row in body.sizes])
+    chart = await charts.update_chart(db, me.brand, chart_id, meta, cells)
+    portal_audit("portal_size_chart_update", me.brand, me.user, chart_id=chart_id)
+    return SizeChartOut.model_validate(charts.chart_out(chart))
+
+
+@router.post(
+    "/size-charts/{chart_id}/approve", response_model=SizeChartOut, responses=_ERRORS
+)
+@limiter.limit(WRITE_LIMIT, key_func=portal_user_key)
+async def approve_size_chart(
+    request: Request,
+    chart_id: int,
+    me: PortalPrincipal = Depends(admin),
+    db: AsyncSession = Depends(get_db),
+) -> SizeChartOut:
+    chart = await charts.approve_chart(db, me.brand, chart_id)
+    portal_audit("portal_size_chart_approve", me.brand, me.user, chart_id=chart_id)
+    return SizeChartOut.model_validate(charts.chart_out(chart))
+
+
+@router.post(
+    "/size-charts/{chart_id}/default", response_model=SizeChartOut, responses=_ERRORS
+)
+@limiter.limit(WRITE_LIMIT, key_func=portal_user_key)
+async def default_size_chart(
+    request: Request,
+    chart_id: int,
+    me: PortalPrincipal = Depends(admin),
+    db: AsyncSession = Depends(get_db),
+) -> SizeChartOut:
+    chart = await charts.set_default_chart(db, me.brand, chart_id)
+    portal_audit("portal_size_chart_default", me.brand, me.user, chart_id=chart_id)
+    return SizeChartOut.model_validate(charts.chart_out(chart))
+
+
+@router.delete(
+    "/size-charts/{chart_id}", status_code=status.HTTP_204_NO_CONTENT, responses=_ERRORS
+)
+@limiter.limit(WRITE_LIMIT, key_func=portal_user_key)
+async def delete_size_chart(
+    request: Request,
+    chart_id: int,
+    me: PortalPrincipal = Depends(admin),
+    db: AsyncSession = Depends(get_db),
+) -> Response:
+    await charts.delete_chart(db, me.brand, chart_id)
+    portal_audit("portal_size_chart_delete", me.brand, me.user, chart_id=chart_id)
+    return Response(status_code=status.HTTP_204_NO_CONTENT)
 
 
 # --- Usage and analytics ------------------------------------------------------

@@ -110,6 +110,7 @@ ErrorCode = Literal[
     "feed_not_configured",
     "too_many_products",
     "chart_too_large",
+    "chart_name_taken",
     # admin
     "slug_taken",
     # brand portal
@@ -1031,6 +1032,59 @@ class AdminCatalogImportRow(RequestModel):
     @classmethod
     def _truncate_description(cls, value: Optional[str]) -> Optional[str]:
         return value[:1000] if value else None
+
+
+# --- Size charts (size advice plan, S1-02 / S1-03) ------------------------------
+
+SizeChartCategory = Literal["top", "knitwear", "bottom", "dress", "jumpsuit", "outerwear"]
+SizeChartAudience = Literal["women", "men", "unisex", "kids", "all"]
+
+
+class SizeChartSize(ResponseModel):
+    """One size: measurement -> [min_cm, max_cm]."""
+
+    size_label: str
+    measurements: Dict[str, List[float]]
+
+
+class SizeChartOut(ResponseModel):
+    id: int
+    name: str
+    category: SizeChartCategory
+    audience: SizeChartAudience
+    size_system: Optional[str] = None
+    kind: Literal["body", "garment"]
+    source: Literal["upload", "extracted", "manual"]
+    status: Literal["pending", "approved"]
+    is_default: bool
+    updated_at: Optional[datetime] = None
+    sizes: List[SizeChartSize] = Field(default_factory=list)
+
+
+class SizeChartUploadOut(SizeChartOut):
+    """An upload's result. ``changed`` false: the same chart was already
+    stored. ``dropped_cells``: extracted values that could not be read and
+    were left out; check the table before approving."""
+
+    changed: bool
+    dropped_cells: int = 0
+
+
+class SizeChartRowIn(RequestModel):
+    size_label: str = Field(max_length=64)
+    # measurement -> "88-92", "90" or "" (no value)
+    values: Dict[str, str] = Field(default_factory=dict, max_length=12)
+
+
+class SizeChartIn(RequestModel):
+    """PUT /portal/size-charts/{id}: the whole chart as edited in the portal."""
+
+    name: str = Field(min_length=1, max_length=100)
+    category: str = Field(max_length=32)
+    audience: Optional[str] = Field(None, max_length=32)
+    size_system: Optional[str] = Field(None, max_length=8)
+    kind: Literal["body", "garment"] = "body"
+    sizes: List[SizeChartRowIn] = Field(min_length=1, max_length=60)
 
 
 class AdminProductListQuery(RequestModel):
