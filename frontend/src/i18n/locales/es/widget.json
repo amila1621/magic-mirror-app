@@ -1,7 +1,8 @@
 {
   "_meta": {
     "status": "machine-draft",
-    "review": "needs human review"
+    "review": "needs human review",
+    "pending_review": "insights.* keys added 2026-12-13 (Wardrobe Insights consent, machine-translated) need a human review; the English source is still placeholder text pending legal review"
   },
   "common": {
     "close": "Cerrar",
@@ -30,6 +31,10 @@
     "camera_cancel": "Cancelar",
     "camera_denied": "El acceso a la cámara está desactivado. Elige una foto.",
     "processing": "Preparando tu foto…"
+  },
+  "insights": {
+    "optin": "Ayuda a {{brand}} a saber qué ropa llevan sus clientes (opcional)",
+    "optin_detail": "Añadimos el tipo y el color de la ropa de tu foto a totales mensuales anónimos. Tu foto no se guarda y nada se vincula contigo. Debes tener {{age}} años o más. Desmarca la casilla para retirar tu consentimiento; los totales ya añadidos son anónimos y no se pueden eliminar."
   },
   "select": {
     "title": "¿Qué prenda quieres combinar?",

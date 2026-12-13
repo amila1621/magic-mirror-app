@@ -1,7 +1,8 @@
 {
   "_meta": {
     "status": "machine-draft",
-    "review": "needs human review"
+    "review": "needs human review",
+    "pending_review": "insights.* keys added 2026-12-13 (Wardrobe Insights consent, machine-translated) need a human review; the English source is still placeholder text pending legal review"
   },
   "common": {
     "close": "වසන්න",
@@ -30,6 +31,10 @@
     "camera_cancel": "අවලංගු කරන්න",
     "camera_denied": "කැමරා ප්‍රවේශය අක්‍රියයි. ඒ වෙනුවට ඡායාරූපයක් තෝරන්න.",
     "processing": "ඔබේ ඡායාරූපය සූදානම් කරමින්…"
+  },
+  "insights": {
+    "optin": "සාප්පු යන්නන් අඳින දේ දැන ගැනීමට {{brand}} ට උදව් කරන්න (විකල්ප)",
+    "optin_detail": "ඔබේ ඡායාරූපයේ ඇති ඇඳුම්වල වර්ගය සහ වර්ණය අපි නිර්නාමික මාසික එකතුවලට එක් කරමු. ඔබේ ඡායාරූපය ගබඩා නොකෙරෙන අතර කිසිවක් ඔබ හා සම්බන්ධ නොකෙරේ. ඔබ වයස අවුරුදු {{age}} හෝ ඊට වැඩි විය යුතුය. කැමැත්ත ඉවත් කර ගැනීමට සලකුණ ඉවත් කරන්න; දැනටමත් එක් කළ එකතු නිර්නාමික වන අතර ඒවා ඉවත් කළ නොහැක."
   },
   "select": {
     "title": "කුමන ඇඳුමට ගැළපීම් සොයමුද?",

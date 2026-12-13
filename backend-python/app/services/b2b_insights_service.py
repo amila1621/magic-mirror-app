@@ -38,7 +38,7 @@ logger = logging.getLogger(__name__)
 FEATURE = "wardrobe_insights"
 # Bump whenever the widget's insights.* consent strings change: sessions that
 # agreed to an older text stop being counted until they agree again.
-INSIGHTS_CONSENT_VERSION = "2026-12"
+INSIGHTS_CONSENT_VERSION = "2026-12-13"
 
 Cell = Tuple[str, str, str]  # (kind, item_a, item_b)
 

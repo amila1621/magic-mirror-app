@@ -2,7 +2,7 @@
   "_meta": {
     "status": "human-reviewed",
     "review": "reviewed by the product owner 2026-10-30",
-    "pending_review": "tryon.* keys added 2026-10-30 (Phase 3) need a human review before the demo; tryon.photo_clothes_tip added 2026-11-27 (machine-translated) needs a human review; style.* keys added 2026-11-28 (Phase 4, machine-translated) need a human review; fit.* keys added 2026-12-13 (size advice S1-04, machine-translated) need a human review"
+    "pending_review": "tryon.* keys added 2026-10-30 (Phase 3) need a human review before the demo; tryon.photo_clothes_tip added 2026-11-27 (machine-translated) needs a human review; style.* keys added 2026-11-28 (Phase 4, machine-translated) need a human review; fit.* keys added 2026-12-13 (size advice S1-04, machine-translated) need a human review; insights.* keys added 2026-12-13 (Wardrobe Insights consent, machine-translated) need a human review; the English source is still placeholder text pending legal review"
   },
   "common": {
     "close": "Sulje",
@@ -31,6 +31,10 @@
     "camera_cancel": "Peruuta",
     "camera_denied": "Kameran käyttö on estetty. Valitse kuva sen sijaan.",
     "processing": "Valmistellaan kuvaa…"
+  },
+  "insights": {
+    "optin": "Auta {{brand}}-brändiä ymmärtämään, mitä asiakkaat käyttävät (vapaaehtoinen)",
+    "optin_detail": "Lisäämme kuvasi vaatteiden tyypin ja värin nimettömiin kuukausittaisiin kokonaismääriin. Kuvaasi ei tallenneta, eikä mitään yhdistetä sinuun. Sinun on oltava vähintään {{age}}-vuotias. Poista valinta, jos haluat perua suostumuksesi; jo lisätyt kokonaismäärät ovat nimettömiä, eikä niitä voi poistaa."
   },
   "select": {
     "title": "Minkä vaatteen haluat stailata?",

@@ -1,7 +1,8 @@
 {
   "_meta": {
     "status": "machine-draft",
-    "review": "needs human review"
+    "review": "needs human review",
+    "pending_review": "insights.* keys added 2026-12-13 (Wardrobe Insights consent, machine-translated) need a human review; the English source is still placeholder text pending legal review"
   },
   "common": {
     "close": "关闭",
@@ -30,6 +31,10 @@
     "camera_cancel": "取消",
     "camera_denied": "相机权限已关闭，请改为选择照片。",
     "processing": "正在处理照片…"
+  },
+  "insights": {
+    "optin": "帮助 {{brand}} 了解顾客的穿着（可选）",
+    "optin_detail": "我们会把你照片中衣物的类型和颜色计入匿名的月度统计。你的照片不会被保存，也不会与你关联。你必须年满 {{age}} 岁。取消勾选即可撤回同意；已计入的统计是匿名的，无法删除。"
   },
   "select": {
     "title": "要为哪件单品搭配？",
