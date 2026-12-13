@@ -22,7 +22,14 @@
       "audience": "women",
       "fit": "slim",
       "occasions": ["everyday"],
-      "style_tags": ["minimal", "classic"]
+      "style_tags": ["minimal", "classic"],
+      "sizes": [
+        {"variant_sku": "demo-001", "size_label": "XS", "in_stock": false},
+        {"variant_sku": "demo-001-s", "size_label": "S"},
+        {"variant_sku": "demo-001-m", "size_label": "M"},
+        {"variant_sku": "demo-001-l", "size_label": "L"},
+        {"variant_sku": "demo-001-xl", "size_label": "XL"}
+      ]
     },
     {
       "sku": "demo-002",
@@ -44,7 +51,14 @@
       "audience": "women",
       "fit": "regular",
       "occasions": ["work", "everyday"],
-      "style_tags": ["classic"]
+      "style_tags": ["classic"],
+      "sizes": [
+        {"variant_sku": "demo-002", "size_label": "XS"},
+        {"variant_sku": "demo-002-s", "size_label": "S"},
+        {"variant_sku": "demo-002-m", "size_label": "M"},
+        {"variant_sku": "demo-002-l", "size_label": "L"},
+        {"variant_sku": "demo-002-xl", "size_label": "XL"}
+      ]
     },
     {
       "sku": "demo-003",
@@ -66,7 +80,14 @@
       "audience": "women",
       "fit": "relaxed",
       "occasions": ["wedding_guest", "holiday"],
-      "style_tags": ["romantic"]
+      "style_tags": ["romantic"],
+      "sizes": [
+        {"variant_sku": "demo-003", "size_label": "XS"},
+        {"variant_sku": "demo-003-s", "size_label": "S"},
+        {"variant_sku": "demo-003-m", "size_label": "M"},
+        {"variant_sku": "demo-003-l", "size_label": "L"},
+        {"variant_sku": "demo-003-xl", "size_label": "XL"}
+      ]
     },
     {
       "sku": "demo-004",
@@ -88,7 +109,14 @@
       "audience": "women",
       "fit": "regular",
       "occasions": ["work", "everyday"],
-      "style_tags": ["classic", "cosy"]
+      "style_tags": ["classic", "cosy"],
+      "sizes": [
+        {"variant_sku": "demo-004", "size_label": "XS"},
+        {"variant_sku": "demo-004-s", "size_label": "S"},
+        {"variant_sku": "demo-004-m", "size_label": "M"},
+        {"variant_sku": "demo-004-l", "size_label": "L"},
+        {"variant_sku": "demo-004-xl", "size_label": "XL"}
+      ]
     },
     {
       "sku": "demo-005",
@@ -110,7 +138,13 @@
       "audience": "men",
       "fit": "regular",
       "occasions": ["everyday"],
-      "style_tags": ["casual", "classic"]
+      "style_tags": ["casual", "classic"],
+      "sizes": [
+        {"variant_sku": "demo-005", "size_label": "30"},
+        {"variant_sku": "demo-005-32", "size_label": "32"},
+        {"variant_sku": "demo-005-34", "size_label": "34"},
+        {"variant_sku": "demo-005-36", "size_label": "36", "in_stock": false}
+      ]
     },
     {
       "sku": "demo-006",
@@ -132,7 +166,14 @@
       "audience": "women",
       "fit": "regular",
       "occasions": ["party", "date_night"],
-      "style_tags": ["romantic", "elegant"]
+      "style_tags": ["romantic", "elegant"],
+      "sizes": [
+        {"variant_sku": "demo-006", "size_label": "XS"},
+        {"variant_sku": "demo-006-s", "size_label": "S"},
+        {"variant_sku": "demo-006-m", "size_label": "M"},
+        {"variant_sku": "demo-006-l", "size_label": "L"},
+        {"variant_sku": "demo-006-xl", "size_label": "XL"}
+      ]
     },
     {
       "sku": "demo-007",
@@ -154,7 +195,14 @@
       "audience": "women",
       "fit": "slim",
       "occasions": ["everyday", "work"],
-      "style_tags": ["cosy"]
+      "style_tags": ["cosy"],
+      "sizes": [
+        {"variant_sku": "demo-007", "size_label": "XS"},
+        {"variant_sku": "demo-007-s", "size_label": "S"},
+        {"variant_sku": "demo-007-m", "size_label": "M"},
+        {"variant_sku": "demo-007-l", "size_label": "L"},
+        {"variant_sku": "demo-007-xl", "size_label": "XL"}
+      ]
     },
     {
       "sku": "demo-008",
@@ -176,7 +224,13 @@
       "audience": "unisex",
       "fit": "regular",
       "occasions": ["work", "travel"],
-      "style_tags": ["classic"]
+      "style_tags": ["classic"],
+      "sizes": [
+        {"variant_sku": "demo-008", "size_label": "S"},
+        {"variant_sku": "demo-008-m", "size_label": "M"},
+        {"variant_sku": "demo-008-l", "size_label": "L"},
+        {"variant_sku": "demo-008-xl", "size_label": "XL"}
+      ]
     },
     {
       "sku": "demo-009",
@@ -360,7 +414,14 @@
       "audience": "women",
       "fit": "regular",
       "occasions": ["party", "formal", "wedding_guest"],
-      "style_tags": ["elegant"]
+      "style_tags": ["elegant"],
+      "sizes": [
+        {"variant_sku": "demo-017", "size_label": "XS"},
+        {"variant_sku": "demo-017-s", "size_label": "S"},
+        {"variant_sku": "demo-017-m", "size_label": "M"},
+        {"variant_sku": "demo-017-l", "size_label": "L"},
+        {"variant_sku": "demo-017-xl", "size_label": "XL"}
+      ]
     },
     {
       "sku": "demo-018",
@@ -382,7 +443,14 @@
       "audience": "men",
       "fit": "slim",
       "occasions": ["work", "everyday"],
-      "style_tags": ["classic"]
+      "style_tags": ["classic"],
+      "sizes": [
+        {"variant_sku": "demo-018", "size_label": "S"},
+        {"variant_sku": "demo-018-m", "size_label": "M"},
+        {"variant_sku": "demo-018-l", "size_label": "L"},
+        {"variant_sku": "demo-018-xl", "size_label": "XL"},
+        {"variant_sku": "demo-018-xxl", "size_label": "XXL"}
+      ]
     },
     {
       "sku": "demo-019",
@@ -404,7 +472,14 @@
       "audience": "women",
       "fit": "slim",
       "occasions": ["party", "date_night"],
-      "style_tags": ["classic", "elegant"]
+      "style_tags": ["classic", "elegant"],
+      "sizes": [
+        {"variant_sku": "demo-019", "size_label": "XS"},
+        {"variant_sku": "demo-019-s", "size_label": "S"},
+        {"variant_sku": "demo-019-m", "size_label": "M"},
+        {"variant_sku": "demo-019-l", "size_label": "L"},
+        {"variant_sku": "demo-019-xl", "size_label": "XL", "in_stock": false}
+      ]
     },
     {
       "sku": "demo-020",
@@ -426,7 +501,14 @@
       "audience": "women",
       "fit": "slim",
       "occasions": ["formal", "party"],
-      "style_tags": ["statement", "elegant"]
+      "style_tags": ["statement", "elegant"],
+      "sizes": [
+        {"variant_sku": "demo-020", "size_label": "XS"},
+        {"variant_sku": "demo-020-s", "size_label": "S"},
+        {"variant_sku": "demo-020-m", "size_label": "M"},
+        {"variant_sku": "demo-020-l", "size_label": "L"},
+        {"variant_sku": "demo-020-xl", "size_label": "XL"}
+      ]
     },
     {
       "sku": "demo-021",
@@ -448,7 +530,14 @@
       "audience": "women",
       "fit": "relaxed",
       "occasions": ["everyday", "holiday", "festival"],
-      "style_tags": ["romantic"]
+      "style_tags": ["romantic"],
+      "sizes": [
+        {"variant_sku": "demo-021", "size_label": "XS"},
+        {"variant_sku": "demo-021-s", "size_label": "S"},
+        {"variant_sku": "demo-021-m", "size_label": "M"},
+        {"variant_sku": "demo-021-l", "size_label": "L"},
+        {"variant_sku": "demo-021-xl", "size_label": "XL"}
+      ]
     },
     {
       "sku": "demo-022",
@@ -470,7 +559,14 @@
       "audience": "women",
       "fit": "relaxed",
       "occasions": ["everyday", "holiday"],
-      "style_tags": ["minimal"]
+      "style_tags": ["minimal"],
+      "sizes": [
+        {"variant_sku": "demo-022", "size_label": "XS"},
+        {"variant_sku": "demo-022-s", "size_label": "S"},
+        {"variant_sku": "demo-022-m", "size_label": "M"},
+        {"variant_sku": "demo-022-l", "size_label": "L"},
+        {"variant_sku": "demo-022-xl", "size_label": "XL"}
+      ]
     },
     {
       "sku": "demo-023",
@@ -492,7 +588,14 @@
       "audience": "women",
       "fit": "regular",
       "occasions": ["everyday", "holiday"],
-      "style_tags": ["classic", "nautical"]
+      "style_tags": ["classic", "nautical"],
+      "sizes": [
+        {"variant_sku": "demo-023", "size_label": "XS"},
+        {"variant_sku": "demo-023-s", "size_label": "S"},
+        {"variant_sku": "demo-023-m", "size_label": "M"},
+        {"variant_sku": "demo-023-l", "size_label": "L"},
+        {"variant_sku": "demo-023-xl", "size_label": "XL"}
+      ]
     },
     {
       "sku": "demo-024",
@@ -514,7 +617,14 @@
       "audience": "women",
       "fit": "relaxed",
       "occasions": ["work", "date_night"],
-      "style_tags": ["statement"]
+      "style_tags": ["statement"],
+      "sizes": [
+        {"variant_sku": "demo-024", "size_label": "XS"},
+        {"variant_sku": "demo-024-s", "size_label": "S"},
+        {"variant_sku": "demo-024-m", "size_label": "M"},
+        {"variant_sku": "demo-024-l", "size_label": "L"},
+        {"variant_sku": "demo-024-xl", "size_label": "XL"}
+      ]
     },
     {
       "sku": "demo-025",
@@ -536,7 +646,14 @@
       "audience": "women",
       "fit": "regular",
       "occasions": ["holiday", "wedding_guest"],
-      "style_tags": ["romantic"]
+      "style_tags": ["romantic"],
+      "sizes": [
+        {"variant_sku": "demo-025", "size_label": "XS"},
+        {"variant_sku": "demo-025-s", "size_label": "S"},
+        {"variant_sku": "demo-025-m", "size_label": "M"},
+        {"variant_sku": "demo-025-l", "size_label": "L"},
+        {"variant_sku": "demo-025-xl", "size_label": "XL"}
+      ]
     },
     {
       "sku": "demo-026",
@@ -558,7 +675,14 @@
       "audience": "women",
       "fit": "relaxed",
       "occasions": ["everyday", "travel"],
-      "style_tags": ["relaxed", "classic"]
+      "style_tags": ["relaxed", "classic"],
+      "sizes": [
+        {"variant_sku": "demo-026", "size_label": "XS"},
+        {"variant_sku": "demo-026-s", "size_label": "S"},
+        {"variant_sku": "demo-026-m", "size_label": "M"},
+        {"variant_sku": "demo-026-l", "size_label": "L"},
+        {"variant_sku": "demo-026-xl", "size_label": "XL"}
+      ]
     },
     {
       "sku": "demo-027",
@@ -580,7 +704,14 @@
       "audience": "women",
       "fit": "regular",
       "occasions": ["party", "work"],
-      "style_tags": ["feminine"]
+      "style_tags": ["feminine"],
+      "sizes": [
+        {"variant_sku": "demo-027", "size_label": "XS"},
+        {"variant_sku": "demo-027-s", "size_label": "S"},
+        {"variant_sku": "demo-027-m", "size_label": "M"},
+        {"variant_sku": "demo-027-l", "size_label": "L"},
+        {"variant_sku": "demo-027-xl", "size_label": "XL"}
+      ]
     },
     {
       "sku": "demo-028",
@@ -602,7 +733,14 @@
       "audience": "men",
       "fit": "regular",
       "occasions": ["everyday", "outdoor"],
-      "style_tags": ["classic"]
+      "style_tags": ["classic"],
+      "sizes": [
+        {"variant_sku": "demo-028", "size_label": "S"},
+        {"variant_sku": "demo-028-m", "size_label": "M"},
+        {"variant_sku": "demo-028-l", "size_label": "L"},
+        {"variant_sku": "demo-028-xl", "size_label": "XL"},
+        {"variant_sku": "demo-028-xxl", "size_label": "XXL"}
+      ]
     },
     {
       "sku": "demo-029",
@@ -624,7 +762,14 @@
       "audience": "men",
       "fit": "regular",
       "occasions": ["everyday", "holiday"],
-      "style_tags": ["casual", "nautical"]
+      "style_tags": ["casual", "nautical"],
+      "sizes": [
+        {"variant_sku": "demo-029", "size_label": "S"},
+        {"variant_sku": "demo-029-m", "size_label": "M"},
+        {"variant_sku": "demo-029-l", "size_label": "L"},
+        {"variant_sku": "demo-029-xl", "size_label": "XL"},
+        {"variant_sku": "demo-029-xxl", "size_label": "XXL"}
+      ]
     }
   ]
 }

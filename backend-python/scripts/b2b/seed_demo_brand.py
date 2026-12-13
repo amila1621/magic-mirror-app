@@ -65,6 +65,8 @@ KEYS_FILE = PRIVATE_DIR / f"{SLUG}.keys.json"
 
 _PRODUCT_FIELDS = set(AdminCatalogImportRow.model_fields)
 _TAG_FIELDS = set(catalog_service.TAG_FIELDS) | {"material"}
+# Sizes are validated apart from the product fields, as the import does.
+_SIZE_FIELD = "sizes"
 _LIST_FIELDS = {"colour_families", "seasons", "occasions", "style_tags"}
 
 
@@ -118,9 +120,17 @@ def validate_rows(rows: List[Any]) -> List[str]:
             failures.append(f"row {number}: not a JSON object")
             continue
         where = f"row {number} ({row.get('sku', '?')})"
-        unknown = sorted(set(row) - _PRODUCT_FIELDS - _TAG_FIELDS)
+        unknown = sorted(set(row) - _PRODUCT_FIELDS - _TAG_FIELDS - {_SIZE_FIELD})
         if unknown:
             failures.append(f"{where}: unknown fields {unknown}")
+        if _SIZE_FIELD in row:
+            sizes = catalog_service._validated_sizes(row[_SIZE_FIELD])
+            if sizes is None:
+                failures.append(f"{where}: invalid sizes")
+            elif not any(size.variant_sku == row.get("sku") for size in sizes):
+                # The demo feed (build_demo_feed.py) needs one size to carry
+                # the product sku, so the feed keeps the product's sku.
+                failures.append(f"{where}: no size has the product sku")
         try:
             item = AdminCatalogImportRow.model_validate(
                 {k: row[k] for k in _PRODUCT_FIELDS if k in row}
