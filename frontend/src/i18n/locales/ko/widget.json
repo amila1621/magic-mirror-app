@@ -1,7 +1,8 @@
 {
   "_meta": {
     "status": "machine-draft",
-    "review": "needs human review"
+    "review": "needs human review",
+    "pending_review": "insights.* keys added 2026-12-13 (Wardrobe Insights consent, machine-translated) need a human review; the English source is still placeholder text pending legal review"
   },
   "common": {
     "close": "닫기",
@@ -30,6 +31,10 @@
     "camera_cancel": "취소",
     "camera_denied": "카메라 접근이 꺼져 있어요. 대신 사진을 선택해 주세요.",
     "processing": "사진을 준비하는 중…"
+  },
+  "insights": {
+    "optin": "{{brand}}이(가) 고객의 옷차림을 파악하도록 돕기 (선택)",
+    "optin_detail": "사진 속 옷의 종류와 색상을 익명의 월간 통계에 더해요. 사진은 저장되지 않으며 어떤 정보도 회원님과 연결되지 않아요. 만 {{age}}세 이상이어야 해요. 체크를 해제하면 동의를 철회할 수 있어요. 이미 더해진 통계는 익명이라 삭제할 수 없어요."
   },
   "select": {
     "title": "어떤 아이템에 맞출까요?",

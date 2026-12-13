@@ -14,7 +14,7 @@
   "default_language": "en",
   "privacy_url": "https://example.com/privacy",
   "consent_version": "2026-10",
-  "insights_consent_version": "2026-12",
+  "insights_consent_version": "2026-12-13",
   "min_age": 16,
   "ai_disclosure": true
 }

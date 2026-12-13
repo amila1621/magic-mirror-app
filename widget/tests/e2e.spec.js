@@ -1013,8 +1013,8 @@ test.describe('wardrobe insights opt-in', () => {
 
     const seen = await calls(page);
     expect(seen.map((c) => c.call)).toEqual(['POST /insights-consent', 'POST /recognize']);
-    expect(seen[0].body).toEqual({ consent_version: '2026-12' });
-    expect(await page.evaluate(() => window.__mmMock.insights)).toBe('2026-12');
+    expect(seen[0].body).toEqual({ consent_version: '2026-12-13' });
+    expect(await page.evaluate(() => window.__mmMock.insights)).toBe('2026-12-13');
 
     // "Find other items" does not ask again.
     await page.getByRole('button', { name: 'Find other items' }).click();
@@ -1056,7 +1056,7 @@ test.describe('wardrobe insights opt-in', () => {
 
     const seen = (await calls(page)).map((c) => c.call);
     expect(seen.filter((c) => c === 'POST /recognize')).toHaveLength(1); // only the first scan
-    expect(await page.evaluate(() => window.__mmMock.insights)).toBe('2026-12');
+    expect(await page.evaluate(() => window.__mmMock.insights)).toBe('2026-12-13');
   });
 
   test('not shown when the brand has insights off', async ({ page }) => {
