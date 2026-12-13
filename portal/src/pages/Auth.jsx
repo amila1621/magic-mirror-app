@@ -5,6 +5,7 @@ import { Alert, Button, Field } from '../components/ui.jsx';
 import { api } from '../lib/api.js';
 import { useAuth } from '../lib/auth.jsx';
 import { passwordProblem, takeHashToken } from '../lib/format.js';
+import { LanguageSwitch, t } from '../lib/i18n.jsx';
 
 function AuthFrame({ title, lede, children }) {
   return (
@@ -14,11 +15,12 @@ function AuthFrame({ title, lede, children }) {
         <p className="auth-wordmark">
           Magic <em>Mirror</em>
         </p>
-        <p className="auth-tagline">for brands</p>
+        <p className="auth-tagline">{t('auth.tagline')}</p>
       </div>
       <main className="auth-panel">
         <div className="auth-card">
-          <p className="eyebrow">Brand portal</p>
+          <LanguageSwitch className="auth-lang" />
+          <p className="eyebrow">{t('auth.portal')}</p>
           <h1>{title}</h1>
           {lede && <p className="auth-lede">{lede}</p>}
           {children}
@@ -31,7 +33,7 @@ function AuthFrame({ title, lede, children }) {
 function NewPasswordFields({ password, setPassword, confirm, setConfirm, problem }) {
   return (
     <>
-      <Field label="New password" hint="At least 12 characters. A short sentence works well." error={problem}>
+      <Field label={t('auth.newPassword')} hint={t('auth.newPasswordHint')} error={problem}>
         {(id) => (
           <input
             id={id}
@@ -43,7 +45,7 @@ function NewPasswordFields({ password, setPassword, confirm, setConfirm, problem
           />
         )}
       </Field>
-      <Field label="Repeat the password">
+      <Field label={t('auth.repeatPassword')}>
         {(id) => (
           <input
             id={id}
@@ -60,7 +62,7 @@ function NewPasswordFields({ password, setPassword, confirm, setConfirm, problem
 }
 
 function checkNewPassword(password, confirm) {
-  return passwordProblem(password) || (password !== confirm ? 'The two passwords differ.' : null);
+  return passwordProblem(password) || (password !== confirm ? t('password.differ') : null);
 }
 
 export function Login() {
@@ -88,10 +90,10 @@ export function Login() {
   }
 
   return (
-    <AuthFrame title="Sign in" lede="Your catalog, keys and shopper analytics, in one place.">
-      {notice && <Alert tone="info">{notice}</Alert>}
+    <AuthFrame title={t('auth.signIn')} lede={t('auth.signInLede')}>
+      {notice && <Alert tone="info">{t(notice)}</Alert>}
       <form onSubmit={submit} className="stack">
-        <Field label="Work email">
+        <Field label={t('auth.workEmail')}>
           {(id) => (
             <input
               id={id}
@@ -104,7 +106,7 @@ export function Login() {
             />
           )}
         </Field>
-        <Field label="Password">
+        <Field label={t('auth.password')}>
           {(id) => (
             <input
               id={id}
@@ -118,11 +120,11 @@ export function Login() {
         </Field>
         <Alert error={error} />
         <Button type="submit" busy={busy}>
-          Sign in
+          {t('auth.signIn')}
         </Button>
       </form>
       <p className="auth-foot">
-        <Link to="/forgot-password">Forgot your password?</Link>
+        <Link to="/forgot-password">{t('auth.forgot')}</Link>
       </p>
     </AuthFrame>
   );
@@ -149,14 +151,14 @@ export function ForgotPassword() {
   }
 
   return (
-    <AuthFrame title="Reset your password">
+    <AuthFrame title={t('auth.resetTitle')}>
       {sent ? (
         <Alert tone="info">
-          If {email} has a portal account, a reset link is on its way. It works once and expires in an hour.
+          {t('auth.resetSent', { email })}
         </Alert>
       ) : (
         <form onSubmit={submit} className="stack">
-          <Field label="Work email">
+          <Field label={t('auth.workEmail')}>
             {(id) => (
               <input
                 id={id}
@@ -171,12 +173,12 @@ export function ForgotPassword() {
           </Field>
           <Alert error={error} />
           <Button type="submit" busy={busy}>
-            Email me a link
+            {t('auth.emailLink')}
           </Button>
         </form>
       )}
       <p className="auth-foot">
-        <Link to="/login">Back to sign in</Link>
+        <Link to="/login">{t('auth.backToSignIn')}</Link>
       </p>
     </AuthFrame>
   );
@@ -210,22 +212,22 @@ export function ResetPassword() {
 
   if (!token) {
     return (
-      <AuthFrame title="Link incomplete">
-        <Alert>Open the link from your email again; this page needs the whole link.</Alert>
+      <AuthFrame title={t('auth.linkIncomplete')}>
+        <Alert>{t('auth.linkIncompleteText')}</Alert>
         <p className="auth-foot">
-          <Link to="/forgot-password">Ask for a new link</Link>
+          <Link to="/forgot-password">{t('auth.askNewLink')}</Link>
         </p>
       </AuthFrame>
     );
   }
 
   return (
-    <AuthFrame title="Choose a new password" lede="This signs you out on every other device.">
+    <AuthFrame title={t('auth.chooseNew')} lede={t('auth.chooseNewLede')}>
       {done ? (
         <>
-          <Alert tone="info">Your password is changed.</Alert>
+          <Alert tone="info">{t('auth.passwordChanged')}</Alert>
           <p className="auth-foot">
-            <Link to="/login">Sign in</Link>
+            <Link to="/login">{t('auth.signIn')}</Link>
           </p>
         </>
       ) : (
@@ -234,11 +236,11 @@ export function ResetPassword() {
           <Alert error={error} />
           {error?.code === 'link_invalid' && (
             <p className="hint">
-              <Link to="/forgot-password">Ask for a new link</Link>
+              <Link to="/forgot-password">{t('auth.askNewLink')}</Link>
             </p>
           )}
           <Button type="submit" busy={busy}>
-            Set password
+            {t('auth.setPassword')}
           </Button>
         </form>
       )}
@@ -275,16 +277,16 @@ export function AcceptInvite() {
 
   if (!token) {
     return (
-      <AuthFrame title="Invite link incomplete">
-        <Alert>Open the invite link from your email again; this page needs the whole link.</Alert>
+      <AuthFrame title={t('auth.inviteIncomplete')}>
+        <Alert>{t('auth.inviteIncompleteText')}</Alert>
       </AuthFrame>
     );
   }
 
   return (
-    <AuthFrame title="Welcome aboard" lede="Set a password to open your brand portal.">
+    <AuthFrame title={t('auth.welcome')} lede={t('auth.welcomeLede')}>
       <form onSubmit={submit} className="stack">
-        <Field label="Your name" hint="Optional. Shown to your colleagues.">
+        <Field label={t('auth.yourName')} hint={t('auth.yourNameHint')}>
           {(id) => (
             <input id={id} autoComplete="name" value={name} onChange={(e) => setName(e.target.value)} maxLength={200} />
           )}
@@ -292,10 +294,10 @@ export function AcceptInvite() {
         <NewPasswordFields {...{ password, setPassword, confirm, setConfirm, problem }} />
         <Alert error={error} />
         {error?.code === 'link_invalid' && (
-          <p className="hint">This invite was used or has expired. Ask the person who invited you to send a new one.</p>
+          <p className="hint">{t('auth.inviteUsed')}</p>
         )}
         <Button type="submit" busy={busy}>
-          Open the portal
+          {t('auth.openPortal')}
         </Button>
       </form>
     </AuthFrame>

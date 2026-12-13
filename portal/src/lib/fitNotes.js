@@ -1,26 +1,23 @@
 /** Fit notes (size advice S1-04): how a product fits, shown on widget cards. */
 
+import { t } from './i18n.jsx';
+
+// label: an i18n key (en.js / fi.js).
 export const FIT_SHIFTS = [
-  { value: 'runs_small', label: 'Runs small' },
-  { value: 'true_to_size', label: 'True to size' },
-  { value: 'runs_large', label: 'Runs large' },
+  { value: 'runs_small', label: 'fit.runs_small' },
+  { value: 'true_to_size', label: 'fit.true_to_size' },
+  { value: 'runs_large', label: 'fit.runs_large' },
 ];
 
 // The widget languages, English first: it is the fallback for every other.
-export const NOTE_LANGUAGES = [
-  { code: 'en', label: 'English' },
-  { code: 'fi', label: 'Finnish' },
-  { code: 'fr', label: 'French' },
-  { code: 'es', label: 'Spanish' },
-  { code: 'zh', label: 'Chinese' },
-  { code: 'ja', label: 'Japanese' },
-  { code: 'ko', label: 'Korean' },
-  { code: 'si', label: 'Sinhala' },
-];
+export const NOTE_LANGUAGES = ['en', 'fi', 'fr', 'es', 'zh', 'ja', 'ko', 'si'].map((code) => ({ code }));
 
 export const MAX_NOTE_LENGTH = 140;
 
-export const shiftLabel = (value) => FIT_SHIFTS.find((s) => s.value === value)?.label || null;
+export const shiftLabel = (value) => {
+  const shift = FIT_SHIFTS.find((s) => s.value === value);
+  return shift ? t(shift.label) : null;
+};
 
 /** The PUT body: empty notes dropped; an empty shift is null. */
 export function toFitPayload(shift, notes) {

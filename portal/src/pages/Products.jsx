@@ -5,16 +5,11 @@ import { api } from '../lib/api.js';
 import { useAuth } from '../lib/auth.jsx';
 import { formatDateTime, formatMoney, formatNumber } from '../lib/format.js';
 import { useLoad } from '../lib/useLoad.js';
+import { valueLabel, t } from '../lib/i18n.jsx';
 
 const MAX_IMPORT_BYTES = 5 * 1024 * 1024; // MAX_IMPORT_FILE_BYTES in app/schemas/b2b.py
 const TAG_TONE = { tagged: 'ok', manual: 'ok', pending: 'neutral', failed: 'warn' };
-const COUNT_LABELS = [
-  ['added', 'added'],
-  ['updated', 'updated'],
-  ['unchanged', 'unchanged'],
-  ['out_of_stock', 'marked out of stock'],
-  ['tag_pending', 'waiting for tags'],
-];
+const COUNT_KEYS = ['added', 'updated', 'unchanged', 'out_of_stock', 'tag_pending'];
 const SYNC_POLL_MS = 3000;
 // The server stops a sync after 5 minutes (nightly) and fails one still
 // running after an hour; the page stops polling well before that.
@@ -22,9 +17,9 @@ const SYNC_POLL_LIMIT_MS = 10 * 60 * 1000;
 
 function countsText(counts) {
   return (
-    COUNT_LABELS.filter(([k]) => counts[k])
-      .map(([k, label]) => `${formatNumber(counts[k])} ${label}`)
-      .join(' · ') || 'Nothing changed.'
+    COUNT_KEYS.filter((k) => counts[k])
+      .map((k) => t(`catalog.count.${k}`, { count: formatNumber(counts[k]) }))
+      .join(' · ') || t('catalog.nothingChanged')
   );
 }
 
@@ -77,37 +72,37 @@ function SyncPanel({ onDone }) {
   return (
     <Section
       id="p-sync"
-      title="Sync from your feed"
-      aside="Runs every night at 02:30 UTC. Products missing from the feed are marked out of stock; new and changed ones are tagged automatically."
+      title={t('catalog.syncTitle')}
+      aside={t('catalog.syncAside')}
     >
       {configured ? (
         <div className="toolbar">
           <p className="hint">
-            Feed on <span className="mono">{host}</span>.
+            {t('catalog.feedOn', { host: <span className="mono">{host}</span> })}
           </p>
           <Button type="button" busy={starting || running} disabled={starting || running} onClick={start}>
-            {running ? 'Syncing…' : 'Sync now'}
+            {running ? t('catalog.syncing') : t('catalog.syncNow')}
           </Button>
         </div>
       ) : (
         <p className="hint">
-          No feed set up yet. Add your feed URL in <Link to="/settings">Settings</Link>.
+          {t('catalog.noFeed', { link: <Link to="/settings">{t('catalog.settingsLink')}</Link> })}
         </p>
       )}
       <Alert error={error} />
       {sync && (
         <div className={`import-result${sync.status === 'failed' ? ' is-failed' : ''}`} role="status">
           {running ? (
-            <p>Downloading and reading your feed. This can take a few minutes; you can leave this page.</p>
+            <p>{t('catalog.syncRunning')}</p>
           ) : (
             <>
               <p>
-                <strong>{sync.status === 'failed' ? 'Sync failed. Nothing was changed.' : 'Sync finished.'}</strong>{' '}
+                <strong>{sync.status === 'failed' ? t('catalog.syncFailed') : t('catalog.syncDone')}</strong>{' '}
                 {sync.status !== 'failed' && countsText(sync.counts || {})}
               </p>
               {sync.error && <p className="hint hint-error">{sync.error}</p>}
               {sync.status !== 'failed' && sync.counts?.tag_pending > 0 && (
-                <p className="hint">New and changed products are being tagged; they appear in looks once tagged.</p>
+                <p className="hint">{t('catalog.syncTagging')}</p>
               )}
             </>
           )}
@@ -144,11 +139,11 @@ function ImportPanel({ onDone }) {
   return (
     <Section
       id="p-import"
-      title="Upload products"
-      aside="CSV or JSON, up to 5 MB. Products are matched by SKU; products not in the file stay as they are."
+      title={t('catalog.importTitle')}
+      aside={t('catalog.importAside')}
     >
       <form className="toolbar" onSubmit={submit}>
-        <Field label="File" error={tooBig ? 'This file is over 5 MB.' : null}>
+        <Field label={t('ui.file')} error={tooBig ? t('ui.fileTooBig') : null}>
           {(id) => (
             <input
               id={id}
@@ -164,22 +159,24 @@ function ImportPanel({ onDone }) {
         </Field>
         <label className="check">
           <input type="checkbox" checked={withTags} onChange={(e) => setWithTags(e.target.checked)} />
-          The file includes style tags (category, colours, …)
+          {t('catalog.withTags')}
         </label>
         <Button type="submit" busy={busy} disabled={!file || tooBig}>
-          Upload
+          {t('ui.upload')}
         </Button>
       </form>
       <p className="hint">
-        Required columns: <span className="mono">sku, name, url, image_url</span>. Optional:{' '}
-        <span className="mono">price, currency, in_stock, description</span>. Separate several images with{' '}
-        <span className="mono">|</span>.
+        {t('catalog.columns', {
+          required: <span className="mono">sku, name, url, image_url</span>,
+          optional: <span className="mono">price, currency, in_stock, description</span>,
+          pipe: <span className="mono">|</span>,
+        })}
       </p>
       <Alert error={error} />
       {result && (
         <div className={`import-result${result.status === 'failed' ? ' is-failed' : ''}`} role="status">
           <p>
-            <strong>{result.status === 'failed' ? 'Import failed.' : 'Import finished.'}</strong>{' '}
+            <strong>{result.status === 'failed' ? t('catalog.importFailed') : t('catalog.importDone')}</strong>{' '}
             {countsText(result.counts)}
           </p>
           {result.error && <p className="hint hint-error">{result.error}</p>}
@@ -214,17 +211,17 @@ function ProductDetail({ product, editable, onSaved, onClose }) {
           <p className="cell-sub">
             {formatMoney(product.price, product.currency)} ·{' '}
             <a href={product.url} target="_blank" rel="noreferrer noopener">
-              Product page ↗
+              {t('catalog.productPage')}
             </a>
           </p>
         </div>
         <button type="button" className="btn btn-ghost" onClick={onClose}>
-          Close
+          {t('ui.close')}
         </button>
       </div>
 
       <div className="detail-row">
-        <span>{product.in_stock ? 'In stock: shown to shoppers.' : 'Out of stock: never recommended.'}</span>
+        <span>{product.in_stock ? t('catalog.inStockNote') : t('catalog.outOfStockNote')}</span>
         {editable && (
           <Button
             type="button"
@@ -232,15 +229,15 @@ function ProductDetail({ product, editable, onSaved, onClose }) {
             busy={busy === 'stock'}
             onClick={() => patch({ in_stock: !product.in_stock }, 'stock')}
           >
-            Mark {product.in_stock ? 'out of stock' : 'in stock'}
+            {product.in_stock ? t('catalog.markOut') : t('catalog.markIn')}
           </Button>
         )}
       </div>
 
-      <h4>Try-on photo</h4>
+      <h4>{t('catalog.tryonPhoto')}</h4>
       <p className="hint">
-        The photo sent to virtual try-on. A flat front view of the garment works best.
-        {product.tryon_image_locked && ' Chosen by hand: re-imports keep it.'}
+        {t('catalog.tryonHint')}
+        {product.tryon_image_locked && t('catalog.tryonLocked')}
       </p>
       <div className="gallery">
         {(product.image_urls.length ? product.image_urls : [product.image_url]).map((url) => {
@@ -253,10 +250,10 @@ function ProductDetail({ product, editable, onSaved, onClose }) {
               disabled={!editable || chosen || busy === url}
               aria-pressed={chosen}
               onClick={() => patch({ image_url: url }, url)}
-              title={chosen ? 'Current try-on photo' : 'Use for try-on'}
+              title={chosen ? t('catalog.currentTryon') : t('catalog.useForTryon')}
             >
               <img src={url} alt="" loading="lazy" referrerPolicy="no-referrer" />
-              {chosen && <span className="gallery-tag">Try-on</span>}
+              {chosen && <span className="gallery-tag">{t('catalog.tryonTag')}</span>}
             </button>
           );
         })}
@@ -264,29 +261,31 @@ function ProductDetail({ product, editable, onSaved, onClose }) {
 
       <dl className="facts facts-compact">
         <div>
-          <dt>Category</dt>
-          <dd>{[product.category, product.sub_type].filter(Boolean).join(' · ') || '—'}</dd>
-        </div>
-        <div>
-          <dt>Colours</dt>
-          <dd>{product.colour_families.join(', ') || '—'}</dd>
-        </div>
-        <div>
-          <dt>Seasons</dt>
-          <dd>{product.seasons.join(', ') || '—'}</dd>
-        </div>
-        <div>
-          <dt>Occasions</dt>
-          <dd>{product.occasions.join(', ') || '—'}</dd>
-        </div>
-        <div>
-          <dt>Tags</dt>
+          <dt>{t('catalog.category')}</dt>
           <dd>
-            <Badge tone={TAG_TONE[product.tag_status]}>{product.tag_status}</Badge>
+            {[valueLabel('category', product.category), valueLabel('subType', product.sub_type)].filter(Boolean).join(' · ') || '—'}
           </dd>
         </div>
         <div>
-          <dt>Last synced</dt>
+          <dt>{t('catalog.colours')}</dt>
+          <dd>{product.colour_families.map((c) => valueLabel('colour', c)).join(', ') || '—'}</dd>
+        </div>
+        <div>
+          <dt>{t('catalog.seasons')}</dt>
+          <dd>{product.seasons.map((c) => valueLabel('season', c)).join(', ') || '—'}</dd>
+        </div>
+        <div>
+          <dt>{t('catalog.occasions')}</dt>
+          <dd>{product.occasions.map((c) => valueLabel('occasion', c)).join(', ') || '—'}</dd>
+        </div>
+        <div>
+          <dt>{t('catalog.tags')}</dt>
+          <dd>
+            <Badge tone={TAG_TONE[product.tag_status]}>{valueLabel('tagStatus', product.tag_status)}</Badge>
+          </dd>
+        </div>
+        <div>
+          <dt>{t('catalog.lastSynced')}</dt>
           <dd>{formatDateTime(product.synced_at)}</dd>
         </div>
       </dl>
@@ -319,39 +318,39 @@ export default function Products() {
 
   return (
     <>
-      <PageHeader eyebrow="Catalog" title="What the mirror can recommend">
+      <PageHeader eyebrow={t('nav.catalog')} title={t('catalog.title')}>
         {products.data
-          ? `${formatNumber(total)} products · ${formatNumber(inStock)} in stock. Only in-stock products are ever shown to shoppers.`
-          : 'Your products as the mirror sees them.'}
+          ? t('catalog.lede', { total: formatNumber(total), inStock: formatNumber(inStock) })
+          : t('catalog.ledeEmpty')}
       </PageHeader>
 
       {editable && <SyncPanel onDone={products.reload} />}
       {editable && <ImportPanel onDone={products.reload} />}
 
-      <Section id="p-list" title="Products">
+      <Section id="p-list" title={t('catalog.products')}>
         <div className="toolbar">
-          <Field label="Search">
+          <Field label={t('ui.search')}>
             {(id) => (
-              <input id={id} type="search" value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Name or SKU" />
+              <input id={id} type="search" value={query} onChange={(e) => setQuery(e.target.value)} placeholder={t('ui.nameOrSku')} />
             )}
           </Field>
-          <Field label="Stock">
+          <Field label={t('catalog.stock')}>
             {(id) => (
               <select id={id} value={stock} onChange={(e) => setStock(e.target.value)}>
-                <option value="all">All</option>
-                <option value="in">In stock</option>
-                <option value="out">Out of stock</option>
+                <option value="all">{t('catalog.all')}</option>
+                <option value="in">{t('catalog.inStock')}</option>
+                <option value="out">{t('catalog.outOfStock')}</option>
               </select>
             )}
           </Field>
-          <Field label="Tags">
+          <Field label={t('catalog.tags')}>
             {(id) => (
               <select id={id} value={tagStatus} onChange={(e) => setTagStatus(e.target.value)}>
-                <option value="">Any</option>
-                <option value="tagged">Tagged</option>
-                <option value="manual">Edited by hand</option>
-                <option value="pending">Waiting</option>
-                <option value="failed">Failed</option>
+                <option value="">{t('catalog.any')}</option>
+                <option value="tagged">{t('catalog.tagged')}</option>
+                <option value="manual">{t('catalog.manual')}</option>
+                <option value="pending">{t('catalog.waiting')}</option>
+                <option value="failed">{t('catalog.failed')}</option>
               </select>
             )}
           </Field>
@@ -360,7 +359,7 @@ export default function Products() {
         {products.loading && !products.data && <Loading />}
         <Alert error={products.error} />
         {products.data && rows.length === 0 && (
-          <p className="empty">{total ? 'No products match.' : 'No products yet. Upload a file to get started.'}</p>
+          <p className="empty">{total ? t('catalog.noMatch') : t('catalog.empty')}</p>
         )}
 
         <div className={`catalog${open ? ' has-detail' : ''}`}>
@@ -379,7 +378,7 @@ export default function Products() {
                     <span className="product-name">{p.name}</span>
                     <span className="product-meta">
                       <span className="mono">{p.sku}</span>
-                      {!p.in_stock && <Badge tone="warn">out</Badge>}
+                      {!p.in_stock && <Badge tone="warn">{t('catalog.outBadge')}</Badge>}
                     </span>
                   </button>
                 </li>

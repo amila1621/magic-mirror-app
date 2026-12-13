@@ -48,7 +48,7 @@ export function AuthProvider({ children }) {
       onSessionEnd(() => {
         setMe(null);
         setStatus('signedOut');
-        setNotice('Your session ended. Please sign in again.');
+        setNotice('auth.sessionEnded'); // an i18n key, shown by Login
       }),
     [],
   );

@@ -3,6 +3,7 @@ import { Alert, Button, Field, PageHeader, Section } from '../components/ui.jsx'
 import { api, setSession } from '../lib/api.js';
 import { useAuth } from '../lib/auth.jsx';
 import { formatDateTime, passwordProblem } from '../lib/format.js';
+import { valueLabel, t } from '../lib/i18n.jsx';
 
 export default function Account() {
   const { me, logout } = useAuth();
@@ -16,7 +17,7 @@ export default function Account() {
 
   async function submit(event) {
     event.preventDefault();
-    const issue = passwordProblem(next) || (next !== confirm ? 'The two passwords differ.' : null);
+    const issue = passwordProblem(next) || (next !== confirm ? t('password.differ') : null);
     setProblem(issue);
     if (issue) return;
     setBusy(true);
@@ -38,39 +39,39 @@ export default function Account() {
 
   return (
     <>
-      <PageHeader eyebrow="Your account" title={me.user.name || me.user.email}>
-        <span className="mono">{me.user.email}</span> · {me.user.role} of {me.brand.name}
-        {me.user.last_login_at && <> · last sign-in {formatDateTime(me.user.last_login_at)}</>}
+      <PageHeader eyebrow={t('account.eyebrow')} title={me.user.name || me.user.email}>
+        <span className="mono">{me.user.email}</span> · {t('account.roleOf', { role: valueLabel('role', me.user.role), brand: me.brand.name })}
+        {me.user.last_login_at && <> · {t('account.lastSignIn', { when: formatDateTime(me.user.last_login_at) })}</>}
       </PageHeader>
 
-      <Section id="a-pw" title="Change password" aside="Signs you out on every other device.">
+      <Section id="a-pw" title={t('account.change')} aside={t('account.changeAside')}>
         <form onSubmit={submit} className="stack narrow">
-          <Field label="Current password">
+          <Field label={t('account.current')}>
             {(id) => (
               <input id={id} type="password" autoComplete="current-password" value={current} onChange={(e) => setCurrent(e.target.value)} required />
             )}
           </Field>
-          <Field label="New password" hint="At least 12 characters." error={problem}>
+          <Field label={t('auth.newPassword')} hint={t('account.newHint')} error={problem}>
             {(id) => (
               <input id={id} type="password" autoComplete="new-password" value={next} onChange={(e) => setNext(e.target.value)} required />
             )}
           </Field>
-          <Field label="Repeat the new password">
+          <Field label={t('account.repeat')}>
             {(id) => (
               <input id={id} type="password" autoComplete="new-password" value={confirm} onChange={(e) => setConfirm(e.target.value)} required />
             )}
           </Field>
           <Alert error={error} />
-          {done && <Alert tone="info">Password changed.</Alert>}
+          {done && <Alert tone="info">{t('account.changed')}</Alert>}
           <Button type="submit" busy={busy}>
-            Change password
+            {t('account.change')}
           </Button>
         </form>
       </Section>
 
-      <Section id="a-out" title="Sign out everywhere" aside="Ends every session of yours, on all devices, including this one.">
+      <Section id="a-out" title={t('account.everywhere')} aside={t('account.everywhereAside')}>
         <Button type="button" variant="secondary" onClick={logout}>
-          Sign out everywhere
+          {t('account.everywhere')}
         </Button>
       </Section>
     </>

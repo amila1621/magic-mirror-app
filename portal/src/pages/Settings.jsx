@@ -4,30 +4,23 @@ import { api } from '../lib/api.js';
 import { useAuth } from '../lib/auth.jsx';
 import { formatNumber } from '../lib/format.js';
 import { useLoad } from '../lib/useLoad.js';
+import { valueLabel, t } from '../lib/i18n.jsx';
 
 // app/b2b/vocabulary.py: Language
-const LANGUAGES = [
-  ['en', 'English'],
-  ['fi', 'Finnish'],
-  ['fr', 'French'],
-  ['es', 'Spanish'],
-  ['zh', 'Chinese'],
-  ['ja', 'Japanese'],
-  ['ko', 'Korean'],
-  ['si', 'Sinhala'],
-];
+const LANGUAGES = ['en', 'fi', 'fr', 'es', 'zh', 'ja', 'ko', 'si'];
+// [value, label]; an empty value's label is an i18n key.
 const FEED_FORMATS = [
-  ['', 'Not set'],
+  ['', 'settings.feedFormat.none'],
   ['csv', 'CSV'],
   ['json', 'JSON'],
   ['google_xml', 'Google Shopping XML'],
 ];
-// [key, label, what the widget uses when unset]
+// [key, what the widget uses when unset]; the label is settings.colour.<key>.
 const COLOURS = [
-  ['primary', 'Primary', '#1B1A17'],
-  ['accent', 'Accent', '#1B1A17'],
-  ['background', 'Background', '#FFFFFF'],
-  ['text', 'Text', '#1B1A17'],
+  ['primary', '#1B1A17'],
+  ['accent', '#1B1A17'],
+  ['background', '#FFFFFF'],
+  ['text', '#1B1A17'],
 ];
 const HEX = /^#([0-9a-f]{3}|[0-9a-f]{6})$/i;
 
@@ -90,15 +83,15 @@ function changesBetween(original, form) {
 
 function localProblems(form) {
   const p = {};
-  if (!form.name.trim()) p.name = 'A brand name is required.';
+  if (!form.name.trim()) p.name = t('settings.p.name');
   COLOURS.forEach(([k]) => {
-    if (form[k].trim() && !HEX.test(form[k].trim())) p[k] = 'Use a hex colour such as #0E5E66.';
+    if (form[k].trim() && !HEX.test(form[k].trim())) p[k] = t('settings.p.hex');
   });
-  if (form.radius !== '' && !(Number(form.radius) >= 0 && Number(form.radius) <= 32)) p.radius = '0 to 32.';
-  if (form.logo_url.trim() && !form.logo_url.trim().startsWith('https://')) p.logo_url = 'Must start with https://';
-  if (form.privacy_url.trim() && !form.privacy_url.trim().startsWith('https://')) p.privacy_url = 'Must start with https://';
-  if (!form.languages.length) p.languages = 'Pick at least one language.';
-  if (!form.languages.includes(form.default_language)) p.default_language = 'The default must be one of the languages.';
+  if (form.radius !== '' && !(Number(form.radius) >= 0 && Number(form.radius) <= 32)) p.radius = t('settings.p.radius');
+  if (form.logo_url.trim() && !form.logo_url.trim().startsWith('https://')) p.logo_url = t('settings.p.https');
+  if (form.privacy_url.trim() && !form.privacy_url.trim().startsWith('https://')) p.privacy_url = t('settings.p.https');
+  if (!form.languages.length) p.languages = t('settings.p.languages');
+  if (!form.languages.includes(form.default_language)) p.default_language = t('settings.p.default');
   return p;
 }
 
@@ -126,13 +119,13 @@ function MirrorPreview({ form, brandName }) {
           className="mirror-cta"
           style={{ background: primary, color: background, borderRadius: radius, fontFamily: font }}
         >
-          Style it with Magic Mirror
+          {t('settings.preview.cta')}
         </button>
         <p className="mirror-chip" style={{ borderColor: accent, color: accent, borderRadius: radius }}>
-          {brandName || 'Your brand'} · complete the look
+          {t('settings.preview.chip', { brand: brandName || t('settings.preview.brand') })}
         </p>
       </div>
-      <figcaption>How the widget meets your shoppers. Updates as you edit.</figcaption>
+      <figcaption>{t('settings.preview.caption')}</figcaption>
     </figure>
   );
 }
@@ -142,45 +135,43 @@ function ReadOnlyFacts({ brand }) {
   return (
     <dl className="facts">
       <div>
-        <dt>Status</dt>
+        <dt>{t('settings.status')}</dt>
         <dd>
-          <Badge tone={brand.status === 'active' ? 'ok' : 'warn'}>{brand.status}</Badge>
+          <Badge tone={brand.status === 'active' ? 'ok' : 'warn'}>{valueLabel('brandStatus', brand.status)}</Badge>
         </dd>
       </div>
       <div>
-        <dt>Plan</dt>
-        <dd>{brand.plan}</dd>
+        <dt>{t('settings.plan')}</dt>
+        <dd>{valueLabel('plan', brand.plan)}</dd>
       </div>
       <div>
-        <dt>Features</dt>
+        <dt>{t('settings.features')}</dt>
         <dd>
-          {[
-            ['complete_look', 'Complete the look'],
-            ['style_owned', 'Style with what they own'],
-            ['tryon', 'Virtual try-on'],
-            ['wardrobe_insights', 'Wardrobe insights'],
-          ]
-            .filter(([k]) => f[k])
-            .map(([, label]) => label)
-            .join(' · ') || 'None'}
+          {['complete_look', 'style_owned', 'tryon', 'wardrobe_insights']
+            .filter((k) => f[k])
+            .map((k) => t(`settings.f.${k}`))
+            .join(' · ') || t('settings.none')}
         </dd>
       </div>
       <div>
-        <dt>Monthly allowance</dt>
+        <dt>{t('settings.allowance')}</dt>
         <dd>
-          {formatNumber(brand.allowances.styling.limit)} styling · {formatNumber(brand.allowances.tryon.limit)} try-ons
+          {t('settings.allowanceValue', {
+            styling: formatNumber(brand.allowances.styling.limit),
+            tryon: formatNumber(brand.allowances.tryon.limit),
+          })}
         </dd>
       </div>
       <div>
-        <dt>Consent version</dt>
+        <dt>{t('settings.consent')}</dt>
         <dd className="mono">{brand.consent_version}</dd>
       </div>
       <div>
-        <dt>Minimum shopper age</dt>
+        <dt>{t('settings.minAge')}</dt>
         <dd>{brand.min_age}</dd>
       </div>
       <div>
-        <dt>Brand id</dt>
+        <dt>{t('settings.brandId')}</dt>
         <dd className="mono">{brand.slug}</dd>
       </div>
     </dl>
@@ -234,74 +225,72 @@ export default function Settings() {
 
   return (
     <>
-      <PageHeader eyebrow="Brand settings" title="How the mirror speaks for you">
-        {editable
-          ? 'Changes reach the widget on your site within a few minutes.'
-          : 'You can view these settings. An admin or owner of your brand can change them.'}
+      <PageHeader eyebrow={t('nav.settings')} title={t('settings.title')}>
+        {editable ? t('settings.ledeEdit') : t('settings.ledeView')}
       </PageHeader>
 
       <form onSubmit={save} className="settings">
         <fieldset disabled={!editable || saving} className="settings-main">
-          <Section id="st-voice" title="Name and voice">
-            <Field label="Brand name" error={problems.name}>
+          <Section id="st-voice" title={t('settings.voice')}>
+            <Field label={t('settings.brandName')} error={problems.name}>
               {(id) => <input id={id} value={form.name} onChange={set('name')} maxLength={200} required />}
             </Field>
             <Field
-              label="Tone of voice"
+              label={t('settings.tone')}
               wide
-              hint="A few sentences on how the stylist should sound: warm or crisp, formal or playful, words to avoid."
+              hint={t('settings.toneHint')}
             >
               {(id) => <textarea id={id} rows={5} value={form.tone_prompt} onChange={set('tone_prompt')} maxLength={4000} />}
             </Field>
           </Section>
 
-          <Section id="st-look" title="Look" aside="Colours as hex, for example #0E5E66.">
+          <Section id="st-look" title={t('settings.look')} aside={t('settings.lookAside')}>
             <div className="grid-2">
-              {COLOURS.map(([key, label, fallback]) => (
-                <Field key={key} label={label} error={problems[key]}>
+              {COLOURS.map(([key, fallback]) => (
+                <Field key={key} label={t(`settings.colour.${key}`)} error={problems[key]}>
                   {(id) => (
                     <span className="colour-input">
                       <input
                         type="color"
-                        aria-label={`${label} colour picker`}
+                        aria-label={t('settings.picker', { colour: t(`settings.colour.${key}`) })}
                         value={HEX.test(form[key]) && form[key].length === 7 ? form[key] : fallback.toLowerCase()}
                         onChange={set(key)}
                       />
-                      <input id={id} value={form[key]} onChange={set(key)} placeholder={`Default ${fallback}`} maxLength={7} className="mono" />
+                      <input id={id} value={form[key]} onChange={set(key)} placeholder={t('settings.defaultColour', { colour: fallback })} maxLength={7} className="mono" />
                     </span>
                   )}
                 </Field>
               ))}
-              <Field label="Font family" hint="A font your site already loads, e.g. Georgia, serif.">
+              <Field label={t('settings.font')} hint={t('settings.fontHint')}>
                 {(id) => <input id={id} value={form.font_family} onChange={set('font_family')} maxLength={100} />}
               </Field>
-              <Field label="Corner radius" error={problems.radius} hint="0 (square) to 32 (pill).">
+              <Field label={t('settings.radius')} error={problems.radius} hint={t('settings.radiusHint')}>
                 {(id) => <input id={id} type="number" min={0} max={32} value={form.radius} onChange={set('radius')} />}
               </Field>
             </div>
-            <Field label="Logo URL" wide error={problems.logo_url}>
+            <Field label={t('settings.logo')} wide error={problems.logo_url}>
               {(id) => <input id={id} type="url" value={form.logo_url} onChange={set('logo_url')} placeholder="https://" />}
             </Field>
           </Section>
 
-          <Section id="st-site" title="Your website" aside="Where the widget may run, and where product photos come from.">
+          <Section id="st-site" title={t('settings.site')} aside={t('settings.siteAside')}>
             <Field
-              label="Allowed websites"
+              label={t('settings.origins')}
               wide
-              hint="One origin per line, e.g. https://shop.example.com. The widget refuses to open anywhere else."
+              hint={t('settings.originsHint')}
             >
               {(id) => <textarea id={id} rows={3} value={form.allowed_origins} onChange={set('allowed_origins')} className="mono" />}
             </Field>
-            <Field label="Image hosts" wide hint="Hostnames that serve your product photos, e.g. cdn.example.com.">
+            <Field label={t('settings.hosts')} wide hint={t('settings.hostsHint')}>
               {(id) => <textarea id={id} rows={2} value={form.image_hosts} onChange={set('image_hosts')} className="mono" />}
             </Field>
-            <Field label="Privacy policy URL" wide error={problems.privacy_url}>
+            <Field label={t('settings.privacy')} wide error={problems.privacy_url}>
               {(id) => <input id={id} type="url" value={form.privacy_url} onChange={set('privacy_url')} placeholder="https://" />}
             </Field>
-            <Field label="Languages" wide error={problems.languages}>
+            <Field label={t('settings.languages')} wide error={problems.languages}>
               {() => (
                 <div className="checks">
-                  {LANGUAGES.map(([code, label]) => (
+                  {LANGUAGES.map((code) => (
                     <label key={code} className="check">
                       <input
                         type="checkbox"
@@ -316,18 +305,18 @@ export default function Settings() {
                           });
                         }}
                       />
-                      {label}
+                      {t(`widgetLang.${code}`)}
                     </label>
                   ))}
                 </div>
               )}
             </Field>
-            <Field label="Default language" error={problems.default_language}>
+            <Field label={t('settings.defaultLanguage')} error={problems.default_language}>
               {(id) => (
                 <select id={id} value={form.default_language} onChange={set('default_language')}>
-                  {LANGUAGES.filter(([c]) => form.languages.includes(c)).map(([code, label]) => (
+                  {LANGUAGES.filter((c) => form.languages.includes(c)).map((code) => (
                     <option key={code} value={code}>
-                      {label}
+                      {t(`widgetLang.${code}`)}
                     </option>
                   ))}
                 </select>
@@ -335,26 +324,24 @@ export default function Settings() {
             </Field>
           </Section>
 
-          <Section id="st-feed" title="Product feed" aside="CSV, JSON or Google Shopping XML. Synced every night at 02:30 UTC, or with Sync now in Catalog.">
+          <Section id="st-feed" title={t('settings.feed')} aside={t('settings.feedAside')}>
             <p className="hint">
               {brand.feed_configured ? (
-                <>
-                  A feed is set up on <span className="mono">{brand.feed_host}</span>. Its full address stays hidden.
-                </>
+                t('settings.feedSet', { host: <span className="mono">{brand.feed_host}</span> })
               ) : (
-                'No feed set up yet.'
+                t('settings.noFeed')
               )}
             </p>
             <div className="grid-2">
-              <Field label={brand.feed_configured ? 'Replace feed URL' : 'Feed URL'} hint="Leave empty to keep the current one.">
+              <Field label={brand.feed_configured ? t('settings.replaceFeed') : t('settings.feedUrl')} hint={t('settings.feedUrlHint')}>
                 {(id) => <input id={id} type="url" value={form.feed_url} onChange={set('feed_url')} placeholder="https://" autoComplete="off" />}
               </Field>
-              <Field label="Feed format">
+              <Field label={t('settings.feedFormat')}>
                 {(id) => (
                   <select id={id} value={form.feed_format} onChange={set('feed_format')}>
-                    {FEED_FORMATS.map(([v, label]) => (
+                    {FEED_FORMATS.map(([v, name]) => (
                       <option key={v} value={v} disabled={v === '' && !!brand.feed_format}>
-                        {label}
+                        {v === '' ? t(name) : name}
                       </option>
                     ))}
                   </select>
@@ -366,21 +353,21 @@ export default function Settings() {
 
         <aside className="settings-side">
           <MirrorPreview form={form} brandName={form.name} />
-          <Section id="st-plan" title="Your agreement" aside="Set by Magic Mirror. Contact us to change.">
+          <Section id="st-plan" title={t('settings.agreement')} aside={t('settings.agreementAside')}>
             <ReadOnlyFacts brand={brand} />
           </Section>
         </aside>
 
         {editable && (
-          <div className={`savebar${dirty || saveError || saved ? ' is-visible' : ''}`} role="region" aria-label="Save changes">
+          <div className={`savebar${dirty || saveError || saved ? ' is-visible' : ''}`} role="region" aria-label={t('settings.saveRegion')}>
             <Alert error={saveError} />
-            {saved && !dirty && <Alert tone="info">Saved.</Alert>}
-            {dirty && <span className="savebar-count">{Object.keys(changes).length} unsaved change(s)</span>}
+            {saved && !dirty && <Alert tone="info">{t('settings.saved')}</Alert>}
+            {dirty && <span className="savebar-count">{t('settings.unsaved', { count: Object.keys(changes).length })}</span>}
             <Button type="button" variant="ghost" disabled={!dirty || saving} onClick={() => { setForm(toForm(brand)); setProblems({}); setSaveError(null); }}>
-              Discard
+              {t('settings.discard')}
             </Button>
             <Button type="submit" busy={saving} disabled={!dirty}>
-              Save changes
+              {t('ui.saveChanges')}
             </Button>
           </div>
         )}

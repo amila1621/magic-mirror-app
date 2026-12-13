@@ -1,22 +1,25 @@
-const numberFormat = new Intl.NumberFormat('en-GB');
+import { getLanguage, valueLabel, locale, t } from './i18n.jsx';
 
 export function formatNumber(value) {
-  return value === null || value === undefined ? '—' : numberFormat.format(value);
+  return value === null || value === undefined ? '—' : new Intl.NumberFormat(locale()).format(value);
 }
 
 export function formatPercent(rate) {
   if (rate === null || rate === undefined) return '—';
-  return `${(rate * 100).toFixed(rate < 0.1 ? 1 : 0)}%`;
+  const digits = rate < 0.1 ? 1 : 0;
+  const n = new Intl.NumberFormat(locale(), { minimumFractionDigits: digits, maximumFractionDigits: digits }).format(rate * 100);
+  // Finnish writes a (no-break) space before the percent sign.
+  return getLanguage() === 'fi' ? `${n}\u00a0%` : `${n}%`;
 }
 
 export function formatDate(iso) {
   if (!iso) return '—';
-  return new Date(iso).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' });
+  return new Date(iso).toLocaleDateString(locale(), { day: 'numeric', month: 'short', year: 'numeric' });
 }
 
 export function formatDateTime(iso) {
   if (!iso) return '—';
-  return new Date(iso).toLocaleString('en-GB', {
+  return new Date(iso).toLocaleString(locale(), {
     day: 'numeric',
     month: 'short',
     hour: '2-digit',
@@ -27,7 +30,7 @@ export function formatDateTime(iso) {
 export function formatMoney(price, currency) {
   if (price === null || price === undefined) return '—';
   try {
-    return new Intl.NumberFormat('en-GB', { style: 'currency', currency: currency || 'EUR' }).format(
+    return new Intl.NumberFormat(locale(), { style: 'currency', currency: currency || 'EUR' }).format(
       Number(price),
     );
   } catch {
@@ -61,8 +64,8 @@ export function daysBetween(from, to) {
 // Password rules mirror app/schemas/b2b_portal.py: 12+ characters, at most
 // 72 UTF-8 bytes (bcrypt's limit, enforced rather than truncated).
 export function passwordProblem(password) {
-  if (password.length < 12) return 'Use at least 12 characters.';
-  if (new TextEncoder().encode(password).length > 72) return 'That password is too long (72 bytes at most).';
+  if (password.length < 12) return t('password.tooShort');
+  if (new TextEncoder().encode(password).length > 72) return t('password.tooLong');
   return null;
 }
 
@@ -93,6 +96,6 @@ export function downloadBlob(blob, filename) {
 
 /** "white shirt" from a Wardrobe Insights item (vocabulary words, _ → space). */
 export function garmentLabel(item) {
-  const words = (v) => (v || '').replaceAll('_', ' ');
-  return `${words(item.main_colour)} ${words(item.sub_type || item.category)}`.trim();
+  const sub = item.sub_type ? valueLabel('subType', item.sub_type) : valueLabel('category', item.category);
+  return `${valueLabel('colour', item.main_colour) || ''} ${sub || ''}`.trim();
 }
