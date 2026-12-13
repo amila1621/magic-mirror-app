@@ -4,32 +4,29 @@ import { api } from '../lib/api.js';
 import { useAuth } from '../lib/auth.jsx';
 import { formatDate } from '../lib/format.js';
 import { useLoad } from '../lib/useLoad.js';
+import { valueLabel, t } from '../lib/i18n.jsx';
 
+// [role, i18n key of its name, i18n key of what it may do]
 const ROLES = [
-  ['viewer', 'Viewer', 'Sees analytics, usage, products and settings.'],
-  ['admin', 'Admin', 'Also changes settings, keys and the catalog.'],
-  ['owner', 'Owner', 'Also invites and removes staff.'],
+  ['viewer', 'roleName.viewer', 'staff.viewerText'],
+  ['admin', 'roleName.admin', 'staff.adminText'],
+  ['owner', 'roleName.owner', 'staff.ownerText'],
 ];
 
 function InviteResult({ result, onClose }) {
   return (
     <div className="reveal" role="status">
-      <p className="eyebrow">Invitation</p>
+      <p className="eyebrow">{t('staff.invitation')}</p>
       {result.email_sent ? (
-        <p>
-          We emailed an invite to <strong>{result.user.email}</strong>. The link works once and expires in 7 days.
-        </p>
+        <p>{t('staff.emailed', { email: <strong>{result.user.email}</strong> })}</p>
       ) : (
         <>
-          <p>
-            The email could not be sent. Pass this link to <strong>{result.user.email}</strong> yourself. It works once
-            and expires in 7 days.
-          </p>
-          <CopyBox value={result.invite_url} label="Invite link" />
+          <p>{t('staff.notSent', { email: <strong>{result.user.email}</strong> })}</p>
+          <CopyBox value={result.invite_url} label={t('staff.inviteLink')} />
         </>
       )}
       <Button type="button" variant="ghost" onClick={onClose}>
-        Done
+        {t('ui.done')}
       </Button>
     </div>
   );
@@ -79,43 +76,43 @@ export default function Staff() {
 
   return (
     <>
-      <PageHeader eyebrow="Staff" title="Who works the mirror">
-        {ROLES.map(([key, label, text]) => (
+      <PageHeader eyebrow={t('nav.staff')} title={t('staff.title')}>
+        {ROLES.map(([key, name, text]) => (
           <span key={key} className="role-line">
-            <strong>{label}</strong> {text}
+            <strong>{t(name)}</strong> {t(text)}
           </span>
         ))}
       </PageHeader>
 
       {result && <InviteResult result={result} onClose={() => setResult(null)} />}
 
-      <Section id="s-invite" title="Invite a colleague">
+      <Section id="s-invite" title={t('staff.invite')}>
         <form className="toolbar" onSubmit={invite}>
-          <Field label="Work email">
+          <Field label={t('auth.workEmail')}>
             {(id) => <input id={id} type="email" value={email} onChange={(e) => setEmail(e.target.value)} required />}
           </Field>
-          <Field label="Name" hint="Optional.">
+          <Field label={t('ui.name')} hint={t('ui.optional')}>
             {(id) => <input id={id} value={name} onChange={(e) => setName(e.target.value)} maxLength={200} />}
           </Field>
-          <Field label="Role">
+          <Field label={t('staff.role')}>
             {(id) => (
               <select id={id} value={role} onChange={(e) => setRole(e.target.value)}>
-                {ROLES.map(([key, label]) => (
+                {ROLES.map(([key, name]) => (
                   <option key={key} value={key}>
-                    {label}
+                    {t(name)}
                   </option>
                 ))}
               </select>
             )}
           </Field>
           <Button type="submit" busy={inviting}>
-            Send invite
+            {t('staff.send')}
           </Button>
         </form>
         <Alert error={error} />
       </Section>
 
-      <Section id="s-list" title="Team">
+      <Section id="s-list" title={t('staff.team')}>
         {users.loading && !users.data && <Loading />}
         <Alert error={users.error} />
         {users.data && (
@@ -123,12 +120,12 @@ export default function Staff() {
             <table>
               <thead>
                 <tr>
-                  <th scope="col">Person</th>
-                  <th scope="col">Role</th>
-                  <th scope="col">Status</th>
-                  <th scope="col">Last sign-in</th>
+                  <th scope="col">{t('staff.person')}</th>
+                  <th scope="col">{t('staff.role')}</th>
+                  <th scope="col">{t('staff.status')}</th>
+                  <th scope="col">{t('staff.lastSignIn')}</th>
                   <th scope="col">
-                    <span className="sr-only">Actions</span>
+                    <span className="sr-only">{t('ui.actions')}</span>
                   </th>
                 </tr>
               </thead>
@@ -140,28 +137,28 @@ export default function Staff() {
                       <td>
                         <span className="cell-title">
                           {u.name || u.email}
-                          {self && <span className="you"> (you)</span>}
+                          {self && <span className="you">{t('staff.you')}</span>}
                         </span>
                         {u.name && <span className="cell-sub">{u.email}</span>}
                         {rowError?.id === u.id && <Alert error={rowError.err} />}
                       </td>
                       <td>
                         <select
-                          aria-label={`Role of ${u.email}`}
+                          aria-label={t('staff.roleOf', { email: u.email })}
                           value={u.role}
                           disabled={rowBusy === u.id}
                           onChange={(e) => rowAction(u.id, () => api.updateUser(u.id, { role: e.target.value }))}
                         >
-                          {ROLES.map(([key, label]) => (
+                          {ROLES.map(([key, name]) => (
                             <option key={key} value={key}>
-                              {label}
+                              {t(name)}
                             </option>
                           ))}
                         </select>
                       </td>
                       <td>
                         <Badge tone={u.status === 'active' ? 'ok' : u.status === 'invited' ? 'neutral' : 'warn'}>
-                          {u.status}
+                          {valueLabel('userStatus', u.status)}
                         </Badge>
                       </td>
                       <td>{u.last_login_at ? formatDate(u.last_login_at) : '—'}</td>
@@ -173,7 +170,7 @@ export default function Staff() {
                             disabled={rowBusy === u.id}
                             onClick={() => rowAction(u.id, () => api.resendInvite(u.id))}
                           >
-                            Resend invite
+                            {t('staff.resend')}
                           </button>
                         )}
                         {u.status === 'active' && !self && (
@@ -183,7 +180,7 @@ export default function Staff() {
                             disabled={rowBusy === u.id}
                             onClick={() => rowAction(u.id, () => api.updateUser(u.id, { status: 'disabled' }))}
                           >
-                            Disable
+                            {t('staff.disable')}
                           </button>
                         )}
                         {u.status === 'disabled' && (
@@ -193,16 +190,16 @@ export default function Staff() {
                             disabled={rowBusy === u.id}
                             onClick={() => rowAction(u.id, () => api.updateUser(u.id, { status: 'active' }))}
                           >
-                            Enable
+                            {t('staff.enable')}
                           </button>
                         )}
                         {!self && (
                           <ConfirmButton
-                            confirmLabel="Remove"
+                            confirmLabel={t('ui.remove')}
                             busy={rowBusy === u.id}
                             onConfirm={() => rowAction(u.id, () => api.removeUser(u.id))}
                           >
-                            Remove
+                            {t('ui.remove')}
                           </ConfirmButton>
                         )}
                       </td>
@@ -213,7 +210,7 @@ export default function Staff() {
             </table>
           </div>
         )}
-        <p className="hint">A brand always keeps at least one active owner. Changing someone's role signs them out.</p>
+        <p className="hint">{t('staff.hint')}</p>
       </Section>
     </>
   );

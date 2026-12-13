@@ -8,6 +8,7 @@ import Shops from './admin/Shops.jsx';
 import Layout from './components/Layout.jsx';
 import { Button, Loading } from './components/ui.jsx';
 import { useAuth } from './lib/auth.jsx';
+import { t } from './lib/i18n.jsx';
 import Account from './pages/Account.jsx';
 import Analytics from './pages/Analytics.jsx';
 import { AcceptInvite, ForgotPassword, Login, ResetPassword } from './pages/Auth.jsx';
@@ -22,18 +23,18 @@ import Staff from './pages/Staff.jsx';
 function RequireAuth({ children }) {
   const { status, resume, logout } = useAuth();
   const location = useLocation();
-  if (status === 'loading') return <Loading label="Opening your portal" />;
+  if (status === 'loading') return <Loading label={t('app.opening')} />;
   if (status === 'unreachable') {
     return (
       <div className="unreachable" role="alert">
-        <h1>We can't reach the portal right now.</h1>
-        <p>The service may be restarting. You are still signed in.</p>
+        <h1>{t('app.unreachable')}</h1>
+        <p>{t('app.unreachableNote')}</p>
         <div className="confirm">
           <Button type="button" onClick={resume}>
-            Try again
+            {t('ui.tryAgain')}
           </Button>
           <Button type="button" variant="ghost" onClick={logout}>
-            Sign out
+            {t('ui.signOut')}
           </Button>
         </div>
       </div>

@@ -3,16 +3,17 @@ import { NavLink, Outlet, useLocation } from 'react-router-dom';
 import { useAuth } from '../lib/auth.jsx';
 import logoUrl from '../assets/logo.png';
 import { Badge } from './ui.jsx';
+import { LanguageSwitch, valueLabel, t } from '../lib/i18n.jsx';
 
 const NAV = [
-  { to: '/', label: 'Overview', min: 'viewer', end: true },
-  { to: '/analytics', label: 'Analytics', min: 'viewer' },
-  { to: '/products', label: 'Catalog', min: 'viewer' },
-  { to: '/size-charts', label: 'Size charts', min: 'viewer' },
-  { to: '/fit-notes', label: 'Fit notes', min: 'viewer' },
-  { to: '/settings', label: 'Brand settings', min: 'viewer' },
-  { to: '/keys', label: 'API keys', min: 'admin' },
-  { to: '/staff', label: 'Staff', min: 'owner' },
+  { to: '/', label: 'nav.overview', min: 'viewer', end: true },
+  { to: '/analytics', label: 'nav.analytics', min: 'viewer' },
+  { to: '/products', label: 'nav.catalog', min: 'viewer' },
+  { to: '/size-charts', label: 'nav.sizeCharts', min: 'viewer' },
+  { to: '/fit-notes', label: 'nav.fitNotes', min: 'viewer' },
+  { to: '/settings', label: 'nav.settings', min: 'viewer' },
+  { to: '/keys', label: 'nav.keys', min: 'admin' },
+  { to: '/staff', label: 'nav.staff', min: 'owner' },
 ];
 
 export function Logo({ className = '' }) {
@@ -39,7 +40,7 @@ export default function Layout() {
             aria-controls="rail-nav"
             onClick={() => setOpen((v) => !v)}
           >
-            {open ? 'Close' : 'Menu'}
+            {open ? t('nav.close') : t('nav.menu')}
           </button>
         </div>
 
@@ -47,11 +48,11 @@ export default function Layout() {
           {brand?.name}
         </p>
         <p className="rail-meta">
-          <Badge tone={brand?.status === 'active' ? 'ok' : 'warn'}>{brand?.status}</Badge>
-          <span>{brand?.plan} plan</span>
+          <Badge tone={brand?.status === 'active' ? 'ok' : 'warn'}>{valueLabel('brandStatus', brand?.status)}</Badge>
+          <span>{t('nav.planSuffix', { plan: valueLabel('plan', brand?.plan) })}</span>
         </p>
 
-        <nav id="rail-nav" className="rail-nav" aria-label="Portal">
+        <nav id="rail-nav" className="rail-nav" aria-label={t('nav.label')}>
           {NAV.filter((item) => can(item.min)).map((item) => (
             <NavLink
               key={item.to}
@@ -60,7 +61,7 @@ export default function Layout() {
               onClick={() => setOpen(false)}
               className={({ isActive }) => `rail-link${isActive ? ' is-active' : ''}`}
             >
-              {item.label}
+              {t(item.label)}
             </NavLink>
           ))}
         </nav>
@@ -68,11 +69,14 @@ export default function Layout() {
         <div className="rail-foot">
           <NavLink to="/account" className="rail-user" onClick={() => setOpen(false)}>
             <span className="rail-user-name">{me?.user.name || me?.user.email}</span>
-            <span className="rail-user-role">{me?.user.role}</span>
+            <span className="rail-user-role">{valueLabel('role', me?.user.role)}</span>
           </NavLink>
           <button type="button" className="btn btn-ghost rail-signout" onClick={logout}>
-            Sign out
+            {t('ui.signOut')}
           </button>
+        </div>
+        <div className="rail-lang">
+          <LanguageSwitch />
         </div>
       </aside>
 

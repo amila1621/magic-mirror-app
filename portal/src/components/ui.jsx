@@ -1,18 +1,17 @@
 import { useEffect, useId, useState } from 'react';
+import { has, locale, t } from '../lib/i18n.jsx';
 
-const ERROR_TEXT = {
-  forbidden_role: 'Your role does not allow this. Ask an owner of your brand.',
-  brand_inactive: 'This brand is paused. Contact Magic Mirror to reactivate it.',
-  b2b_disabled: 'The brand portal is not available right now.',
-};
-
+// API error codes with a text of our own (en.js / fi.js "error.<code>"); any
+// other code shows the server's message. validation_error is left out on
+// purpose: its server message names the field at fault.
 export function errorText(error) {
   if (!error) return null;
   if (error.code === 'rate_limited' || error.status === 429) {
-    const wait = error.retryAfter ? ` Try again in ${error.retryAfter} s.` : '';
-    return `Too many attempts.${wait}`;
+    const wait = error.retryAfter ? ` ${t('error.retryIn', { seconds: error.retryAfter })}` : '';
+    return `${t('error.rateLimited')}${wait}`;
   }
-  return ERROR_TEXT[error.code] || error.message || 'Something went wrong.';
+  if (error.code && has(`error.${error.code}`)) return t(`error.${error.code}`);
+  return error.message || t('error.generic');
 }
 
 export function Alert({ error, tone = 'error', children }) {
@@ -69,7 +68,7 @@ export function Button({ variant = 'primary', busy, children, ...props }) {
   );
 }
 
-export function Loading({ label = 'Loading' }) {
+export function Loading({ label = t('ui.loading') }) {
   return (
     <div className="loading" role="status">
       <span className="spinner" aria-hidden="true" />
@@ -98,8 +97,9 @@ export function Meter({ count, limit, hard }) {
         <div className="meter-fill" style={{ width: `${pct}%` }} />
       </div>
       <span className="meter-text">
-        {count.toLocaleString('en-GB')} of {limit.toLocaleString('en-GB')}
-        {hard ? ' · hard limit' : ' · soft limit'}
+        {t('ui.meter', { count: count.toLocaleString(locale()), limit: limit.toLocaleString(locale()) })}
+        {' · '}
+        {hard ? t('ui.hardLimit') : t('ui.softLimit')}
       </span>
     </div>
   );
@@ -127,14 +127,14 @@ export function CopyBox({ value, label }) {
           }
         }}
       >
-        {copied ? 'Copied' : 'Copy'}
+        {copied ? t('ui.copied') : t('ui.copy')}
       </button>
     </div>
   );
 }
 
 /** Two-step inline confirmation instead of a browser dialog. */
-export function ConfirmButton({ children, confirmLabel = 'Confirm', onConfirm, busy, variant = 'danger' }) {
+export function ConfirmButton({ children, confirmLabel = t('ui.confirm'), onConfirm, busy, variant = 'danger' }) {
   const [armed, setArmed] = useState(false);
   if (!armed) {
     return (

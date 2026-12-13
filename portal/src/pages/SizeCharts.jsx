@@ -13,8 +13,9 @@ import {
   toRows,
 } from '../lib/sizeCharts.js';
 import { useLoad } from '../lib/useLoad.js';
+import { valueLabel, t } from '../lib/i18n.jsx';
 
-const SOURCE_TEXT = { upload: 'CSV', extracted: 'Read by AI', manual: 'Entered by hand' };
+const sourceText = (source) => (['upload', 'extracted', 'manual'].includes(source) ? t(`charts.source.${source}`) : source);
 
 function UploadPanel({ onDone }) {
   const [file, setFile] = useState(null);
@@ -54,35 +55,39 @@ function UploadPanel({ onDone }) {
   return (
     <Section
       id="sc-upload"
-      title="Add a size chart"
-      aside="A CSV in the template, or a photo, screenshot or PDF of your chart (up to 5 MB). Every chart waits for your approval before size advice uses it."
+      title={t('charts.addTitle')}
+      aside={t('charts.addAside')}
     >
       <form className="toolbar" onSubmit={submit}>
-        <Field label="Name">
+        <Field label={t('ui.name')}>
           {(id) => <input id={id} value={fields.name} onChange={set('name')} maxLength={100} required />}
         </Field>
-        <Field label="Category">
+        <Field label={t('charts.category')}>
           {(id) => (
             <select id={id} value={fields.category} onChange={set('category')}>
               {CATEGORIES.map((c) => (
-                <option key={c}>{c}</option>
+                <option key={c} value={c}>
+                  {valueLabel('category', c)}
+                </option>
               ))}
             </select>
           )}
         </Field>
-        <Field label="For">
+        <Field label={t('charts.for')}>
           {(id) => (
             <select id={id} value={fields.audience} onChange={set('audience')}>
               {AUDIENCES.map((a) => (
-                <option key={a}>{a}</option>
+                <option key={a} value={a}>
+                  {valueLabel('audience', a)}
+                </option>
               ))}
             </select>
           )}
         </Field>
-        <Field label="Size system" hint="EU, UK, US…">
+        <Field label={t('charts.sizeSystem')} hint={t('charts.sizeSystemHint')}>
           {(id) => <input id={id} value={fields.size_system} onChange={set('size_system')} maxLength={3} size={4} />}
         </Field>
-        <Field label="File" error={tooBig ? 'This file is over 5 MB.' : null}>
+        <Field label={t('ui.file')} error={tooBig ? t('ui.fileTooBig') : null}>
           {(id) => (
             <input
               id={id}
@@ -98,32 +103,34 @@ function UploadPanel({ onDone }) {
         </Field>
         <label className="check">
           <input type="checkbox" checked={replace} onChange={(e) => setReplace(e.target.checked)} />
-          Replace a chart with this name
+          {t('charts.replace')}
         </label>
         <Button type="submit" busy={busy} disabled={!file || tooBig || !fields.name.trim()}>
-          Upload
+          {t('ui.upload')}
         </Button>
       </form>
       <p className="hint">
-        CSV columns: <span className="mono">size</span> and any of{' '}
-        <span className="mono">{MEASUREMENTS.join(', ')}</span>, in cm, as <span className="mono">90</span> or{' '}
-        <span className="mono">88-92</span>.{' '}
+        {t('charts.csvHelp', {
+          size: <span className="mono">size</span>,
+          measures: <span className="mono">{MEASUREMENTS.join(', ')}</span>,
+          single: <span className="mono">90</span>,
+          range: <span className="mono">88-92</span>,
+        })}{' '}
         <button type="button" className="btn btn-ghost" onClick={template}>
-          Download the template
+          {t('charts.template')}
         </button>
-        . Reading an image or PDF can take up to a minute.
+        {t('charts.slow')}
       </p>
       <Alert error={error} />
       {result && (
         <div className="import-result" role="status">
           <p>
-            <strong>{result.changed ? 'Chart saved.' : 'This chart was already saved; nothing changed.'}</strong>{' '}
-            Check it below, then approve it.
+            <strong>{result.changed ? t('charts.saved') : t('charts.unchanged')}</strong> {t('charts.checkBelow')}
           </p>
           {result.source === 'extracted' && (
             <p className="hint hint-error">
-              Read by AI: compare every value with your chart before approving.
-              {result.dropped_cells > 0 && ` ${result.dropped_cells} values could not be read and were left out.`}
+              {t('charts.aiWarning')}
+              {result.dropped_cells > 0 && t('charts.dropped', { count: result.dropped_cells })}
             </p>
           )}
         </div>
@@ -189,43 +196,51 @@ function ChartEditor({ chart, editable, onSaved, onDeleted }) {
     <Section
       id={`sc-${chart.id}`}
       title={chart.name}
-      aside={`${SOURCE_TEXT[chart.source] || chart.source} · updated ${formatDateTime(chart.updated_at)}`}
+      aside={t('charts.updated', { source: sourceText(chart.source), when: formatDateTime(chart.updated_at) })}
     >
       <p>
-        <Badge tone={chart.status === 'approved' ? 'ok' : 'warn'}>{chart.status}</Badge>{' '}
-        {chart.is_default && <Badge tone="ok">default for {chart.category} · {chart.audience}</Badge>}
+        <Badge tone={chart.status === 'approved' ? 'ok' : 'warn'}>{valueLabel('chartStatus', chart.status)}</Badge>{' '}
+        {chart.is_default && (
+          <Badge tone="ok">
+            {t('charts.defaultFor', { category: valueLabel('category', chart.category), audience: valueLabel('audience', chart.audience) })}
+          </Badge>
+        )}
       </p>
       {editable && (
         <div className="toolbar">
-          <Field label="Name">
+          <Field label={t('ui.name')}>
             {(id) => <input id={id} value={meta.name} onChange={setMetaField('name')} maxLength={100} />}
           </Field>
-          <Field label="Category">
+          <Field label={t('charts.category')}>
             {(id) => (
               <select id={id} value={meta.category} onChange={setMetaField('category')}>
                 {CATEGORIES.map((c) => (
-                  <option key={c}>{c}</option>
+                  <option key={c} value={c}>
+                    {valueLabel('category', c)}
+                  </option>
                 ))}
               </select>
             )}
           </Field>
-          <Field label="For">
+          <Field label={t('charts.for')}>
             {(id) => (
               <select id={id} value={meta.audience} onChange={setMetaField('audience')}>
                 {AUDIENCES.map((a) => (
-                  <option key={a}>{a}</option>
+                  <option key={a} value={a}>
+                    {valueLabel('audience', a)}
+                  </option>
                 ))}
               </select>
             )}
           </Field>
-          <Field label="Size system">
+          <Field label={t('charts.sizeSystem')}>
             {(id) => <input id={id} value={meta.size_system} onChange={setMetaField('size_system')} maxLength={3} size={4} />}
           </Field>
-          <Field label="Measures">
+          <Field label={t('charts.measures')}>
             {(id) => (
               <select id={id} value={meta.kind} onChange={setMetaField('kind')}>
-                <option value="body">the body</option>
-                <option value="garment">the garment</option>
+                <option value="body">{t('charts.body')}</option>
+                <option value="garment">{t('charts.garment')}</option>
               </select>
             )}
           </Field>
@@ -233,16 +248,16 @@ function ChartEditor({ chart, editable, onSaved, onDeleted }) {
       )}
       <div className="table-wrap">
         <table>
-          <caption className="sr-only">Sizes of {chart.name}, in centimetres</caption>
+          <caption className="sr-only">{t('charts.caption', { name: chart.name })}</caption>
           <thead>
             <tr>
-              <th scope="col">Size</th>
+              <th scope="col">{t('charts.size')}</th>
               {columns.map((m) => (
                 <th scope="col" key={m}>
-                  {m} (cm)
+                  {t('charts.cm', { measure: valueLabel('measure', m) })}
                 </th>
               ))}
-              {editable && <th scope="col" aria-label="Remove" />}
+              {editable && <th scope="col" aria-label={t('ui.remove')} />}
             </tr>
           </thead>
           <tbody>
@@ -251,7 +266,7 @@ function ChartEditor({ chart, editable, onSaved, onDeleted }) {
                 <th scope="row">
                   {editable ? (
                     <input
-                      aria-label={`Size ${i + 1}`}
+                      aria-label={t('charts.sizeN', { n: i + 1 })}
                       value={row.size_label}
                       onChange={(e) => setCell(i, 'size_label', e.target.value)}
                       maxLength={32}
@@ -265,7 +280,7 @@ function ChartEditor({ chart, editable, onSaved, onDeleted }) {
                   <td key={m} className="mono">
                     {editable ? (
                       <input
-                        aria-label={`${row.size_label || `Size ${i + 1}`} ${m}`}
+                        aria-label={`${row.size_label || t('charts.sizeN', { n: i + 1 })} ${valueLabel('measure', m)}`}
                         value={row.values[m] || ''}
                         onChange={(e) => setCell(i, m, e.target.value)}
                         size={7}
@@ -283,7 +298,7 @@ function ChartEditor({ chart, editable, onSaved, onDeleted }) {
                       className="btn btn-ghost"
                       onClick={() => change(() => setRows((rs) => rs.filter((_, j) => j !== i)))}
                     >
-                      Remove
+                      {t('ui.remove')}
                     </button>
                   </td>
                 )}
@@ -300,19 +315,21 @@ function ChartEditor({ chart, editable, onSaved, onDeleted }) {
               type="button"
               onClick={() => change(() => setRows((rs) => [...rs, { size_label: '', values: {} }]))}
             >
-              Add a size
+              {t('charts.addSize')}
             </Button>
             {unused.length > 0 && (
-              <Field label="Add a measurement">
+              <Field label={t('charts.addMeasure')}>
                 {(id) => (
                   <select
                     id={id}
                     value=""
                     onChange={(e) => e.target.value && change(() => setColumns((c) => MEASUREMENTS.filter((m) => c.includes(m) || m === e.target.value)))}
                   >
-                    <option value="">Choose…</option>
+                    <option value="">{t('charts.choose')}</option>
                     {unused.map((m) => (
-                      <option key={m}>{m}</option>
+                      <option key={m} value={m}>
+                        {valueLabel('measure', m)}
+                      </option>
                     ))}
                   </select>
                 )}
@@ -320,12 +337,11 @@ function ChartEditor({ chart, editable, onSaved, onDeleted }) {
             )}
           </div>
           <p className="hint">
-            Values in cm, as <span className="mono">90</span> or <span className="mono">88-92</span>. Saving a change
-            makes the chart wait for approval again.
+            {t('charts.valuesHint', { single: <span className="mono">90</span>, range: <span className="mono">88-92</span> })}
           </p>
           <div className="toolbar">
             <Button type="button" busy={busy === 'save'} disabled={!dirty} onClick={save}>
-              Save changes
+              {t('ui.saveChanges')}
             </Button>
             {chart.status !== 'approved' && (
               <Button
@@ -333,10 +349,10 @@ function ChartEditor({ chart, editable, onSaved, onDeleted }) {
                 type="button"
                 busy={busy === 'approve'}
                 disabled={dirty}
-                title={dirty ? 'Save your changes first' : undefined}
+                title={dirty ? t('charts.saveFirst') : undefined}
                 onClick={() => run('approve', () => api.approveSizeChart(chart.id))}
               >
-                I checked every value: approve
+                {t('charts.approve')}
               </Button>
             )}
             {!chart.is_default && (
@@ -347,15 +363,15 @@ function ChartEditor({ chart, editable, onSaved, onDeleted }) {
                 disabled={dirty}
                 onClick={() => run('default', () => api.defaultSizeChart(chart.id))}
               >
-                Use as default for {chart.category} · {chart.audience}
+                {t('charts.useDefault', { category: valueLabel('category', chart.category), audience: valueLabel('audience', chart.audience) })}
               </Button>
             )}
             <ConfirmButton
-              confirmLabel="Delete this chart"
+              confirmLabel={t('charts.deleteThis')}
               busy={busy === 'delete'}
               onConfirm={() => run('delete', () => api.deleteSizeChart(chart.id))}
             >
-              Delete
+              {t('ui.delete')}
             </ConfirmButton>
           </div>
         </>
@@ -375,9 +391,8 @@ export default function SizeCharts() {
 
   return (
     <>
-      <PageHeader eyebrow="Catalog" title="Size charts">
-        Size advice compares a shopper&apos;s measurements with these charts. A product uses its own chart, or the
-        default chart for its category and audience. Only approved charts are used.
+      <PageHeader eyebrow={t('nav.catalog')} title={t('charts.title')}>
+        {t('charts.lede')}
       </PageHeader>
       {editable && (
         <UploadPanel
@@ -391,38 +406,38 @@ export default function SizeCharts() {
       {loading && !data ? (
         <Loading />
       ) : data && data.length === 0 ? (
-        <p className="hint">No size charts yet.</p>
+        <p className="hint">{t('charts.none')}</p>
       ) : (
-        <Section id="sc-list" title="Your charts">
+        <Section id="sc-list" title={t('charts.yours')}>
           <div className="table-wrap">
             <table>
               <thead>
                 <tr>
-                  <th scope="col">Name</th>
-                  <th scope="col">Category</th>
-                  <th scope="col">For</th>
-                  <th scope="col">Sizes</th>
-                  <th scope="col">Status</th>
-                  <th scope="col" aria-label="Open" />
+                  <th scope="col">{t('ui.name')}</th>
+                  <th scope="col">{t('charts.category')}</th>
+                  <th scope="col">{t('charts.for')}</th>
+                  <th scope="col">{t('charts.sizes')}</th>
+                  <th scope="col">{t('charts.status')}</th>
+                  <th scope="col" aria-label={t('ui.open')} />
                 </tr>
               </thead>
               <tbody>
                 {(data || []).map((c) => (
                   <tr key={c.id}>
                     <th scope="row">
-                      {c.name} {c.is_default && <Badge tone="ok">default</Badge>}
+                      {c.name} {c.is_default && <Badge tone="ok">{t('charts.default')}</Badge>}
                     </th>
-                    <td>{c.category}</td>
-                    <td>{c.audience}</td>
+                    <td>{valueLabel('category', c.category)}</td>
+                    <td>{valueLabel('audience', c.audience)}</td>
                     <td className="mono">
                       {c.sizes.length ? `${c.sizes[0].size_label}–${c.sizes[c.sizes.length - 1].size_label}` : '–'}
                     </td>
                     <td>
-                      <Badge tone={c.status === 'approved' ? 'ok' : 'warn'}>{c.status}</Badge>
+                      <Badge tone={c.status === 'approved' ? 'ok' : 'warn'}>{valueLabel('chartStatus', c.status)}</Badge>
                     </td>
                     <td>
                       <button type="button" className="btn btn-ghost" onClick={() => setOpen(open === c.id ? null : c.id)}>
-                        {open === c.id ? 'Close' : editable ? 'Check and edit' : 'View'}
+                        {open === c.id ? t('ui.close') : editable ? t('charts.checkEdit') : t('ui.view')}
                       </button>
                     </td>
                   </tr>

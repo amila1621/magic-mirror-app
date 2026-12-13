@@ -3,16 +3,12 @@ import { Alert, Badge, Button, ConfirmButton, CopyBox, Field, Loading, PageHeade
 import { api } from '../lib/api.js';
 import { formatDate, formatDateTime } from '../lib/format.js';
 import { useLoad } from '../lib/useLoad.js';
+import { valueLabel, t } from '../lib/i18n.jsx';
 
+// i18n keys per key kind.
 const KINDS = {
-  widget: {
-    label: 'Widget key',
-    note: 'Public. Goes in the script tag on your product pages. Only works on your allowed websites.',
-  },
-  server: {
-    label: 'Server key',
-    note: 'Secret. For your backend only (usage and analytics API). Never put it in a web page or an app.',
-  },
+  widget: { fresh: 'keys.newWidget', note: 'keys.widgetNote' },
+  server: { fresh: 'keys.newServer', note: 'keys.serverNote' },
 };
 
 export default function Keys() {
@@ -58,58 +54,57 @@ export default function Keys() {
 
   return (
     <>
-      <PageHeader eyebrow="API keys" title="Keys to your mirror">
-        Each key is shown in full once, when you create it. Revoking a key stops it at once; widget sessions already
-        open run out within two hours.
+      <PageHeader eyebrow={t('nav.keys')} title={t('keys.title')}>
+        {t('keys.lede')}
       </PageHeader>
 
       {created && (
         <div className="reveal" role="status">
-          <p className="eyebrow">New {KINDS[created.kind].label.toLowerCase()}</p>
-          <p>Copy it now. It will not be shown again.</p>
-          <CopyBox value={created.key} label="New API key" />
+          <p className="eyebrow">{t(KINDS[created.kind].fresh)}</p>
+          <p>{t('keys.copyNow')}</p>
+          <CopyBox value={created.key} label={t('keys.newKey')} />
           <Button type="button" variant="ghost" onClick={() => setCreated(null)}>
-            I have copied it
+            {t('keys.copied')}
           </Button>
         </div>
       )}
 
-      <Section id="k-new" title="Create a key">
+      <Section id="k-new" title={t('keys.create')}>
         <form className="toolbar" onSubmit={create}>
-          <Field label="Type">
+          <Field label={t('keys.type')}>
             {(id) => (
               <select id={id} value={kind} onChange={(e) => setKind(e.target.value)}>
-                <option value="widget">Widget key (public)</option>
-                <option value="server">Server key (secret)</option>
+                <option value="widget">{t('keys.widgetOption')}</option>
+                <option value="server">{t('keys.serverOption')}</option>
               </select>
             )}
           </Field>
-          <Field label="Label" hint="Optional, e.g. “Shopify live”.">
+          <Field label={t('keys.label')} hint={t('keys.labelHint')}>
             {(id) => <input id={id} value={label} onChange={(e) => setLabel(e.target.value)} maxLength={100} />}
           </Field>
           <Button type="submit" busy={creating}>
-            Create key
+            {t('keys.createButton')}
           </Button>
         </form>
-        <p className="hint">{KINDS[kind].note}</p>
+        <p className="hint">{t(KINDS[kind].note)}</p>
         <Alert error={error} />
       </Section>
 
-      <Section id="k-list" title="Active keys">
+      <Section id="k-list" title={t('keys.active')}>
         {keys.loading && !keys.data && <Loading />}
         <Alert error={keys.error} />
-        {keys.data && active.length === 0 && <p className="empty">No active keys.</p>}
+        {keys.data && active.length === 0 && <p className="empty">{t('keys.none')}</p>}
         {active.length > 0 && (
           <div className="table-wrap">
             <table>
               <thead>
                 <tr>
-                  <th scope="col">Key</th>
-                  <th scope="col">Type</th>
-                  <th scope="col">Created</th>
-                  <th scope="col">Last used</th>
+                  <th scope="col">{t('keys.key')}</th>
+                  <th scope="col">{t('keys.type')}</th>
+                  <th scope="col">{t('keys.created')}</th>
+                  <th scope="col">{t('keys.lastUsed')}</th>
                   <th scope="col">
-                    <span className="sr-only">Actions</span>
+                    <span className="sr-only">{t('ui.actions')}</span>
                   </th>
                 </tr>
               </thead>
@@ -124,17 +119,17 @@ export default function Keys() {
                       {k.label && <span className="cell-sub">{k.label}</span>}
                     </td>
                     <td>
-                      <Badge tone={k.kind === 'server' ? 'warn' : 'neutral'}>{k.kind}</Badge>
+                      <Badge tone={k.kind === 'server' ? 'warn' : 'neutral'}>{valueLabel('keyKind', k.kind)}</Badge>
                     </td>
                     <td>{formatDate(k.created_at)}</td>
-                    <td>{k.last_used_at ? formatDateTime(k.last_used_at) : 'Never'}</td>
+                    <td>{k.last_used_at ? formatDateTime(k.last_used_at) : t('ui.never')}</td>
                     <td className="actions">
                       <ConfirmButton
-                        confirmLabel="Revoke now"
+                        confirmLabel={t('keys.revokeNow')}
                         busy={revoking === k.key_prefix}
                         onConfirm={() => revoke(k.key_prefix)}
                       >
-                        Revoke
+                        {t('keys.revoke')}
                       </ConfirmButton>
                     </td>
                   </tr>
@@ -146,11 +141,11 @@ export default function Keys() {
       </Section>
 
       {revoked.length > 0 && (
-        <Section id="k-old" title="Revoked">
+        <Section id="k-old" title={t('keys.revoked')}>
           <ul className="quiet-list">
             {revoked.map((k) => (
               <li key={k.key_prefix}>
-                <span className="mono">{k.key_prefix}</span> · {k.kind} · revoked {formatDate(k.revoked_at)}
+                <span className="mono">{k.key_prefix}</span> · {valueLabel('keyKind', k.kind)} · {t('keys.revokedOn', { date: formatDate(k.revoked_at) })}
                 {k.label ? ` · ${k.label}` : ''}
               </li>
             ))}

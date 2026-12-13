@@ -4,6 +4,7 @@ import { api } from '../lib/api.js';
 import { useAuth } from '../lib/auth.jsx';
 import { daysBetween, downloadBlob, formatNumber, formatPercent, garmentLabel, isoDay, lastPeriods } from '../lib/format.js';
 import { useLoad } from '../lib/useLoad.js';
+import { valueLabel, t } from '../lib/i18n.jsx';
 
 const MAX_DAYS = 92; // server limit for /analytics/summary
 
@@ -11,8 +12,6 @@ function defaultRange() {
   const to = new Date();
   return { from: isoDay(new Date(to.getTime() - 29 * 86400000)), to: isoDay(to) };
 }
-
-const plural = (n, word) => `${formatNumber(n)} ${word}${n === 1 ? '' : 's'}`;
 
 // Closed months only: the API never shows the current month, because watching
 // it change would reveal what one shopper wore.
@@ -24,9 +23,9 @@ function Wardrobe({ periods }) {
   if (w && !w.enabled && w.scans === 0) return null;
 
   return (
-    <Section id="an-wardrobe" title="What shoppers wear" aside="Only shoppers who opted in, counted once per visit. Months are UTC.">
+    <Section id="an-wardrobe" title={t('wardrobe.title')} aside={t('wardrobe.aside')}>
       <div className="toolbar">
-        <Field label="Month">
+        <Field label={t('ui.month')}>
           {(id) => (
             <select id={id} value={period} onChange={(e) => setPeriod(e.target.value)}>
               {periods.map((p) => (
@@ -42,27 +41,32 @@ function Wardrobe({ periods }) {
       <Alert error={report.error} />
       {w && w.scans < w.min_scans && (
         <p className="empty">
-          {formatNumber(w.scans)} shoppers opted in this month. Results appear once at least {w.min_scans} have, so no one can be picked out.
+          {t('wardrobe.tooFew', { count: formatNumber(w.scans), min: w.min_scans })}
         </p>
       )}
       {w && w.scans >= w.min_scans && (
         <>
           <div className="ledger ledger-tight">
-            <Figure label="Shoppers who opted in" value={formatNumber(w.scans)} />
+            <Figure label={t('wardrobe.optedIn')} value={formatNumber(w.scans)} />
             {w.categories.slice(0, 3).map((c) => (
-              <Figure key={c.name} label={`${c.name.replaceAll('_', ' ')} items seen`} value={formatNumber(c.scans)} note={`${formatPercent(c.share)} of opted-in shoppers`} />
+              <Figure
+                key={c.name}
+                label={t('wardrobe.categorySeen', { category: valueLabel('category', c.name) })}
+                value={formatNumber(c.scans)}
+                note={t('wardrobe.shareOfOptedIn', { rate: formatPercent(c.share) })}
+              />
             ))}
           </div>
-          {w.items.length === 0 && <p className="empty">No item was worn by {w.min_scans} or more of them yet.</p>}
+          {w.items.length === 0 && <p className="empty">{t('wardrobe.noItems', { min: w.min_scans })}</p>}
           {w.items.length > 0 && (
             <div className="table-wrap">
               <table>
                 <thead>
                   <tr>
-                    <th scope="col">Item</th>
-                    <th scope="col" className="num">Shoppers</th>
-                    <th scope="col" className="num">Share</th>
-                    <th scope="col">In your catalogue</th>
+                    <th scope="col">{t('wardrobe.item')}</th>
+                    <th scope="col" className="num">{t('wardrobe.shoppers')}</th>
+                    <th scope="col" className="num">{t('wardrobe.share')}</th>
+                    <th scope="col">{t('wardrobe.inCatalog')}</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -70,11 +74,11 @@ function Wardrobe({ periods }) {
                     <tr key={`${i.category}|${i.sub_type || ''}|${i.main_colour}`}>
                       <td>
                         <span className="cell-title">{garmentLabel(i)}</span>
-                        <span className="cell-sub">{i.category.replaceAll('_', ' ')}</span>
+                        <span className="cell-sub">{valueLabel('category', i.category)}</span>
                       </td>
                       <td className="num">{formatNumber(i.scans)}</td>
                       <td className="num">{formatPercent(i.share)}</td>
-                      <td>{i.in_catalog ? 'Yes' : <Badge tone="warn">Not in stock</Badge>}</td>
+                      <td>{i.in_catalog ? t('ui.yes') : <Badge tone="warn">{t('wardrobe.notInStock')}</Badge>}</td>
                     </tr>
                   ))}
                 </tbody>
@@ -86,9 +90,9 @@ function Wardrobe({ periods }) {
               <table>
                 <thead>
                   <tr>
-                    <th scope="col">Worn together</th>
-                    <th scope="col" className="num">Shoppers</th>
-                    <th scope="col" className="num">Share</th>
+                    <th scope="col">{t('wardrobe.together')}</th>
+                    <th scope="col" className="num">{t('wardrobe.shoppers')}</th>
+                    <th scope="col" className="num">{t('wardrobe.share')}</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -106,8 +110,11 @@ function Wardrobe({ periods }) {
             </div>
           )}
           <p className="hint">
-            Items and pairs worn by fewer than {w.min_scans} shoppers are not shown ({plural(w.hidden_items, 'item')}, {plural(w.hidden_pairs, 'pair')}). “Not in stock” means
-            you have no in-stock product of that category and colour.
+            {t('wardrobe.hint', {
+              min: w.min_scans,
+              items: t('wardrobe.items', { count: w.hidden_items }),
+              pairs: t('wardrobe.pairs', { count: w.hidden_pairs }),
+            })}
           </p>
         </>
       )}
@@ -130,8 +137,8 @@ export default function Analytics() {
   function apply(event) {
     event.preventDefault();
     const days = daysBetween(draft.from, draft.to);
-    if (!(days >= 1)) return setRangeError('The start date must be on or before the end date.');
-    if (days > MAX_DAYS) return setRangeError(`Choose at most ${MAX_DAYS} days.`);
+    if (!(days >= 1)) return setRangeError(t('analytics.rangeOrder'));
+    if (days > MAX_DAYS) return setRangeError(t('analytics.rangeMax', { days: MAX_DAYS }));
     setRangeError(null);
     setRange(draft);
     return undefined;
@@ -153,39 +160,39 @@ export default function Analytics() {
   const d = summary.data;
   return (
     <>
-      <PageHeader eyebrow="Analytics" title="What shoppers did">
-        Counts come from the widget on your site. Dates are in UTC.
+      <PageHeader eyebrow={t('nav.analytics')} title={t('analytics.title')}>
+        {t('analytics.lede')}
       </PageHeader>
 
       <form className="toolbar" onSubmit={apply}>
-        <Field label="From">
+        <Field label={t('analytics.from')}>
           {(id) => (
             <input id={id} type="date" value={draft.from} max={draft.to} onChange={(e) => setDraft({ ...draft, from: e.target.value })} required />
           )}
         </Field>
-        <Field label="To">
+        <Field label={t('analytics.to')}>
           {(id) => (
             <input id={id} type="date" value={draft.to} min={draft.from} onChange={(e) => setDraft({ ...draft, to: e.target.value })} required />
           )}
         </Field>
         <Button type="submit" variant="secondary">
-          Show
+          {t('analytics.show')}
         </Button>
         {rangeError && <p className="hint hint-error">{rangeError}</p>}
       </form>
 
-      <Section id="an-funnel" title="From first look to cart" aside={`${range.from} → ${range.to}`}>
+      <Section id="an-funnel" title={t('analytics.funnel')} aside={`${range.from} → ${range.to}`}>
         {summary.loading && <Loading />}
         <Alert error={summary.error} />
         {d && (
           <>
             <ol className="funnel">
               {[
-                ['Widget opened', d.widget_opens],
-                ['Looks styled', d.looks],
-                ['Products shown', d.products_shown],
-                ['Product clicks', d.product_clicks],
-                ['Added to cart', d.add_to_cart],
+                [t('analytics.opened'), d.widget_opens],
+                [t('analytics.looks'), d.looks],
+                [t('analytics.shown'), d.products_shown],
+                [t('analytics.clicks'), d.product_clicks],
+                [t('analytics.carts'), d.add_to_cart],
               ].map(([label, value], i, all) => {
                 const top = Math.max(1, ...all.map(([, v]) => v));
                 return (
@@ -198,26 +205,26 @@ export default function Analytics() {
               })}
             </ol>
             <div className="ledger ledger-tight">
-              <Figure label="Shopper sessions" value={formatNumber(d.sessions)} />
-              <Figure label="Virtual try-ons" value={formatNumber(d.tryons)} />
-              <Figure label="Click-through rate" value={formatPercent(d.click_through_rate)} note="clicks ÷ products shown" />
-              <Figure label="Add-to-cart rate" value={formatPercent(d.add_to_cart_rate)} note="carts ÷ clicks" />
+              <Figure label={t('analytics.sessions')} value={formatNumber(d.sessions)} />
+              <Figure label={t('analytics.tryons')} value={formatNumber(d.tryons)} />
+              <Figure label={t('analytics.ctr')} value={formatPercent(d.click_through_rate)} note={t('analytics.ctrNote')} />
+              <Figure label={t('analytics.cartRate')} value={formatPercent(d.add_to_cart_rate)} note={t('analytics.cartRateNote')} />
             </div>
           </>
         )}
       </Section>
 
-      <Section id="an-top" title="Most recommended products">
-        {d && d.top_skus.length === 0 && <p className="empty">No recommendations in this period yet.</p>}
+      <Section id="an-top" title={t('analytics.top')}>
+        {d && d.top_skus.length === 0 && <p className="empty">{t('analytics.topEmpty')}</p>}
         {d && d.top_skus.length > 0 && (
           <div className="table-wrap">
             <table>
               <thead>
                 <tr>
-                  <th scope="col">Product</th>
-                  <th scope="col" className="num">Shown</th>
-                  <th scope="col" className="num">Clicked</th>
-                  <th scope="col" className="num">Added to cart</th>
+                  <th scope="col">{t('analytics.product')}</th>
+                  <th scope="col" className="num">{t('analytics.colShown')}</th>
+                  <th scope="col" className="num">{t('analytics.colClicked')}</th>
+                  <th scope="col" className="num">{t('analytics.colAdded')}</th>
                 </tr>
               </thead>
               <tbody>
@@ -240,9 +247,9 @@ export default function Analytics() {
 
       <Wardrobe periods={lastPeriods(13).slice(1)} />
 
-      <Section id="an-export" title="Export" aside="Daily event counts by type and product, one month per file.">
+      <Section id="an-export" title={t('analytics.export')} aside={t('analytics.exportAside')}>
         <div className="toolbar">
-          <Field label="Month">
+          <Field label={t('ui.month')}>
             {(id) => (
               <select id={id} value={period} onChange={(e) => setPeriod(e.target.value)}>
                 {periods.map((p) => (
@@ -254,7 +261,7 @@ export default function Analytics() {
             )}
           </Field>
           <Button type="button" variant="secondary" busy={exporting} onClick={exportCsv}>
-            Download CSV
+            {t('analytics.download')}
           </Button>
         </div>
         <Alert error={exportError} />
