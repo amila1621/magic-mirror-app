@@ -1,256 +1,159 @@
-# Fashion Insight App
+# Magic Mirror — AI stylist app and B2B "Complete my look" platform
 
-A React Native mobile application with Python FastAPI backend that provides AI-powered fashion analysis and outfit recommendations.
+Magic Mirror is an AI fashion stylist. A person photographs their outfit or wardrobe, and the app recognises each garment, scores the look and suggests what to pair it with. The same engine also runs as a **B2B platform**: fashion shops embed a widget that recognises what a shopper is wearing and picks matching products from the shop's own catalog.
 
-## 🚀 Features
+I designed and built the whole system myself: the FastAPI backend, the Claude integration, the mobile app, the brand portal, the embeddable widget, CI and deployment.
 
-- **AI Fashion Analysis**: Powered by Claude AI for intelligent outfit recommendations
-- **Image Upload & Analysis**: Upload photos and get instant fashion insights
-- **User Authentication**: Secure registration and login system
-- **Outfit Management**: Save and manage your favorite outfits
-- **Style Preferences**: Personalized recommendations based on your style
-- **Real-time Chat**: AI-powered fashion advice and conversations
+> **Live:** [magicmirror.live](https://magicmirror.live) · Android app: https://play.google.com/store/apps/details?id=com.fashioninsight.app&hl=en
 
-## 🛠️ Tech Stack
+---
 
-### Frontend (React Native)
-- **React Native** with Expo
-- **React Navigation** for routing
-- **Zustand** for state management
-- **Axios** for API calls
-- **React Native Elements** for UI components
+## What this repo shows
 
-### Backend (Python FastAPI)
-- **Python 3.9+** with FastAPI
-- **MongoDB** database
-- **JWT** for API authentication
-- **Claude AI** integration for fashion analysis
-- **AWS** for deployment
+| Area | Where to look |
+|---|---|
+| **LLM features in production** | Claude tool use for structured output (`app/services/b2b_ai_client.py`, `app/prompts/b2b/`) |
+| **Reliability around the model** | Timeouts, retries, named failure codes, validated outputs, deterministic fallbacks when ranking fails |
+| **Cost control** | Prompt caching on the static system prompt; token and cache usage logged for every call; a fast model for cheap tasks |
+| **Testing** | **1,840 backend tests** passing (plus 605 Postgres integration tests run in CI), with a fake Anthropic client so no test calls the real API |
+| **Evaluation** | A golden-set eval for "Complete my look" that records latency and produces a human pass/fail review sheet (`scripts/b2b/eval_look.py`) |
+| **Security** | SSRF-safe URL fetching, per-brand API keys, TOTP 2FA and audit logs for admins, rate limiting, strict CORS, blocking dependency audit |
+| **Delivery** | GitHub Actions CI, Docker Compose, Alembic migrations, scripted releases with smoke tests and automatic rollback |
 
-## 📱 Project Structure
+---
 
-- `frontend/` - React Native application built with Expo
-- `backend-python/` - Python FastAPI backend
+## Architecture
 
-## Prerequisites
+```mermaid
+flowchart LR
+    subgraph Clients
+        A[Mobile app<br/>React Native / Expo]
+        W[Shop widget<br/>React + Vite, iframe]
+        P[Brand portal<br/>React + Vite]
+    end
 
-- Node.js 16+ and npm/yarn
-- Python 3.9+ (for backend development)
+    subgraph Backend [FastAPI backend]
+        API[api<br/>auth · analysis · wardrobe · B2B]
+        ADM[admin_api<br/>platform admin, 2FA, audit]
+        CEL[Celery workers<br/>images · AI jobs · email · push]
+    end
 
-## Setup Instructions
-
-### Frontend Setup (React Native)
-
-1. Navigate to the frontend directory:
-   ```
-   cd frontend
-   ```
-
-2. Install JavaScript dependencies:
-   ```
-   npm install
-   ```
-
-3. Configure the API URL:
-   - Check `.env` file or `src/api/apiClient.js` to verify the API_BASE_URL points to your backend
-   - Production: `https://api.magicmirror.live/api/v1`
-   - Local: `http://localhost:8000/api/v1`
-
-4. Start the Expo development server:
-   ```
-   npx expo start
-   ```
-
-5. Run on your preferred platform:
-   - Press `i` for iOS
-   - Press `a` for Android
-   - Press `w` for web
-
-## API Documentation
-
-The backend API provides the following endpoints:
-
-### Authentication Endpoints
-
-- `POST /api/v1/auth/register` - Register a new user
-- `POST /api/v1/auth/login` - Login with credentials
-- `POST /api/v1/auth/logout` - Logout (requires auth)
-
-### Outfit Analysis Endpoints
-
-- `POST /api/v1/outfits/analyze` - Analyze an outfit from image
-- `GET /api/v1/outfits` - List all outfit analyses
-- `GET /api/v1/outfits/{id}` - Get specific outfit analysis
-- `PUT /api/v1/outfits/{id}` - Update outfit details
-- `DELETE /api/v1/outfits/{id}` - Delete an outfit
-
-### User Endpoints
-
-- `GET /api/v1/user/profile` - Get user profile
-- `PUT /api/v1/user/profile` - Update profile
-- `GET /api/v1/user/style-preferences` - Get style preferences
-- `PUT /api/v1/user/style-preferences` - Update style preferences
-
-### Subscription Endpoints
-
-- `GET /api/v1/user/subscription` - Get subscription status
-- `POST /api/v1/user/subscription` - Subscribe to premium plan
-- `DELETE /api/v1/user/subscription` - Cancel subscription
-
-## Troubleshooting
-
-### API Connection Issues
-
-If frontend can't connect to backend:
-
-1. Check that backend server is running at the expected URL
-2. Verify API URL in frontend configuration (`src/api/apiClient.js`)
-3. Check for any network restrictions or firewall settings
-
-### Network Issues on Emulator
-
-For Android emulators, use `http://10.0.2.2:8000/api/v1` instead of `localhost`
-
-## UI Components
-
-### Icon System
-
-The app uses the MaterialIcons set from `react-native-vector-icons` package for a consistent UI experience.
-
-#### Icon Usage
-
-Icons are implemented through a centralized utility file:
-```javascript
-// Import in components
-import { HomeIcon, CameraIcon, AddIcon } from '../utils/MaterialIcons';
-
-// Use in JSX
-<HomeIcon size={24} color={COLORS.primary} />
+    A --> API
+    W --> API
+    P --> API
+    API --> PG[(PostgreSQL)]
+    API --> R[(Redis<br/>cache · queue · rate limits)]
+    CEL --> R
+    CEL --> PG
+    API --> C[Claude API<br/>Sonnet + Haiku]
+    API --> F[Virtual try-on<br/>FASHN]
+    API --> S[Stripe]
+    ADM --> PG
 ```
 
-#### Available Icons
+### "Complete my look" request flow (B2B)
 
-Common icons available in the app include:
+1. **Session:** the widget opens a short-lived session with the shop's widget key. The key is checked against the page's origin.
+2. **Recognise:** the shopper's photo goes to Claude. It returns the garments it sees as structured tool output in a fixed fashion vocabulary (`app/b2b/vocabulary.py`).
+3. **Filter (optional):** free text such as "for a summer wedding" is turned into structured filters by a fast model. If this call fails, matching carries on without the filters.
+4. **Candidates:** compatible products are pulled from the shop's synced catalog using rules, not the model.
+5. **Rank:** Claude picks 3–5 products and writes a short look note. Each pick is checked against the candidate list. If the call fails or returns fewer than 3 valid picks, the API falls back to deterministic ranking tiers, so the shopper always gets an answer.
+6. **Close:** the widget ends the session, and a retention job deletes expired sessions and old events.
 
-- Navigation: `HomeIcon`, `CameraIcon`, `InsightsIcon`, `ProfileIcon`
-- Actions: `AddIcon`, `BackIcon`, `CheckIcon`, `ArrowRightIcon`
-- Media: `LookbookIcon`, `ShareIcon`, `HeartIcon`
-- Form: `EyeIcon`, `EyeSlashIcon`
-- Others: `LogoutIcon`, `SettingsIcon`, `ColorLensIcon`
+---
 
-To add new icons, extend the `src/utils/MaterialIcons.js` file.
+## AI design decisions
 
-## Navigation Structure
+- **Structured output through tool use, not free-text parsing.** Every model call has a tool schema, and the response is validated before use.
+- **The model never has the last word on data.** Picks must exist in the candidate list; unknown IDs are dropped.
+- **Graceful degradation.** Optional steps fail open; ranking falls back to rules; failures carry stable error codes.
+- **Prompt caching.** The system prompt is split into a static rules block and a per-brand tone block, both cached.
+- **Privacy in logs.** Prompts, shopper text, catalog text and keys are never logged. Logs carry only the operation, an error code and token counts.
+- **Two model tiers.** Sonnet for recognition and ranking, Haiku for filters, tagging and quick scores.
 
-The app uses React Navigation for managing screens and navigation flows. Below is the architecture of the navigation system:
+---
 
-### Navigation Constants
+## Testing and evaluation
 
-All screen names are centralized in `src/constants/routes.js` as the `SCREENS` object:
-
-```javascript
-export const SCREENS = {
-    // Auth screens
-    LOGIN: 'Login',
-    REGISTER: 'Register',
-    FORGOT_PASSWORD: 'ForgotPassword',
-
-    // Main navigation flow screens
-    MAIN_STACK: 'MainStack',
-    HOME: 'Home',
-    CAMERA: 'Camera',
-    INSIGHTS: 'Insights',
-    PROFILE: 'Profile',
-
-    // Camera flow screens
-    PHOTO_PREVIEW: 'PhotoPreview',
-
-    // Profile screens
-    SETTINGS: 'Settings',
-    EDIT_PROFILE: 'EditProfile',
-    SUBSCRIPTION: 'Subscription',
-
-    // Insight screens
-    INSIGHT_DETAILS: 'InsightDetails',
-    TREND_REPORTS: 'TrendReports',
-
-    // Saved outfits and history
-    LOOKBOOK: 'Lookbook',
-    HISTORY: 'History',
-
-    // Outfit and style screens
-    OUTFIT_DETAILS: 'OutfitDetails',
-    STYLE_INSPIRATION: 'StyleInspiration',
-    COLOR_TRENDS: 'ColorTrends',
-
-    // Test screens
-    CONNECTION_TEST: 'ConnectionTest',
-    API_TEST: 'ApiTest',
-    AUTH_TEST: 'AuthTest',
-};
+```bash
+cd backend-python
+python -m pytest -q            # 1,840 tests, about 45 s; no network, no API key needed
 ```
 
-### Navigator Structure
+- `tests/fakes/anthropic_fake.py` mimics the Anthropic client, including tool-use blocks, usage data and API errors such as 429 and 529. This lets tests cover the failure paths, not just the happy path.
+- Integration tests run against a real PostgreSQL 15 database in CI.
+- The widget has Playwright browser tests against a mock API; the portal has Vitest tests.
+- `scripts/b2b/eval_look.py` runs a golden set of photos against a local API and writes `review.html` / `review.csv` for human review, plus per-call latency in `calls.csv`.
 
-The app uses a combination of Stack and Tab navigators:
+CI (`.github/workflows/ci.yml`) runs on every PR and push to `main`: backend tests, portal tests and build, widget build with a bundle-size budget and Playwright tests, and a dependency audit (`pip-audit`, `npm audit`) that fails the build on known vulnerabilities.
 
-1. **Root Stack Navigator**: The top-level navigator in `App.js` handling authentication state and main app flow
-   - Conditionally renders auth screens or main app based on `isLoggedIn` state
-   - Provides direct access to various standalone screens
+---
 
-2. **Bottom Tab Navigator**: (`MainTabNavigator`)
-   - Accessible as a screen named "Main" in the Root Stack
-   - Contains the primary app sections:
-     - Home
-     - Camera
-     - Insights
-     - Profile
+## Tech stack
 
-3. **Camera Stack Navigator**: A nested navigator inside the Tab navigator
-   - CameraCapture Screen
-   - PhotoPreview Screen
+| Layer | Stack |
+|---|---|
+| Backend | Python 3.11, FastAPI, Pydantic v2, SQLAlchemy 2 (async), Alembic, Celery, Redis |
+| Database | PostgreSQL 15 |
+| AI | Anthropic Claude (Sonnet, Haiku) with tool use and prompt caching; FASHN virtual try-on |
+| Mobile | React Native 0.79, Expo 53, Zustand, React Navigation |
+| Web | React + Vite (brand portal, embeddable widget) |
+| Payments and auth | Stripe, JWT, Google and Apple sign-in, TOTP 2FA |
+| Infra | Docker Compose, nginx, GitHub Actions |
 
-### Navigation Patterns
+---
 
-#### How to Navigate Between Screens
+## Repository layout
 
-1. **Within the same navigator:**
-```javascript
-navigation.navigate(SCREENS.SCREEN_NAME);
+```
+backend-python/
+  app/
+    api/routes/      HTTP routes (auth, analyze, wardrobe, outfits, b2b_*)
+    services/        business logic and AI clients
+    prompts/b2b/     prompt and tool definitions
+    b2b/             fashion vocabulary and look types
+    core/            config, security, rate limiting, safe fetch, audit logs
+    models/          SQLAlchemy models
+    tasks/           Celery tasks
+  admin_api/         separate platform-admin API
+  tests/             pytest suite and fakes
+  scripts/b2b/       demo seeding and the golden-set eval
+frontend/            React Native mobile app
+portal/              brand portal (React + Vite)
+widget/              embeddable shop widget (React + Vite + Playwright)
+website/             marketing site
+deploy/              release script, runbooks, cron jobs
 ```
 
-2. **To a screen in the Root Stack:**
-```javascript
-navigation.navigate(SCREENS.SCREEN_NAME);
+---
+
+## Running locally
+
+```bash
+cd backend-python
+cp .env.example .env               # fill in the values; a Claude API key is needed only for live AI calls
+docker compose up -d postgres redis
+pip install -r requirements.txt
+alembic upgrade head
+uvicorn app.main:app --reload --port 8000
 ```
 
-3. **Navigation with parameters:**
-```javascript
-navigation.navigate(SCREENS.SCREEN_NAME, { paramName: value });
+API docs: `http://localhost:8000/docs`
+
+Mobile app:
+
+```bash
+cd frontend && npm install && npx expo start
 ```
 
-4. **Reset navigation stack (e.g., for logout):**
-```javascript
-navigation.reset({
-  index: 0,
-  routes: [{ name: SCREENS.LOGIN }],
-});
-```
+---
 
-#### Important Navigation Notes
+## Roadmap
 
-- Always use the constants from `SCREENS` object rather than hardcoded strings
-- For screens directly in the Root Stack, navigate directly using the screen name
-- DO NOT use nested navigation pattern like `navigation.navigate('MainStack', { screen: 'History' })` as this structure doesn't exist in the app's navigation setup
+- [ ] Automated eval in CI: score the golden set with deterministic checks plus an LLM judge, and fail the build on regressions
+- [ ] Tracing for every model call (latency, cost, failures) with Langfuse or OpenTelemetry
+- [ ] Vector search over wardrobe items with pgvector ("find items like this")
 
-### Navigation File Structure
+---
 
-- `App.js`: Contains the Root Stack Navigator and Tab Navigator setup
-- `src/constants/routes.js`: Contains screen name constants
-- Screen components are organized in folders under `src/screens/`
-
-## Additional Resources
-
-- [FastAPI Documentation](https://fastapi.tiangolo.com/)
-- [React Native Documentation](https://reactnative.dev/docs/getting-started)
-- [Expo Documentation](https://docs.expo.dev/)
+**Author:** Amila Wijesekara · [LinkedIn](https://www.linkedin.com/in/amila-wijesekara) · AI engineer building production LLM systems

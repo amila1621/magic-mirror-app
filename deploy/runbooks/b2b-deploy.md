@@ -1,6 +1,6 @@
 # Runbook: deploying the backend, portal and widget (P6-02)
 
-Server: `root@46.62.155.24`, app folder `/home/fashion-insight-app` (not a git checkout). One script deploys merged code from `main`, with a backup, a smoke test, and an automatic rollback if the smoke test fails.
+Server: set `DEPLOY_HOST` to the server login (`export DEPLOY_HOST=user@host`); `deploy/release.sh` refuses to run without it. App folder `/home/fashion-insight-app` (not a git checkout). One script deploys merged code from `main`, with a backup, a smoke test, and an automatic rollback if the smoke test fails.
 
 | Path on the server | What |
 |---|---|

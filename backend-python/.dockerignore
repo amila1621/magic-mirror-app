@@ -95,7 +95,6 @@ uploads/
 # Old one-off scripts and test leftovers in the server folder
 frontend_integration/
 build-and-push-amd64.sh
-simple_test.py
 test_*.py
 test_*.json
 test_*.png
