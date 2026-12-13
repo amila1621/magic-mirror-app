@@ -19,7 +19,8 @@
 # deploy/runbooks/b2b-deploy.md.
 set -euo pipefail
 
-HOST="${DEPLOY_HOST:-root@46.62.155.24}"
+HOST="${DEPLOY_HOST:-}"
+[ -n "$HOST" ] || { echo "Set DEPLOY_HOST to the server login, e.g. DEPLOY_HOST=user@host" >&2; exit 2; }
 REMOTE_ROOT=/home/fashion-insight-releases
 
 REF="${1:-}"
