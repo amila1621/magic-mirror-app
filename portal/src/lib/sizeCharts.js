@@ -47,3 +47,19 @@ export function toPayload(rows, columns) {
     }))
     .filter((row) => row.size_label || Object.keys(row.values).length);
 }
+
+/**
+ * What the upload notice should show now, given the chart the upload returned
+ * and the current list: null once that chart is gone or has been approved
+ * since, else { checkBelow } (false when the upload left an approved chart
+ * unchanged, so there is nothing left to approve).
+ */
+export function uploadNotice(result, charts) {
+  if (!result) return null;
+  const current = (charts || []).find((c) => c.id === result.id);
+  if (!current) return null;
+  if (current.status === 'approved') {
+    return result.status === 'approved' ? { checkBelow: false } : null;
+  }
+  return { checkBelow: true };
+}

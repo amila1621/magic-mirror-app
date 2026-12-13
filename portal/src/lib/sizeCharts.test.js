@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { chartColumns, rangeText, toPayload, toRows } from './sizeCharts.js';
+import { chartColumns, rangeText, toPayload, toRows, uploadNotice } from './sizeCharts.js';
 
 const SIZES = [
   { size_label: 'S', measurements: { waist: [66, 70], chest: [84, 88] } },
@@ -27,5 +27,35 @@ describe('size chart helpers', () => {
       { size_label: 'S', values: { chest: '84-88' } },
       { size_label: 'M', values: { chest: '88.5-92', hip: '96' } },
     ]);
+  });
+});
+
+describe('upload notice', () => {
+  const pending = { id: 7, status: 'pending' };
+  const approved = { id: 7, status: 'approved' };
+
+  it('asks for a check while the uploaded chart waits for approval', () => {
+    expect(uploadNotice(pending, [pending])).toEqual({ checkBelow: true });
+  });
+
+  it('goes away once the uploaded chart is approved', () => {
+    expect(uploadNotice(pending, [approved])).toBeNull();
+  });
+
+  it('goes away when the chart is deleted or the list is not loaded', () => {
+    expect(uploadNotice(pending, [{ id: 8, status: 'pending' }])).toBeNull();
+    expect(uploadNotice(pending, null)).toBeNull();
+  });
+
+  it('drops the approve hint for an unchanged upload of an approved chart', () => {
+    expect(uploadNotice({ ...approved, changed: false }, [approved])).toEqual({ checkBelow: false });
+  });
+
+  it('asks again when an edit sends an approved chart back to pending', () => {
+    expect(uploadNotice(approved, [pending])).toEqual({ checkBelow: true });
+  });
+
+  it('shows nothing without an upload', () => {
+    expect(uploadNotice(null, [pending])).toBeNull();
   });
 });
