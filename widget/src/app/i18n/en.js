@@ -99,6 +99,13 @@ const en = {
     print_balance: 'A calmer pattern that balances your print.',
     completes_look: 'Rounds off the outfit.',
   },
+  // Brand fit notes on product cards (size advice S1-04); the brand's own note
+  // text follows the label and comes from the API in the shopper's language.
+  fit: {
+    runs_small: 'Runs small',
+    true_to_size: 'True to size',
+    runs_large: 'Runs large',
+  },
   states: {
     scanning: 'Looking at your photo…',
     matching: 'Putting your look together…',

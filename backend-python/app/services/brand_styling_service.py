@@ -85,6 +85,7 @@ from app.schemas.b2b import (
     MAX_RECOGNIZED_ITEMS,
     BBox,
     ColourOut,
+    FitNoteOut,
     MatchItemRef,
     MatchResponse,
     Pairing,
@@ -97,6 +98,7 @@ from app.services import (
     b2b_ai_client,
     b2b_insights_service,
     compatibility_service,
+    fit_note_service,
     garment_recognition_service,
 )
 from app.services.b2b_session_service import pick_language, record_event
@@ -690,7 +692,11 @@ def _resolve_item(
 
 
 def _card(
-    item: Garment, product: Any, reason: Optional[str], tryon_on: bool
+    item: Garment,
+    product: Any,
+    reason: Optional[str],
+    tryon_on: bool,
+    fit: Optional[FitNoteOut] = None,
 ) -> ProductCard:
     return ProductCard(
         sku=product.sku,
@@ -704,7 +710,32 @@ def _card(
             None if reason else compatibility_service.reason_key_for(item, product)
         ),
         tryon_available=bool(tryon_on and product.tryon_category is not None),
+        fit=fit,
     )
+
+
+async def _cards(
+    db: AsyncSession,
+    brand: Brand,
+    item: Garment,
+    picks: Sequence[Tuple[Any, Optional[str]]],
+    tryon_on: bool,
+    language: str,
+) -> List[ProductCard]:
+    """Cards for ``picks``, with the brand's fit notes (one query)."""
+    fits = await fit_note_service.fits_for(
+        db, brand.id, (getattr(p, "id", None) for p, _ in picks)
+    )
+    return [
+        _card(
+            item,
+            p,
+            reason,
+            tryon_on,
+            fit_note_service.card_fit(fits.get(getattr(p, "id", None)), language),
+        )
+        for p, reason in picks
+    ]
 
 
 def one_audience_look(products: List[Any]) -> List[Any]:
@@ -807,7 +838,7 @@ async def match_for_item(
         look_note = None
         picks = [(p, r) for p, r in picks if any(p is k for k in kept)]
     tryon_on = _tryon_enabled(brand)
-    cards = [_card(item, p, reason, tryon_on) for p, reason in picks]
+    cards = await _cards(db, brand, item, picks, tryon_on, language)
     for card in cards:
         await record_event(
             db,
@@ -978,7 +1009,7 @@ async def style_with_owned(
     extras = [(p, r) for p, r in extras if any(p is k for k in kept)]
     extras = extras[:MAX_STYLE_EXTRAS]
     tryon_on = _tryon_enabled(brand)
-    cards = [_card(anchor_garment, p, reason, tryon_on) for p, reason in extras]
+    cards = await _cards(db, brand, anchor_garment, extras, tryon_on, language)
 
     look_id = uuid.uuid4().hex
     await record_event(

@@ -88,6 +88,11 @@
     "print_balance": "Un motif plus sobre qui équilibre votre imprimé.",
     "completes_look": "Complète la tenue."
   },
+  "fit": {
+    "runs_small": "Taille petit",
+    "true_to_size": "Taille normalement",
+    "runs_large": "Taille grand"
+  },
   "states": {
     "scanning": "Analyse de votre photo…",
     "matching": "Création de votre look…",

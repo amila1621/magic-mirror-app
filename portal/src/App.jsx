@@ -15,6 +15,7 @@ import Keys from './pages/Keys.jsx';
 import Overview from './pages/Overview.jsx';
 import Products from './pages/Products.jsx';
 import Settings from './pages/Settings.jsx';
+import FitNotes from './pages/FitNotes.jsx';
 import SizeCharts from './pages/SizeCharts.jsx';
 import Staff from './pages/Staff.jsx';
 
@@ -89,6 +90,7 @@ export default function App() {
         <Route path="analytics" element={<Analytics />} />
         <Route path="products" element={<Products />} />
         <Route path="size-charts" element={<SizeCharts />} />
+        <Route path="fit-notes" element={<FitNotes />} />
         <Route path="settings" element={<Settings />} />
         <Route
           path="keys"

@@ -84,6 +84,11 @@
     "print_balance": "A calmer pattern that balances your print.",
     "completes_look": "Rounds off the outfit."
   },
+  "fit": {
+    "runs_small": "Runs small",
+    "true_to_size": "True to size",
+    "runs_large": "Runs large"
+  },
   "states": {
     "scanning": "Looking at your photo…",
     "matching": "Putting your look together…",

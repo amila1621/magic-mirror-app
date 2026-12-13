@@ -460,6 +460,19 @@ class MatchRequest(RequestModel):
     language: Optional[LanguageTag] = None
 
 
+# Size advice S1-04; portal schemas for fit notes are with the size charts.
+FitShift = Literal["runs_small", "true_to_size", "runs_large"]
+
+
+class FitNoteOut(ResponseModel):
+    """On a widget product card: the shift as a key the widget translates
+    (widget.fit.<shift>) and the brand's note in the shopper's language,
+    else English. Either may be null, never both."""
+
+    shift: Optional[FitShift] = None
+    note: Optional[str] = Field(None, max_length=140)
+
+
 class ProductCard(ResponseModel):
     sku: str
     name: str
@@ -472,6 +485,8 @@ class ProductCard(ResponseModel):
     reason: Optional[str] = Field(None, max_length=140)
     reason_key: Optional[ReasonKey] = None
     tryon_available: bool
+    # The brand's fit note (size advice S1-04); null when it set none.
+    fit: Optional[FitNoteOut] = None
 
     @model_validator(mode="after")
     def _has_reason(self) -> "ProductCard":
@@ -1085,6 +1100,50 @@ class SizeChartIn(RequestModel):
     size_system: Optional[str] = Field(None, max_length=8)
     kind: Literal["body", "garment"] = "body"
     sizes: List[SizeChartRowIn] = Field(min_length=1, max_length=60)
+
+
+# --- Fit notes (size advice plan, S1-04) ----------------------------------------
+
+def _clean_fit_notes(value: Any) -> Any:
+    """Shop text for the widget: invisible characters out, spaces collapsed,
+    empty notes dropped."""
+    if not isinstance(value, dict):
+        return value
+    out = {}
+    for lang, note in value.items():
+        if isinstance(note, str):
+            note = " ".join(strip_invisible(note, keep_newlines=False).split())
+            if not note:
+                continue
+        out[lang] = note
+    return out
+
+
+FitNotes = Annotated[
+    Dict[Language, Annotated[str, Field(min_length=1, max_length=140)]],
+    BeforeValidator(_clean_fit_notes),
+]
+
+
+class ProductFitIn(RequestModel):
+    """PUT /portal/products/{sku}/fit. Both empty removes the fit note."""
+
+    fit_shift: Optional[FitShift] = None
+    notes: FitNotes = Field(default_factory=dict)
+
+
+class ProductFitOut(ResponseModel):
+    """GET /portal/fit-notes: one catalog product and its fit note, if any."""
+
+    sku: str
+    name: str
+    image_url: str
+    category: Optional[Category] = None
+    in_stock: bool
+    fit_shift: Optional[FitShift] = None
+    notes: Dict[str, str] = Field(default_factory=dict)
+    source: Optional[Literal["manual", "generated"]] = None
+    updated_at: Optional[datetime] = None
 
 
 class AdminProductListQuery(RequestModel):

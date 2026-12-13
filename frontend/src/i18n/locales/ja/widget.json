@@ -88,6 +88,11 @@
     "print_balance": "控えめな柄で、プリントとのバランスをとります。",
     "completes_look": "コーディネートを仕上げます。"
   },
+  "fit": {
+    "runs_small": "小さめの作り",
+    "true_to_size": "標準的なサイズ感",
+    "runs_large": "大きめの作り"
+  },
   "states": {
     "scanning": "写真を確認しています…",
     "matching": "コーデを組んでいます…",

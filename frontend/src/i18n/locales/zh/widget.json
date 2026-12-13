@@ -88,6 +88,11 @@
     "print_balance": "更素雅的图案，平衡你的印花。",
     "completes_look": "让整体造型更完整。"
   },
+  "fit": {
+    "runs_small": "尺码偏小",
+    "true_to_size": "尺码标准",
+    "runs_large": "尺码偏大"
+  },
   "states": {
     "scanning": "正在识别照片…",
     "matching": "正在为你搭配…",

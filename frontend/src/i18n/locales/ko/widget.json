@@ -88,6 +88,11 @@
     "print_balance": "차분한 패턴이 프린트와 균형을 이뤄요.",
     "completes_look": "코디를 마무리해 줘요."
   },
+  "fit": {
+    "runs_small": "작게 나와요",
+    "true_to_size": "정사이즈예요",
+    "runs_large": "크게 나와요"
+  },
   "states": {
     "scanning": "사진을 살펴보는 중…",
     "matching": "룩을 구성하는 중…",

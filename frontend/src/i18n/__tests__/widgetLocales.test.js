@@ -20,6 +20,7 @@ const REASONS = [
   'print_balance',
   'completes_look',
 ];
+const FIT_SHIFTS = ['runs_small', 'true_to_size', 'runs_large'];
 const OCCASIONS = ['everyday', 'work', 'party', 'date_night', 'wedding_guest', 'holiday'];
 
 const readLocale = (lang) => {
@@ -59,9 +60,10 @@ describe('widget locale files', () => {
     }
   });
 
-  it.each(LANGUAGES)('%s has every reasons.* and occasions.* key', (lang) => {
+  it.each(LANGUAGES)('%s has every reasons.*, fit.* and occasions.* key', (lang) => {
     const flat = flatten(readLocale(lang));
     for (const r of REASONS) expect(flat).toHaveProperty([`reasons.${r}`]);
+    for (const f of FIT_SHIFTS) expect(flat).toHaveProperty([`fit.${f}`]);
     for (const o of OCCASIONS) expect(flat).toHaveProperty([`occasions.${o}`]);
   });
 

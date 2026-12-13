@@ -12,7 +12,8 @@
       "currency": "EUR",
       "reason": "A soft camel picks up the warmth in the stripes and keeps the look easy.",
       "reason_key": null,
-      "tryon_available": true
+      "tryon_available": true,
+      "fit": { "shift": "runs_small", "note": "Size up if you are between sizes." }
     },
     {
       "sku": "DEMO-002",
@@ -23,7 +24,8 @@
       "currency": "EUR",
       "reason": null,
       "reason_key": "neutral_base",
-      "tryon_available": true
+      "tryon_available": true,
+      "fit": { "shift": "true_to_size", "note": null }
     },
     {
       "sku": "DEMO-003",
@@ -34,7 +36,8 @@
       "currency": "EUR",
       "reason": "Dark boots ground the outfit and work from office to evening.",
       "reason_key": null,
-      "tryon_available": false
+      "tryon_available": false,
+      "fit": null
     },
     {
       "sku": "DEMO-004",
@@ -45,7 +48,8 @@
       "currency": "EUR",
       "reason": null,
       "reason_key": "completes_look",
-      "tryon_available": false
+      "tryon_available": false,
+      "fit": null
     }
   ],
   "empty_reason": null
