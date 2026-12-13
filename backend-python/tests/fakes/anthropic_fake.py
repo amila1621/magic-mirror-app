@@ -168,6 +168,13 @@ class FakeAnthropicClient:
         self._queue: List[Any] = list(responses)
         self.default = default
         self.messages = _FakeMessages(self)
+        self.options: List[dict] = []
+
+    def with_options(self, **options: Any) -> "FakeAnthropicClient":
+        """Like the SDK's per-request override; records the options and
+        returns this same client so queued responses still apply."""
+        self.options.append(options)
+        return self
 
     # queue helpers --------------------------------------------------------
     def queue(self, *items: Any) -> "FakeAnthropicClient":

@@ -8,6 +8,7 @@ const NAV = [
   { to: '/', label: 'Overview', min: 'viewer', end: true },
   { to: '/analytics', label: 'Analytics', min: 'viewer' },
   { to: '/products', label: 'Catalog', min: 'viewer' },
+  { to: '/size-charts', label: 'Size charts', min: 'viewer' },
   { to: '/settings', label: 'Brand settings', min: 'viewer' },
   { to: '/keys', label: 'API keys', min: 'admin' },
   { to: '/staff', label: 'Staff', min: 'owner' },

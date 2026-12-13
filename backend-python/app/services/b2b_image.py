@@ -234,7 +234,9 @@ def _to_rgb(img: Image.Image) -> Image.Image:
     return img.convert("RGB")
 
 
-def _reencode(img: Image.Image, max_pixels: int) -> bytes:
+def _reencode(
+    img: Image.Image, max_pixels: int, max_side: int = OUTPUT_MAX_SIDE
+) -> bytes:
     if img.format not in _OPENED_FORMATS:
         raise _unsupported_media_type()
     width, height = img.size
@@ -243,14 +245,14 @@ def _reencode(img: Image.Image, max_pixels: int) -> bytes:
     _check_metadata(img.info)
     if img.format in ("JPEG", "MPO"):
         # DCT scaling: decode a large JPEG at a fraction of its size.
-        img.draft("RGB", (OUTPUT_MAX_SIDE, OUTPUT_MAX_SIDE))
+        img.draft("RGB", (max_side, max_side))
     img.load()
     _check_metadata(img.info)  # PNG chunks after IDAT are read by load()
     transpose = _orientation(img)  # only now: metadata sizes are checked
     out = _to_rgb(img)
     if transpose is not None:
         out = out.transpose(transpose)
-    out.thumbnail((OUTPUT_MAX_SIDE, OUTPUT_MAX_SIDE), Image.Resampling.LANCZOS)
+    out.thumbnail((max_side, max_side), Image.Resampling.LANCZOS)
     # JPEG save copies some keys (the COM comment) from info: start empty.
     out.info.clear()
     buffer = BytesIO()
@@ -258,7 +260,12 @@ def _reencode(img: Image.Image, max_pixels: int) -> bytes:
     return buffer.getvalue()
 
 
-def decode_photo(raw: bytes, max_pixels: int, allow_progressive: bool = True) -> bytes:
+def decode_photo(
+    raw: bytes,
+    max_pixels: int,
+    allow_progressive: bool = True,
+    max_side: int = OUTPUT_MAX_SIDE,
+) -> bytes:
     """``raw`` as a clean JPEG (see the module docstring). Blocking: call
     ``decode_upload`` from async code. 415 unsupported_media_type, 413
     image_too_large (pixels), 400 invalid_image (including a JPEG scan bomb
@@ -270,7 +277,7 @@ def decode_photo(raw: bytes, max_pixels: int, allow_progressive: bool = True) ->
     check_jpeg_structure(raw, allow_progressive=allow_progressive)
     try:
         with Image.open(BytesIO(raw), formats=(fmt,)) as img:
-            return _reencode(img, max_pixels)
+            return _reencode(img, max_pixels, max_side)
     except B2BError:
         raise
     except Exception:  # any decode failure, including decompression bombs
@@ -278,7 +285,11 @@ def decode_photo(raw: bytes, max_pixels: int, allow_progressive: bool = True) ->
 
 
 async def decode_upload(
-    raw: bytes, max_pixels: int, *, allow_progressive: bool = True
+    raw: bytes,
+    max_pixels: int,
+    *,
+    allow_progressive: bool = True,
+    max_side: int = OUTPUT_MAX_SIDE,
 ) -> bytes:
     """``decode_photo`` in a worker thread, at most ``DECODE_CONCURRENCY`` at
     a time. The JPEG scan count runs first, on the event loop, so a scan
@@ -305,6 +316,7 @@ async def decode_upload(
                 raw,
                 max_pixels,
                 allow_progressive,
+                max_side,
                 limiter=_DECODE_LIMITER,
             )
     except TimeoutError:  # still waiting for a decode slot

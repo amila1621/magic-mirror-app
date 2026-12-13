@@ -604,7 +604,7 @@ async def test_decode_upload_refuses_progressive_in_the_worker(monkeypatch):
             _progressive_jpeg(), PIXELS, allow_progressive=False
         )
     assert caught.value.code == "invalid_image"
-    assert seen == [(False,)]
+    assert seen == [(False, b2b_image.OUTPUT_MAX_SIDE)]
 
     seen.clear()
     with pytest.raises(B2BError):

@@ -36,6 +36,15 @@ column leaves the stored value (for example an admin PATCH) alone. It is not a
 tag: it never changes ``tag_status``. An unrecognised value leaves the stored
 value unchanged and the row number is reported in ``error``.
 
+Sizes (size advice plan, S1-01): rows of one garment in several sizes are
+merged into one product by ``feed_parser.collapse_variant_rows`` (Google feeds
+by ``g:item_group_id`` and image; CSV and JSON rows by ``item_group_id``,
+image and ``size``), and each size is kept in brand_product_sizes with its
+variant SKU and stock. A JSON row (and the server push) may instead list them
+in ``sizes``. Size data replaces the product's stored sizes as a set; a row
+without it leaves them alone, like ``tryon_bulky``. Bad size data leaves the
+stored sizes unchanged and the row number is reported in ``error``.
+
 Every query on brand_products filters by brand_id. The import holds the same
 per-brand advisory lock as the catalog sync (section 3.7) for its
 transaction, so an import and a sync never interleave.
@@ -65,6 +74,7 @@ import anyio
 from pydantic import ValidationError
 from sqlalchemy import func, select, text, update
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
+from sqlalchemy.orm import selectinload
 
 from app.b2b.tryon_image import select_tryon_image
 from app.b2b.vocabulary import (
@@ -91,8 +101,15 @@ from app.core.feed_fetch import FeedFetchFailed, fetch_feed
 from app.models.brand import Brand
 from app.models.brand_catalog_sync import BrandCatalogSync
 from app.models.brand_product import BrandProduct
-from app.schemas.b2b import MAX_IMPORT_FILE_BYTES, AdminCatalogImportRow, AdminSyncOut
-from app.services.feed_parser import parse_google_xml
+from app.models.brand_product_size import BrandProductSize
+from app.schemas.b2b import (
+    MAX_IMPORT_FILE_BYTES,
+    MAX_PRODUCT_SIZES,
+    AdminCatalogImportRow,
+    AdminSyncOut,
+    ProductSizeRow,
+)
+from app.services.feed_parser import collapse_variant_rows, parse_google_xml
 from app.services.b2b_retention_service import STALE_SYNC_AFTER
 
 logger = logging.getLogger(__name__)
@@ -415,6 +432,7 @@ class _Run:
     duplicate_rows: List[int] = field(default_factory=list)
     tag_rows: List[int] = field(default_factory=list)
     bulky_rows: List[int] = field(default_factory=list)
+    size_rows: List[int] = field(default_factory=list)
 
 
 def _row_list(numbers: List[int]) -> str:
@@ -445,6 +463,11 @@ def _error_text(run: _Run) -> Optional[str]:
             "Rows with an unrecognised tryon_bulky value (use true, false or "
             f"auto), left unchanged: {_row_list(run.bulky_rows)}"
         )
+    if run.size_rows:
+        parts.append(
+            "Rows with invalid size data (sizes left unchanged): "
+            f"{_row_list(run.size_rows)}"
+        )
     return ". ".join(parts) or None
 
 
@@ -468,6 +491,54 @@ def _validated(row: Any) -> Optional[AdminCatalogImportRow]:
         return AdminCatalogImportRow.model_validate(product_fields)
     except ValidationError:
         return None
+
+
+def _validated_sizes(value: Any) -> Optional[List[ProductSizeRow]]:
+    """A row's ``sizes`` list, or None if any entry is invalid, a variant
+    SKU repeats or there are more than MAX_PRODUCT_SIZES."""
+    if not isinstance(value, list) or not value or len(value) > MAX_PRODUCT_SIZES:
+        return None
+    sizes: List[ProductSizeRow] = []
+    seen: Set[str] = set()
+    for entry in value:
+        if not isinstance(entry, Mapping) or _has_nul(entry):
+            return None
+        try:
+            size = ProductSizeRow.model_validate(entry)
+        except ValidationError:
+            return None
+        if size.variant_sku in seen:
+            return None
+        seen.add(size.variant_sku)
+        sizes.append(size)
+    return sizes
+
+
+def _size_key(size: Any) -> tuple:
+    return (size.variant_sku, size.size_label, size.size_system, size.in_stock)
+
+
+def _sizes_changed(product: Optional[BrandProduct], sizes: List[ProductSizeRow]) -> bool:
+    if product is None:
+        return True
+    return [_size_key(s) for s in product.sizes] != [_size_key(s) for s in sizes]
+
+
+def _set_sizes(brand: Brand, product: BrandProduct, sizes: List[ProductSizeRow]) -> None:
+    """Replace the product's sizes. Rows are updated in place by variant SKU,
+    so a re-sent size never hits the (product_id, variant_sku) constraint."""
+    current = {s.variant_sku: s for s in product.sizes}
+    rows = []
+    for order, size in enumerate(sizes):
+        row = current.get(size.variant_sku) or BrandProductSize(
+            brand_id=brand.id, variant_sku=size.variant_sku
+        )
+        row.size_label = size.size_label
+        row.size_system = size.size_system
+        row.in_stock = size.in_stock
+        row.sort_order = order
+        rows.append(row)
+    product.sizes = rows
 
 
 def _resolve_gallery(brand: Brand, item: AdminCatalogImportRow) -> List[str]:
@@ -531,7 +602,9 @@ async def _existing_products(
     found: Dict[str, BrandProduct] = {}
     for start in range(0, len(wanted), _SKU_CHUNK):
         rows = await db.execute(
-            select(BrandProduct).where(
+            select(BrandProduct)
+            .options(selectinload(BrandProduct.sizes))
+            .where(
                 BrandProduct.brand_id == brand.id,
                 BrandProduct.sku.in_(wanted[start : start + _SKU_CHUNK]),
             )
@@ -579,14 +652,19 @@ def _apply_row(
     tags: Optional[TagResult],
     existing: Optional[BrandProduct],
     extra: Optional[Mapping[str, Any]] = None,
+    sizes: Optional[List[ProductSizeRow]] = None,
 ) -> BrandProduct:
+    """``sizes`` None keeps the stored sizes; a list replaces them."""
     values = _product_values(brand, item, raw, tags, existing, extra)
-    if existing is not None and _is_unchanged(existing, values):
+    sizes_changed = sizes is not None and _sizes_changed(existing, sizes)
+    if existing is not None and _is_unchanged(existing, values) and not sizes_changed:
         run.counts["unchanged"] += 1
         return existing
     product = existing or BrandProduct(brand_id=brand.id, sku=item.sku)
     for name, value in values.items():
         setattr(product, name, value)
+    if sizes_changed:
+        _set_sizes(brand, product, sizes)
     product.synced_at = sync.started_at
     product.last_sync_id = sync.id
     if existing is None:
@@ -670,16 +748,29 @@ class _Prepared:
     # Every SKU named in the source, valid row or not, plus the collapsed
     # size variants: products with these SKUs are never swept out of stock.
     named_skus: Set[str] = field(default_factory=set)
+    # Source row number (1-based) of each prepared row, for ``error``: merged
+    # size variants are reported under their group's first row.
+    numbers: Optional[List[int]] = None
 
 
 def _prepare(rows: List[Any], originals: List[Any]) -> _Prepared:
+    """Clean the rows, merge CSV/JSON size variants (rows with
+    ``item_group_id``, ``image_url`` and ``size``), then validate."""
     cleaned = [_clean_row(r) if isinstance(r, Mapping) else r for r in rows]
     named = {
         str(row["sku"]).strip()
         for row in cleaned
         if isinstance(row, Mapping) and row.get("sku") is not None
     }
-    return _Prepared(cleaned, originals, [_validated(r) for r in cleaned], named)
+    merged = collapse_variant_rows(cleaned, require_size=True)
+    rows_out = [row for row, _chosen, _skus, _first in merged]
+    return _Prepared(
+        rows_out,
+        [originals[chosen] for _row, chosen, _skus, _first in merged],
+        [_validated(r) for r in rows_out],
+        named,
+        [first + 1 for _row, _chosen, _skus, first in merged],
+    )
 
 
 async def _apply_prepared(
@@ -693,8 +784,9 @@ async def _apply_prepared(
     items = prepared.items
     existing = await _existing_products(db, brand, (i.sku for i in items if i))
     seen: Set[str] = set()
-    rows = zip(prepared.cleaned, prepared.originals, items)
-    for number, (row, original, item) in enumerate(rows, 1):
+    numbers = prepared.numbers or range(1, len(items) + 1)
+    rows = zip(numbers, prepared.cleaned, prepared.originals, items)
+    for number, row, original, item in rows:
         if item is None:
             run.invalid_rows.append(number)
             continue
@@ -715,8 +807,13 @@ async def _apply_prepared(
                 run.bulky_rows.append(number)
             else:
                 extra["tryon_bulky"] = bulky
+        sizes = None
+        if isinstance(row, Mapping) and "sizes" in row:
+            sizes = _validated_sizes(row["sizes"])
+            if sizes is None:
+                run.size_rows.append(number)
         product = _apply_row(
-            db, brand, sync, run, item, original, tags, existing.get(item.sku), extra
+            db, brand, sync, run, item, original, tags, existing.get(item.sku), extra, sizes
         )
         _count_status(run, product, tags)
 
