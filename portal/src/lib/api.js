@@ -76,6 +76,9 @@ export const api = {
   approveSizeChart: (id) => request(`/size-charts/${id}/approve`, { method: 'POST' }),
   defaultSizeChart: (id) => request(`/size-charts/${id}/default`, { method: 'POST' }),
   deleteSizeChart: (id) => request(`/size-charts/${id}`, { method: 'DELETE' }),
+  fitNotes: () => request('/fit-notes'),
+  setFitNote: (sku, fit) => request(`/products/${encodeURIComponent(sku)}/fit`, { method: 'PUT', body: fit }),
+  deleteFitNote: (sku) => request(`/products/${encodeURIComponent(sku)}/fit`, { method: 'DELETE' }),
   sync: (id) => request(`/catalog/sync/${encodeURIComponent(id)}`),
 
   usage: (period) => request(`/usage${period ? `?period=${period}` : ''}`),

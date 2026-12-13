@@ -23,6 +23,12 @@ export function ProductCard({ product, cartState, canAddToCart, canTryOn, onView
   const reason = product.reason || (product.reason_key ? t(`reasons.${product.reason_key}`) : null);
   const price = formatPrice(product.price, product.currency, lang);
   const url = isHttp(product.url) ? product.url : null;
+  // Brand fit note: a translated shift label and the brand's own short note.
+  const fit = product.fit
+    ? [product.fit.shift ? t(`fit.${product.fit.shift}`) : null, product.fit.note || null]
+        .filter(Boolean)
+        .join(' · ')
+    : '';
   return (
     <li className="mm-card">
       <div className="mm-card-media">
@@ -33,6 +39,7 @@ export function ProductCard({ product, cartState, canAddToCart, canTryOn, onView
       <div className="mm-card-body">
         <h3 className="mm-card-title">{product.name}</h3>
         {price && <p className="mm-price">{price}</p>}
+        {fit && <p className="mm-fit">{fit}</p>}
         {reason && <p className="mm-reason">{reason}</p>}
         <div className="mm-card-actions">
           {url && (

@@ -1,9 +1,9 @@
 """
-Migrations 015_b2b_core through 024_b2b_size_charts (B2B Implementation
+Migrations 015_b2b_core through 025_b2b_product_fit (B2B Implementation
 Plan, sections 3, 7.2, 11.2 and 12; gate G1-1; Wardrobe Insights phase 1;
-size advice S1-01 and S1-02).
+size advice S1-01, S1-02 and S1-04).
 
-The offline SQL from ``alembic upgrade 014_add_fashn_aimodel:024_b2b_size_charts --sql``
+The offline SQL from ``alembic upgrade 014_add_fashn_aimodel:025_b2b_product_fit --sql``
 must render without a database, and on Postgres it must apply twice without
 error both on an empty database and on one where ``create_all`` already made
 the tables. The brand_* schema it produces must match what ``create_all``
@@ -46,6 +46,8 @@ BRAND_TABLES = (
     # 024_b2b_size_charts
     "brand_size_charts",
     "brand_size_chart_rows",
+    # 025_b2b_product_fit
+    "brand_product_fit",
 )
 
 
@@ -64,7 +66,7 @@ def offline_sql() -> str:
             "-m",
             "alembic",
             "upgrade",
-            "014_add_fashn_aimodel:024_b2b_size_charts",
+            "014_add_fashn_aimodel:025_b2b_product_fit",
             "--sql",
         ],
         cwd=BACKEND,
@@ -128,6 +130,10 @@ def test_offline_sql_renders_every_table_idempotently(offline_sql):
     ) in lowered
     assert "alter table brand_products add column if not exists size_chart_id integer" in lowered
     assert (
+        "update alembic_version set version_num='025_b2b_product_fit' "
+        "where alembic_version.version_num = '024_b2b_size_charts'"
+    ) in lowered
+    assert (
         "update alembic_version set version_num='018_b2b_tryon_bulky' "
         "where alembic_version.version_num = '017_b2b_tryon_index'"
     ) in lowered
@@ -153,6 +159,7 @@ def test_offline_sql_renders_every_table_idempotently(offline_sql):
         "022_b2b_wardrobe_insights",
         "023_b2b_product_sizes",
         "024_b2b_size_charts",
+        "025_b2b_product_fit",
     ],
 )
 def test_revision_id_fits_the_default_alembic_version_width(revision):
@@ -243,11 +250,11 @@ async def _apply_twice(url: str, sql: str) -> None:
         )
         await conn.execute(sql)
         assert await conn.fetchval("SELECT version_num FROM alembic_version") == (
-            "024_b2b_size_charts"
+            "025_b2b_product_fit"
         )
         await conn.execute(sql)  # the second apply must be a no-op, not an error
         assert await conn.fetchval("SELECT version_num FROM alembic_version") == (
-            "024_b2b_size_charts"
+            "025_b2b_product_fit"
         )
     finally:
         await conn.close()

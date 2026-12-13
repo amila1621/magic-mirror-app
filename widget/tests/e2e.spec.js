@@ -165,6 +165,10 @@ test('complete my look: intro, photo, tap-select, request, results, cart, feedba
   await expect(frame.getByText('Dark boots ground the outfit')).toBeVisible();
   await expect(frame.getByText('A neutral that lets your piece take the lead.')).toBeVisible();
   await expect(frame.getByText('€79.00')).toBeVisible();
+  // Brand fit notes (size advice S1-04): translated shift, then the brand's note.
+  await expect(frame.locator('.mm-fit')).toHaveCount(2);
+  await expect(frame.locator('.mm-fit').first()).toHaveText('Runs small · Size up if you are between sizes.');
+  await expect(frame.locator('.mm-fit').nth(1)).toHaveText('True to size');
   expect(await frame.locator('main').innerText()).not.toMatch(SCORE_TEXT);
 
   await tap(page, frame.getByRole('button', { name: 'Add Wide-leg trousers to cart' }));

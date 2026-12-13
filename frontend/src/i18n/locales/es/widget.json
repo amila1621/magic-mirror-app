@@ -88,6 +88,11 @@
     "print_balance": "Un estampado más discreto que equilibra el tuyo.",
     "completes_look": "Remata el conjunto."
   },
+  "fit": {
+    "runs_small": "Talla pequeña",
+    "true_to_size": "Talla normal",
+    "runs_large": "Talla grande"
+  },
   "states": {
     "scanning": "Analizando tu foto…",
     "matching": "Creando tu look…",

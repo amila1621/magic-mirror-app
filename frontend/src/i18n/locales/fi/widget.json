@@ -2,7 +2,7 @@
   "_meta": {
     "status": "human-reviewed",
     "review": "reviewed by the product owner 2026-10-30",
-    "pending_review": "tryon.* keys added 2026-10-30 (Phase 3) need a human review before the demo; tryon.photo_clothes_tip added 2026-11-27 (machine-translated) needs a human review; style.* keys added 2026-11-28 (Phase 4, machine-translated) need a human review"
+    "pending_review": "tryon.* keys added 2026-10-30 (Phase 3) need a human review before the demo; tryon.photo_clothes_tip added 2026-11-27 (machine-translated) needs a human review; style.* keys added 2026-11-28 (Phase 4, machine-translated) need a human review; fit.* keys added 2026-12-13 (size advice S1-04, machine-translated) need a human review"
   },
   "common": {
     "close": "Sulje",
@@ -88,6 +88,11 @@
     "neutral_base": "Neutraali sävy, joka antaa vaatteesi loistaa.",
     "print_balance": "Rauhallisempi kuvio tasapainottaa printtiäsi.",
     "completes_look": "Viimeistelee asun."
+  },
+  "fit": {
+    "runs_small": "Mitoitus on pieni",
+    "true_to_size": "Mitoitus on normaali",
+    "runs_large": "Mitoitus on suuri"
   },
   "states": {
     "scanning": "Tunnistetaan kuvan vaatteita…",

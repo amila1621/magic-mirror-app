@@ -51,6 +51,8 @@ from app.schemas.b2b import (
     AnalyticsSummaryQuery,
     CatalogSyncStarted,
     ErrorResponse,
+    ProductFitIn,
+    ProductFitOut,
     SizeChartIn,
     SizeChartOut,
     SizeChartUploadOut,
@@ -81,6 +83,7 @@ from app.services import (
     catalog_service,
 )
 from app.services import b2b_brand_service as brands
+from app.services import fit_note_service as fits
 from app.services import size_chart_service as charts
 from app.services import b2b_portal_service as portal
 from app.services import email_service
@@ -560,6 +563,60 @@ async def delete_size_chart(
 ) -> Response:
     await charts.delete_chart(db, me.brand, chart_id)
     portal_audit("portal_size_chart_delete", me.brand, me.user, chart_id=chart_id)
+    return Response(status_code=status.HTTP_204_NO_CONTENT)
+
+
+# --- Fit notes (size advice plan, S1-04) --------------------------------------
+
+
+@router.get("/fit-notes", response_model=List[ProductFitOut], responses=_ERRORS)
+@limiter.limit(READ_LIMIT, key_func=portal_user_key)
+async def list_fit_notes(
+    request: Request,
+    limit: int = Query(fits.LIST_LIMIT, ge=1, le=fits.LIST_LIMIT),
+    me: PortalPrincipal = Depends(viewer),
+    db: AsyncSession = Depends(get_db),
+) -> List[ProductFitOut]:
+    """Every product (by name) with its fit note, if any."""
+    return await fits.list_fits(db, me.brand, limit)
+
+
+@router.put("/products/{sku}/fit", response_model=ProductFitOut, responses=_ERRORS)
+@limiter.limit(WRITE_LIMIT, key_func=portal_user_key)
+async def put_fit_note(
+    request: Request,
+    sku: str,
+    body: ProductFitIn,
+    me: PortalPrincipal = Depends(admin),
+    db: AsyncSession = Depends(get_db),
+) -> ProductFitOut:
+    """Set how ``sku`` fits; an empty shift and no notes remove the note."""
+    out, removed = await fits.set_fit(db, me.brand, sku, body)
+    portal_audit(
+        "portal_fit_note_delete" if removed else "portal_fit_note_set",
+        me.brand,
+        me.user,
+        sku=sku,
+        fit_shift=body.fit_shift,
+        languages=sorted(body.notes),
+    )
+    return out
+
+
+@router.delete(
+    "/products/{sku}/fit", status_code=status.HTTP_204_NO_CONTENT, responses=_ERRORS
+)
+@limiter.limit(WRITE_LIMIT, key_func=portal_user_key)
+async def delete_fit_note(
+    request: Request,
+    sku: str,
+    me: PortalPrincipal = Depends(admin),
+    db: AsyncSession = Depends(get_db),
+) -> Response:
+    removed = await fits.delete_fit(db, me.brand, sku)
+    portal_audit(
+        "portal_fit_note_delete", me.brand, me.user, sku=sku, existed=removed
+    )
     return Response(status_code=status.HTTP_204_NO_CONTENT)
 
 
