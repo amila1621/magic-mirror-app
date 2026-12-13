@@ -1,20 +1,21 @@
 /*
- * Saaristo demo shop catalog: the 29 products of the "demo-brand" B2B test
+ * Saaristo demo shop catalog: the 20 products of the "demo-brand" B2B test
  * catalog (backend-python/seed_data/b2b/demo_brand_products.json), with the
  * "Demo " prefix dropped. Dev-only; never part of the widget bundle.
  *
  * Women's clothing (`photo: true`) uses AI-generated model photos (women's and
  * some men's items), cropped to 3:4 in widget/public/demo-products/
- * <sku>.jpg. Everything else is original inline SVG: a garment silhouette on
- * a bold print panel (big dots, wide stripes, waves, rock shapes, colour
- * blocks).
+ * <sku>.jpg. A product without a photo would get original inline SVG: a
+ * garment silhouette on a bold print panel (big dots, wide stripes, waves,
+ * rock shapes, colour blocks). The SVG-only products (demo-008 to demo-016)
+ * left the catalog on 13 Dec 2026.
  */
 
 // SKUs with a try-on category in the demo-brand catalog (tops, bottoms,
 // one-pieces). Product pages show "Try on" only for these.
 export const TRYON_SKUS = new Set([
   'demo-001', 'demo-002', 'demo-003', 'demo-004', 'demo-005',
-  'demo-006', 'demo-007', 'demo-008', 'demo-017', 'demo-018',
+  'demo-006', 'demo-007', 'demo-017', 'demo-018',
   'demo-019', 'demo-020', 'demo-021', 'demo-022', 'demo-023', 'demo-024',
   'demo-025', 'demo-026', 'demo-027', 'demo-028', 'demo-029',
 ]);
@@ -27,15 +28,6 @@ export const PRODUCTS = [
   { sku: 'demo-005', name: 'Dark Indigo Straight Jeans', price: 79, sub: 'jeans', colour: 'navy', pattern: 'solid', audience: 'men', photo: true, line: 'Denim', sale: 0.3, description: 'Dark indigo straight-leg jeans in rigid denim.' },
   { sku: 'demo-006', name: 'Lilac Pleated Slip Dress', price: 109, sub: 'dress', colour: 'lilac', pattern: 'solid', audience: 'women', photo: true, line: 'Party', description: 'Satin slip dress with a cowl neck and a fully pleated midi skirt.' },
   { sku: 'demo-007', name: 'Red Knit Sweater Dress', price: 99, sub: 'dress', colour: 'burgundy', pattern: 'solid', audience: 'women', photo: true, line: 'Winter', description: 'Burgundy rib-knit sweater dress with a roll neck and long sleeves.' },
-  { sku: 'demo-008', name: 'Wool Coat', price: 249, sub: 'coat', colour: 'camel', pattern: 'solid', audience: 'unisex', print: 'blocks', panel: 'sky', description: 'Single-breasted camel coat in a wool blend.' },
-  { sku: 'demo-009', name: 'Leather Ankle Boots', price: 149, sub: 'boots', colour: 'black', pattern: 'solid', audience: 'women', print: 'stripes', panel: 'pink', description: 'Black leather ankle boots with a block heel.' },
-  { sku: 'demo-010', name: 'White Trainers', price: 85, sub: 'trainers', colour: 'white', pattern: 'solid', audience: 'unisex', print: 'rocks', panel: 'green', description: 'Low-top white trainers with a rubber sole.' },
-  { sku: 'demo-011', name: 'Gold Evening Clutch', price: 75, sub: 'clutch', colour: 'gold', pattern: 'solid', audience: 'women', print: 'dots', panel: 'ink', description: 'Small metallic gold clutch with a detachable chain.' },
-  { sku: 'demo-012', name: 'Canvas Tote', price: 39, sub: 'tote', colour: 'olive', pattern: 'solid', audience: 'unisex', print: 'waves', panel: 'sun', sale: 0.3, description: 'Roomy olive canvas tote with long handles.' },
-  { sku: 'demo-013', name: 'Silver Hoop Earrings', price: 29, sub: 'earrings', colour: 'silver', pattern: 'solid', audience: 'women', print: 'blocks', panel: 'coral', description: 'Medium polished silver hoops.' },
-  { sku: 'demo-014', name: 'Striped Bikini Top', price: 35, sub: 'bikini_top', colour: 'navy', pattern: 'stripes', audience: 'women', print: 'dots', panel: 'sky', sale: 0.3, description: 'Navy and white striped triangle bikini top.' },
-  { sku: 'demo-015', name: 'Striped Bikini Bottom', price: 30, sub: 'bikini_bottom', colour: 'navy', pattern: 'stripes', audience: 'women', print: 'dots', panel: 'sun', sale: 0.3, description: 'Navy and white striped bikini bottom with side ties.' },
-  { sku: 'demo-016', name: 'Geometric Silk Scarf', price: 49, sub: 'scarf', colour: 'red', pattern: 'triangles', audience: 'women', print: 'stripes', panel: 'green', description: 'Square silk scarf with a red and cream geometric print.' },
   { sku: 'demo-017', name: 'Emerald Satin Wrap Dress', price: 149, sub: 'dress', colour: 'green', pattern: 'solid', audience: 'women', photo: true, line: 'Evening', description: 'Emerald satin wrap dress with flutter sleeves and a tie waist.' },
   { sku: 'demo-018', name: 'Sky-Blue Oxford Shirt', price: 55, sub: 'shirt', colour: 'light_blue', pattern: 'solid', audience: 'men', photo: true, line: 'Essentials', sale: 0.3, description: 'Sky-blue cotton Oxford shirt with a button-down collar.' },
   { sku: 'demo-019', name: 'Little Black Dress', price: 89, sub: 'dress', colour: 'black', pattern: 'solid', audience: 'women', photo: true, line: 'Cocktail', description: 'Black sheath dress with cap sleeves, cut just below the knee.' },

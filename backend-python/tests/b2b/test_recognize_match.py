@@ -68,12 +68,20 @@ MENS_SHIRT = "Demo Sky-Blue Oxford Shirt (Men)"
 # --- Fixtures -----------------------------------------------------------------
 
 
+# Test-only products (outerwear, shoes, bags, jewellery, swimwear) that left
+# the demo-brand seed on 13 Dec 2026; added to it here so the matching rules
+# for those categories stay covered.
+ACCESSORIES = Path(__file__).resolve().parent / "fixtures" / "demo_accessories.json"
+
+
 def _demo_rows(image_base: str = IMAGE_BASE) -> List[Dict[str, Any]]:
+    """The demo-brand seed plus the test-only accessories, parsed for import."""
     spec = importlib.util.spec_from_file_location("seed_demo_brand", SEED_SCRIPT)
     seed = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(seed)
     _, rows = seed.load_products(seed.DEFAULT_PRODUCTS, image_base)
-    return rows
+    _, extra = seed.load_products(ACCESSORIES, image_base)
+    return rows + extra
 
 
 def photo() -> Dict[str, Any]:
@@ -82,8 +90,10 @@ def photo() -> Dict[str, Any]:
     return {"image": ("look.jpg", buffer.getvalue(), "image/jpeg")}
 
 
-# seed_data/b2b/demo_brand_products.json (22 -> 29 in PR #60).
-DEMO_PRODUCTS = 29
+# seed_data/b2b/demo_brand_products.json (22 -> 29 in PR #60, 29 -> 20 when
+# the SVG-only products moved to fixtures/demo_accessories.json), plus those 9.
+SEED_PRODUCTS = 20
+DEMO_PRODUCTS = SEED_PRODUCTS + 9
 
 
 @pytest.fixture

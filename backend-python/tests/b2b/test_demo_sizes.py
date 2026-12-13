@@ -22,7 +22,8 @@ from app.models.brand_size_chart import SIZED_CATEGORIES
 from app.services.feed_parser import parse_google_xml
 
 from .test_recognize_match import (
-    DEMO_PRODUCTS,
+    ACCESSORIES,
+    SEED_PRODUCTS,
     claude,
     demo_shop,
 )  # noqa: F401  (fixtures)
@@ -59,7 +60,7 @@ def _build() -> bytes:
 
 async def test_every_sized_product_has_sizes_and_the_seed_validates():
     products = _seed()
-    assert len(products) == DEMO_PRODUCTS
+    assert len(products) == SEED_PRODUCTS
     for p in products:
         assert bool(p.get("sizes")) == (p["category"] in SIZED_CATEGORIES), p["sku"]
         if p.get("sizes"):
@@ -130,6 +131,7 @@ async def test_importing_the_seed_stores_every_size(pg, demo_shop):
         )
     ).scalar_one()
 
-    sizes = [s for p in _seed() for s in p.get("sizes", [])]
+    imported = _seed() + json.loads(ACCESSORIES.read_text(encoding="utf-8"))["products"]
+    sizes = [s for p in imported for s in p.get("sizes", [])]
     assert stored == len(sizes)
     assert out_of_stock == sum(1 for s in sizes if s.get("in_stock") is False)
