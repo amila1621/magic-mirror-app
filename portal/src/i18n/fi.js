@@ -136,9 +136,9 @@ export default {
   'widgetLang.ja': 'japani',
   'widgetLang.ko': 'korea',
   'widgetLang.si': 'sinhala',
-  'fit.runs_small': 'Pienikokoinen',
-  'fit.true_to_size': 'Normaalikokoinen',
-  'fit.runs_large': 'Isokokoinen',
+  'fit.runs_small': 'Mitoitus on pieni',
+  'fit.true_to_size': 'Mitoitus on normaali',
+  'fit.runs_large': 'Mitoitus on suuri',
 
   // Auth pages
   'auth.tagline': 'brändeille',
@@ -356,7 +356,7 @@ export default {
   // Fit notes
   'fit.title': 'Istuvuusohjeet',
   'fit.lede':
-    'Kerro asiakkaille, miten tuote istuu: pienikokoinen, normaalikokoinen tai isokokoinen, sekä lyhyt huomautus. Ohjeet näkyvät widgetin tuotekorteissa.',
+    'Kerro asiakkaille, miten tuote istuu: mitoitus pieni, normaali tai suuri, sekä lyhyt huomautus. Ohjeet näkyvät widgetin tuotekorteissa.',
   'fit.editAside':
     'Asiakas näkee istuvuusmerkinnän omalla kielellään ja sen jälkeen huomautuksesi. Jos asiakkaan kielellä ei ole huomautusta, näytetään englanninkielinen.',
   'fit.fit': 'Istuvuus',
