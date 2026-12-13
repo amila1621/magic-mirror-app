@@ -16,6 +16,14 @@ the AI tagger cannot read SVG, so they would only end up 'failed'.
 A second photo, widget/public/demo-products/<sku>-2.jpg, becomes
 g:additional_image_link when the file exists.
 
+Sizes (size advice S1-05): a product with a ``sizes`` list becomes one item
+per size, as shops send variants: g:id is the size's variant_sku,
+g:item_group_id the product sku, g:size the size label (g:size_system when
+set) and g:availability that size's stock, all with the product's image.
+The import merges them back into one product with the shortest id as its
+sku, so one size must carry the product sku itself (checked here and in
+seed_demo_brand.py); otherwise a re-sync would rename every product.
+
 Usage (from backend-python/):
     python scripts/b2b/build_demo_feed.py
     python scripts/b2b/build_demo_feed.py --out ../widget/dev/demo-shop/feed.xml \\
@@ -49,10 +57,42 @@ def _base(url: str) -> str:
     return url if url.endswith("/") else url + "/"
 
 
+def _g(tag: str) -> str:
+    return f"{{{GOOGLE_NS}}}{tag}"
+
+
+def _items(
+    product: Dict[str, Any], shop_base: str, image_base: str, images_dir: Path
+) -> List[ET.Element]:
+    """One item, or one per size when the product lists sizes."""
+    sizes = product.get("sizes") or []
+    if not sizes:
+        return [_item(product, shop_base, image_base, images_dir)]
+    sku = str(product["sku"])
+    variants = [str(size["variant_sku"]) for size in sizes]
+    if sku not in variants or len(set(variants)) != len(variants):
+        raise SystemExit(f"{sku}: one size must use the product sku, and no sku may repeat")
+    items = []
+    for size in sizes:
+        item = _item(
+            {**product, "in_stock": size.get("in_stock", True)},
+            shop_base,
+            image_base,
+            images_dir,
+        )
+        item.find(_g("id")).text = str(size["variant_sku"])
+        ET.SubElement(item, _g("item_group_id")).text = sku
+        ET.SubElement(item, _g("size")).text = str(size["size_label"])
+        if size.get("size_system"):
+            ET.SubElement(item, _g("size_system")).text = str(size["size_system"])
+        items.append(item)
+    return items
+
+
 def _item(
     product: Dict[str, Any], shop_base: str, image_base: str, images_dir: Path
 ) -> ET.Element:
-    g = lambda tag: f"{{{GOOGLE_NS}}}{tag}"  # noqa: E731
+    g = _g
     sku = str(product["sku"])
     name = str(product["name"])
     if name.startswith(NAME_PREFIX):
@@ -92,7 +132,7 @@ def build_feed(
     ET.SubElement(channel, "link").text = shop_base
     ET.SubElement(channel, "description").text = "Saaristo demo shop product feed"
     for product in products:
-        channel.append(_item(product, shop_base, image_base, images_dir))
+        channel.extend(_items(product, shop_base, image_base, images_dir))
     ET.indent(rss)
     return ET.tostring(rss, encoding="utf-8", xml_declaration=True) + b"\n"
 
@@ -113,7 +153,8 @@ def main() -> None:
     data = build_feed(products, _base(args.shop_base), _base(args.image_base))
     args.out.parent.mkdir(parents=True, exist_ok=True)
     args.out.write_bytes(data)
-    print(f"Wrote {len(products)} items to {args.out}")
+    items = data.count(b"<item>")
+    print(f"Wrote {len(products)} products as {items} items to {args.out}")
 
 
 if __name__ == "__main__":
