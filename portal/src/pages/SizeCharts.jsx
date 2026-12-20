@@ -11,13 +11,14 @@ import {
   chartColumns,
   toPayload,
   toRows,
+  uploadNotice,
 } from '../lib/sizeCharts.js';
 import { useLoad } from '../lib/useLoad.js';
 import { valueLabel, t } from '../lib/i18n.jsx';
 
 const sourceText = (source) => (['upload', 'extracted', 'manual'].includes(source) ? t(`charts.source.${source}`) : source);
 
-function UploadPanel({ onDone }) {
+function UploadPanel({ charts, onDone }) {
   const [file, setFile] = useState(null);
   const [fields, setFields] = useState({ name: '', category: 'top', audience: 'all', size_system: '' });
   const [replace, setReplace] = useState(false);
@@ -25,6 +26,8 @@ function UploadPanel({ onDone }) {
   const [error, setError] = useState(null);
   const [result, setResult] = useState(null);
   const tooBig = file && file.size > MAX_CHART_UPLOAD_BYTES;
+  // Hidden once the uploaded chart is approved or deleted below.
+  const notice = uploadNotice(result, charts);
   const set = (key) => (e) => setFields((f) => ({ ...f, [key]: e.target.value }));
 
   async function submit(event) {
@@ -122,12 +125,13 @@ function UploadPanel({ onDone }) {
         {t('charts.slow')}
       </p>
       <Alert error={error} />
-      {result && (
+      {notice && (
         <div className="import-result" role="status">
           <p>
-            <strong>{result.changed ? t('charts.saved') : t('charts.unchanged')}</strong> {t('charts.checkBelow')}
+            <strong>{result.changed ? t('charts.saved') : t('charts.unchanged')}</strong>
+            {notice.checkBelow && <> {t('charts.checkBelow')}</>}
           </p>
-          {result.source === 'extracted' && (
+          {notice.checkBelow && result.source === 'extracted' && (
             <p className="hint hint-error">
               {t('charts.aiWarning')}
               {result.dropped_cells > 0 && t('charts.dropped', { count: result.dropped_cells })}
@@ -396,6 +400,7 @@ export default function SizeCharts() {
       </PageHeader>
       {editable && (
         <UploadPanel
+          charts={data}
           onDone={async (id) => {
             await reload();
             setOpen(id);
